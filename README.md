@@ -18,15 +18,28 @@
 - 电脑对手：稳健 / 激进 / 专业 三档，全部本地计算
 
 <p align="center">
-  <img src="docs/screenshots/menu-home.jpg" alt="主菜单" width="48%" />
+  <img src="docs/screenshots/menu.jpg" alt="主菜单 · 开局设置" width="49%" />
+  <img src="docs/screenshots/eightball-aim.jpg" alt="八球 · 贴台击球视角" width="49%" />
 </p>
-<p align="center"><em>主菜单：模式选择、对手难度、外观定制</em></p>
+<p align="center"><em>主菜单：玩法、对手难度、球台外观；八球对局：贴台击球视角</em></p>
 
 <p align="center">
-  <img src="docs/screenshots/android-topview.jpg" alt="安卓端游戏界面 · 俯视视角" width="48%" />
-  <img src="docs/screenshots/android-cueview.jpg" alt="安卓端游戏界面 · 击球视角" width="48%" />
+  <img src="docs/screenshots/eightball-plan.jpg" alt="八球 · 俯视全局" width="49%" />
+  <img src="docs/screenshots/nineball.jpg" alt="九球 · 中式茶室" width="49%" />
 </p>
-<p align="center"><em>安卓端游戏界面：俯视视角（左）与击球视角（右）</em></p>
+<p align="center"><em>八球俯视视角：看球位与走位；九球对局：中式茶室场景</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/snooker.jpg" alt="斯诺克 · 红球堆" width="49%" />
+  <img src="docs/screenshots/threecushion.jpg" alt="三库开伦 · 沙滩球台" width="49%" />
+</p>
+<p align="center"><em>斯诺克：22 颗球与红球堆；三库开伦：无袋三球台</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/cuetheme.jpg" alt="球杆主题" width="49%" />
+  <img src="docs/screenshots/settings.jpg" alt="设置 · 开球权与帧率上限" width="49%" />
+</p>
+<p align="center"><em>20+ 套球杆主题可单独替换；设置里调开球权与帧率上限</em></p>
 
 > **修改声明**
 > 本作品是开源项目 [tailuge/billiards](https://github.com/tailuge/billiards) 的**衍生作品**，

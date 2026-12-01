@@ -18,15 +18,28 @@ A fully Chinese, ad-free Android billiards game. Built on a realistic three.js p
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
 <p align="center">
-  <img src="docs/screenshots/menu-home.jpg" alt="Main Menu" width="48%" />
+  <img src="docs/screenshots/menu.jpg" alt="Main Menu · Quick Match" width="49%" />
+  <img src="docs/screenshots/eightball-aim.jpg" alt="Eight Ball · Cue View" width="49%" />
 </p>
-<p align="center"><em>Main Menu: game mode selection, opponent difficulty, appearance customization</em></p>
+<p align="center"><em>Main menu: game mode, opponent skill, table looks; Eight Ball: low cue view</em></p>
 
 <p align="center">
-  <img src="docs/screenshots/android-topview.jpg" alt="Android Gameplay · Top View" width="48%" />
-  <img src="docs/screenshots/android-cueview.jpg" alt="Android Gameplay · Cue View" width="48%" />
+  <img src="docs/screenshots/eightball-plan.jpg" alt="Eight Ball · Top View" width="49%" />
+  <img src="docs/screenshots/nineball.jpg" alt="Nine Ball · Chinese Tea Room" width="49%" />
 </p>
-<p align="center"><em>Android gameplay: top view (left) and cue view (right)</em></p>
+<p align="center"><em>Eight Ball top view for reading the table; Nine Ball in the Chinese tea room scene</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/snooker.jpg" alt="Snooker · Red Pack" width="49%" />
+  <img src="docs/screenshots/threecushion.jpg" alt="Three Cushion · Beach Table" width="49%" />
+</p>
+<p align="center"><em>Snooker: 22 balls with the red pack; Three Cushion: pocketless three-ball table</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/cuetheme.jpg" alt="Cue Themes" width="49%" />
+  <img src="docs/screenshots/settings.jpg" alt="Settings · Break Order and Frame Cap" width="49%" />
+</p>
+<p align="center"><em>20+ interchangeable cue themes; break order and frame-rate cap in settings</em></p>
 
 > **Derivative Work Notice**
 > This project is a **derivative work** of the open-source project [tailuge/billiards](https://github.com/tailuge/billiards),
