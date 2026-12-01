@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
     private WebView webView;
     /** v1.3.65：局域网对战 JSBridge（页面侧 window.__lan） */
     private LanBridge lanBridge;
+    /** v1.15.0：内容热更新（页面侧 window.__upd），负责增量下载与目录切换 */
+    private HotUpdater hotUpdater;
     /** v1.8.8：返回键连按节流（evaluateJavascript 回执是异步的，避免叠加后退） */
     private long lastBackAt = 0L;
 
@@ -119,6 +121,11 @@ public class MainActivity extends Activity {
         lanBridge = new LanBridge(this);
         webView.addJavascriptInterface(lanBridge, "__lan");
 
+        // v1.15.0：内容热更新。装一次安装包，之后每次改版只需后台拉几百 KB
+        // 的差异文件，下次启动自动生效 —— 不再需要用户下载 30MB 的 APK 覆盖安装。
+        hotUpdater = new HotUpdater(this, webView);
+        webView.addJavascriptInterface(hotUpdater, "__upd");
+
         webView.setWebViewClient(new WebViewClient() {
 
             /**
@@ -171,6 +178,9 @@ public class MainActivity extends Activity {
                 String reason = (detail != null && detail.didCrash())
                     ? "渲染进程已崩溃（多为 GPU / WebGL 在该机型上不兼容）"
                     : "渲染进程被系统回收（可能内存不足）";
+                // v1.15.0：崩溃有可能来自刚热更新进来的新版资源。先回退到内置版本，
+                // 保证用户下次一定能进得去游戏，而不是反复崩溃。
+                try { if (hotUpdater != null) hotUpdater.onRenderCrash(); } catch (Throwable ignored) {}
                 showFatal(reason + "\n\n建议：\n1. 把『Android System WebView』和『Chrome』都更新到最新\n2. 关闭该游戏的省电/性能限制与安全防护拦截\n3. 重启手机后重试");
                 return true;
             }
@@ -191,6 +201,8 @@ public class MainActivity extends Activity {
                 // 一旦落到 menu.html 就清空历史，返回键便不再回游戏。
                 if (url != null && url.contains("menu.html")) {
                     try { view.clearHistory(); } catch (Throwable ignored) {}
+                    // v1.15.5：对局期间挂起的「发现新版本，是否更新」询问，回到主菜单补上
+                    try { hotUpdater.onMenuShown(); } catch (Throwable ignored) {}
                 }
                 softEvaluate(
                     "(function(){try{window.__fitViewport&&window.__fitViewport()}catch(e){}})()"
@@ -223,6 +235,8 @@ public class MainActivity extends Activity {
         });
 
         webView.loadUrl(VHOST + "menu.html");
+        // v1.15.0：首屏之后再检查更新，避免和启动抢带宽 / 抢 CPU
+        try { hotUpdater.startDeferred(); } catch (Throwable ignored) {}
         } catch (Throwable t) {
             showFatal("启动失败（" + t.getClass().getSimpleName() + "）：\n"
                 + (t.getMessage() == null ? "无错误信息" : t.getMessage()));
@@ -265,6 +279,18 @@ public class MainActivity extends Activity {
         }
 
         try {
+            // v1.15.0：优先读热更新目录（files/ota/<current>/），没有覆盖才回退内置 assets。
+            // 没有更新时行为与旧版本完全一致，零回归。
+            if (hotUpdater != null) {
+                HotUpdater.Hit hit = hotUpdater.open(path);
+                if (hit.blocked) {
+                    // 新版本显式删除了该文件，必须 404，不能回退到 assets 里的旧副本
+                    return new WebResourceResponse("text/plain", "utf-8", null);
+                }
+                if (hit.stream != null) {
+                    return new WebResourceResponse(mimeOf(path), encodingOf(path), hit.stream);
+                }
+            }
             InputStream in = getAssets().open(ASSET_ROOT + "/" + path);
             WebResourceResponse resp = new WebResourceResponse(mimeOf(path), encodingOf(path), in);
             return resp;
@@ -505,11 +531,12 @@ public class MainActivity extends Activity {
         /** 把致命错误显示在屏幕上（而非静默闪退），方便用户/开发者看到真实原因 */
         private void showFatal(String msg) {
             try {
-                new AlertDialog.Builder(this)
-                    .setTitle("奥特曼的台球")
-                    .setMessage(msg)
-                    .setCancelable(false)
-                    .setPositiveButton("确定",
+                // v1.18.0：原生弹窗跟随游戏主题（felt/ivory/midnight），不再用系统默认白底
+                ThemedDialog.build(MainActivity.this)
+                    .title("奥特曼的台球")
+                    .message(msg)
+                    .cancelable(false)
+                    .positive("确定",
                         new android.content.DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(android.content.DialogInterface d, int w) {

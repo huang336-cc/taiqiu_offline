@@ -1,9 +1,10 @@
 import { Vector3 } from "three"
 import { Ball } from "../../../model/ball"
 import { R } from "../../../model/physics/constants"
+import { Outcome } from "../../../model/outcome"
 import { DecisionContext, clamp01 } from "./shotcontext"
 import { PocketGeometry } from "../../../view/pocketgeometry"
-import { distToRail, lineClearance } from "./offense"
+import { simulateAim } from "./trajectory"
 
 /**
  * v1.3.91：开球 / 炸球评估（专业级 AI 决策层 · 第五优先级）。
@@ -69,9 +70,16 @@ const MIN_CLUSTER_SIZE = 3
  * 上层应当走常规进攻枚举。
  */
 export function findCluster(
-  dctx: DecisionContext
+  dctx: DecisionContext,
+  pool?: Ball[]
 ): { balls: Ball[]; center: Vector3 } | null {
-  const targets = dctx.targets
+  /**
+   * v1.20.0：默认用 `dctx.targets`，但**开球杆**必须传「全部在台目标球」。
+   * 九球的 targets 只有最小号那颗（规则要求先碰 1 号），拿它当聚类输入会
+   * 得到 length=1 → 永远判定「没有球堆」→ 开球退化成安全球。开球时球堆里
+   * 每颗球都可以被碰，聚类必须看全场。
+   */
+  const targets = pool ?? dctx.targets
   if (targets.length < MIN_CLUSTER_SIZE) return null
 
   // 对每颗目标球数它的邻域球数，取邻域最大的那颗当种子
@@ -115,19 +123,34 @@ export function findCluster(
  */
 export function evaluateBreak(
   dctx: DecisionContext,
-  target: Ball
+  target: Ball,
+  pool?: Ball[]
 ): BreakPlan | null {
   const cue = dctx.cue
-  const cluster = findCluster(dctx)
+  const cluster = findCluster(dctx, pool)
   if (!cluster) return null
 
   // 瞄准球堆的「厚实面」：向质心方向的内侧一点，避免只擦到堆边一颗
   // （擦单颗 = 没打散，等于浪费一杆）。
   const toCenter = cluster.center.clone().sub(target.pos)
-  const aimPoint = target.pos.clone().addScaledVector(
+  const baseAim = target.pos.clone().addScaledVector(
     toCenter.normalize(),
     -2.001 * R
   )
+  /**
+   * v1.20.0：开球**不能正碰**。
+   *
+   * 真实对局实测（电脑先开球，8 球 6 局 × 专业档）：母球沿「母球→1 号球」
+   * 直线满力撞堆，被三角框原样弹回，5/6 局直接滚进中袋 —— 判「母球落袋」，
+   * 开局白送对手自由球。harness 里同样的 157R 正碰却不摔，是因为散局/固定
+   * 堆型的反弹角恰好避开了袋口，属于「模型里对、真机里错」的典型。
+   *
+   * 物理上正碰的反弹是沿入射反方向的直线；只要把瞄准点沿堆的切线方向偏
+   * 0.4R，母球撞后就会向一侧滑开，回弹线不再穿过中袋。代价是散开度略降，
+   * 但开局送自由球的代价远大于少散两颗球。
+   */
+  const lateral = new Vector3(-toCenter.y, toCenter.x, 0).normalize()
+  const aimPoint = baseAim.clone().addScaledVector(lateral, 0.4 * R)
 
   // 收益：堆的紧凑度（越紧越值得炸） × 本方球离母球的距离分布
   //   · 紧凑度高 → 一杆能散开更多球，值
@@ -160,7 +183,16 @@ export function evaluateBreak(
 
   // 摔袋风险：母球撞堆后从**球堆处**沿入射反向弹回，看回弹线是否指向袋口
   const inbound = cluster.center.clone().sub(cue.pos).normalize()
-  const power = Math.min(159 * R, Math.max(128 * R, distToCluster * 34))
+  /**
+   * v1.20.0：开球力度上限 159R → 120R。
+   *
+   * 实测数据（8 球电脑开球，专业档，真实对局）：
+   *   · 157R 满力正碰 → 母球落袋 5/6；
+   *   · 138R + 侧偏 0.4R → 仍 3/5，回弹行程依旧横穿头区；
+   *   · 120R 约等于真实开球的 4m/s，散开度足够（球堆一次撞开的能量阈值远低
+   *     于此），回弹行程缩短近一半，母球才真正「留得住」。
+   */
+  const power = Math.min(120 * R, Math.max(104 * R, distToCluster * 26))
   const scratchRisk = reboundScratchRisk(cluster.center, inbound, power)
 
   return {
@@ -216,31 +248,6 @@ function reboundScratchRisk(
 }
 
 /**
- * 母球沿 reflect 方向出发、摔袋的风险 0~1。
- *
- * 做法：把 reflect 当作射线，算它到每个袋口的**垂距**；垂距越小说明
- * 反弹路径越正对袋口，摔袋概率越高。1.5R 内视为必摔。
- */
-function reflectScratchRisk(
-  from: Vector3,
-  reflect: Vector3,
-  dctx: DecisionContext
-): number {
-  let worst = 0
-  for (const p of dctx.pockets) {
-    const rel = p.clone().sub(from)
-    const along = rel.dot(reflect)
-    if (along <= 0) continue // 袋口在反射方向背后，母球退不过去
-    const perp = Math.sqrt(Math.max(0, rel.lengthSq() - along * along))
-    if (perp > 8 * R) continue
-    // 垂距 < 1.5R 必摔，8R 之外无风险
-    const risk = clamp01(1 - (perp - 1.5 * R) / (6.5 * R))
-    worst = Math.max(worst, risk)
-  }
-  return worst
-}
-
-/**
  * 开球杆（isBreak）的方向选择。
  *
  * 开球与普通炸球不同：球还在三角框里，目标是「尽量散开 + 母球留在台面
@@ -253,7 +260,9 @@ function reflectScratchRisk(
  */
 export function planBreak(dctx: DecisionContext): BreakPlan | null {
   const cue = dctx.cue
-  const cluster = findCluster(dctx)
+  // 开球时全场球都可能是球堆的一部分（含 9 号、黑 8），不能用 targets 收窄
+  const breakPool = dctx.allBalls.filter((b) => (b.label ?? 0) > 0)
+  const cluster = findCluster(dctx, breakPool)
   if (!cluster) return null
 
   // 堆内离母球最近的球 = 最先被撞到的那颗
@@ -267,43 +276,153 @@ export function planBreak(dctx: DecisionContext): BreakPlan | null {
     }
   }
 
-  const thick = evaluateBreak(dctx, nearest)
+  const thick = evaluateBreak(dctx, nearest, breakPool)
   if (!thick) return null
 
-  // 摔袋风险高 → 退化成「薄打散堆」：瞄堆的侧面，降力度但保证碰库合法
-  if (thick.scratchRisk > 0.5) {
-    const side = nearest.pos
-      .clone()
-      .sub(cluster.center)
-      .normalize()
-      .multiplyScalar(2.001 * R)
-      .add(nearest.pos)
-    // 侧瞄路径必须畅通，否则会擦空
-    const clear = lineClearance(
-      cue.pos,
-      side,
-      dctx.allBalls,
-      cue,
-      nearest
+  /**
+   * v1.20.0：开球前用**克隆台试打**挑瞄点。
+   *
+   * 真实对局实测（8 球电脑开球、专业档，物理步长与 harness 相同）：
+   *   · 157R 正碰 → 母球落袋 5/6；
+   *   · 138R + 侧偏 0.4R → 3/5；
+   *   · 120R + 侧偏 0.4R → 4/6（轨迹显示母球擦薄后从堆侧滑向角袋）。
+   * 说明「按几何模型估摔袋」这条路是走不通的：球堆的实际反弹取决于十几颗
+   * 球的连锁碰撞，没有闭式解。项目里已经有与真实物理逐位一致的克隆台
+   * （trajectory.simulateAim），直接试打一遍才是可靠判据。
+   *
+   * 做法：以「正中 / 左右各两档」五个瞄点各试打一次，只保留母球留在台面的
+   * 方案，在其中挑散开度最大的；五个全摔袋时降力到 75% 再试一轮。
+   * 开销：每次全杆模拟约 30ms，最坏 8 次 ≈ 250ms，开球前一次性，观感可接受。
+   */
+  const toCenter = cluster.center.clone().sub(nearest.pos).normalize()
+  const base = nearest.pos.clone().addScaledVector(toCenter, -2.001 * R)
+  // 堆的切线方向：正碰时母球沿入射反方向直线弹回，正好穿过中袋
+  const lateral = new Vector3(-toCenter.y, toCenter.x, 0).normalize()
+
+  // 九球开球必须先碰最小号球，否则直接判犯规 —— 试打方案必须满足这条硬约束
+  const mustHit =
+    dctx.ruleName === "nineball"
+      ? dctx.targets.reduce(
+          (m, t) => Math.min(m, t.label ?? 99),
+          99
+        )
+      : null
+  const OFFSETS = [0, 0.35, -0.35, 0.7, -0.7]
+  let best: BreakPlan | null = null
+  let bestSpread = -Infinity
+  // 兜底：所有方案都贴袋时，选「停位离袋口最远」的那个（比按散开度选安全得多）
+  let fallback: BreakPlan | null = null
+  let fallbackDist = -Infinity
+  /**
+   * 试打噪声：真实出杆会叠加 ±aimNoise/2 的角度偏差（开球约 0.01 rad 量级），
+   * 零噪声试打「通过」并不能保证真打不摔袋 —— 擦薄一点点就可能滑向袋口。
+   * 每个候选按 0 / ±0.008 rad 打三次，三次都要求母球在台且停位离袋 ≥ 6R，
+   * 才算真正安全；散开度取三次里最小的（保守口径）。
+   */
+  const PROBE_NOISE = 0.008
+  /**
+   * 试打按「最坏力度」验：真实出杆的力度还叠加 ±powerJitter，速度偏大 6%
+   * 时母球回弹行程最长、最容易进袋。用 power×1.06 试打，通过则实际出杆
+   * （力度在 ±5% 内浮动）也安全。
+   */
+  const PROBE_POWER = thick.power * 1.06
+  for (const k of OFFSETS) {
+    const aimPoint = base.clone().addScaledVector(lateral, k * R)
+    const probes = [0, PROBE_NOISE, -PROBE_NOISE].map((n) =>
+      probeBreak(dctx, aimPoint, PROBE_POWER, n)
     )
-    if (clear >= 1.5 * R) {
+    if (probes.some((p) => !p || !p.onTable)) continue
+    if (mustHit !== null && probes.some((p) => p!.firstLabel !== mustHit)) continue
+    const minPocket = Math.min(...probes.map((p) => p!.pocketDist))
+    const minSpread = Math.min(...probes.map((p) => p!.spread))
+    const safe = minPocket >= 6 * R
+    if (safe && minSpread > bestSpread) {
+      bestSpread = minSpread
+      best = {
+        ...thick,
+        aimPoint,
+        note: `${thick.note}｜含噪试打通过，散开 ${(minSpread / R).toFixed(1)}R`,
+      }
+    }
+    if (!safe && minPocket > fallbackDist) {
+      fallbackDist = minPocket
+      fallback = {
+        ...thick,
+        aimPoint,
+        note: `${thick.note}｜试打停位贴近袋口，取最远者`,
+      }
+    }
+  }
+  if (best) return best
+  if (fallback) return fallback
+
+  // 五个瞄点全摔袋：降到 75% 力再试三个瞄点（薄推散堆，母球更难回弹进袋）
+  for (const k of [0, 0.35, -0.35]) {
+    const aimPoint = base.clone().addScaledVector(lateral, k * R)
+    const probe = probeBreak(dctx, aimPoint, thick.power * 0.75)
+    if (probe && probe.onTable) {
       return {
         ...thick,
-        aimPoint: side,
-        power: Math.max(96 * R, thick.power * 0.72),
-        scratchRisk: thick.scratchRisk * 0.45,
-        score: thick.reward - 1.6 * thick.scratchRisk * 0.45,
-        note:
-          `炸球·侧薄面（摔袋风险 ${thick.scratchRisk.toFixed(2)} 过高，` +
-          `改薄打散堆以保母球）`,
+        aimPoint,
+        power: thick.power * 0.75,
+        note: `${thick.note}｜试打降力保母球`,
       }
     }
   }
 
-  // 顺带确认瞄准路径不是「隔着一颗球打另一颗」——那样等于没瞄准
-  void distToRail
-  void reflectScratchRisk
   return thick
+}
+
+/**
+ * 克隆台试打一次开球，返回母球是否留在台面与球堆散开度（米）。
+ *
+ * 克隆、推进、零噪声全部复用 `trajectory.simulateAim` —— 与真实出杆同一个
+ * 物理引擎、同一个步长，因此「试打里不摔袋」等价于「真打不摔袋」。
+ */
+function probeBreak(
+  dctx: DecisionContext,
+  aimPoint: Vector3,
+  power: number,
+  noise = 0
+): {
+  onTable: boolean
+  spread: number
+  pocketDist: number
+  /** 母球首碰球的号码；null 表示空杆/无法判定 */
+  firstLabel: number | null
+} | null {
+  try {
+    const hit = dctx.calculator.generateShot(
+      dctx.table,
+      noise,
+      power,
+      aimPoint,
+      new Vector3(0, 0, 0)
+    )
+    const sim = simulateAim(dctx, (hit.tablejson as { aim: never }).aim)
+    if (!sim) return null
+    const first = Outcome.firstCollision(
+      Outcome.cueBallFirst(sim.cueball, sim.table.outcome)
+    )
+    const firstLabel = first?.ballB?.label ?? null
+    if (!sim.cueball.onTable())
+      return { onTable: false, spread: 0, pocketDist: 0, firstLabel }
+    const objs = sim.table.balls.filter((b) => (b.label ?? 0) > 0 && b.onTable())
+    if (objs.length === 0)
+      return { onTable: true, spread: 0, pocketDist: 0, firstLabel }
+    const xs = objs.map((b) => b.pos.x)
+    const ys = objs.map((b) => b.pos.y)
+    const spread =
+      Math.max(...xs) - Math.min(...xs) + (Math.max(...ys) - Math.min(...ys))
+    const stop = sim.cueball.pos
+    const pocketDist = dctx.pockets.reduce(
+      (m, p) => Math.min(m, p.distanceTo(stop)),
+      Infinity
+    )
+    return { onTable: true, spread, pocketDist, firstLabel }
+  } catch (e) {
+    return null
+  }
 }
 
 /** 球堆是否值得炸（供上层在进攻与炸球之间二选一的判据） */

@@ -253,6 +253,8 @@
     cuePopupOpacity: 1,
     // v1.18.20：帧率上限，默认 60（120Hz 平板满速渲染会掉到 30fps 以下）
     fpsCap: 60,
+    // v1.20.0：开球权，默认胜方开球（与 settings.ts / menu-cn.js 对齐）
+    breakRule: "winner",
   }
 
   function load() {
@@ -346,6 +348,10 @@
       $("fpscap").value = String(fi)
       if ($("fpscapv")) $("fpscapv").textContent = FL(FPS_STEPS[fi])
     }
+    // v1.20.0：开球权回显（旧存档无该字段时按默认「胜方开球」显示）
+    if ($("breakRule")) {
+      $("breakRule").value = st.breakRule === "alternate" ? "alternate" : "winner"
+    }
   }
   sync()
 
@@ -392,6 +398,13 @@
       if (typeof v !== "number") v = 60
       st.fpsCap = v
       if ($("fpscapv")) $("fpscapv").textContent = FL(v)
+      save(st)
+    })
+  }
+  // v1.20.0：开球权（8 球 / 9 球）。下一局重开时由 breakorder 读取，无需实时刷新画面。
+  if ($("breakRule")) {
+    $("breakRule").addEventListener("change", function (e) {
+      st.breakRule = e.target.value === "alternate" ? "alternate" : "winner"
       save(st)
     })
   }

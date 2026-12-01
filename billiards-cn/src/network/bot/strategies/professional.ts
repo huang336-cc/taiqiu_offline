@@ -114,7 +114,7 @@ import {
   predictsCushionContact,
   stopNearestPocket,
 } from "../decision/trajectory"
-import { planBreak, breakIsWorthwhile } from "../decision/breaker"
+import { planBreak } from "../decision/breaker"
 import {
   rankClearance,
   clearanceFactorOf,
@@ -364,7 +364,15 @@ export class Professional extends TheFarJaw {
     // 风险可控时，用炸球方案直接出杆；否则落回常规枚举（例如球已散开）。
     if (this.profile.useBreakEval && dctx.isBreak) {
       const breakPlan = planBreak(dctx)
-      if (breakPlan && breakIsWorthwhile(breakPlan)) {
+      /**
+       * v1.20.0：开球杆**无条件**走开球方案，不再用 `breakIsWorthwhile` 卡门槛。
+       *
+       * 9 球菱形堆只有 9 颗，紧凑度/行程算出来的 score 常低于 0.15，旧门槛
+       * 于是把开球让给常规枚举 → 实际走的是「安全球」轻碰 1 号：球堆几乎
+       * 没散开，母球还 2/4 滚进袋。开球是规则规定必须做的动作，不存在
+       * 「不值得开」这个选项；安全性由 breaker 内部的克隆台试打保证。
+       */
+      if (breakPlan) {
         const bBudget = errorBudget(dctx, 0.35, "break", false)
         const bHit = calculator.generateShot(
           context.table,

@@ -1,13 +1,13 @@
 {
   "app": "billiards-cn",
-  "version": "1.19.2",
-  "build": "261201.1501",
-  "generated": "2026-12-01T07:01:43.704Z",
+  "version": "1.20.0",
+  "build": "261201.1809",
+  "generated": "2026-12-01T10:09:59.092Z",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "1.18.4",
   "notes": "",
-  "totalBytes": 31550647,
+  "totalBytes": 31559023,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -50,8 +50,8 @@
       "h": "f36f54e55ab42ec5eb9e2f751fc7bb293b2bdcef"
     },
     "changelog-data.js": {
-      "s": 579347,
-      "h": "30246c0ba99f0a6b7773bfa54bf8588337f93e23"
+      "s": 580613,
+      "h": "f3065df2d472b6463e1dd903f35237649248dc50"
     },
     "css/aiminputs.css": {
       "s": 9814,
@@ -146,40 +146,40 @@
       "h": "3a2af44d826497889f969d0bcb32ecc410c254d2"
     },
     "cue-texture-factory.js": {
-      "s": 53897,
-      "h": "1e879b5ab7bd472499e0674d03017b208c0112b0"
+      "s": 53990,
+      "h": "dece1f8f2d6daa153e8183e24dfb7b7511db8992"
     },
     "favicon.png": {
       "s": 6008,
       "h": "9346dde2ca4cf514dc1d7c6d0b9f1c91f5d479cd"
     },
     "help-cn.js": {
-      "s": 18673,
-      "h": "7f0f0faec5ab23e0e5bd3e5823d6149901249967"
+      "s": 19302,
+      "h": "fa3934b5834f7038f0663dbad60bfc39615e5b45"
     },
     "help.html": {
-      "s": 8929,
-      "h": "ce49d8a7d3b4da4d543463b1d503b2daf780fa4e"
+      "s": 9630,
+      "h": "7279e9cb57a541d8711dc4c7dfccd50cc2fa3faf"
     },
     "index.html": {
-      "s": 95705,
-      "h": "aae5677feba09658f44aa695e3e9038956aa536a"
+      "s": 97019,
+      "h": "f4f0c0f1f62843b1e5942523dc5e5afb3bbbb111"
     },
     "index.js": {
-      "s": 680423,
-      "h": "4f6a69f913b4c875a3cd3ad60a253af47ee0ce7f"
+      "s": 683201,
+      "h": "4a848bb8a17a13a88d917c06baaa33abd8649b5f"
     },
     "js/home-v2.js": {
       "s": 15328,
       "h": "13577c9d4ad6ba46a09de38f15adef919bdbfa44"
     },
     "menu-cn.js": {
-      "s": 146367,
-      "h": "a6578c02d989d68af50cc8e1c2d8e7ea1d607bcb"
+      "s": 147043,
+      "h": "477c0a34e3961306444f801b5d73ca254b427ebc"
     },
     "menu.html": {
-      "s": 54434,
-      "h": "d79ff353a67bf053168ec134a7c10cb7a419991e"
+      "s": 55260,
+      "h": "5b853fe48bd9c2aa0264b15980f265ce255c48bf"
     },
     "models/background.bin": {
       "s": 992,
@@ -590,8 +590,8 @@
       "h": "6638b4e12b76c656e44ab976ee61d30ef51da1c8"
     },
     "skin-factory.js": {
-      "s": 117282,
-      "h": "89273abd1985942ce9bf2e38718598a29355a4bd"
+      "s": 117375,
+      "h": "d145d68a6983eaf58ee2ffd115d6a459b3b67f7d"
     },
     "skin-preview-3d.js": {
       "s": 29616,

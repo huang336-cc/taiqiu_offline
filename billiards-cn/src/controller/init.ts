@@ -9,6 +9,9 @@ import { Replay } from "../controller/replay"
 import { Session } from "../network/client/session"
 import { Spectate } from "./spectate"
 import { Aim } from "./aim"
+import { PlaceBallEvent } from "../events/placeballevent"
+import { Settings } from "../utils/settings"
+import { nextStarter } from "../utils/breakorder"
 
 /**
  * Initial state of controller.
@@ -54,6 +57,29 @@ export class Init extends ControllerBase {
         new BreakEvent(this.container.table.shortSerialise())
       )
       return new Aim(this.container)
+    }
+    /**
+     * v1.20.0：开球权 —— 人机对战下一局可能轮到电脑先开球。
+     *
+     * 「胜方开球 / 轮流开球」记录在 localStorage（utils/breakorder.ts），
+     * 重开一局（reload）后在这里读取。轮到电脑开球时，本地玩家不能再进
+     * `PlaceBall` 摆自己的球，而要像「自己犯规后把球权交出去」那样：
+     *   ① 把开球点以 `PlaceBallEvent(useStartPos=true)` 发给电脑，
+     *      电脑侧 `handlePlaceBall` 落位后直接出杆（开局杆不做自由球评估）；
+     *   ② 本地进入 `WatchAim` 观战，等电脑这杆打完再按正常换手切回瞄准。
+     * 斯诺克 `nextStarter` 恒返回 0，走的仍是下面的老路径。
+     */
+    if (Session.isBotMode()) {
+      if (
+        nextStarter(
+          this.container.rules.rulename,
+          Settings.get().breakRule
+        ) === 1
+      ) {
+        const startPos = this.container.rules.placeBall()
+        this.container.sendEvent(new PlaceBallEvent(startPos, undefined, true))
+        return new WatchAim(this.container)
+      }
     }
     /**
      * ⚠️ v1.3.85 修复「白色尖楔泄漏」的第二个入口。

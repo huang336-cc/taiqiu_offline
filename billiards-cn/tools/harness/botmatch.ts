@@ -372,6 +372,10 @@ function playMatch(
       (b) => b !== balls[0] && remaining.has(b)
     )
     const scratched = Outcome.isCueBallPotted(table.cueball, outcome)
+    // v1.20.0 诊断：开球杆摔袋单独打点，便于统计「电脑开球把母球打进袋」的比例
+    if (shots === 1) {
+      console.log(`[BREAK] scratch=${scratched ? 1 : 0} path=${shotKind}`)
+    }
     const firstHitTarget = Outcome.firstCueContact(balls[0], outcome, targets)
 
     if (kindKey === "attack" && pottedMine.length > 0) attackPots++

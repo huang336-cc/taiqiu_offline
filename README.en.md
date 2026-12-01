@@ -8,9 +8,14 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
-[![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20play)-brightgreen.svg)](#privacy)
+[![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
+[![Version](https://img.shields.io/badge/version-v1.20.0-blue.svg)](../../releases/latest)
 
-A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. From v1.3.65, optional **LAN multiplayer** (same Wi-Fi / local network direct connection) is available, requesting exactly one `INTERNET` permission with no external network traffic.
+A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission with no external network traffic beyond the optional content update.
+
+- Current version: **v1.20.0** (2026-12-01)
+- Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, Practice
+- Opponents: Steady / Aggressive / Professional — all computed locally
 
 <p align="center">
   <img src="docs/screenshots/menu-home.jpg" alt="Main Menu" width="48%" />
@@ -33,11 +38,20 @@ A fully Chinese, ad-free Android billiards game. Built on a realistic three.js p
 
 ## Download
 
-**Online Play Page**: <https://a7b9dc0cd0da80587.app.workbuddy.link>
+**Online Play Page**: <https://a7b9dc0cd0da80587.app.workbuddy.host/?sharecode=I67DJCFW6E>
 
-No installation needed — **play online** right in your browser, or download the latest APK directly from that page.
+> The link carries an access token `?sharecode=I67DJCFW6E` — copy it **as a whole**, including the query string. Sharing a QR code image avoids chat apps truncating the URL.
 
-You can also download the latest APK from [Releases](../../releases/latest).
+No installation needed — **play online** right in your browser, or download the latest APK from that page.
+
+### Release assets
+
+Every [Release](../../releases) ships two assets:
+
+| Asset | Purpose |
+|---|---|
+| `billiards-cn-v1.20.0.apk` | Android installer, ~16 MB, Android 5.0+ |
+| `release-v1.20.0.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -47,13 +61,19 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 
 | | |
 |---|---|
-| **Offline / LAN Play** | Offline single-player by default, optional LAN multiplayer; no external network requests, no account, no ads, no in-app purchases, no telemetry |
-| **Minimal Permissions** | `AndroidManifest.xml` declares only one `INTERNET` (LAN-play only, purely local TCP, no external requests), and no storage/location/phone/camera permissions; verify yourself with `aapt2 dump badging` |
+| **Offline / LAN Play** | Offline single-player by default, optional LAN multiplayer; no account, no ads, no in-app purchases, no telemetry |
+| **Minimal Permissions** | `AndroidManifest.xml` declares only one `INTERNET` (LAN play plus optional content update), and no storage/location/phone/camera permissions; verify yourself with `aapt2 dump badging` |
 | **All Chinese** | Menus, gameplay, settings, foul prompts, and results text fully localized |
 | **Realistic Physics** | Inherits the original project's ball collision, spin (English), cushion rebound, and friction models |
-| **Local AI** | Two difficulty levels (Steady / Aggressive), all computed locally |
-| **Adjustable Quality** | Six-tier LOD graphics system with automatic device performance detection; runs smoothly even on low-end devices |
-| **Game Modes** | Nine-ball, Snooker, Three-cushion Billiards, Practice mode |
+| **Five game modes** | 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, and Practice, with foul and win conditions implemented to standard rules |
+| **Three AI tiers** | Steady, Aggressive, Professional. The professional tier plays combination shots, one-cushion banks, and cluster breakouts; the lower tiers run a first-contact self-check to avoid fouls. Everything runs locally |
+| **Selectable break order** | "Winner breaks" (default) or "Alternate breaks", effective in 8-Ball and 9-Ball; snooker always starts with the player. The AI breaks automatically when it is its turn |
+| **Adjustable quality** | Six-tier LOD system plus a frame-rate cap (30 / 60 / 90 / 120 / unlimited), with automatic device detection so low-end phones stay smooth |
+| **Three UI themes** | Paper / Felt / Midnight, switched instantly, applied globally and remembered, from the home screen to the in-game HUD |
+| **20+ cue themes** | Dragon Slayer, Azure Dragon, Fire Qilin, Ultraman, Ink Cloud Dragon, Star Core and more, plus an "auto match the table" option |
+| **Seven 3D scenes** | Indoor pool hall, beach, snowy mountain, Chinese tea room, cell culture pod, seed embryo, and minimal — PBR materials with HDRI ambience |
+| **Multi-view and replay** | Aim / top-down / far view, the far view supports orbit and zoom; every match can be replayed with a free camera |
+| **Delta auto-update** | The APK pulls a SHA-1 delta on launch, typically 1–2 MB, applied on the next start; can be disabled in settings |
 
 ---
 
@@ -79,15 +99,34 @@ win/loss results, and snooker ball names are all localized; added a centralized 
 
 **Removed Networking** — Removed the WebSocket multiplayer lobby and message relay (including the `@tailuge/messaging` dependency),
 score uploads, telemetry, crash reporting, Google Fonts external links, share links, position export, and the online analysis panel.
-From v1.3.65, **LAN multiplayer** was re-added (see "Android Wrapper" below), limited to the same local network / direct connection with no external traffic.
+From v1.3.65, **LAN multiplayer** was re-added, limited to the same local network / direct connection with no external traffic.
 
 **Mobile Adaptation** — Added a six-tier LOD graphics system (render resolution / anti-aliasing / ball geometry precision),
 automatic device performance detection, notched-screen safe-area adaptation, landscape layout optimization, and vibration feedback on pots and collisions.
 
 **New Features** — Chinese main menu, built-in operation guide page, built-in game settings panel (synced in real time between menu and in-game),
-an in-app open-source license & credits page, and LAN multiplayer.
+an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
-**Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN-play only: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server; online features remain disabled).
+**Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN play: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server).
+
+**Recent versions (v1.9 – v1.20)**
+
+- **AI overhaul (v1.19 – v1.20)**: all three tiers rewritten. The professional tier gained combination shots,
+  one-cushion banks and cluster breakouts, with its offense threshold calibrated against measured pot rates (0.72 → 0.65).
+  Steady and Aggressive moved to a shared shot planner with a first-contact self-check. Over 80 racked 8-ball games:
+  Steady went from 25.3 to 21.0 shots per rack and 14.0% → 5.8% foul rate; Aggressive from 20.8 to 15.7 shots and 13.4% → 3.6%.
+- **Break order (v1.20.0)**: new "winner breaks / alternate breaks" setting, shared by the home screen and the in-game panel;
+  the AI can now genuinely break. Fixed the AI scratching on the break (the shot is pre-validated on a cloned table at
+  worst-case power and ±angle error, keeping only plans where the cue ball stays up and rests at least 6 ball radii from a pocket)
+  and fixed 9-ball breaks failing to spread the rack (the legal target set holds only the 1-ball, so cluster detection saw "no rack"
+  and degraded to a soft safety shot).
+- **Rules (v1.19.0)**: pocketing the black 8 on the break in Chinese 8-ball now respots it on the foot spot and keeps the breaker at the table.
+- **Performance and feel (v1.18.x)**: frame-rate cap (30/60/90/120/unlimited); shadows update on demand instead of every frame;
+  adjustable opacity for the cue-ball popup so it stops covering the table.
+- **Appearance (v1.9 – v1.18)**: 20+ cue themes and seven 3D scenes (indoor, beach, snow, tea room, cell pod, seed embryo, minimal);
+  three UI themes covering every secondary page and the in-game HUD.
+- **Distribution (since v1.15.0)**: delta auto-update, downloading only changed files (usually 1–2 MB) with no reinstall
+  while the native shell version is unchanged; the toggle lives in settings.
 
 ---
 
@@ -95,7 +134,9 @@ an in-app open-source license & credits page, and LAN multiplayer.
 
 This app does not send any data to external servers and collects no information:
 
-- The `INTERNET` permission is used **only for LAN multiplayer**: it listens on a TCP port in-process and connects to the opponent's phone purely locally, sending no external requests; no connection is established unless LAN play is active
+- The `INTERNET` permission is used for **LAN multiplayer** and the **optional content update**: LAN play listens on a TCP port
+  in-process and connects to the opponent's phone purely locally; the update only fetches delta files from this project's release
+  site and carries no device information. With the update toggle off, no connection is established
 - No storage, location, phone, camera, or any other permissions are declared
 - All resources (three.js, models, sounds) are packaged inside the APK with zero external links at runtime
 - No account, no telemetry, no ad SDK
@@ -109,9 +150,11 @@ Single-player involves no network traffic at all and works even with airplane mo
 ```
 billiards-cn/          Game engine
   src/                 TypeScript source
+    controller/rules/  Rule implementations (8-ball / 9-ball / snooker / 3-cushion)
+    network/bot/       Local AI (strategy, shot planning, combos, banks, breakouts)
   dist/                Build output (open menu.html in a browser to try it)
+  docs/                Release notes and release log
   webpack.config.js    Bundling configuration
-  LICENSE              Full GPL-3.0 license text
 
 billiards-apk/         Android wrapper
   AndroidManifest.xml  App manifest (INTERNET only, for LAN play)
@@ -119,7 +162,7 @@ billiards-apk/         Android wrapper
   res/                 Icons and string resources
   build-apk.sh         One-click build script
 
-docs/                  Installation and release notes
+docs/                  Installation guide, release notes, screenshots
 开源声明.md             GPL-3.0 derivative notice and third-party component list
 ```
 

@@ -49,6 +49,11 @@ export interface GameSettings {
   spinDotOpacity: number
   /** v1.18.12：白球操作弹窗整体透明度（0.2~1）。调低让整个面板淡化、不遮挡球台视野。 */
   cuePopupOpacity: number
+  /**
+   * v1.20.0：开球权规则。winner = 上一局胜者开球；alternate = 双方轮流开球。
+   * 仅 8 球 / 9 球生效，斯诺克固定玩家先开（见 utils/breakorder.ts）。
+   */
+  breakRule: BreakRule
 }
 
 const STORAGE_KEY = "billiards_cn_settings_v1"
@@ -88,10 +93,14 @@ const DEFAULTS: GameSettings = {
   spinDotOpacity: 1,
   // v1.18.12：白球弹窗整体默认全不透明（保持原有观感），用户可自行调低
   cuePopupOpacity: 1,
+  // v1.20.0：开球权默认「胜方开球」——上一局赢的人下一局继续开球。
+  // 一旦用户在设置里改过就写进存档，之后每次启动都沿用，不再回到推荐值。
+  breakRule: "winner",
 }
 
 
 import { ENV_SCENES, SKINS, TABLE_SKINS, CUE_THEMES, getSkin, getTableSkin, getCueTheme, getEnvScene } from "./skin-catalog"
+import type { BreakRule } from "./breakorder"
 export { SKINS, TABLE_SKINS, CUE_THEMES, ENV_SCENES, getSkin, getTableSkin, getCueTheme, getEnvScene }
 export type { SkinDef, TableSkinDef, CueThemeDef, EnvSceneDef } from "./skin-catalog"
 
@@ -207,6 +216,13 @@ export class Settings {
      */
     if (!Number.isFinite(merged.fpsCap)) merged.fpsCap = 60
     if ([0, 30, 60, 90, 120].indexOf(merged.fpsCap) < 0) merged.fpsCap = 60
+    /**
+     * v1.20.0：开球权白名单。旧存档 merge 后为默认 "winner"；
+     * 脏数据（null / 其他字符串）一律回落到 "winner"，避免 nextStarter 走错分支。
+     */
+    if (merged.breakRule !== "winner" && merged.breakRule !== "alternate") {
+      merged.breakRule = "winner"
+    }
     // v1.2.11 #F10：横向瞄准滑动条不再可关闭，强制恒 true。
     // 旧存档可能存了 false，这里纠正；UI 开关已从 help.html 删除。
     merged.aimSlider = true

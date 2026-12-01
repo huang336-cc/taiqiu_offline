@@ -57,7 +57,13 @@ if [ -n "$VERSION" ]; then
     VC_DATE="$(date +%y%m%d)"                    # 2026-11-15 -> 261115
     VC_MINOR="$(echo "$VERSION" | cut -d. -f2)"
     VC_PATCH="$(echo "$VERSION" | cut -d. -f3)"
-    VC_SERIAL=$(( 10#$VC_MINOR * 100 + 10#$VC_PATCH ))
+    # v1.14.0：改为 次版本×10 + 修订，恒 3 位、总长 9 位。
+    # 旧式「次版本×100 + 修订」在次版本 ≥ 10 时会产生 4 位序号：
+    #   v1.14.0 -> 261119 + 1400 = 2611191400（10 位），已超安卓
+    #   versionCode 上限 2100000000，aapt2 直接报 invalid android:versionCode。
+    # 日期段天然单调递增，故切换算法不会造成版本码倒退；
+    # v1.8.3 的 261113803 这类历史值只在更早日期，不受影响。
+    VC_SERIAL=$(( 10#$VC_MINOR * 10 + 10#$VC_PATCH ))
     VERSION_CODE="${VC_DATE}$(printf '%03d' "$VC_SERIAL")"
   fi
   echo "[版本] 将 AndroidManifest 的 versionName/versionCode 同步为 $VERSION / $VERSION_CODE"
@@ -77,6 +83,23 @@ export PATH="$BUILD_TOOLS:$PATH"
 rm -rf compiled obj apk_content assets base.apk unsigned.apk aligned.apk "$OUT_APK"
 mkdir -p compiled obj assets
 
+# ---------- 0.5 生成热更新基线 ----------
+# v1.15.0：APK 内置一份「本版全量文件的 SHA-1 清单」（assets/dist/ota-base.json）。
+# 客户端首次检查更新时拿它和服务端 update.json 做差，只下载真正变化的文件；
+# 没有这份基线就只能全量重下 44MB，热更新就失去意义了。
+# 因此它是**构建必需品**，缺失直接失败，不允许悄悄产出一个「永远全量更新」的包。
+echo "[0/6] 生成热更新基线清单"
+OTA_JS="$WEB_DIST/../tools/publish/make-ota.js"
+if [ -f "$OTA_JS" ]; then
+  if command -v node >/dev/null 2>&1; then
+    node "$OTA_JS" --version="$VERSION" >/dev/null || { echo "!! 生成 ota-base.json 失败"; exit 1; }
+  else
+    echo "!! 未安装 node，无法生成 ota-base.json"; exit 1
+  fi
+fi
+[ -s "$WEB_DIST/ota-base.json" ] || { echo "!! 缺少 $WEB_DIST/ota-base.json"; exit 1; }
+echo "  基线就绪：$(stat -c %s "$WEB_DIST/ota-base.json") 字节"
+
 # ---------- 1. 把网页产物塞进 assets ----------
 echo "[1/6] 打包网页资源到 assets/dist"
 mkdir -p assets/dist
@@ -84,6 +107,9 @@ cp -r "$WEB_DIST"/. assets/dist/
 # 不要把下载用的 APK 安装包打进 app 的 assets（否则每次构建都会把 dist 里
 # 的历史 .apk 一起塞进安装包，体积翻倍且无意义）。
 rm -f assets/dist/*.apk
+# v1.15.0：update.json 是「服务端清单」，不进包；包内只保留 ota-base.json。
+# 两者内容几乎一致，但混进去会让排查时误以为内置版本已经是最新服务端版本。
+rm -f assets/dist/update.json
 # 同样不要把「发布资产包」打进 app：dist 目录偶尔会残留给 GitHub 出的
 # 单一 zip 发布包（如 taiqiu-vX.Y.Z-release.zip），内含 sdk.tar.gz、
 # 仓库 bundle、源码等，单包可超 40MB——不排掉会把 APK 撑到 40+MB。

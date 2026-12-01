@@ -15,6 +15,7 @@
  * 存储用 localStorage（与 settings.ts 同一套持久化习惯），不依赖网络、
  * 不依赖后端，APK 离线可用。localStorage 在 file:// / https:// 虚拟站点下均可用。
  */
+import { clearBreakRecord } from "./breakorder"
 
 const SERIES_KEY = "billiards_cn_series_v1"
 
@@ -90,6 +91,9 @@ export function resetSeries(): void {
   } catch (e) {
     /* 忽略 */
   }
+  // v1.20.0：系列赛结束，开球权记录一并清零 —— 下一轮新对局从玩家开球开始，
+  // 否则「胜方开球」会把上一轮的胜负带进新系列赛。
+  clearBreakRecord()
 }
 
 /**

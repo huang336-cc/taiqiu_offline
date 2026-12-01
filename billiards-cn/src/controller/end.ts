@@ -5,6 +5,7 @@ import { MatchResult, MatchResultHelper } from "../network/client/matchresult"
 import { Session } from "../network/client/session"
 import { BreakEvent } from "../events/breakevent"
 import { Replay } from "./replay"
+import { recordFrameWinner } from "../utils/breakorder"
 
 export class End extends Controller {
   override get name(): string {
@@ -55,6 +56,19 @@ export class End extends Controller {
     console.log("table id cleared")
 
     const wasBotWin = !this.result && Session.isBotMode()
+    /**
+     * v1.20.0：记录本局胜者，供下一局「胜方开球 / 轮流开球」使用。
+     *
+     * 只对人机对战记录：练习模式没有对手，局域网没有「本地系列赛」语义，
+     * 二者仍保持原来的玩家/主机先开。斯诺克即便记录了，`nextStarter`
+     * 也恒返回玩家先开（固定开球顺序）。
+     */
+    if (Session.isBotMode()) {
+      const iWon = this.result
+        ? MatchResultHelper.isWinner(this.result)
+        : false
+      recordFrameWinner(this.container.rules.rulename, iWon ? 0 : 1)
+    }
     if (wasBotWin) {
       return
     }

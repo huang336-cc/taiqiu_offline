@@ -533,6 +533,8 @@
     language: "zh",
     // v1.16.0：界面主题（felt 墨绿绒 / ivory 象牙纸 / midnight 霓虹夜）
     uiTheme: "ivory",
+    // v1.20.0：开球权，默认胜方开球（与 settings.ts / help-cn.js 对齐）
+    breakRule: "winner",
   }
   var UI_THEMES = { felt: 1, ivory: 1, midnight: 1 }
 
@@ -1345,6 +1347,14 @@
       saveSettings(settings)
     })
 
+    // v1.20.0：开球权（8 球 / 9 球）。写进同一份 settings，局内设置页读取同源字段。
+    if ($("setBreakRule")) {
+      $("setBreakRule").addEventListener("change", function (e) {
+        settings.breakRule = e.target.value === "alternate" ? "alternate" : "winner"
+        saveSettings(settings)
+      })
+    }
+
     // 主题按钮绑定（见 initThemeButtons）
 
     $("btnReset").addEventListener("click", function () {
@@ -1393,6 +1403,10 @@ $("setKeepViews").checked = settings.keepAllViews !== false
 // v1.3.59：$("setCueTheme") / $("setScene") 已随「外观与场景」整组从游戏设置移除，
 // 此处同步删除赋值。这两行原本没有 null 保护，只删 HTML 不删 JS 会启动即抛错白屏。
     $("setTurnTimer").value = String(settings.turnTimer || 0)
+    // v1.20.0：开球权回显（旧存档无该字段时按默认「胜方开球」显示）
+    if ($("setBreakRule")) {
+      $("setBreakRule").value = settings.breakRule === "alternate" ? "alternate" : "winner"
+    }
     // v1.8.8：同步全部主题入口的选中态（设置 / 局域网 / 游戏内）
     syncThemeButtons()
   }
