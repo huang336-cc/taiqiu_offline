@@ -100,7 +100,8 @@ export class BrowserContainer {
         return
       }
     }
-    this.ruletype = params.get("ruletype") ?? "nineball"
+    // v1.20.3：无 ruletype 时默认 8 球（与首页默认玩法一致）
+    this.ruletype = params.get("ruletype") ?? "eightball"
     // 离线版永不建立网络连接
     this.lobbyUrl = null
     this.wss = null

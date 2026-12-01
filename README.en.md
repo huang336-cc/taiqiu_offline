@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.20.2-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.20.3-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.20.2** (2026-12-02)
+- Current version: **v1.20.3** (2026-12-02)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -63,8 +63,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.20.2.apk` | Android installer, ~16 MB, Android 5.0+ |
-| `release-v1.20.2.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
+| `billiards-cn-v1.20.3.apk` | Android installer, ~16 MB, Android 5.0+ |
+| `release-v1.20.3.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -128,6 +128,10 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
   one-cushion banks and cluster breakouts, with its offense threshold calibrated against measured pot rates (0.72 → 0.65).
   Steady and Aggressive moved to a shared shot planner with a first-contact self-check. Over 80 racked 8-ball games:
   Steady went from 25.3 to 21.0 shots per rack and 14.0% → 5.8% foul rate; Aggressive from 20.8 to 15.7 shots and 13.4% → 3.6%.
+- **Replay and home screen (v1.20.3)**: the replay control strip lost its full dark background; only the seek bar
+  and separate pause / speed / top-view buttons remain. The default replay camera moved from 128R to 165R so the
+  whole table and both ball-return rails fit on screen, and it resets on every entry. The home screen now puts
+  8-ball first and selects it by default, while still remembering the last mode you picked.
 - **Settings cleanup (v1.20.1 – v1.20.2)**: removed the leftover volume slider from the in-game Sound section
   (v1.18.2 only removed the home-screen one); volume now follows the system keys. The in-game help page and its
   assets carry a build stamp so a stale browser cache can no longer serve the old panel.

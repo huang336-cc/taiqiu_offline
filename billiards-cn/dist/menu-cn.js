@@ -507,7 +507,7 @@
     aimAssist: true,
     seenGuide: false,
     turnTimer: 0,
-    lastRule: "nineball",
+    lastRule: "eightball",
     lastOpponent: "solo",
     // v1.3.65：局域网对战「加入房间」时上次输入的对方 IP（可带 :端口）
     lastLanHost: "",
@@ -715,7 +715,7 @@
 
   /* ---------------- 界面状态 ---------------- */
 
-  var selectedRule = settings.lastRule || "nineball"
+  var selectedRule = settings.lastRule || "eightball"
   var selectedOpponent = settings.lastOpponent || "solo"
   // v1.8.8：打开局域网模态前选的是哪种对手，关闭时原样退回
   var lanPrevOpponent = selectedOpponent === "lan" ? "solo" : selectedOpponent
@@ -813,7 +813,7 @@
   function ensureRulesBody(forceRule) {
     var bodyEl = $("rulesBody")
     if (!bodyEl) return
-    var rule = forceRule || selectedRule || "nineball"
+    var rule = forceRule || selectedRule || "eightball"
     var dict = I18N[curLang()].modeRules || I18N.zh.modeRules
     var info = dict[rule] || dict.nineball
     if (!info) return

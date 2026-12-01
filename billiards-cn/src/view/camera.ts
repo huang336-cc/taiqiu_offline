@@ -782,7 +782,19 @@ this.aimView(aim, 1)
   // v1.10.1：默认机位从「贴台面 R*42≈1.4m」改为「全桌斜视 R*128≈4.2m」，
   // 与 farView 的 FAR_DIST≈4.2m 同量级。旧默认太近，一进回放只能看到半张球桌、
   // 视角贴着台面 —— 用户反馈"根本无法调整到正确观看视角"的根因。
-  freeCam = { yaw: Math.PI * 0.75, pitch: 0.52, dist: R * 128 }
+  //
+  // v1.20.3：128R 仍偏近，球桌两端会被裁、桌下集球盘只在转动后才勉强露一点。
+  // 用户原话：「默认视角拉远一点，我看完能调节一次角度就可以看到集球盘，
+  // 而不是放大缩小一次」——即距离要一步到位，动手只用来转角度。
+  // 165R≈5.4m 实拍：整桌完整入画，两侧金色集球轨道同屏可见。
+  private static readonly REPLAY_FREE_DIST = R * 165
+  private static readonly REPLAY_FREE_YAW = Math.PI * 0.75
+  private static readonly REPLAY_FREE_PITCH = 0.52
+  freeCam = {
+    yaw: Camera.REPLAY_FREE_YAW,
+    pitch: Camera.REPLAY_FREE_PITCH,
+    dist: Camera.REPLAY_FREE_DIST,
+  }
   private static readonly FREE_PITCH_MIN = 0.18
   private static readonly FREE_PITCH_MAX = 1.45
   private static readonly FREE_DIST_MIN = R * 14
@@ -811,6 +823,19 @@ this.aimView(aim, 1)
       Camera.FREE_DIST_MIN,
       Math.min(Camera.FREE_DIST_MAX, this.freeCam.dist * factor)
     )
+  }
+
+  /**
+   * v1.20.3：进入回放时把自由视角复位到默认机位。
+   *
+   * 此前 freeCam 是实例状态，上一次回放里用户拉近 / 转过的角度会带到下一局，
+   * 于是「默认视角」实际上取决于上次操作，有时一进去就贴着球台。
+   * 每次进入回放都从 165R 斜视复位，用户只需转角度就能看到集球盘。
+   */
+  resetReplayFreeCam() {
+    this.freeCam.yaw = Camera.REPLAY_FREE_YAW
+    this.freeCam.pitch = Camera.REPLAY_FREE_PITCH
+    this.freeCam.dist = Camera.REPLAY_FREE_DIST
   }
 
   /** 切换到自由视角模式（由 Replay 控制器调用） */

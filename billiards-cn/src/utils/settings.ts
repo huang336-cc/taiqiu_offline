@@ -67,7 +67,7 @@ const DEFAULTS: GameSettings = {
   volume: 1,
   aimAssist: true,
   seenGuide: false,
-  lastRule: "nineball",
+  lastRule: "eightball",
   vsBot: false,
   // v1.18.20：默认锁 60 帧。此前默认 0（不限），而 120Hz 平板会按 120fps
   // 索要渲染，GPU 直接被压到 30fps 以下；锁 60 后每帧预算翻倍，帧率反而更稳。

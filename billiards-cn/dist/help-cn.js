@@ -242,7 +242,7 @@
     sound: true,
     aimAssist: true,
     seenGuide: false,
-    lastRule: "nineball",
+    lastRule: "eightball",
     vsBot: false,
     targetLineLength: 2,
     aimLine: true,

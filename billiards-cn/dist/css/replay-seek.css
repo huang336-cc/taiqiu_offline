@@ -17,13 +17,14 @@
      v1.15.4：整条加高 —— 用户反馈实机上进度条太窄、点不准。改为 6px 上下留白，
      配合下面 40px 的拖拽轨道，整条命中高度约 52px（+ 上下各 14px 扩展热区）。 */
   padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
-  background: rgba(18, 14, 9, 0.72);
+  /* v1.20.3：去掉整条黑灰底板 —— 只保留进度条与按钮本身，背景纯透明，
+     不再用深色条 + 金色描边 + 模糊把画面底部切掉一块。 */
+  background: transparent;
   border: none;
-  border-top: 1px solid rgba(212, 175, 55, 0.5);
   border-radius: 0;
-  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-sizing: border-box;
 }
 

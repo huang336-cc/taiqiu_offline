@@ -359,7 +359,11 @@ export class Replay extends ControllerBase {
     // 6) 默认自由视角（图解/开伦仍俯视）
     const keepTop = this.diagram || container.rules.rulename === "threecushion"
     if (keepTop) container.view.camera.forceMode(container.view.camera.topView)
-    else container.view.camera.forceFreeView()
+    else {
+      // v1.20.3：每次进回放都复位机位，避免上一局的拉近/角度残留
+      container.view.camera.resetReplayFreeCam()
+      container.view.camera.forceFreeView()
+    }
   }
 
   override onFirst() {
