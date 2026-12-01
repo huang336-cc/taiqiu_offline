@@ -71,7 +71,7 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 | **Adjustable quality** | Six-tier LOD system plus a frame-rate cap (30 / 60 / 90 / 120 / unlimited), with automatic device detection so low-end phones stay smooth |
 | **Three UI themes** | Paper / Felt / Midnight, switched instantly, applied globally and remembered, from the home screen to the in-game HUD |
 | **20+ cue themes** | Dragon Slayer, Azure Dragon, Fire Qilin, Ultraman, Ink Cloud Dragon, Star Core and more, plus an "auto match the table" option |
-| **Seven 3D scenes** | Indoor pool hall, beach, snowy mountain, Chinese tea room, cell culture pod, seed embryo, and minimal — PBR materials with HDRI ambience |
+| **Seven 3D scenes** | Indoor pool hall, beach, snowy mountain, Chinese tea room, cell culture pod, seed embryo, and minimal — indoor and tea room are realistic PBR models, the rest are procedural environments |
 | **Multi-view and replay** | Aim / top-down / far view, the far view supports orbit and zoom; every match can be replayed with a free camera |
 | **Delta auto-update** | The APK pulls a SHA-1 delta on launch, typically 1–2 MB, applied on the next start; can be disabled in settings |
 
