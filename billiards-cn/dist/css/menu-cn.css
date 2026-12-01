@@ -430,6 +430,28 @@ text-align: center;
 color: rgba(255, 255, 255, 0.45);
 letter-spacing: 0.5px;
 }
+
+/* v1.17.5：优化全屏预览头部——加高顶栏、主题名与操作提示各自留足行距，
+   避免两行文字挤在 44px 窄条里看起来重叠；提示文字适度提亮。 */
+html body #cuePreviewOverlay .cue-preview-head {
+  min-height: 72px !important;
+  padding: 10px 56px !important;
+}
+html body #cuePreviewOverlay .cue-preview-title {
+  gap: 8px !important;
+}
+html body #cuePreviewOverlay .cue-preview-overlay-name {
+  font-size: 19px !important;
+  line-height: 1.3 !important;
+}
+html body #cuePreviewOverlay .cue-preview-overlay-tip {
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+html body #cuePreviewOverlay .cue-preview-stage {
+  border-radius: 16px !important;
+}
 .skin-card {
   -webkit-user-select: none;
   user-select: none;

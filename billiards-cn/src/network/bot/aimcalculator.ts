@@ -196,7 +196,14 @@ export class AimCalculator {
     aim.i = balls.indexOf(cueball)
 
     const lineTo = targetPos.clone().sub(cueball.pos)
-    aim.angle = atan2(lineTo.y, lineTo.x) + (Math.random() - 0.5) * noise * this.noiseScale
+    // v1.19.1：noise = 0 时**不要**调用 Math.random()。
+    // 决策层大量使用「零噪声克隆台模拟」做预测（组合球/翻袋/破堆/首撞自验），
+    // 那些模拟不该消耗随机数：否则同一局面下「AI 想了什么」会改变「AI 打出
+    // 什么」，两次运行的局面序列直接分叉，任何 A/B 对照都失去意义
+    // （实测同一 seed 两次跑，均杆数 15.5 / 16.6 无法归因）。
+    aim.angle =
+      atan2(lineTo.y, lineTo.x) +
+      (noise > 0 ? (Math.random() - 0.5) * noise * this.noiseScale : 0)
     aim.power = power
     aim.offset = spinOffset
     // v1.3.91：抬杆角（扎杆）。噪声只加在扎杆场景，普通杆保持精确 0。

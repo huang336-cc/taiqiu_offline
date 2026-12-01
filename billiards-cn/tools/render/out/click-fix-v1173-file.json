@@ -1,0 +1,96 @@
+{
+  "base": "file:///tmp/apk1174/assets/dist",
+  "results": [
+    {
+      "name": "首页处于 active",
+      "ok": true,
+      "info": "true"
+    },
+    {
+      "name": "球台外观卡可定位到2个",
+      "ok": true,
+      "info": "[\"scene\",\"cuetheme\"]"
+    },
+    {
+      "name": "横屏外观卡为横排(2张)",
+      "ok": true,
+      "info": "[{\"w\":196,\"h\":70,\"dir\":\"row\"},{\"w\":196,\"h\":70,\"dir\":\"row\"}]"
+    },
+    {
+      "name": "横屏外观卡宽度≥150px(非窄方块)",
+      "ok": true,
+      "info": "[196,196]"
+    },
+    {
+      "name": "点环境场景卡→screen-scene",
+      "ok": true,
+      "info": "screen-scene"
+    },
+    {
+      "name": "scene屏有场景卡",
+      "ok": true,
+      "info": "7"
+    },
+    {
+      "name": "点球杆主题卡→screen-cuetheme",
+      "ok": true,
+      "info": "screen-cuetheme"
+    },
+    {
+      "name": "cuetheme屏有球杆卡",
+      "ok": true,
+      "info": "19"
+    },
+    {
+      "name": "dock外观按钮→screen-scene",
+      "ok": true,
+      "info": "screen-scene"
+    },
+    {
+      "name": "玩法规则按钮→screen-rules",
+      "ok": true,
+      "info": "screen-rules"
+    },
+    {
+      "name": "规则标题非空",
+      "ok": true,
+      "info": "九球规则"
+    },
+    {
+      "name": "规则正文非空(不再空白)",
+      "ok": true,
+      "info": "len=310 text=九球台面上有 1~9 号球。每次击球必须先碰到台面上号码最小"
+    },
+    {
+      "name": "斯诺克规则按钮→screen-rules",
+      "ok": true,
+      "info": "screen-rules"
+    },
+    {
+      "name": "斯诺克规则标题正确",
+      "ok": true,
+      "info": "斯诺克规则"
+    },
+    {
+      "name": "斯诺克规则正文非空",
+      "ok": true,
+      "info": "len=2017"
+    },
+    {
+      "name": "二次点规则正文仍非空",
+      "ok": true,
+      "info": "len=2017"
+    }
+  ],
+  "errs": [
+    "console: Failed to load resource: net::ERR_FILE_NOT_FOUND",
+    "console: Failed to load resource: net::ERR_FILE_NOT_FOUND",
+    "console: Failed to load resource: net::ERR_FILE_NOT_FOUND",
+    "console: Failed to load resource: net::ERR_FILE_NOT_FOUND",
+    "console: THREE.WebGLRenderer: A WebGL context could not be created. Reason:  Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, Sandboxed = no, Optimus = no, AMD switchable = no, Reset notification strategy = 0x0000, ErrorMessage = BindToCurrentSequence failed: .",
+    "console: THREE.WebGLRenderer: A WebGL context could not be created. Reason:  Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, Sandboxed = no, Optimus = no, AMD switchable = no, Reset notification strategy = 0x0000, ErrorMessage = BindToCurrentSequence failed: .",
+    "console: THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context."
+  ],
+  "pass": 16,
+  "total": 16
+}

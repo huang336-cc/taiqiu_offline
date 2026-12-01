@@ -2,6 +2,7 @@ import { Color, Vector3 } from "three"
 import { Container } from "../../container/container"
 import { Input } from "../../events/input"
 import { Session } from "../../network/client/session"
+import { Settings } from "../../utils/settings"
 import { Overlap } from "../../utils/overlap"
 import { isFirstShot } from "../../utils/utils"
 import { unitAtAngle } from "../../utils/three-utils"
@@ -25,6 +26,13 @@ export class AimInputs {
   readonly cueHitElement
   /** ② 白球击球点触发按钮（展开上方紧凑面板） */
   readonly cueBallTriggerElement
+  /** v1.8.12：击球点圆点透明度设置（展开面板内） */
+  private readonly spinDotOpacityElement: HTMLInputElement | null
+  private readonly spinDotOpacityValueElement: HTMLElement | null
+  /** v1.18.12：白球弹窗整体透明度设置（展开面板内） */
+  private readonly cuePopupOpacityElement: HTMLInputElement | null
+  private readonly cuePopupOpacityValueElement: HTMLElement | null
+  private readonly cuePopupElement: HTMLElement | null
   readonly objectBallStyle: CSSStyleDeclaration | undefined
   readonly objectBallOverlap: HTMLElement | null
   readonly container: Container
@@ -55,6 +63,16 @@ export class AimInputs {
     this.cueTiltElement = id("cueTilt") as AngleInput
     this.cueHitElement = id("cueHit") as HTMLButtonElement
     this.cueBallTriggerElement = id("cueBallTrigger") as HTMLButtonElement
+    this.spinDotOpacityElement = id("spinDotOpacity") as HTMLInputElement | null
+    this.spinDotOpacityValueElement = id("spinDotOpacityValue")
+    this.cuePopupOpacityElement = id("cuePopupOpacity") as HTMLInputElement | null
+    this.cuePopupOpacityValueElement = id("cuePopupOpacityValue")
+    this.cuePopupElement = id("cueballPopup") as HTMLElement | null
+    // v1.18.14：透明度合为一项——整块白球弹窗一起淡化，圆点跟随，不再单独设 opacity。
+    // 清空历史版本可能写入的 cueTip 单独透明度，避免与整块淡化叠加。
+    if (this.cueTipElement) this.cueTipElement.style.opacity = ""
+    // 初始化白球弹窗整体透明度（读持久化设置）
+    this.applyCuePopupOpacity(Settings.get().cuePopupOpacity)
     if (this.cueHitElement) {
       const params = new URLSearchParams(location.search)
       const shotClockSeconds = params.get("shotClock")
@@ -139,6 +157,10 @@ export class AimInputs {
     }
     document.addEventListener("wheel", this.mousewheel, { passive: false })
 
+    // v1.8.12：击球点圆点透明度滑块
+    this.spinDotOpacityElement?.addEventListener("input", this.onSpinDotOpacityChange)
+    // v1.18.12：白球弹窗整体透明度滑块
+    this.cuePopupOpacityElement?.addEventListener("input", this.onCuePopupOpacityChange)
     // v1.1.17：② 白球击球点面板
     this.cueBallTriggerElement?.addEventListener("click", this.toggleCueBallPopup)
     id("cueballPopup")?.addEventListener("click", this.onPopupClick)
@@ -252,7 +274,12 @@ export class AimInputs {
     this.cueBallTriggerElement?.setAttribute("aria-expanded", "false")
   }
 
-  setDisabled(disabled: boolean) {
+  /**
+   * @param skipSpinReset v1.8.12：摆球确认后进入瞄准的场景下为 true —— 保留
+   *   用户在摆球阶段设好的白球击球点/抬杆角，不在启用控件时复位。
+   *   普通回合（缺省 false）维持"启用即复位"规则。
+   */
+  setDisabled(disabled: boolean, skipSpinReset = false) {
     this.controlsDisabled = disabled || Session.isSpectator()
     // v1.4.0：控件**启用瞬间 = 新回合瞄准开始**，此时复位白球击球点。
     //
@@ -267,7 +294,7 @@ export class AimInputs {
     //      带着上一杆的打点。
     // 本钩子覆盖**所有**进入瞄准的路径（setDisabled(false) 的全部调用点
     // 都是回合开始），与 enter 的清零互为双保险。
-    if (!this.controlsDisabled) {
+    if (!this.controlsDisabled && !skipSpinReset) {
       this.resetSpinForNewTurn()
     }
     this.updateHitButton()
@@ -776,6 +803,60 @@ export class AimInputs {
     this.container.table.cue.setSpin(new Vector3(0, 0, 0), this.container.table)
     this.updateVisualState(0, 0)
     this.container.lastEventTime = performance.now()
+  }
+
+  /**
+   * v1.8.12：把击球点圆点透明度应用到 UI（#cueTip）并写回滑块/数值标签。
+   * opacity 为 0~1；滑块是 10~100 的整数百分比。
+   */
+  private applySpinDotOpacity(opacity: number) {
+    const clamped = Math.min(1, Math.max(0.1, Number.isFinite(opacity) ? opacity : 1))
+    if (this.cueTipElement) {
+      this.cueTipElement.style.opacity = String(clamped)
+    }
+    const pct = Math.round(clamped * 100)
+    if (this.spinDotOpacityElement) {
+      this.spinDotOpacityElement.value = String(pct)
+    }
+    if (this.spinDotOpacityValueElement) {
+      this.spinDotOpacityValueElement.textContent = pct + "%"
+    }
+  }
+
+  /** 滑块 input 事件：实时应用 + 持久化 */
+  private onSpinDotOpacityChange = () => {
+    const el = this.spinDotOpacityElement
+    if (!el) return
+    const opacity = Number(el.value) / 100
+    this.applySpinDotOpacity(opacity)
+    Settings.set("spinDotOpacity", opacity)
+  }
+
+  /**
+   * v1.18.12：白球弹窗整体透明度。opacity 直接作用于整个 #cueballPopup，
+   * 背景/边框/文字/滑块/圆点一起淡化，不遮挡球台视野。范围 0.2~1。
+   */
+  private applyCuePopupOpacity(opacity: number) {
+    const clamped = Math.min(1, Math.max(0.2, Number.isFinite(opacity) ? opacity : 1))
+    if (this.cuePopupElement) {
+      this.cuePopupElement.style.opacity = String(clamped)
+    }
+    const pct = Math.round(clamped * 100)
+    if (this.cuePopupOpacityElement) {
+      this.cuePopupOpacityElement.value = String(pct)
+    }
+    if (this.cuePopupOpacityValueElement) {
+      this.cuePopupOpacityValueElement.textContent = pct + "%"
+    }
+  }
+
+  /** v1.18.12：白球弹窗整体透明度滑块：实时应用 + 持久化 */
+  private onCuePopupOpacityChange = () => {
+    const el = this.cuePopupOpacityElement
+    if (!el) return
+    const opacity = Number(el.value) / 100
+    this.applyCuePopupOpacity(opacity)
+    Settings.set("cuePopupOpacity", opacity)
   }
 
   updateVisualState(x: number, y: number) {

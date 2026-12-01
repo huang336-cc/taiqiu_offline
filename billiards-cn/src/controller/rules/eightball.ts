@@ -305,6 +305,12 @@ export class EightBall implements Rules {
     // 8 号球提前进袋（非合法结束）按犯规处理：复位 8 号球，不计分。
     // 注意：合法结束（清完本组后打进 8 号）不在此分支，会正常计分并结束对局。
     if (pots.some((b) => b.label === 8) && !this.isEndOfGame(outcome)) {
+      // v1.19.0：中式黑8 —— 开球杆（本局第一杆）打进黑8只复位，不判犯规、
+      // 不换手，开球方继续击球。此前一律走 respotEightBallFoul → handleFoul，
+      // 开球撞进黑8就被判犯规并交出球权，与中式黑8规则不符。
+      if (!this.firstShotPlayed) {
+        return this.respotEightBallKeepTurn(outcome)
+      }
       return this.respotEightBallFoul()
     }
 
@@ -362,6 +368,55 @@ export class EightBall implements Rules {
         return this.handleMiss()
       }
     }
+
+    return new Aim(this.container)
+  }
+
+  /**
+   * v1.19.0：中式黑8 —— 开球杆打进黑8。
+   *
+   * 规则：黑8取出复位，开球方**继续击球**，不算犯规、不换手、不给对方自由球。
+   * 与 respotEightBallFoul 的区别仅在于球权：本杆其他合法进球照常计分
+   * （开球进球有效，但球桌仍保持开放，不按花色定组）。
+   */
+  private respotEightBallKeepTurn(outcome: Outcome[]): Controller {
+    const table = this.container.table
+    const session = Session.getInstance()
+    const eightBall = table.balls.find((b) => b.label === 8)!
+    const footSpot = new Vector3(TableGeometry.tableX / 2, 0, 0)
+    Respot.respotBehind(footSpot, eightBall, table)
+    eightBall.fround()
+
+    const scoredPots = Outcome.pots(outcome).filter(
+      (b) => b !== table.cueball && b.label !== 8
+    )
+    if (scoredPots.length > 0) {
+      this.currentBreak = scoredPots.length
+      session.addMyScore(scoredPots.length)
+      const p1typeForEvent =
+        session.playerIndex === 0 ? session.p1type : flipType(session.p1type)
+      this.container.sendEvent(
+        new ScoreEvent(
+          session.playerIndex === 0 ? session.myScore() : session.opponentScore(),
+          session.playerIndex === 1 ? session.myScore() : session.opponentScore(),
+          this.currentBreak,
+          (session.playerIndex + 1) as any,
+          p1typeForEvent
+        )
+      )
+    }
+
+    this.container.sendEvent(
+      RerackEvent.fromJson({ balls: [eightBall.serialise()] })
+    )
+    this.container.sendEvent(new WatchEvent(table.serialise()))
+    this.container.sendEvent(new StartAimEvent())
+
+    this.container.notify({
+      type: "Info",
+      title: t("breakTitle"),
+      subtext: t("eightBallRespotOnBreak"),
+    })
 
     return new Aim(this.container)
   }

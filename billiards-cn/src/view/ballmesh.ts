@@ -178,6 +178,24 @@ export class BallMesh {
       this.shadow.visible = false
       return
     }
+    /**
+     * v1.14.0（「球卡在集球通道里」修复）：一旦球心沉到台布平面以下
+     * （z < -0.5R），就当它已经进袋，立刻停止渲染。
+     *
+     * 病灶：`Pocket.updateFall` 把落袋球夹在 restingDepth（= -3R - R*id/4，
+     * 恰好是球桌模型「金色集球轨道」的高度）缓慢下沉，要再掉 1 个半径才
+     * 转 InPocket。这段过渡里球是**可见**的 —— 于是玩家看到几颗球明晃晃地
+     * 停在集球轨道上不再动，像「卡在通道里」。
+     *
+     * 这里只在渲染层兜底（物理一行不动，避免影响进袋判定/规则结算）：
+     * 台面上球 z 恒为 0、跳球 z > 0，只有落袋才会出现负 z，
+     * 所以此判据不会误伤正常球。复位/摆自由球时 z 归零，可见性自动恢复。
+     */
+    if (ball.pos.z < -0.5 * R) {
+      this.mesh.visible = false
+      this.shadow.visible = false
+      return
+    }
     if (!this.mesh.visible) this.mesh.visible = true
     if (!this.shadow.visible && Settings.get().scene !== "snow") {
       this.shadow.visible = true

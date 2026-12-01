@@ -16,8 +16,16 @@ export class Aim extends ControllerBase {
   override get name(): string {
     return "Aim"
   }
-  constructor(container) {
+  /**
+   * v1.8.12：摆球确认路径需保留用户设好的白球击球点（加塞/高低杆）与抬杆角。
+   * 正常换手、开球等路径为 false，维持"每回合击球点复位"规则。
+   * onFirst 里据此跳过控件启用时的复位。
+   */
+  private readonly preserveSpinOnFirst: boolean
+
+  constructor(container, preserveSpin = false) {
     super(container)
+    this.preserveSpinOnFirst = preserveSpin
     const table = this.container.table
 
     table.cue.aimMode()
@@ -52,12 +60,18 @@ export class Aim extends ControllerBase {
       )
       // v1.3.46：每次进入瞄准状态时复位白球击球点（加塞/高低杆），
       // 包括玩家击球后、电脑击球后、自由球摆球后等所有非自定义初始球局场景。
-      table.cue.aim.elevation = 0
+      // v1.8.12：摆球确认路径（preserveSpin=true）保留击球点与抬杆角，
+      // 不再无条件清零。其余路径（换手/开球/击球后）维持复位规则。
+      if (!preserveSpin) {
+        table.cue.aim.elevation = 0
+      }
       // 注意：此刻 aimInputs 仍处于上一杆 playShot() 设的 disabled 状态，
       // 若调用 setSpin() 会被其内部 isDisabled() 检查提前 return，复位不生效。
       // 故直接清零击球点偏移并刷新 UI（updateAimInput 内部的 updateVisualState
       // 不检查 disabled，能可靠地把白球击球点回到中心）。
-      table.cue.aim.offset.set(0, 0, 0)
+      if (!preserveSpin) {
+        table.cue.aim.offset.set(0, 0, 0)
+      }
       table.cue.updateAimInput()
     }
     this.container.view.camera.suggestMode(this.container.view.camera.aimView)
@@ -92,7 +106,8 @@ export class Aim extends ControllerBase {
     // 看过之后（首杆结束、Tutorial.finish 已 markSeenGuide），重新进入 Aim 不应
     // 再禁用——否则控件被永久锁死、游戏画面静止、无法继续击球。
     // 引导步骤 1 的 lockControls(true) 仍会负责在「重新打开新手引导」重新显示时锁定控件。
-    this.container.table.cue.aimInputs.setDisabled(forceTutorial)
+    // v1.8.12：摆球确认路径（preserveSpinOnFirst=true）跳过复位，保住击球点。
+    this.container.table.cue.aimInputs.setDisabled(forceTutorial, this.preserveSpinOnFirst)
     // v1.1.11：与 Tutorial.start 内部判断保持一致，用 hasSeenGuide()（含独立 key 兜底）。
     // 避免真机主 key 写入失败时，seenGuide 内存判定与 start 内部不一致导致每杆重显。
     // v1.5.1：forceTutorial 已蕴含「未看过引导」，此处不再用 forceTutorial 二次

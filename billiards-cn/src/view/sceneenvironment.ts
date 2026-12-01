@@ -189,6 +189,13 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
     amb: { color: 0xffffff, intensity: 0 },
     realShadow: false, indoor: true, geometric: true,
   },
+  // v1.14.0：资源包「极简」空房间。同为全封闭室内布景，复用 room 的室内
+  // 三件套灯光；amb 归零避免全局绿灯染色。
+  min: {
+    far: 70, skyRadius: 0, outdoor: false, fog: null,
+    amb: { color: 0xffffff, intensity: 0 },
+    realShadow: false, indoor: true, geometric: true,
+  },
 }
 
 /**
@@ -297,6 +304,7 @@ export function buildSceneEnvironment(sceneId: string): Group | null {
     case "tea":
     case "cell":
     case "seed":
+    case "min":
       return buildPoolEnvScene(sceneId)
     default:
       return null
@@ -316,6 +324,8 @@ function buildPoolEnvScene(sceneId: string): Group {
   g.name = "PoolEnvRoot_" + sceneId
   loadPoolEnvironment(sceneId)
     .then((env) => {
+      // v1.15.1：封闭场景整体放大，让相机有空间退后看全桌且不穿墙。
+      enlargeIndoorEnv(env)
       g.add(env)
     })
     .catch((e) => {
@@ -1946,10 +1956,38 @@ export function buildBeach(): Group {
  */
 const ROOM_HX = 6.0 // 房间半宽（X 向墙）
 const ROOM_HY = 4.0 // 房间半深（Y 向墙）
-/** 层高。必须低于所有俯视机位（最高 z≈11.7），否则相机升到顶棚之上要穿帮 */
-export const INDOOR_CEIL_Z = 2.85
+/**
+ * v1.15.1：层高阈值（俯视相机高于它时隐藏顶棚）。
+ * 封闭场景已整体放大 1.4 倍，顶棚从 2.42 抬到约 3.71；这里同步抬到 3.55，
+ * 保证「相机升到顶棚之上才藏顶棚」的判据在新尺寸下依然成立。
+ */
+export const INDOOR_CEIL_Z = 3.55
 /** 地面略低于 GROUND_Z，避免与桌脚/假阴影 z-fighting */
 const ROOM_FLOOR_Z = GROUND_Z - 0.004
+
+/**
+ * v1.15.1：封闭室内场景整体放大系数。
+ *
+ * 病根：旧房间（room/tea/min）实测墙仅 x±4.3、y±3.45、顶棚 2.42m，而相机
+ * 全桌机位要后退到 y≈-3.7 才能框住整张桌子（桌长 3.29m）—— 相机还没到位就
+ * 撞墙，表现为「拉远按钮无效 / 桌子被裁切 / 视角穿进墙里」。
+ *
+ * 做法：把整个环境 Group 等比放大 INDOOR_ENLARGE 倍，墙外扩、顶棚抬高，
+ * 相机活动空间随之变大。桌腿必须坐在地面上，故放大后整体沿 -z 平移，使
+ * 地板仍精确落回 GROUND_Z：
+ *   地板放大后 z = GROUND_Z×S，平移 GROUND_Z×(1−S) → GROUND_Z ✓
+ * 家具/吊灯等比放大、比例不变；物件位置也向外散开，房间显得更宽敞。
+ *
+ * 只作用于封闭室内场景（buildPoolEnvScene 的 5 个 + room 回退路径）；
+ * 户外雪山/沙滩完全不走这里，零回归。
+ */
+export const INDOOR_ENLARGE = 1.4
+
+/** 对封闭室内环境施加放大（幂等由调用方保证：每个 env 只在挂载时调一次）。 */
+export function enlargeIndoorEnv(env: Group): void {
+  env.scale.setScalar(INDOOR_ENLARGE)
+  env.position.z = GROUND_Z * (1 - INDOOR_ENLARGE)
+}
 
 /**
  * v1.8.9：每个场景「相机净空上界」—— 相机中心允许到达的最高 z。
@@ -1963,11 +2001,15 @@ const ROOM_FLOOR_Z = GROUND_Z - 0.004
  *   - cell/seed：顶部结构在 3.3~5.3，远高于任何机位上限(≤2.45)，不约束 → null
  *   - snow/beach：户外无天花板 → null
  *
+ * v1.15.1：封闭场景整体放大 INDOOR_ENLARGE(1.4) 后顶棚底抬到约 3.55，
+ * 这些值按 `z×S + GROUND_Z×(1−S)` 同步换算（见 enlargeIndoorEnv）。
  * 未列出的场景一律 null（不约束），保持原行为。相机侧还会再减 CEIL_CLEARANCE。
  */
 export const CAMERA_CEILING_Z: Record<string, number | null> = {
-  room: 2.32,
-  tea: 2.30,
+  room: 2.32 * INDOOR_ENLARGE + GROUND_Z * (1 - INDOOR_ENLARGE),
+  tea: 2.30 * INDOOR_ENLARGE + GROUND_Z * (1 - INDOOR_ENLARGE),
+  // v1.14.0：min 场景 Ceiling z[2.175,2.420]、Crown 同上，与 room 同档。
+  min: 2.32 * INDOOR_ENLARGE + GROUND_Z * (1 - INDOOR_ENLARGE),
 }
 
 
@@ -3022,6 +3064,8 @@ export function buildIndoorScene(sceneId: string): Group | null {
       // loadPoolEnvironment 会按 Ball_XX / Cue_Placed 规则剔除，只留环境。
       // 失败退回旧 pool_room.glb，再失败才用程序化房间。
       const attach = (env: Group) => {
+        // v1.15.1：封闭场景整体放大（新版 room 与旧版回退房间都走这条路径）。
+        enlargeIndoorEnv(env)
         g!.add(env)
         // 复用统一的阴影参与规则（地面/顶棚/墙只接收不投影）
         applyIndoorShadows(g!)

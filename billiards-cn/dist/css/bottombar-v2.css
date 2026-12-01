@@ -343,6 +343,30 @@ body.replay-mode #menu {
   text-align: center;
 }
 
+/* v1.8.12：击球点圆点透明度设置行 */
+.cueball-popup .cb-opacity-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 4px;
+}
+.cueball-popup .cb-opacity-range {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  accent-color: var(--ui-panel-border, #c89534);
+  touch-action: none;
+}
+.cueball-popup .cb-opacity-value {
+  flex: 0 0 40px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-panel-text, #f3d79a);
+  font-family: var(--font-family-primary, sans-serif);
+}
+
 /* 击球点圆盘区域（保留相对定位，供复位按钮绝对定位） */
 .cueball-popup .cb-disc-area {
   position: relative;
@@ -745,6 +769,70 @@ body.replay-mode #menu {
   display: none !important;
 }
 
+/* v1.18.9：远端/全桌视角独立按钮（设置齿轮正下方）。复用齿轮同款木纹金边，
+   一键直达 farView，不再藏在视角多态循环里。回放模式下保持可见。 */
+#farViewBtn {
+  position: fixed;
+  top: max(80px, calc(env(safe-area-inset-top, 14px) + 66px));
+  /* v1.18.17：与设置齿轮完全同尺寸，两者宽度一致（gear 56px + 2px 边框 = 60px 外径），
+     因此直接用与 #menu 相同的 right 即可圆心对齐，不再需要补偿偏移。 */
+  right: max(14px, env(safe-area-inset-right, 14px));
+  z-index: 1500;
+  /* v1.18.10：显式锁定尺寸，杜绝继承 .menuButton 的 width:100% 把按钮撑满屏幕、
+     图标经 align-items:center 被顶到屏幕正中。
+     v1.18.17：与齿轮同尺寸。宽度用 auto（= 内部 gear 外径），
+     横屏 gear 缩到 46px 时按钮盒自动跟随，圆心始终与齿轮同一竖线。 */
+  width: auto;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  color: var(--cn-gold, #e8c37a);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.18s ease;
+}
+#farViewBtn:active {
+  transform: scale(0.94);
+  filter: brightness(0.92);
+}
+#farViewBtn .gear {
+  /* v1.18.17：与设置齿轮同尺寸（56px 圆盘 + 2px 金边 = 60px 外径），
+     颜色由 ui-theme-play.css 的 HUD token 覆盖，兜底值用主题 token。 */
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--hud-panel-solid, #6b4a22) 0%, var(--hud-panel-2, #4a3014) 100%);
+  border: 2px solid var(--hud-border, #c89534);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+}
+#farViewBtn .gear svg {
+  /* v1.18.17：与齿轮图标同尺寸，两按钮视觉重量一致 */
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: var(--hud-ink, #f3d79a);
+  stroke-width: 2.2;
+}
+/* 全桌视角激活态：主题强调色勾边 + 外发光，一眼可辨当前机位 */
+#farViewBtn.active .gear {
+  border-color: var(--ui-accent, var(--hud-border, #ffe08a));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 0 14px var(--ui-accent-soft, rgba(212, 175, 55, 0.6)),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
 /* ---------- 7. 旧布局兜底隐藏 ---------- */
 .outerMenu,
 .aimControlColumn,
@@ -817,6 +905,11 @@ body.replay-mode #menu {
     height: 44px;
   }
   #menu .gear {
+    width: 46px;
+    height: 46px;
+  }
+  /* v1.18.17：横屏矮屏与齿轮同步缩小，保持两按钮同样大小、圆心对齐（图标沿用 32px 与齿轮一致） */
+  #farViewBtn .gear {
     width: 46px;
     height: 46px;
   }

@@ -10,17 +10,22 @@
     <link rel="icon" type="image/png" href="favicon.png" />
     <!-- v1.8.8：本页是 play.html 的 iframe，独立同源文档，拿不到父页面的
          实时属性 —— 必须自己读一次存档里的 uiTheme 再写到 <html>，
-         否则父页换成米白纸面时这里仍是深绿，白框里嵌一块黑。 -->
+         否则父页换成象牙纸面时这里仍是深绿，白框里嵌一块黑。 -->
     <script>
       (function () {
-        var OK = { paper: 1, felt: 1, arcade: 1 };
+        var OK = { felt: 1, ivory: 1, midnight: 1 };
         var t = null;
         try {
           var raw = localStorage.getItem("billiards_cn_settings_v1");
           var saved = raw ? JSON.parse(raw) : null;
-          if (saved && OK[saved.uiTheme]) t = saved.uiTheme;
+          if (saved && saved.uiTheme) {
+            var v = saved.uiTheme;
+            if (v === "paper") v = "ivory";        // v1.16.0 旧存档迁移
+            else if (v === "arcade") v = "midnight";
+            if (OK[v]) t = v;
+          }
         } catch (e) {}
-        if (!OK[t]) t = "paper";
+        if (!OK[t]) t = "ivory";
         document.documentElement.setAttribute("data-ui-theme", t);
         // 父页（play.html）打开菜单或存档主题变化时通过 postMessage 同步本 iframe
         window.addEventListener("message", function (e) {
@@ -142,6 +147,31 @@
           </svg>
           只在「瞄准 / 俯视 / 远台」三档之间直接切换，不再自动拉远查看全台。
         </p>
+      </div>
+      <!-- v1.18.14：透明度合为一项。此前「击球点透明度」与「面板透明度」两个滑块
+           语义重复且面板调低后弹窗内滑块自己也淡化、点不清。现只保留一个「面板透明度」，
+           整块白球弹窗（含击球点圆点）一起淡化，不遮挡球台。与首页设置同源，
+           改后经 postMessage 实时作用于游戏画面。 -->
+      <div class="block">
+        <h3>透明度</h3>
+        <div class="row">
+          <label for="cuePopupOpacity">面板透明度</label>
+          <input type="range" id="cuePopupOpacity" min="20" max="100" step="5" value="100" />
+          <span class="val" id="cuePopupOpacityValue">100%</span>
+        </div>
+        <p class="hint">白球击球面板整体的透明度，调低后整块面板（含击球点圆点）淡化、不遮挡球台。</p>
+      </div>
+      <!-- v1.18.20：性能分组。大屏平板（2560×1600 / 120Hz）满速渲染会把 GPU 压到
+           30fps 以下，锁 60 帧后每帧预算翻倍；渲染分辨率由引擎按实测帧时间自动调节，
+           所以这里只暴露帧率上限一个旋钮，不要求用户理解「画质档位」。 -->
+      <div class="block">
+        <h3>性能</h3>
+        <div class="row">
+          <label for="fpscap">帧率上限</label>
+          <input type="range" id="fpscap" min="0" max="4" step="1" value="1" />
+          <span class="val" id="fpscapv">60 fps</span>
+        </div>
+        <p class="hint">默认 60 帧。高刷屏（90/120Hz）满速渲染会让 GPU 过载、帧率反而掉到 30 以下，锁 60 更稳更省电。渲染分辨率会按实测帧时间自动调节，发烫掉帧时自动降清晰度保帧率。</p>
       </div>
     </div>
 

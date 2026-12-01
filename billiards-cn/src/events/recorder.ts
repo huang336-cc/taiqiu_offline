@@ -36,6 +36,20 @@ export class Recorder {
       recordedEvent = this.recordHitEvent(event as HitEvent, recordOrigin)
     }
 
+    // v1.10.2：SCORE 事件录制时，把真实 HUD 的双方进球球序列快照进去。
+    // 回放的物理预演落袋结果会漂移（实测正常游戏进 9 球、预演只落袋 4 球），
+    // 所以彩色比分栏必须以此刻 HUD 认定的真实进球为准 —— 与正常游戏同源。
+    // 此时球已停、PlayShot.handleStationary 已更新过 HUD，序列是最新的。
+    if (event.type === EventType.SCORE) {
+      try {
+        const seq = this.container.hud.exportPocketedSequence(this.container.table)
+        ;(recordedEvent as any).p1Balls = seq.p1
+        ;(recordedEvent as any).p2Balls = seq.p2
+      } catch {
+        /* HUD/table 不可用时不阻塞录制；回放侧回退到物理 potMarkers */
+      }
+    }
+
     if (
       event.type === EventType.HIT ||
       event.type === EventType.RERACK ||
@@ -110,13 +124,30 @@ export class Recorder {
       Session.getInstance().myScore(),
       true,
       this.getPlayerNames(),
-      this.getTableSize()
+
+      this.getTableSize(),
+
+      ReplayEncoder.currentVisualSettings(),
+      this.recordedFrames()
     )
   }
 
   getWholeGameCompressed(): string {
     const game = this.wholeGame()
-    return ReplayEncoder.crush(JSON.stringify(game))
+    const json = JSON.stringify(game)
+    // v1.11.0：录像数据含 base64 大字符串，JSONCrush 对其压缩收益极低且
+    // 耗时随长度平方增长（实测 27KB → 7.5 秒，多杆直接卡死页面）。base64 本身
+    // 已紧凑，故含录像时直接返回原始 JSON —— 回放侧 parse() 会先试 JSON.parse，
+    // 两种格式都兼容。无录像的老逻辑仍走 JSONCrush，保持数据体积与兼容性。
+    if (Array.isArray(game.recordedShots) && game.recordedShots.length > 0) {
+      return json
+    }
+    return ReplayEncoder.crush(json)
+  }
+
+  /** v1.11.0：取当前真实逐帧录像快照（供 wholeGame 写入回放数据）。 */
+  recordedFrames() {
+    return this.container.frameRecorder?.snapshot() ?? []
   }
 
   last() {
@@ -142,7 +173,10 @@ export class Recorder {
       0,
       false,
       this.getPlayerNames(),
-      this.getTableSize()
+
+      this.getTableSize(),
+
+      ReplayEncoder.currentVisualSettings()
     )
   }
 
@@ -156,7 +190,10 @@ export class Recorder {
         this.container.rules.previousBreak,
         false,
         this.getPlayerNames(),
-        this.getTableSize()
+
+        this.getTableSize(),
+
+        ReplayEncoder.currentVisualSettings()
       )
     }
     return undefined

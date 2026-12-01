@@ -369,8 +369,11 @@ export class Sound {
       else return
     }
     const settings = Settings.get()
-    if (!settings.sound || settings.volume <= 0) return
-    let v = Math.max(0, Math.min(1, volume * settings.volume))
+    // v1.18.2：音量调节已从设置移除，对局音量完全跟随系统音量。
+    // 旧实现用 settings.volume 缩放每个音效，老存档若非 1 会导致音量被压低、
+    // 与系统音量脱节；现在只看音效开关，响度交给系统层。
+    if (!settings.sound) return
+    let v = Math.max(0, Math.min(1, volume))
     let r = rate
     if (jitter) {
       r *= 1 + (Math.random() * 2 - 1) * rateJitter

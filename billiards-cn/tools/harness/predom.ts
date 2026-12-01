@@ -74,6 +74,9 @@ function makeElement(tag: string): any {
 ;(globalThis as any).document = {
   getElementById: () => null,
   createElement: (tag: string) => makeElement(tag),
+  // three 0.18x 的 ImageLoader 走 createElementNS 建 <img>（旧版走 createElement），
+  // 缺了它球体贴图加载会在构造 Ball → BallMesh 时直接抛错，整个 botmatch 跑不起来。
+  createElementNS: (_ns: string, tag: string) => makeElement(tag),
   querySelector: () => null,
   querySelectorAll: () => [],
   addEventListener: noop,

@@ -845,10 +845,24 @@ export function loadRealCn8Table(): Promise<Group> {
       holder.matrix.copy(M)
       holder.updateMatrixWorld(true)
 
-      // 作者标注的「侧边多余深灰记分牌底板」，独立 primitive 的直接剔除
+      /**
+       * v1.14.0：只剔除「侧边多余深灰记分牌薄板」，**绝不误删集球盘**。
+       *
+       * 历史：旧规则是「材质名含 mscorecard 就整块剔除」，本意删作者标注的
+       * 记分牌底板（Plane.138，4 顶点 / 2 三角形）。资源包 v1.6.1 已物理删除
+       * 记分牌，却把 `mscorecard` 这个材质名复用到了 `集球器` 节点的**集球盘**
+       * prim（681 顶点 / 594 三角形 / 有实体厚度 0.24）。旧规则于是把集球盘
+       * 一起误删 —— 集球轨道还在，但球滚到轨道末端无处承接，表现为「球卡在
+       * 通道里」。现改为按顶点数区分：薄板只有 4 顶点，集球盘是实体（>50）。
+       */
       const filter = (m: Mesh) => {
         const mats = Array.isArray(m.material) ? m.material : [m.material]
-        return !mats.some((mm: any) => /mscorecard/i.test(mm?.name || ""))
+        const isScorecard = mats.some((mm: any) =>
+          /mscorecard/i.test(mm?.name || "")
+        )
+        if (!isScorecard) return true
+        const vcount = (m.geometry as any)?.attributes?.position?.count ?? 0
+        return vcount > 50
       }
       const merged = mergeByMaterial(src, filter)
       merged.name = "PoolTableReal"
@@ -931,6 +945,11 @@ const ENV_FILES: Record<string, string> = {
   tea: "pool_scene_tea.glb",
   cell: "pool_env_cell.glb",
   seed: "pool_env_seed.glb",
+  // v1.14.0：资源包「极简」空房间（min）。资源包里游戏唯一尚未接入的
+  // 环境场景 —— 米色墙 + 木地板 + 单吊灯 + 护墙板，纯净视线不抢球桌。
+  // 同样自带 16 球 + 球杆，由 loadPoolEnvironment 的 Ball_XX / Cue_Placed
+  // 规则剔除，只留墙 / 地 / 顶 / 护墙板 / 吊灯。
+  min: "pool_scene_min.glb",
 }
 const envPromises = new Map<string, Promise<Group>>()
 /** 台面保护柱半宽 / 半深（俯视可见半宽 1.68/0.945，另留余量） */
@@ -995,6 +1014,69 @@ function assembleEnvPart(solidGeos: any[], specialRoot: Group, name: string): Gr
 }
 
 /** 加载并预处理一个新环境场景（首次调用后按 id 缓存 Promise）。 */
+/**
+ * v1.15.4：地板贴图重铺比例表 —— 键是材质名，值是「一张贴图在**原始坐标系**
+ * 里覆盖多少米」。
+ *
+ * 病灶：这些 GLB 的地板都是一个 4 顶点 quad，uv 直接铺满 [0,1]，于是整张
+ * 1K 贴图被拉伸铺到 8.6×6.9m 上。茶室那张人字砖贴图里约 10 块砖 → 一块砖
+ * 近 0.9m，再乘 INDOOR_ENLARGE(1.4) 就是 1.2m，几乎顶半张球桌长（用户实机
+ * 截图反馈「一块地板砖快等于半个球桌长度」）；木地板同理，一条板宽 1.7m。
+ *
+ * 取值依据（按放大 1.4 倍后的世界尺寸标定，除以 1.4 折回原始坐标系）：
+ *   - MAT_TeaFloor 人字砖：贴图内约 10 块砖 → 目标砖长 0.20m
+ *       period = 0.20 × 10 / 1.4 ≈ 1.43m
+ *   - MAT_Floor 木地板：贴图内约 6 条板 → 目标板宽 0.28m（再窄会糊成一片）
+ *       period = 0.28 × 6 / 1.4 = 1.20m
+ */
+const FLOOR_UV_PERIOD_M: Record<string, number> = {
+  MAT_TeaFloor: 1.43,
+  MAT_Floor: 1.2,
+}
+
+/**
+ * 按真实世界尺寸把地板 uv 平铺若干次。
+ *
+ * 注意：这些 GLB 的 uv **不是** [0,1] —— 实测 TeaFloor 的 u/v 跨度约 3.3/2.75，
+ * 也就是说模型里本来就重复了 3 次多。所以不能直接 `uv *= k`，必须先用现有
+ * 跨度反推「一张贴图当前覆盖多少米」，再按目标周期换算缩放比。
+ *
+ * x/y 分别换算：贴图原本在 8.6×6.9 的地面上就被拉伸了约 4%，分开算才能让
+ * 砖恢复成正方形。缩放后把 uv 平移到从 0 起，保证四边落在整块砖上。
+ */
+function retileFloorUv(g: any, box: any, period: number, label = ""): void {
+  const uv = g.attributes?.uv
+  if (!uv) return
+  const sx = box.max.x - box.min.x
+  const sy = box.max.y - box.min.y
+  if (!(sx > 0.1) || !(sy > 0.1) || !(period > 0.01)) return
+  let umin = Infinity, umax = -Infinity, vmin = Infinity, vmax = -Infinity
+  for (let i = 0; i < uv.count; i++) {
+    const u = uv.getX(i)
+    const v = uv.getY(i)
+    if (u < umin) umin = u
+    if (u > umax) umax = u
+    if (v < vmin) vmin = v
+    if (v > vmax) vmax = v
+  }
+  const uSpan = umax - umin
+  const vSpan = vmax - vmin
+  if (!(uSpan > 0.001) || !(vSpan > 0.001)) return
+  // 目标：一张贴图在世界上覆盖 period 米
+  const kx = sx / period / uSpan
+  const ky = sy / period / vSpan
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, (uv.getX(i) - umin) * kx, (uv.getY(i) - vmin) * ky)
+  }
+  uv.needsUpdate = true
+  if (Math.abs(kx - 1) > 0.01 || Math.abs(ky - 1) > 0.01) {
+    console.log(
+      `[poolenv] 地板重铺 ${label}: ${sx.toFixed(1)}×${sy.toFixed(1)}m ` +
+        `×${kx.toFixed(2)}/${ky.toFixed(2)} → 贴图周期 ${period}m`
+    )
+  }
+}
+
 export function loadPoolEnvironment(id: string): Promise<Group> {
   const file = ENV_FILES[id]
   if (!file) return Promise.reject(new Error("[poolenv] 未知场景: " + id))
@@ -1045,6 +1127,9 @@ export function loadPoolEnvironment(id: string): Promise<Group> {
         if (!isStructure && inColumn && !overhead) return
 
         const g = normalizeGeo(m)
+        // v1.15.4：地板按真实尺寸重铺贴图（详见 FLOOR_UV_PERIOD_M 注释）
+        const floorPeriod = FLOOR_UV_PERIOD_M[matName]
+        if (floorPeriod) retileFloorUv(g, box, floorPeriod, nodeName + "/" + matName)
         if (isSpecialMaterial(mat)) {
           const clone = new Mesh(g, m.material)
           clone.name = nodeName

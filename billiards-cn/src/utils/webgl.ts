@@ -151,7 +151,11 @@ function createRenderer(
   // 真机上这类同步查询同样阻塞主线程。开发期排查着色器问题可临时改回 true。
   glRenderer.debug.checkShaderErrors = false
   glRenderer.setSize(width, height)
-  glRenderer.setPixelRatio(computeCappedDPR())
+  // v1.18.20：先按像素预算算出初始缩放，避免首帧就在 4K 缓冲区上渲染
+  // （首发第一秒是最容易掉帧、最容易让用户判定「这游戏卡」的时刻）。
+  updateBudgetScale(width, height)
+  renderScale = budgetScale
+  glRenderer.setPixelRatio(computeCappedDPR() * renderScale)
   glRenderer.domElement.draggable = false
   glRenderer.domElement.style.userSelect = "none"
   glRenderer.domElement.addEventListener("dragstart", (e) => e.preventDefault())
@@ -172,6 +176,72 @@ function createRenderer(
  *          上下文丢失（黑屏）。本版同步把 antialias 阈值从 lod≥4
  *          放宽到 lod≥1，cap 上调后仍保留原有的性能护栏（最高 2.5x）。
  */
+/**
+ * v1.18.20：渲染像素预算（设备无关的自适应分辨率）。
+ *
+ * 背景：大屏平板（如 Xiaomi Pad 5 Pro，2560×1600 / DPR 2）在 lod=3 下
+ * 按 base DPR 2 渲染，绘制缓冲高达 2560×1460 ≈ 374 万像素，再叠加 4x MSAA
+ * 每帧约 1500 万次采样；同时这类面板多为 120Hz，rAF 每秒索要 120 帧，
+ * 于是真机稳定掉到 30fps 甚至更低。实测几何侧只有 29 个 draw call /
+ * 10 万三角形，瓶颈完全在填充率，降低渲染像素是唯一有效杠杆。
+ *
+ * 预算定在 220 万像素：1080p 级别的手机（1080×2400 ≈ 259 万，配 lod 档位
+ * 的 DPR cap 后更低）基本不受影响，而 4K 级平板会被压到 ~1.5 倍 DPR，
+ * 11 寸屏上肉眼几乎无损。之后由 self-adaptive 控制器按实测帧时间微调。
+ */
+const PIXEL_BUDGET_TOUCH = 2_200_000
+/**
+ * 桌面 / 鼠标环境的预算是触屏的两倍。桌面独显或核显都能轻松吃满 4K，
+ * 不该为了省电把 27 寸 4K 显示器降采样到 1080p 的等效清晰度。
+ */
+const PIXEL_BUDGET_DESKTOP = 4_200_000
+
+/** 当前环境适用的像素预算（触屏 = 移动端，其余按桌面放宽）。 */
+function pixelBudget(): number {
+  try {
+    if (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) {
+      return PIXEL_BUDGET_TOUCH
+    }
+  } catch {
+    /* matchMedia 不可用时走下面的兜底 */
+  }
+  const touch =
+    typeof navigator !== "undefined" && (navigator.maxTouchPoints ?? 0) > 0
+  return touch ? PIXEL_BUDGET_TOUCH : PIXEL_BUDGET_DESKTOP
+}
+/** 动态分辨率下限：再低画面就糊得不能看了 */
+const MIN_RENDER_SCALE = 0.55
+
+/** 由像素预算推导的缩放上限（1 = 不缩） */
+let budgetScale = 1
+/** 当前生效的自适应缩放（相对 base DPR），范围 [MIN_RENDER_SCALE, budgetScale] */
+let renderScale = 1
+
+export function getRenderScale(): number {
+  return renderScale
+}
+
+/** 按容器 CSS 尺寸重算预算缩放，并把当前缩放夹进新的区间。 */
+export function updateBudgetScale(cssWidth: number, cssHeight: number): void {
+  const base = computeCappedDPR()
+  const pixels = Math.max(1, cssWidth) * Math.max(1, cssHeight) * base * base
+  const budget = pixelBudget()
+  budgetScale = pixels <= budget ? 1 : Math.max(MIN_RENDER_SCALE, Math.sqrt(budget / pixels))
+  if (renderScale > budgetScale) renderScale = budgetScale
+}
+
+/**
+ * 应用自适应缩放。返回是否真的改动了 DPR（改动后画质档需要重算投影）。
+ * 变化幅度小于 1.5% 直接忽略，避免像素比每帧抖动导致画面呼吸。
+ */
+export function applyRenderScale(glRenderer: WebGLRenderer, scale: number): boolean {
+  const next = Math.min(budgetScale, Math.max(MIN_RENDER_SCALE, scale))
+  if (Math.abs(next - renderScale) < 0.015) return false
+  renderScale = next
+  glRenderer.setPixelRatio(computeCappedDPR() * next)
+  return true
+}
+
 function computeCappedDPR() {
   const lod = Session.getLod()
   const device = globalThis.devicePixelRatio ?? 1
@@ -230,9 +300,12 @@ function computeCappedDPR() {
  *
  * 返回是否真的发生了变化，便于调用方决定要不要顺带 updateProjectionMatrix。
  */
-export function refreshPixelRatio(glRenderer: WebGLRenderer): boolean {
-  const next = computeCappedDPR()
-  if (glRenderer.getPixelRatio() === next) return false
+export function refreshPixelRatio(glRenderer: WebGLRenderer, cssWidth?: number, cssHeight?: number): boolean {
+  // v1.18.20：尺寸变化时先重算像素预算（横竖屏 / 折叠屏会改变 CSS 尺寸），
+  // 再按 base DPR × 当前自适应缩放应用，避免旋转后回到 4K 缓冲。
+  if (cssWidth && cssHeight) updateBudgetScale(cssWidth, cssHeight)
+  const next = computeCappedDPR() * renderScale
+  if (Math.abs(glRenderer.getPixelRatio() - next) < 0.005) return false
   glRenderer.setPixelRatio(next)
   return true
 }

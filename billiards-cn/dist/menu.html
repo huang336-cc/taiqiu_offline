@@ -57,243 +57,227 @@
       })();
     </script>
     <link rel="icon" type="image/png" href="favicon.png" />
-    <link rel="stylesheet" href="css/menu-cn.css" />
+    <link rel="stylesheet" href="css/menu-cn.css?v=1.19.2" />
     <!-- v1.8.8 首页美学重构（设计准则：frontend-design + ui-ux-pro-max）：
          独立的表现层覆盖文件，不改动任何交互 id / class。 -->
-    <!-- v1.8.7 统一主题：三套主题（paper/felt/arcade）同时驱动首页与游戏内弹窗。
-         优先级：URL ?theme=（选稿用，不写回存档）> localStorage uiTheme > paper。
+    <!-- v1.8.7 统一主题：三套主题（felt 墨绿绒 / ivory 象牙纸 / midnight 霓虹夜）同时驱动首页与游戏内弹窗。
+         优先级：URL ?theme=（选稿用，不写回存档）> localStorage uiTheme > ivory。
          data-home-theme 供首页 --hr-art-* 等专属 token 使用，data-ui-theme 供共用 token 使用，
          两者始终写同一个值，保证首页与弹窗同步。此脚本必须在样式表之前执行，避免闪默认色。 -->
     <script>
       (function () {
-        var OK = { paper: 1, felt: 1, arcade: 1 };
+        var OK = { felt: 1, ivory: 1, midnight: 1 };
         var t = new URLSearchParams(location.search).get('theme');
         if (!OK[t]) {
           try {
             var raw = localStorage.getItem('billiards_cn_settings_v1');
             var saved = raw ? JSON.parse(raw) : null;
-            if (saved && OK[saved.uiTheme]) t = saved.uiTheme;
+            if (saved && saved.uiTheme) {
+              var v = saved.uiTheme;
+              if (v === 'paper') v = 'ivory';        // v1.16.0 旧存档迁移
+              else if (v === 'arcade') v = 'midnight';
+              if (OK[v]) t = v;
+            }
           } catch (e) {}
         }
-        if (!OK[t]) t = 'paper';
+        if (!OK[t]) t = 'ivory';
         var root = document.documentElement;
         root.setAttribute('data-ui-theme', t);
         root.setAttribute('data-home-theme', t);
       })();
     </script>
-    <link rel="stylesheet" href="css/home-redesign.css" />
+    <link rel="stylesheet" href="css/home-redesign.css?v=1.19.2" />
     <!-- 共用主题 token（在 home-redesign.css 之后引入以覆盖 --hr-* 别名） -->
-    <link rel="stylesheet" href="css/theme-tokens.css" />
+    <link rel="stylesheet" href="css/theme-tokens.css?v=1.19.2" />
     <!-- v1.8.8：二级屏 / 局域网面板的主题落地（纯覆盖层，变量来自 theme-tokens.css） -->
-    <link rel="stylesheet" href="css/ui-theme-pages.css" />
+    <link rel="stylesheet" href="css/ui-theme-pages.css?v=1.19.2" />
+    <!-- v1.16.0 全新双栏大厅（1:1 复刻新 UI 设计，#screen-home 作用域隔离） -->
+    <link rel="stylesheet" href="css/home-v2.css?v=1.19.2" />
   </head>
   <body>
     <div class="app">
       <!-- 主体：玩法选择。v1.8.7 首页美学重构：按用户要求不设品牌标题、也不放软件名——
            名称在启动图标与下载页已经标明，首页再报一次没有必要。页面从 01 分区直接开始，
            由分区编号建立节奏，中段铭牌吸收留白，以金色主按钮收口。 -->
+      <!-- ==================== v1.16.0 全新首页：双栏大厅（1:1 复刻新 UI 设计） ==================== -->
       <main id="screen-home" class="screen active">
-        <!-- v1.3.12：外观定制双端均默认展开（APP 端不再折叠）。
-             APP 端（html.in-app）仍回退 v1.3.4 baseline（content 顶紧凑 + actions 贴底）；
-             网页端（html:not(.in-app)）由 <details open> + sec-mode flex:1 撑满中段。
-             v1.3.10 的 .home-hero / .home-footer 视觉锚点删除（信息密度已满）。 -->
-        <section class="section sec-mode">
-          <div class="section-head">
-            <span class="section-no">01</span>
-            <span class="section-label">选择玩法</span>
-            <span class="section-rule"></span>
-            <span class="section-meta">4 种规则</span>
+        <div class="grain" aria-hidden="true"></div>
+        <!-- v1.17.2：原先这里还有一个 <div class="vignette">。原型大厅没有这个元素，
+             且项目 CSS 里也没给它任何样式 —— 它会被当成 grid item 自动排进第 4 行，
+             多出一个 0px 行 + 7px rowGap，把 hero/console 压矮约 20px。已移除。 -->
+        <!-- 顶栏：品牌水印 + 主题圆点 + 设置 -->
+        <header class="topbar">
+          <!-- v1.17.2：对齐原型 —— 奥特曼头像图标 + 「奥特曼的台球 / ATMAN · BILLIARDS CLUB」。
+               之前指向 assets/app-icon.png（该文件不存在，图标 onerror 被隐藏），
+               且品牌文案是「147 球房」，与原型不一致。 -->
+          <div class="brand" aria-label="奥特曼的台球">
+            <span class="brand-mark app-mark" aria-hidden="true">
+              <img class="app-icon-img" src="assets/icon-192.png" alt="" onerror="this.style.display='none'" />
+            </span>
+            <span class="brand-text">
+              <b>奥特曼的台球</b>
+              <em>ATMAN · BILLIARDS CLUB</em>
+            </span>
           </div>
-          <div class="mode-grid" id="modeGrid">
-            <!-- v1.2.11 #F4：外层改为 div（button 内不能嵌套 button），
-                 每张卡内新增「规则」按钮，点击弹出对应玩法规则与犯规说明。 -->
-            <div class="mode-card" data-rule="nineball" data-tint="#ffb648" role="button" tabindex="0">
-              <span class="mode-card-band"></span>
-              <img src="assets/nineball.png" alt="" class="mode-icon" />
-              <span class="mode-name">九球</span>
-              <button type="button" class="mode-rule" data-rule="nineball" aria-label="九球规则">规则</button>
+          <div class="top-actions">
+            <div class="theme-dots" role="group" aria-label="界面主题">
+              <button type="button" class="theme-dot" data-theme-value="felt" data-set-theme="felt" data-label="墨绿绒" aria-label="墨绿绒主题" title="墨绿绒"></button>
+              <button type="button" class="theme-dot" data-theme-value="ivory" data-set-theme="ivory" data-label="象牙纸" aria-label="象牙纸主题" title="象牙纸"></button>
+              <button type="button" class="theme-dot" data-theme-value="midnight" data-set-theme="midnight" data-label="霓虹夜" aria-label="霓虹夜主题" title="霓虹夜"></button>
             </div>
-            <div class="mode-card" data-rule="eightball" data-tint="#3aa3ff" role="button" tabindex="0">
-              <span class="mode-card-band"></span>
-              <img src="assets/eightball.png" alt="" class="mode-icon" />
-              <span class="mode-name">八球</span>
-              <button type="button" class="mode-rule" data-rule="eightball" aria-label="八球规则">规则</button>
-            </div>
-            <div class="mode-card" data-rule="snooker" data-tint="#e85a5a" role="button" tabindex="0">
-              <span class="mode-card-band"></span>
-              <img src="assets/snooker.png" alt="" class="mode-icon" />
-              <span class="mode-name">斯诺克</span>
-              <button type="button" class="mode-rule" data-rule="snooker" aria-label="斯诺克规则">规则</button>
-            </div>
-            <div class="mode-card" data-rule="threecushion" data-tint="#7e5ad6" role="button" tabindex="0">
-              <span class="mode-card-band"></span>
-              <img src="assets/threecushion.png" alt="" class="mode-icon" />
-              <span class="mode-name">三库开伦</span>
-              <button type="button" class="mode-rule" data-rule="threecushion" aria-label="三库开伦规则">规则</button>
-            </div>
+            <button type="button" class="icon-btn" id="btnSettings" aria-label="游戏设置" title="游戏设置">
+              <svg viewBox="0 0 24 24"><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08 1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0-1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
           </div>
-        </section>
+        </header>
 
-        <section class="section sec-opponent">
-          <div class="section-head">
-            <span class="section-no">02</span>
-            <span class="section-label">对手</span>
-            <span class="section-rule"></span>
-            <span class="section-meta">练习 / 电脑 / 联机</span>
-          </div>
-          <div class="seg" id="opponentSeg" role="tablist">
-            <button class="seg-btn active" data-opponent="solo">
-              <span class="seg-icon">●</span>自己练习
-            </button>
-            <button class="seg-btn" data-opponent="ClawBreak">
-              <span class="seg-icon">●</span>电脑 · 稳健
-            </button>
-            <button class="seg-btn" data-opponent="TheFarJaw">
-              <span class="seg-icon">●</span>电脑 · 激进
-            </button>
-            <button class="seg-btn" data-opponent="Professional">
-              <span class="seg-icon">●</span>电脑 · 专业
-            </button>
-            <!-- v1.3.65：局域网对战（一台手机建房、另一台输入 IP 加入，
-                 双方需连在同一个 Wi-Fi）。仅安卓 App 内可用。 -->
-            <button class="seg-btn" data-opponent="lan">
-              <span class="seg-icon">●</span>局域网对战
-            </button>
-          </div>
-          <div class="lan-panel" id="lanPanel" hidden role="dialog" aria-modal="true" aria-label="局域网对战">
-            <!-- v1.8.8：面板改为居中模态（原来内联在「02 对手」下方）。
-                 原因：内容高约 324px，而横屏首页能分给它的高度只有 ~130px ——
-                 v1.8.7 首页重构给 .sec-opponent 设了 min-height:0，面板会直接
-                 溢出并压在「03 外观定制 / 开始游戏」上面，两段文字互相盖住。
-                 改成 fixed 居中 + 自带遮罩后，首页布局完全不受影响，
-                 面板内容也一屏可见（超高时面板内部滚动）。 -->
-            <button type="button" class="lan-close" id="lanClose" aria-label="关闭">×</button>
-            <!-- v1.3.93：局域网面板交互重做。
-                 原版是「建房 / 加入」两行平铺 + 一行静态说明，问题有：
-                  ① 两个按钮视觉等同，看不出「创建房间」是更常用的主操作；
-                  ② 输入框不做任何即时校验，填错要到进游戏后才发现；
-                  ③ 完全没有「这一步在做什么」的说明，用户不知道建房后该干嘛；
-                  ④ 窄屏下 label + input + button 挤成一行，输入框只剩几十像素。
-                 现在改为：分块（建房 / 加入各有标题与说明）+ 输入即时校验 +
-                 按钮忙碌态防连点。**连接逻辑与传参完全不变**。 -->
-            <div class="lan-block">
-              <div class="lan-block-title">
-                <span class="lan-step">1</span>建房（你先开球）
-              </div>
-              <button type="button" class="lan-btn primary" id="lanHostBtn">
-                创建房间
-              </button>
-              <p class="lan-block-tip">
-                点这里后会给出一串本机地址，把它念给对方或让对方手抄。
-              </p>
+        <main class="lobby" id="lobby">
+          <!-- 左侧：本局玩法 + 球台主视觉 -->
+          <section class="hero" id="hero" aria-label="球台预览">
+            <div class="hero-head">
+              <span class="eyebrow"><i></i>本局玩法</span>
+              <h1 class="hero-title">
+                <span id="heroName">九球</span>
+                <em id="heroEn">NINE BALL</em>
+              </h1>
+              <p class="hero-desc" id="heroDesc">按序击球，先打进 9 号者胜。</p>
             </div>
-            <div class="lan-divider"><span>或</span></div>
-            <div class="lan-block">
-              <div class="lan-block-title">
-                <span class="lan-step">2</span>加入对方的房间
+            <div class="hero-art">
+              <div class="art-stage" id="heroArt" aria-hidden="true"></div>
+            </div>
+            <div class="hero-foot">
+              <span class="hero-foot-note">CLUB 147 · PRIVATE TABLE</span>
+              <button type="button" class="link-btn hero-tutorial" id="btnGuide">操作介绍</button>
+              <button type="button" class="link-btn" id="btnRules">玩法规则<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+          </section>
+
+          <!-- 右侧：开局设置 -->
+          <section class="console" aria-label="开局设置">
+            <div class="console-head">
+              <div class="ch-title">
+                <span class="eyebrow">QUICK MATCH</span>
+                <b>开局设置</b>
               </div>
-              <div class="lan-row">
-                <input
-                  class="lan-input"
-                  id="lanPeerInput"
-                  type="text"
-                  inputmode="decimal"
-                  placeholder="对方地址，如 192.168.1.8"
-                  autocomplete="off"
-                  autocapitalize="off"
-                  autocorrect="off"
-                  spellcheck="false"
-                />
-                <button type="button" class="lan-btn" id="lanJoinBtn">
-                  加入
+              <button type="button" class="link-btn" id="btnAllSettings">全部设置<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+
+            <!-- 01 选择玩法 -->
+            <div class="block">
+              <div class="block-head">
+                <span class="step">01</span>
+                <h2>选择玩法</h2>
+                <span class="rule"></span>
+                <span class="meta">4 种规则</span>
+              </div>
+              <div class="mode-grid" id="modeGrid">
+                <div class="mode-card selected" data-rule="nineball" role="button" tabindex="0">
+                  <span class="mode-ball"><i>9</i></span>
+                  <span class="mode-copy"><b>九球</b><em>NINE BALL</em></span>
+                  <button type="button" class="mode-rule" data-rule="nineball" aria-label="九球规则">规则</button>
+                </div>
+                <div class="mode-card" data-rule="eightball" role="button" tabindex="0">
+                  <span class="mode-ball stripe"><i>8</i></span>
+                  <span class="mode-copy"><b>八球</b><em>EIGHT BALL</em></span>
+                  <button type="button" class="mode-rule" data-rule="eightball" aria-label="八球规则">规则</button>
+                </div>
+                <div class="mode-card" data-rule="snooker" role="button" tabindex="0">
+                  <span class="mode-ball"><i>R</i></span>
+                  <span class="mode-copy"><b>斯诺克</b><em>SNOOKER</em></span>
+                  <button type="button" class="mode-rule" data-rule="snooker" aria-label="斯诺克规则">规则</button>
+                </div>
+                <div class="mode-card" data-rule="threecushion" role="button" tabindex="0">
+                  <span class="mode-ball"><i>3</i></span>
+                  <span class="mode-copy"><b>三库开伦</b><em>THREE CUSHION</em></span>
+                  <button type="button" class="mode-rule" data-rule="threecushion" aria-label="三库开伦规则">规则</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 02 选择对手 -->
+            <div class="block">
+              <div class="block-head">
+                <span class="step">02</span>
+                <h2>选择对手</h2>
+                <span class="rule"></span>
+                <span class="meta">4 级 AI · 联机</span>
+              </div>
+              <div class="oppo-grid" id="opponentSeg" role="tablist">
+                <button type="button" class="oppo seg-btn active" data-opponent="solo"><b>练习</b><span class="skill"></span></button>
+                <button type="button" class="oppo seg-btn" data-opponent="ClawBreak"><b>稳健</b><span class="skill"><i class="on"></i></span></button>
+                <button type="button" class="oppo seg-btn" data-opponent="TheFarJaw"><b>激进</b><span class="skill"><i class="on"></i><i class="on"></i></span></button>
+                <button type="button" class="oppo seg-btn" data-opponent="Professional"><b>专业</b><span class="skill"><i class="on"></i><i class="on"></i><i class="on"></i></span></button>
+              </div>
+              <p class="oppo-desc" id="oppoDesc">自由练球，不设胜负，随时重摆。</p>
+              <button type="button" class="lan-row seg-btn" id="btnLanEntry" data-opponent="lan">
+                <svg viewBox="0 0 24 24"><path d="M4.5 11.8a10.6 10.6 0 0 1 15 0"/><path d="M8 15.4a5.4 5.4 0 0 1 8 0"/><circle cx="12" cy="19" r="1"/></svg>
+                <span><b>局域网对战</b><em>同一 Wi-Fi · 两台设备</em></span>
+                <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+
+            <!-- 03 球台外观 -->
+            <div class="block block-skin">
+              <div class="block-head">
+                <span class="step">03</span>
+                <h2>球台外观</h2>
+                <span class="rule"></span>
+                <span class="meta">场景 · 球杆</span>
+              </div>
+              <!-- v1.17.2：对齐原型 —— 原型这里是纯 .skin-card（横排宽卡片，
+                   缩略图 + 文字 + 箭头）。之前多挂了项目原生 .menu-row 类，
+                   两套样式打架导致卡片被压成 60px 的窄方块。 -->
+              <div class="skin-row" id="customRows">
+                <button type="button" class="skin-card" data-target="scene">
+                  <span class="skin-thumb scene-thumb" id="thumbScene"></span>
+                  <span class="skin-copy"><em>环境场景</em><b id="valScene">室内</b></span>
+                  <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+                </button>
+                <button type="button" class="skin-card" data-target="cuetheme">
+                  <span class="skin-thumb skin-thumb-cue" id="thumbCue"></span>
+                  <span class="skin-copy"><em>球杆主题</em><b id="valCue">随台面</b></span>
+                  <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
                 </button>
               </div>
-              <p class="lan-block-tip" id="lanPeerHint">
-                填写对方建房时显示的那串地址（含冒号后的端口）。
-              </p>
             </div>
-            <p class="lan-tip">
-              ● 两台手机需连在同一个 Wi-Fi（个人热点也可以）。
-            </p>
-          </div>
-        </section>
+          </section>
+        </main>
 
-        <!-- v1.3.14：删除外观定制折叠机制。
-             v1.3.13 及之前用 <details id="customDetails" open> + JS 折叠 APP 端
-             （v1.3.12 已删除 JS 折叠逻辑，HTML 仍保留 details 实现）。
-             现按用户诉求"折叠功能删除，默认都展开"，彻底改为普通 <section>，
-             双端（APP + 网页）一律永久展开，不再有 caret。 -->
-        <section class="section sec-custom" id="customSection">
-          <div class="section-head">
-            <span class="section-no">03</span>
-            <span class="section-label">外观定制</span>
-            <span class="section-rule"></span>
-            <span class="section-meta">场景 / 球杆</span>
+        <!-- 底部操作栏 -->
+        <div class="dock" id="dock">
+          <div class="dock-summary">
+            <span class="eyebrow"><i></i>准备开球</span>
+            <b><span id="dockMode">九球</span><span class="dot-sep">·</span><span id="dockOpp">自己练习</span></b>
           </div>
-          <div class="menu-rows menu-tiles" id="customRows">
-            <button class="menu-row" data-target="scene">
-              <span class="menu-thumb skin-swatch" id="thumbScene"></span>
-              <span class="menu-row-text">
-                <span class="menu-row-title">环境场景</span>
-                <span class="menu-row-val" id="valScene">室内</span>
-              </span>
+          <div class="dock-actions">
+            <button type="button" class="btn btn-ghost dock-extra" id="btnSceneQuick">外观</button>
+            <button type="button" class="btn btn-ghost" id="btnGuideDock">操作介绍</button>
+            <button type="button" class="btn btn-replay" id="btnReplays" data-open="replays" aria-label="查看回放记录">
+              <span class="rp-key"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg><i class="rp-badge" id="replayCount" hidden>0</i></span>
+              <span class="rp-copy"><b>回放</b><em>历史记录</em></span>
             </button>
-            <button class="menu-row" data-target="cuetheme">
-              <span class="menu-thumb skin-swatch" id="thumbCue"></span>
-              <span class="menu-row-text">
-                <span class="menu-row-title">球杆主题</span>
-                <span class="menu-row-val" id="valCue">随台面</span>
-              </span>
+            <button type="button" class="btn btn-primary" id="btnStart">
+              <span>开始游戏</span>
+              <span class="btn-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></span>
             </button>
           </div>
-        </section>
-
-        <!-- v1.8.8：中段主视觉。旧版是「圆环 + 一句 slogan」浮在约 300px 纯黑上，
-             信息量为零、像占位符。这里换成一张纯 SVG 绘制的球台俯视示意图：
-             不依赖任何图片资源，颜色全部由主题变量驱动，三套皮肤自动换色。 -->
-        <div class="home-signature" aria-hidden="true">
-          <div class="home-art">
-            <svg viewBox="0 0 320 184" preserveAspectRatio="xMidYMid meet" role="presentation">
-              <rect class="art-frame" x="6" y="6" width="308" height="152" rx="12" />
-              <rect class="art-felt" x="20" y="20" width="280" height="124" rx="7" />
-              <g class="art-pockets">
-                <circle cx="10" cy="10" r="7" />
-                <circle cx="160" cy="10" r="7" />
-                <circle cx="310" cy="10" r="7" />
-                <circle cx="10" cy="154" r="7" />
-                <circle cx="160" cy="154" r="7" />
-                <circle cx="310" cy="154" r="7" />
-              </g>
-              <path class="art-line" d="M96 20 V144 M96 56 A26 26 0 0 0 96 108" />
-              <g class="art-balls">
-                <circle cx="196" cy="82" r="6.5" />
-                <circle cx="209" cy="74" r="6.5" />
-                <circle cx="209" cy="90" r="6.5" />
-                <circle cx="222" cy="66" r="6.5" />
-                <circle cx="222" cy="82" r="6.5" />
-                <circle cx="222" cy="98" r="6.5" />
-                <circle cx="235" cy="58" r="6.5" />
-                <circle cx="235" cy="90" r="6.5" />
-              </g>
-              <circle class="art-cueball" cx="62" cy="82" r="6.5" />
-              <path class="art-cue" d="M16 138 L56 88" />
-              <text class="art-note" x="8" y="178">HEAD STRING</text>
-              <text class="art-note" x="312" y="178" text-anchor="end">RACK / BREAK</text>
-            </svg>
-          </div>
-          <span class="signature-text">摆好球，开一局</span>
         </div>
 
-        <div class="actions">
-          <button class="btn btn-primary btn-start" id="btnStart">
-            <span class="btn-start-icon">▶</span>
-            <span class="btn-start-text">开始游戏</span>
-          </button>
-          <div class="actions-row">
-            <button class="btn btn-ghost" id="btnGuide">操作介绍</button>
-            <button class="btn btn-ghost" id="btnReplays">查看回放</button>
-            <button class="btn btn-ghost" id="btnSettings">游戏设置</button>
+        <!-- 局域网对战面板（保留游戏原逻辑，样式由 home-v2.css + 覆盖层处理） -->
+        <div class="lan-panel" id="lanPanel" hidden role="dialog" aria-modal="true" aria-label="局域网对战">
+          <button type="button" class="lan-close" id="lanClose" aria-label="关闭">×</button>
+          <div class="lan-block">
+            <div class="lan-block-title"><span class="lan-step">1</span>建房（你先开球）</div>
+            <button type="button" class="lan-btn primary" id="lanHostBtn">创建房间</button>
+            <p class="lan-block-tip">点这里后会给出一串本机地址，把它念给对方或让对方手抄。</p>
           </div>
+          <div class="lan-divider"><span>或</span></div>
+          <div class="lan-block">
+            <div class="lan-block-title"><span class="lan-step">2</span>加入对方的房间</div>
+            <div class="lan-row"><input class="lan-input" id="lanPeerInput" type="text" inputmode="decimal" placeholder="对方地址，如 192.168.1.8" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" /><button type="button" class="lan-btn" id="lanJoinBtn">加入</button></div>
+            <p class="lan-block-tip" id="lanPeerHint">填写对方建房时显示的那串地址（含冒号后的端口）。</p>
+          </div>
+          <p class="lan-tip">● 两台手机需连在同一个 Wi-Fi（个人热点也可以）。</p>
         </div>
       </main>
 
@@ -320,6 +304,9 @@
             </button>
             <button class="skin-card" data-scene="seed" data-pattern="room" data-c1="#c7e08a" data-c2="#6f8f3f">
               <span class="skin-swatch"></span><span class="skin-name">种子胚囊</span>
+            </button>
+            <button class="skin-card" data-scene="min" data-pattern="room" data-c1="#c9bdae" data-c2="#927e63">
+              <span class="skin-swatch"></span><span class="skin-name">极简</span>
             </button>
           </div>
         </div>
@@ -504,11 +491,11 @@
           <div class="setting-group">
             <h3>界面主题</h3>
             <div class="seg" id="uiThemeSeg" role="tablist" aria-label="界面主题">
-              <button type="button" class="seg-btn" data-theme-value="paper" role="tab">米白</button>
-              <button type="button" class="seg-btn" data-theme-value="felt" role="tab">绿绒</button>
-              <button type="button" class="seg-btn" data-theme-value="arcade" role="tab">午夜</button>
+              <button type="button" class="seg-btn" data-theme-value="ivory" role="tab">象牙纸</button>
+              <button type="button" class="seg-btn" data-theme-value="felt" role="tab">墨绿绒</button>
+              <button type="button" class="seg-btn" data-theme-value="midnight" role="tab">霓虹夜</button>
             </div>
-            <p class="setting-hint">切换首页与游戏内弹窗的整体配色，选择会自动保存。</p>
+            <p class="setting-hint">切换大厅与对局界面的整体配色（象牙纸 / 墨绿绒 / 霓虹夜），选择会自动保存。</p>
           </div>
 
           <div class="setting-group">
@@ -519,18 +506,6 @@
                 <input type="checkbox" id="setSound" />
                 <span class="slider-ui"></span>
               </label>
-            </div>
-            <div class="setting-row">
-              <label for="setVolume">音量</label>
-              <input
-                type="range"
-                id="setVolume"
-                min="0"
-                max="100"
-                step="5"
-                class="range"
-              />
-              <span class="range-val" id="volumeVal">100%</span>
             </div>
           </div>
 
@@ -564,6 +539,21 @@
               <span class="range-val" id="setTLineVal">最长</span>
             </div>
             <p class="setting-hint">没有正对袋口时辅助线的延伸长度，拖到最左可关闭。</p>
+            <!-- v1.18.14：透明度合为一项，整块白球弹窗（含圆点）一起淡化。 -->
+            <div class="setting-row">
+              <label for="setCuePopupOpacity">面板透明度</label>
+              <input
+                type="range"
+                id="setCuePopupOpacity"
+                min="20"
+                max="100"
+                step="5"
+                value="100"
+                class="range"
+              />
+              <span class="range-val" id="setCuePopupOpacityVal">100%</span>
+            </div>
+            <p class="setting-hint">白球击球面板整体的透明度，调低后整块面板（含击球点圆点）淡化、不遮挡球台；局内设置也可调。</p>
             <div class="setting-row">
               <label for="setKeepViews">保留三个视角</label>
               <label class="switch">
@@ -578,6 +568,26 @@
                 <circle cx="18" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="2.5"/>
               </svg>
               只在「瞄准 / 俯视 / 远台」三档之间直接切换，不再自动拉远查看全台。</p>
+          </div>
+
+          <!-- v1.18.22：新增「性能」分组，帧率上限与局内「设置 → 性能」共用同一
+               settings.fpsCap（同一 localStorage 键），两处改任一处、另一处同步。 -->
+          <div class="setting-group">
+            <h3>性能</h3>
+            <div class="setting-row">
+              <label for="setFpsCap">帧率上限</label>
+              <input
+                type="range"
+                id="setFpsCap"
+                min="0"
+                max="4"
+                step="1"
+                value="1"
+                class="range"
+              />
+              <span class="range-val" id="setFpsCapVal">60 fps</span>
+            </div>
+            <p class="setting-hint">默认 60 帧。高刷屏（90/120Hz）满速渲染会让 GPU 过载、帧率反而掉到 30fps 以下，锁 60 更稳更省电。渲染分辨率会按实测帧时间自动调节，发烫掉帧时自动降清晰度保帧率。</p>
           </div>
 
 <!-- v1.3.59：「外观与场景」整组从游戏设置移除 —— 台球桌外观（v1.3.58 已删）、
@@ -612,6 +622,32 @@
             <p class="about-text dim" style="margin-top:6px">
               仅电脑对战（稳健 / 激进 / 专业）生效。倒计时结束时若还没出杆，会自动按当前力度与瞄准方向出杆。
             </p>
+          </div>
+
+          <!-- v1.15.0：内容热更新入口。装一次安装包，之后改版只在后台拉差异文件，
+               不再需要用户每次都去下载 30MB 的 APK 覆盖安装。 -->
+          <div class="setting-group" id="otaGroup">
+            <h3>游戏更新</h3>
+            <div class="setting-row">
+              <label for="setAutoUpdate">自动检查更新</label>
+              <label class="switch">
+                <input type="checkbox" id="setAutoUpdate" checked />
+                <span class="slider-ui"></span>
+              </label>
+            </div>
+            <p class="setting-hint">
+              开启后，启动时会检查新版本；发现新版本<b>会先询问你是否更新</b>，同意后才下载
+              真正变化的文件（通常几百 KB），下次启动生效，不需要重新安装。关闭后完全不联网。
+            </p>
+            <div class="setting-row" style="margin-top:10px">
+              <span>当前版本 <b id="otaVersion">—</b></span>
+              <button class="btn btn-mini" id="btnCheckUpdate">检查更新</button>
+            </div>
+            <p class="about-text dim" id="otaStatusText" style="margin-top:6px"></p>
+            <p class="about-text dim" id="otaHintOnly" style="margin-top:6px;display:none">
+              当前为浏览器版：打开即是线上最新版本，无需下载或安装。
+            </p>
+            <!-- v1.18.15：移除「恢复内置版本」入口（用户要求删除）。 -->
           </div>
 
           <div class="setting-group">
@@ -655,8 +691,12 @@
             </table>
             <p class="about-text dim" id="versionText"></p>
             <p class="about-text dim">
-              本游戏<b>不申请任何权限</b>，不申请联网、存储、定位等任何敏感权限，因此无法自动检查更新。
-              如需获取最新版本，请自行前往 GitHub 的 Release 页面下载：
+              v1.15.0 起，游戏支持<b>内容自动更新</b>：装一次安装包，之后的新版本只在后台下载变化的文件，
+              下次启动自动生效，无需再下载安装包。更新只访问本项目的内容服务器，<b>不上传任何数据</b>；
+              在「游戏更新」里关掉开关即为完全离线。
+            </p>
+            <p class="about-text dim">
+              如需完整安装包（例如换手机重装），可前往 GitHub Release 页面下载：
             </p>
             <div class="link-actions">
               <button
@@ -851,9 +891,13 @@
     </div>
 
     <script>
-      window.__BILLIARDS_VERSION__ = "1.8.11-26111618";
+      window.__BILLIARDS_VERSION__ = "1.19.2-26120103";
     </script>
-    <script src="menu-cn.js"></script>
+    <script src="menu-cn.js?v=1.19.2"></script>
+    <!-- v1.16.0 全新首页：球台线稿/文案/dock 摘要/新按钮接线（依赖 menu-cn.js 的 __menuShowScreen） -->
+    <script src="js/home-v2.js?v=1.19.2"></script>
+    <!-- v1.15.0：设置页「游戏更新」交互（仅在安卓壳内生效，浏览器自动降级） -->
+    <script defer src="ota-ui.js?v=1.19.2"></script>
     <script>
       // v1.3.2：iOS Safari / WebView 与 Android Chrome 的底部工具栏/地址栏常以 overlay
       // 形式盖在页面内容之上，导致菜单页底部“开始游戏”等按钮被压住。这里通过

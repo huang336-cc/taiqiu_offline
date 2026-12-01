@@ -4,6 +4,7 @@ import {
   SRGBColorSpace,
   Texture,
 } from "three"
+import { makeCanvas, toTexture } from "./texture-canvas"
 import { getCueTheme } from "../utils/settings"
 
 /**
@@ -105,16 +106,9 @@ function finalize(tex: Texture) {
 }
 
 function newCanvas(): { cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
-  const cv = document.createElement("canvas")
-  cv.width = W
-  cv.height = H
-  const ctx = cv.getContext("2d")!
-  return { cv, ctx }
+  return makeCanvas(W, H)
 }
 
-function toTexture(cv: HTMLCanvasElement): CanvasTexture {
-  return new CanvasTexture(cv)
-}
 
 // ==================== 通用绘制工具 ====================
 

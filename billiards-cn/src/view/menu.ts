@@ -9,6 +9,7 @@ export class Menu {
   share: HTMLButtonElement
   diagram: HTMLButtonElement
   camera: HTMLButtonElement
+  farViewBtn: HTMLButtonElement
   concede: HTMLButtonElement
   menu: HTMLButtonElement
   analysis: HTMLButtonElement
@@ -21,6 +22,7 @@ export class Menu {
     this.share = this.getElement("share")
     this.diagram = this.getElement("diagram")
     this.camera = this.getElement("camera")
+    this.farViewBtn = this.getElement("farViewBtn")
     this.concede = this.getElement("concede")
     this.menu = this.getElement("menu")
     this.analysis = this.getElement("analysis")
@@ -30,6 +32,15 @@ export class Menu {
     if (this.camera) {
       this.camera.onclick = (_) => {
         this.adjustCamera()
+      }
+    }
+    // v1.18.9：右上角独立全桌视角按钮 —— 一键直达 farView，再点回瞄准。
+    if (this.farViewBtn) {
+      this.farViewBtn.onclick = (_) => {
+        const camera = this.container.view.camera
+        const isFar = camera.toggleFarView()
+        this.farViewBtn.classList.toggle("active", isFar)
+        this.container.lastEventTime = performance.now()
       }
     }
     if (this.menu) {

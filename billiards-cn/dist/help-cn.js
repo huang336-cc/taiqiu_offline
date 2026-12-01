@@ -123,6 +123,14 @@
       "：底部悬浮滑动条，左右拖动极精细修正瞄准角；滑块居中=本杆初始方向，松手自动归中，可一直拖动持续微调瞄准": ": a floating bar at the bottom; drag left/right for very fine aim correction. The slider centers on the current shot’s initial direction, auto-recenters on release, and you can keep dragging to fine-tune continuously.",
       "点击": "Tap",
       "循环切换：瞄准 → 俯视 → 远台": "to cycle: Aim → Top-down → Far",
+      // v1.18.14：透明度设置面板（合为一项）
+      "透明度": "Transparency",
+      "面板透明度": "Panel opacity",
+      "白球击球面板整体的透明度，调低后整块面板（含击球点圆点）淡化、不遮挡球台。": "Opacity of the whole shot-control panel; lower it to fade the entire panel (including the contact dot) so it does not cover the table.",
+      // v1.18.20：性能分组（帧率上限）
+      "性能": "Performance",
+      "帧率上限": "Frame rate limit",
+      "默认 60 帧。高刷屏（90/120Hz）满速渲染会让 GPU 过载、帧率反而掉到 30 以下，锁 60 更稳更省电。渲染分辨率会按实测帧时间自动调节，发烫掉帧时自动降清晰度保帧率。": "Defaults to 60 fps. On 90/120Hz panels, rendering at full rate overloads the GPU and the frame rate actually collapses below 30 — capping at 60 is smoother and cooler. Render resolution adapts to measured frame time, trading sharpness for frame rate when the device throttles.",
   }
 
   function curLang() {
@@ -152,6 +160,13 @@
   function TL(i) {
     var a = localePkg().tline
     return a[i] != null ? a[i] : I18N.zh.tline[i]
+  }
+
+  // v1.18.20：帧率上限档位（滑块下标 → fps，0 表示不限制）
+  var FPS_STEPS = [30, 60, 90, 120, 0]
+  function FL(v) {
+    if (!v) return curLang() === "en" ? "Unlimited" : "不限制"
+    return v + " fps"
   }
 
   function setLang(l) {
@@ -230,11 +245,14 @@
     seenGuide: false,
     lastRule: "nineball",
     vsBot: false,
-    fpsCap: 0,
     targetLineLength: 2,
     aimLine: true,
     aimSlider: true,
     keepAllViews: true,
+    // v1.18.14：透明度合为一项，整块白球弹窗（含圆点）一起淡化，0.2~1
+    cuePopupOpacity: 1,
+    // v1.18.20：帧率上限，默认 60（120Hz 平板满速渲染会掉到 30fps 以下）
+    fpsCap: 60,
   }
 
   function load() {
@@ -304,6 +322,30 @@
     $("tline").value = String(st.targetLineLength || 3)
     $("tlinev").textContent = TL(st.targetLineLength || 3)
     $("keepviews").checked = st.keepAllViews !== false
+    // v1.18.14：单一透明度回显（0~1 → 20~100 百分比整数）
+    var cpo = st.cuePopupOpacity
+    // 旧存档迁移：原始存档里若只有 spinDotOpacity、没有 cuePopupOpacity，继承它，避免用户设置丢失
+    // （st 已被 DEFAULTS 补上 cuePopupOpacity=1，故必须回读原始存档判断）
+    try {
+      var rawObj = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}
+      if (typeof rawObj.spinDotOpacity === "number" && isFinite(rawObj.spinDotOpacity)
+          && typeof rawObj.cuePopupOpacity !== "number") {
+        cpo = rawObj.spinDotOpacity
+      }
+    } catch (e) {}
+    cpo = typeof cpo === "number" && isFinite(cpo) ? Math.min(1, Math.max(0.2, cpo)) : 1
+    if ($("cuePopupOpacity")) {
+      $("cuePopupOpacity").value = String(Math.round(cpo * 100))
+      if ($("cuePopupOpacityValue")) $("cuePopupOpacityValue").textContent = Math.round(cpo * 100) + "%"
+    }
+    // v1.18.20：帧率上限回显（滑块下标 0~4 对应 30/60/90/120/不限制）
+    if ($("fpscap")) {
+      var fv = typeof st.fpsCap === "number" ? st.fpsCap : 60
+      var fi = FPS_STEPS.indexOf(fv)
+      if (fi < 0) fi = 1
+      $("fpscap").value = String(fi)
+      if ($("fpscapv")) $("fpscapv").textContent = FL(FPS_STEPS[fi])
+    }
   }
   sync()
 
@@ -334,6 +376,25 @@
     st.keepAllViews = e.target.checked
     save(st)
   })
+  // v1.18.14：单一透明度滑块。save(st) 会 postMessage 给游戏主页面实时生效。
+  if ($("cuePopupOpacity")) {
+    $("cuePopupOpacity").addEventListener("input", function (e) {
+      var pct = parseInt(e.target.value, 10)
+      st.cuePopupOpacity = Math.min(1, Math.max(0.2, pct / 100))
+      if ($("cuePopupOpacityValue")) $("cuePopupOpacityValue").textContent = pct + "%"
+      save(st)
+    })
+  }
+  // v1.18.20：帧率上限。save(st) 经 postMessage 让主页面立刻套用新闸门。
+  if ($("fpscap")) {
+    $("fpscap").addEventListener("input", function (e) {
+      var v = FPS_STEPS[parseInt(e.target.value, 10)]
+      if (typeof v !== "number") v = 60
+      st.fpsCap = v
+      if ($("fpscapv")) $("fpscapv").textContent = FL(v)
+      save(st)
+    })
+  }
 
   // v1.3.19：语言切换
   function applyLang(l) {

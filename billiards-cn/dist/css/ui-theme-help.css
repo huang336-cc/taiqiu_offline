@@ -1,0 +1,134 @@
+/* ==========================================================================
+   ui-theme-help.css — 游戏内「设置 / 操作说明」iframe 的主题落地（v1.8.8）
+   --------------------------------------------------------------------------
+   help.html 是 play.html 里 <iframe> 加载的独立文档，**不继承父页面的 CSS
+   变量**。所以父页把 #helpOverlay 外壳刷成米白之后，iframe 内部仍是深绿浅字，
+   会出现「白框里一块黑」的断裂感。
+
+   这里给 iframe 自己的文档补上同一套 token：
+     · help.html 里先引入 theme-tokens.css（拿到 --ui-* 三主题值）
+     · 再引入本文件，把 help-cn.css 的固定色逐条换成 token
+   ========================================================================== */
+
+body {
+  background: var(--ui-page, #0d1a14);
+  color: var(--ui-ink, #eef2ee);
+}
+
+.tabs {
+  background: var(--ui-page, #0d1a14);
+  border-bottom: 1px solid var(--ui-line, rgba(255, 255, 255, 0.1));
+}
+
+.tab {
+  color: var(--ui-ink-2, #93a89c);
+}
+
+.tab.active {
+  color: var(--ui-accent, #e8c37a);
+  border-bottom-color: var(--ui-accent, #e8c37a);
+}
+
+.block {
+  background: var(--ui-surface, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--ui-line-soft, rgba(255, 255, 255, 0.1));
+}
+
+.block h3 {
+  color: var(--ui-accent, #e8c37a);
+}
+
+.block ul,
+.block p {
+  color: var(--ui-ink, #dbe4dd);
+}
+
+.block b {
+  color: var(--ui-ink, #fff);
+}
+
+.hint {
+  color: var(--ui-ink-3, #93a89c) !important;
+}
+
+.hint.warn {
+  color: var(--ui-warn, #d9b26a) !important;
+}
+
+select {
+  background: var(--ui-field-bg, rgba(0, 0, 0, 0.4));
+  color: var(--ui-ink, #eef2ee);
+  border: 1px solid var(--ui-line, rgba(255, 255, 255, 0.15));
+}
+
+select option {
+  background: var(--ui-page, #0d1a14);
+  color: var(--ui-ink, #eef2ee);
+}
+
+input[type="range"] {
+  accent-color: var(--ui-accent, #1d8a63);
+}
+
+.val {
+  color: var(--ui-ink-3, #93a89c);
+}
+
+/* 开关：轨道 / 滑块 / 开启态 */
+.sw span {
+  background: var(--ui-track, rgba(255, 255, 255, 0.16));
+}
+
+.sw span::before {
+  background: var(--ui-thumb, #fff);
+}
+
+.sw input:checked + span {
+  background: var(--ui-accent, #1d8a63);
+}
+
+.sw input:checked + span::before {
+  background: #fff;
+}
+
+.menu-link {
+  color: var(--ui-accent, #e8c37a);
+}
+
+/* paper 主题下给卡片一层极淡的纸纹阴影，与主界面同一张纸 */
+html[data-ui-theme="ivory"] .block {
+  box-shadow: 0 1px 0 rgba(28, 26, 22, 0.04);
+}
+
+/* v1.8.8：本页装在 play.html 的浮层里，横屏手机可用高度只有 ~220px。
+   父页面新增「界面主题」一行后，操作说明的第一屏正好切在一句话中间，
+   观感像被裁断。这里把内容区留白收紧一档（12→10 / 12-14→10-12），
+   行高 1.85→1.7，让「触屏操作」四条完整落在首屏内。 */
+.pane {
+  padding: 10px;
+}
+
+.block {
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.block ul,
+.block p {
+  line-height: 1.7;
+}
+
+.block h3 {
+  margin-bottom: 6px;
+}
+
+/* 滚动到底时留一点余量，最后一行不贴边 */
+.pane {
+  padding-bottom: 14px;
+}
+
+/* v1.16.0：帮助页分组标题换衬线字体（与新 UI 一致） */
+html body .block h3,
+html body .tab.active {
+  font-family: var(--ui-font-display, "Noto Serif CJK SC", "Songti SC", serif);
+}

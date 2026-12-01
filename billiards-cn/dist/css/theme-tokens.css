@@ -1,0 +1,462 @@
+/* ==========================================================================
+   theme-tokens.css — 全应用统一主题 token 层（v1.16.0 · 全新三套主题）
+   --------------------------------------------------------------------------
+   三套主题与「奥特曼的台球」新 UI 设计完全同步：
+     · felt    墨绿绒（深夜球房 / 墨绿绒面 + 黄铜金 + 象牙字）
+     · ivory   象牙纸（象牙纸面 + 墨字 + 黄铜，默认）
+     · midnight 霓虹夜（紫黑底 + 电光紫 + 青绿点缀）
+
+   映射（v1.16.0 起删除旧键名 paper / arcade）：
+     旧 paper（米白朱红）→ ivory（象牙纸）
+     旧 felt（绿绒金）  → felt（墨绿绒，色值换新）
+     旧 arcade（午夜青）→ midnight（霓虹夜）
+
+   设计要点
+   1. 本文件是纯变量层：只定义 CSS 自定义属性，不含任何布局 / 选择器规则，
+      因此可以安全地同时被 menu.html 与 play.html 引入，绝不重染球台 3D 场景。
+   2. --ui-* 是唯一色板源。首页 --hr-* 在此别名为 var(--ui-*)，
+      --notification-* 在此按主题重赋。
+   3. 主题由 <html data-ui-theme="felt|ivory|midnight"> 驱动，与首页
+      data-home-theme 同步写入；URL ?theme= 仅用于选稿，优先级最高。
+   4. 每个 var() 都带字面量兜底：即使本文件加载失败，弹窗仍是原木金棕色，
+      不会出现白字白底。
+   5. :root 兜底 = ivory（默认主题），与 JS 默认一致。
+   ========================================================================== */
+
+:root {
+  /* ===== ivory｜象牙纸（默认兜底）=====
+     象牙纸面 + 墨字 + 黄铜。亮色弹窗浮在球桌上，反差即记忆点。 */
+  --ui-page: #ece4d5;
+  --ui-page-2: #f4eee2;
+  --ui-surface: #fffdf7;
+  --ui-surface-2: #f6efe1;
+  --ui-ink: #191d1a;
+  --ui-ink-2: #3b453f;
+  --ui-ink-3: #6d776f;
+  --ui-accent: #8c6822;
+  --ui-accent-ink: #fffdf7;
+  --ui-accent-soft: rgba(140, 104, 34, 0.10);
+  --ui-line: rgba(74, 58, 30, 0.20);
+  --ui-line-soft: rgba(74, 58, 30, 0.11);
+  --ui-panel-top: #fffdf7;
+  --ui-panel-bottom: #f4eee2;
+  --ui-panel-border: #8c6822;
+  --ui-panel-text: #191d1a;
+  --ui-panel-sub: #3b453f;
+  --ui-panel-ink: #fffdf7;
+  --ui-title: #6a4e15;
+  --ui-btn-bg: #8c6822;
+  --ui-btn-ink: #fffdf7;
+  --ui-btn-border: #8c6822;
+  --ui-danger-top: #b4402c;
+  --ui-danger-bottom: #8a2c1a;
+  --ui-danger-ink: #fff4ee;
+  --ui-danger-border: #d0745c;
+  --ui-field-bg: rgba(25, 29, 26, 0.05);
+  --ui-field-border: rgba(140, 104, 34, 0.42);
+  --ui-overlay: rgba(40, 32, 16, 0.46);
+
+  /* 力度条渐变 token（v1.18.6）：从主题强调色派生，低力度柔和→高力度浓烈。
+     四段式：起始（浅）→ 中段 → 高段 → 末端（深），与主题强调色同源。 */
+  --power-fill-1: #c8a860;
+  --power-fill-2: #a8813a;
+  --power-fill-3: #8c6822;
+  --power-fill-4: #5c4110;
+  --power-glow: rgba(140, 104, 34, 0.5);
+  --power-track-1: #fff6e2;
+  --power-track-2: #efe1c0;
+  --power-ball-ring: #fffdf7;
+
+  /* 首页 --hr-* 别名（ivory） */
+  --hr-page: var(--ui-page, #ece4d5);
+  --hr-page-2: var(--ui-page-2, #f4eee2);
+  --hr-surface: var(--ui-surface, #fffdf7);
+  --hr-surface-2: var(--ui-surface-2, #f6efe1);
+  --hr-ink: var(--ui-ink, #191d1a);
+  --hr-ink-2: var(--ui-ink-2, #3b453f);
+  --hr-ink-3: var(--ui-ink-3, #6d776f);
+  --hr-accent: var(--ui-accent, #8c6822);
+  --hr-accent-ink: var(--ui-accent-ink, #fffdf7);
+  --hr-accent-soft: var(--ui-accent-soft, rgba(140, 104, 34, 0.10));
+  --hr-line: var(--ui-line, rgba(74, 58, 30, 0.20));
+  --hr-line-soft: var(--ui-line-soft, rgba(74, 58, 30, 0.11));
+  --hr-btn-bg: var(--ui-btn-bg, #8c6822);
+  --hr-btn-ink: var(--ui-btn-ink, #fffdf7);
+  --hr-btn-border: var(--ui-btn-border, #8c6822);
+  --hr-card-border: var(--ui-line, rgba(74, 58, 30, 0.20));
+  --hr-card-bg: var(--ui-surface, #fffdf7);
+  --hr-seg-bg: var(--ui-surface, transparent);
+  --hr-seg-active-bg: var(--ui-accent, #8c6822);
+  --hr-seg-active-ink: var(--ui-accent-ink, #fffdf7);
+  --hr-focus: var(--ui-accent, #8c6822);
+
+  /* 通知弹窗语义色（ivory）：象牙纸底 + 墨字 + 黄铜强调 */
+  --notification-bg: #fffdf7;
+  --notification-bg-gradient: linear-gradient(180deg, #fffdf7 0%, #f4eee2 100%);
+  --notification-border-clr: #8c6822;
+  --notification-text-clr-main: #191d1a;
+  --notification-text-clr-sub: #3b453f;
+  --notification-text-clr-inv: #fffdf7;
+  --notification-score-bg: rgba(25, 29, 26, 0.05);
+  --notification-score-border: rgba(140, 104, 34, 0.28);
+  --notification-score-label-clr: #6a4e15;
+  --notification-score-value-clr: #191d1a;
+  --notification-btn-bg: #8c6822;
+  --notification-btn-ink: #fffdf7;
+  --notification-btn-border: #8c6822;
+}
+
+/* ===== felt｜墨绿绒 ===== */
+html[data-ui-theme="felt"] {
+  --ui-page: #06110e;
+  --ui-page-2: #0a1915;
+  --ui-surface: rgba(255, 255, 255, 0.055);
+  --ui-surface-2: rgba(255, 255, 255, 0.09);
+  --ui-ink: #f3ede0;
+  --ui-ink-2: #cbd5cd;
+  --ui-ink-3: #8b9f93;
+  --ui-accent: #d9b264;
+  --ui-accent-ink: #211806;
+  --ui-accent-soft: rgba(217, 178, 100, 0.14);
+  --ui-line: rgba(226, 199, 134, 0.22);
+  --ui-line-soft: rgba(255, 255, 255, 0.075);
+  --ui-panel-top: #0d211b;
+  --ui-panel-bottom: #0a1915;
+  --ui-panel-border: #c99c4a;
+  --ui-panel-text: #f3ede0;
+  --ui-panel-sub: #cbd5cd;
+  --ui-panel-ink: #211806;
+  --ui-title: #f2e0ae;
+  --ui-btn-bg: #d9b264;
+  --ui-btn-ink: #211806;
+  --ui-btn-border: #f7e8c2;
+  --ui-danger-top: #e06a50;
+  --ui-danger-bottom: #a83c28;
+  --ui-danger-ink: #211806;
+  --ui-danger-border: #f0a082;
+  --ui-field-bg: rgba(0, 0, 0, 0.28);
+  --ui-field-border: rgba(217, 178, 100, 0.45);
+  --ui-overlay: rgba(3, 8, 6, 0.66);
+
+  /* 力度条：墨绿绒——黄铜金渐变（浅金→主金→深金） */
+  --power-fill-1: #f0d99a;
+  --power-fill-2: #d9b264;
+  --power-fill-3: #b9893c;
+  --power-fill-4: #8a6220;
+  --power-glow: rgba(217, 178, 100, 0.55);
+  --power-track-1: #1a332a;
+  --power-track-2: #0e211b;
+  --power-ball-ring: #f3ede0;
+
+  --hr-page: var(--ui-page, #06110e);
+  --hr-page-2: var(--ui-page-2, #0a1915);
+  --hr-surface: var(--ui-surface, rgba(255, 255, 255, 0.055));
+  --hr-surface-2: var(--ui-surface-2, rgba(255, 255, 255, 0.09));
+  --hr-ink: var(--ui-ink, #f3ede0);
+  --hr-ink-2: var(--ui-ink-2, #cbd5cd);
+  --hr-ink-3: var(--ui-ink-3, #8b9f93);
+  --hr-accent: var(--ui-accent, #d9b264);
+  --hr-accent-ink: var(--ui-accent-ink, #211806);
+  --hr-accent-soft: var(--ui-accent-soft, rgba(217, 178, 100, 0.13));
+  --hr-line: var(--ui-line, rgba(226, 199, 134, 0.22));
+  --hr-line-soft: var(--ui-line-soft, rgba(255, 255, 255, 0.075));
+  --hr-btn-bg: var(--ui-btn-bg, #d9b264);
+  --hr-btn-ink: var(--ui-btn-ink, #211806);
+  --hr-btn-border: var(--ui-btn-border, #f7e8c2);
+  --hr-card-border: var(--ui-line, rgba(226, 199, 134, 0.20));
+  --hr-card-bg: var(--ui-surface, rgba(255, 255, 255, 0.045));
+  --hr-seg-bg: var(--ui-surface, rgba(255, 255, 255, 0.045));
+  --hr-seg-active-bg: var(--ui-accent, #d9b264);
+  --hr-seg-active-ink: var(--ui-accent-ink, #211806);
+  --hr-focus: var(--ui-accent, #d9b264);
+
+  --notification-bg: #0d211b;
+  --notification-bg-gradient: linear-gradient(180deg, #0d211b 0%, #0a1915 100%);
+  --notification-border-clr: #d9b264;
+  --notification-text-clr-main: #f3ede0;
+  --notification-text-clr-sub: #cbd5cd;
+  --notification-text-clr-inv: #211806;
+  --notification-score-bg: rgba(0, 0, 0, 0.28);
+  --notification-score-border: rgba(217, 178, 100, 0.30);
+  --notification-score-label-clr: #d9b264;
+  --notification-score-value-clr: #f3ede0;
+  --notification-btn-bg: #d9b264;
+  --notification-btn-ink: #211806;
+  --notification-btn-border: #f7e8c2;
+}
+
+/* ===== midnight｜霓虹夜 ===== */
+html[data-ui-theme="midnight"] {
+  --ui-page: #05050c;
+  --ui-page-2: #090918;
+  --ui-surface: rgba(255, 255, 255, 0.05);
+  --ui-surface-2: rgba(255, 255, 255, 0.085);
+  --ui-ink: #f0eeff;
+  --ui-ink-2: #c8c3ea;
+  --ui-ink-3: #8d87b8;
+  --ui-accent: #8b72ff;
+  --ui-accent-ink: #0c0618;
+  --ui-accent-soft: rgba(139, 114, 255, 0.14);
+  --ui-line: rgba(139, 114, 255, 0.32);
+  --ui-line-soft: rgba(255, 255, 255, 0.085);
+  --ui-panel-top: #0d0c20;
+  --ui-panel-bottom: #090918;
+  --ui-panel-border: #7e63f5;
+  --ui-panel-text: #f0eeff;
+  --ui-panel-sub: #c8c3ea;
+  --ui-panel-ink: #0c0618;
+  --ui-title: #c9b8ff;
+  --ui-btn-bg: #8b72ff;
+  --ui-btn-ink: #0c0618;
+  --ui-btn-border: #cfc2ff;
+  --ui-danger-top: #ff6e7f;
+  --ui-danger-bottom: #c22e49;
+  --ui-danger-ink: #0c0618;
+  --ui-danger-border: #ffa5af;
+  --ui-field-bg: rgba(0, 0, 0, 0.42);
+  --ui-field-border: rgba(139, 114, 255, 0.45);
+  --ui-overlay: rgba(3, 3, 10, 0.70);
+
+  /* 力度条：霓虹夜——电光紫渐变（亮紫→主紫→深紫） */
+  --power-fill-1: #c3b4ff;
+  --power-fill-2: #8b72ff;
+  --power-fill-3: #6a4fe0;
+  --power-fill-4: #4a32a8;
+  --power-glow: rgba(139, 114, 255, 0.6);
+  --power-track-1: #211b4a;
+  --power-track-2: #12102e;
+  --power-ball-ring: #f0eeff;
+
+  --hr-page: var(--ui-page, #05050c);
+  --hr-page-2: var(--ui-page-2, #090918);
+  --hr-surface: var(--ui-surface, rgba(255, 255, 255, 0.05));
+  --hr-surface-2: var(--ui-surface-2, rgba(255, 255, 255, 0.085));
+  --hr-ink: var(--ui-ink, #f0eeff);
+  --hr-ink-2: var(--ui-ink-2, #c8c3ea);
+  --hr-ink-3: var(--ui-ink-3, #8d87b8);
+  --hr-accent: var(--ui-accent, #8b72ff);
+  --hr-accent-ink: var(--ui-accent-ink, #0c0618);
+  --hr-accent-soft: var(--ui-accent-soft, rgba(139, 114, 255, 0.14));
+  --hr-line: var(--ui-line, rgba(139, 114, 255, 0.32));
+  --hr-line-soft: var(--ui-line-soft, rgba(255, 255, 255, 0.085));
+  --hr-btn-bg: var(--ui-btn-bg, #8b72ff);
+  --hr-btn-ink: var(--ui-btn-ink, #0c0618);
+  --hr-btn-border: var(--ui-btn-border, #cfc2ff);
+  --hr-card-border: var(--ui-line, rgba(139, 114, 255, 0.24));
+  --hr-card-bg: var(--ui-surface, rgba(255, 255, 255, 0.05));
+  --hr-seg-bg: var(--ui-surface, rgba(255, 255, 255, 0.05));
+  --hr-seg-active-bg: var(--ui-accent, #8b72ff);
+  --hr-seg-active-ink: var(--ui-accent-ink, #0c0618);
+  --hr-focus: var(--ui-accent, #8b72ff);
+
+  --notification-bg: #0d0c20;
+  --notification-bg-gradient: linear-gradient(180deg, #0d0c20 0%, #090918 100%);
+  --notification-border-clr: #8b72ff;
+  --notification-text-clr-main: #f0eeff;
+  --notification-text-clr-sub: #c8c3ea;
+  --notification-text-clr-inv: #0c0618;
+  --notification-score-bg: rgba(0, 0, 0, 0.40);
+  --notification-score-border: rgba(139, 114, 255, 0.32);
+  --notification-score-label-clr: #c9b8ff;
+  --notification-score-value-clr: #f0eeff;
+  --notification-btn-bg: #8b72ff;
+  --notification-btn-ink: #0c0618;
+  --notification-btn-border: #cfc2ff;
+}
+
+/* ==========================================================================
+   v1.16.0：二级屏 + 局域网面板 + 游戏内 HUD 的主题映射
+   --------------------------------------------------------------------------
+   · 旧文件名里的规则一行不动，风险最小；
+   · 变量名保持不变（--gold / --felt 等），所有历史规则自动跟随；
+   · 本文件在 menu-cn.css / home-redesign.css 之后引入，且
+     html[data-ui-theme] 特异性高于 :root，覆盖稳定生效。
+
+   --hud-* 是游戏内操作区专用的一组（底部栏 / 击球点弹窗 / 比分卡 / 回放条），
+   语义独立于网页二级屏，避免「浅色 UI 一旦套到 3D 上就刺眼」的问题：
+   HUD 在 ivory 下用不透明的象牙纸面白，在 felt / midnight 下用半透明深色。
+   ========================================================================== */
+
+:root {
+  /* HUD 兜底（= ivory） */
+  --hud-panel: #fffdf7;
+  --hud-panel-2: #f4eee2;
+  --hud-panel-solid: #fffdf7;
+  --hud-border: #8c6822;
+  --hud-ink: #191d1a;
+  --hud-ink-dim: #3b453f;
+  --hud-accent: #6a4e15;
+  --hud-accent-ink: #fffdf7;
+  --hud-track: rgba(25, 29, 26, 0.12);
+  --hud-thumb: #8c6822;
+  --hud-shadow: 0 8px 20px rgba(25, 29, 26, 0.20);
+}
+
+/* ---- ivory｜象牙纸 ---- */
+html[data-ui-theme="ivory"] {
+  --bg-deep: #ece4d5;
+  --bg-panel: #fffdf7;
+  --bg-panel-strong: #f6efe1;
+  --gold: #8c6822;
+  --gold-dim: #a8813a;
+  --text: #191d1a;
+  --text-dim: #3b453f;
+  --border: rgba(74, 58, 30, 0.20);
+  --felt: #33775d;
+  --felt-light: #4a9a79;
+  --danger: #b4402c;
+
+  --hud-panel: #fffdf7;
+  --hud-panel-2: #f4eee2;
+  --hud-panel-solid: #fffdf7;
+  --hud-border: #8c6822;
+  --hud-ink: #191d1a;
+  --hud-ink-dim: #3b453f;
+  --hud-accent: #6a4e15;
+  --hud-accent-ink: #fffdf7;
+  --hud-track: rgba(25, 29, 26, 0.12);
+  --hud-thumb: #8c6822;
+  --hud-shadow: 0 8px 20px rgba(25, 29, 26, 0.20);
+
+  /* 力度条：象牙纸——黄铜金渐变（与顶部 :root 兜底一致，显式声明保证对称） */
+  --power-fill-1: #c8a860;
+  --power-fill-2: #a8813a;
+  --power-fill-3: #8c6822;
+  --power-fill-4: #5c4110;
+  --power-glow: rgba(140, 104, 34, 0.5);
+  --power-track-1: #fff6e2;
+  --power-track-2: #efe1c0;
+  --power-ball-ring: #fffdf7;
+}
+
+/* ---- felt｜墨绿绒 ---- */
+html[data-ui-theme="felt"] {
+  --bg-deep: #06110e;
+  --bg-panel: rgba(255, 255, 255, 0.055);
+  --bg-panel-strong: rgba(255, 255, 255, 0.09);
+  --gold: #d9b264;
+  --gold-dim: #9a7433;
+  --text: #f3ede0;
+  --text-dim: #cbd5cd;
+  --border: rgba(226, 199, 134, 0.22);
+  --felt: #1a6650;
+  --felt-light: #2a9a75;
+  --danger: #e06a50;
+
+  --hud-panel: #0d211b;
+  --hud-panel-2: #0a1915;
+  --hud-panel-solid: #0b1a15;
+  --hud-border: #c99c4a;
+  --hud-ink: #f3ede0;
+  --hud-ink-dim: #cbd5cd;
+  --hud-accent: #d9b264;
+  --hud-accent-ink: #211806;
+  --hud-track: rgba(0, 0, 0, 0.35);
+  --hud-thumb: #d9b264;
+  --hud-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* ---- midnight｜霓虹夜 ---- */
+html[data-ui-theme="midnight"] {
+  --bg-deep: #05050c;
+  --bg-panel: rgba(255, 255, 255, 0.05);
+  --bg-panel-strong: rgba(255, 255, 255, 0.085);
+  --gold: #8b72ff;
+  --gold-dim: #5b43c9;
+  --text: #f0eeff;
+  --text-dim: #c8c3ea;
+  --border: rgba(139, 114, 255, 0.30);
+  --felt: #2a1f72;
+  --felt-light: #8b72ff;
+  --danger: #ff6e7f;
+
+  --hud-panel: #0d0c20;
+  --hud-panel-2: #090918;
+  --hud-panel-solid: #0b0a1a;
+  --hud-border: #7e63f5;
+  --hud-ink: #f0eeff;
+  --hud-ink-dim: #c8c3ea;
+  --hud-accent: #8b72ff;
+  --hud-accent-ink: #0c0618;
+  --hud-track: rgba(0, 0, 0, 0.45);
+  --hud-thumb: #8b72ff;
+  --hud-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+
+/* ==========================================================================
+   v1.16.0：字体 token（衬线标题 + 无衬线正文，取自新 UI 设计）
+   ========================================================================== */
+:root {
+  --ui-font-display: "Noto Serif CJK SC", "Songti SC", "Source Han Serif SC", "STSong", serif;
+  --ui-font-body: "Noto Sans CJK SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --ui-font-num: "Cormorant Garamond", Georgia, "Times New Roman", "Noto Serif CJK SC", serif;
+}
+
+/* ==========================================================================
+   二级屏控件补充 token（轨道 / 滑块 / 校验色）
+   ========================================================================== */
+:root {
+  --ui-track: rgba(25, 29, 26, 0.12);
+  --ui-thumb: #8c6822;
+  --ui-warn: #8a5a00;
+  --ui-ok: #2f7d5c;
+  --ui-card: #fffdf7;
+  --ui-card-2: #f6efe1;
+}
+html[data-ui-theme="ivory"] {
+  --ui-track: rgba(25, 29, 26, 0.12);
+  --ui-thumb: #8c6822;
+  --ui-warn: #8a5a00;
+  --ui-ok: #2f7d5c;
+  --ui-card: #fffdf7;
+  --ui-card-2: #f6efe1;
+}
+html[data-ui-theme="felt"] {
+  --ui-track: rgba(0, 0, 0, 0.35);
+  --ui-thumb: #d9b264;
+  --ui-warn: #e0a850;
+  --ui-ok: #7bd3ac;
+  --ui-card: rgba(255, 255, 255, 0.055);
+  --ui-card-2: rgba(255, 255, 255, 0.09);
+}
+html[data-ui-theme="midnight"] {
+  --ui-track: rgba(0, 0, 0, 0.45);
+  --ui-thumb: #8b72ff;
+  --ui-warn: #ffcf7a;
+  --ui-ok: #46e6c4;
+  --ui-card: rgba(255, 255, 255, 0.05);
+  --ui-card-2: rgba(255, 255, 255, 0.085);
+}
+
+/* ==========================================================================
+   v1.16.0：衬线标题字体同步（与新 UI 设计一致）
+   --------------------------------------------------------------------------
+   新 UI 的标题用思源宋体 / Songti SC（--ui-font-display），正文保持黑体。
+   这里只把「标题 / 玩法名 / 分区序号 / 比分数字 / 通知标题」换成衬线，
+   不影响按钮、正文、输入框的可读性。本文件在三个页面都较晚加载，
+   选择器加 html body 提升特异性，稳定压过原字面量字体声明。
+   ========================================================================== */
+html body .app .screen:not(#screen-home) .screen-title,
+html body .app .section-label,
+html body .app #screen-home .mode-name,
+html body .app .signature-text,
+html body .notification-title,
+html body .notification-score-value {
+  font-family: var(--ui-font-display, "Noto Serif CJK SC", "Songti SC", serif);
+}
+
+/* 分区序号（01 / 02 / 03）：衬线体更像排版编号 */
+html body .app .section-no {
+  font-family: var(--ui-font-display, "Noto Serif CJK SC", "Songti SC", serif);
+}
+
+/* 帮助 iframe 的分组小标题 */
+html body .block h3 {
+  font-family: var(--ui-font-display, "Noto Serif CJK SC", "Songti SC", serif);
+}
+
+/* 比分卡的分数用衬线数字（--ui-font-num），保留等宽数字的对齐特性由表格布局承担 */
+html body .score-card .sc-player-score,
+html body .score-card .sc-series {
+  font-family: var(--ui-font-num, Georgia, "Times New Roman", serif);
+}

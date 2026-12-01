@@ -61,6 +61,32 @@ export interface DifficultyProfile {
   /** 是否让思考时长随局面复杂度变化 */
   readonly useTempo?: boolean
   /**
+   * v1.19.1：是否会在「一颗球都打不进」时主动破堆（K 球）。
+   *
+   * 真实开球局面对局级实测：专业档 **40.3% 的杆完全无候选**，只能走防守池
+   * （轻推 / 斯诺克 / 推远），观感是「电脑一直在台面上推来推去」。
+   * 职业选手面对同样局面会直接用母球厚撞堆里本方球把堆打开 —— 球是打散的，
+   * 不是等散的。开启后由 decision/breakout.ts 用克隆台物理试打评估收益。
+   */
+  readonly useBreakout?: boolean
+  /**
+   * v1.19.1：是否会在「一颗球都打不进」时尝试组合球（接力球）。
+   *
+   * 破堆诊断数据显示：无候选局面里 **4/5 是球已散开、但每颗都缺一条干净的
+   * 进袋直线**（被挡 / 贴库 / 角度太薄），破堆根本救不了。职业选手这时用
+   * 组合球：让本方另一颗球当桥，把被挡的目标球撞进袋。物理上比翻袋可靠
+   * （刚体碰撞方向由球心连线决定），因此作为无候选时的第一选择。
+   */
+  readonly useCombo?: boolean
+  /**
+   * v1.19.1：是否会在「一颗球都打不进」时尝试翻袋（目标球撞库进袋）。
+   *
+   * 无候选局面里最主流的一类是「目标球到袋口的直线被挡」—— 组合球要求
+   * 目标球到袋口这一段是通的，救不了它；翻袋不要求，靠一库反射进袋。
+   * 职业命中率也就五成，但比推杆防守强：不进球时球也朝袋口方向走。
+   */
+  readonly useBank?: boolean
+  /**
    * v1.3.95：是否启用「物理可行性硬否决」——动量拒掉两类打不了的候选：
    * ① ghost 落点母球根本跑不到（在台外 / 贴库可达区之外）；
    * ② 目标球贴库、而进袋方向带着足够的「离库分量」（否则球出不去）。
@@ -95,7 +121,14 @@ export const DIFFICULTY: Record<BotDifficultyId, DifficultyProfile> = {
     powerJitter: 0.12,
     evaluateCandidates: false,
     minCutCos: 0.15,
-    avoidScratch: false,
+    /**
+     * v1.19.2：稳健档**要**防摔袋。
+     *
+     * 这个字段原本是 false，与「稳健」这个名字正好相反 —— 它意味着母球打
+     * 进袋也照打（实测摔袋 8.9%/杆）。稳健档的性格应该是「宁可少进一颗，
+     * 也不白送自由球」，所以打开；激进档反而该关掉（见下）。
+     */
+    avoidScratch: true,
     positionPlay: false,
     useSpin: false,
     adaptivePower: false,
@@ -109,8 +142,21 @@ export const DIFFICULTY: Record<BotDifficultyId, DifficultyProfile> = {
     powerJitter: 0.05,
     evaluateCandidates: true,
     minCutCos: 0.2,
+    /**
+     * v1.19.2：激进档**也**防摔袋。
+     *
+     * 一度改成 false 想让它「更冒险」，实测摔袋 9.0%/杆 —— 玩家看到的是
+     * 「电脑老把白球打进袋」，那是低级失误，不是激进。激进应该体现在
+     * 「打得快、选袋更贪」，而不是送自由球。
+     */
     avoidScratch: true,
-    positionPlay: false,
+    /**
+     * v1.19.2：激进档**会**按袋口价值选袋（角袋优于中袋、机会球优先收、
+     * 停位方向朝剩余球群）。这是它与稳健档拉开差距的地方 —— 同样是
+     * 「挑最容易进的球」，激进档还知道「进哪个袋对下一杆更顺」。
+     * 真正的走位控制（高低杆、加塞、多步前瞻）仍然只有专业档有。
+     */
+    positionPlay: true,
     useSpin: false,
     adaptivePower: true,
     safetyPlay: false,
@@ -134,7 +180,19 @@ export const DIFFICULTY: Record<BotDifficultyId, DifficultyProfile> = {
     adaptivePower: true,
     safetyPlay: true,
     // ── v1.3.91：专业档独有能力 ──
-    offenseThreshold: 0.72, // 进攻难度超此值转防守（平衡型）
+    /**
+     * v1.19.1：按**实测命中率**重标定（原 0.72 是拍脑袋的经验值）。
+     *
+     * 40 局 / 333 杆进攻的标定结果（botmatch --rack --pro）：
+     *   难度 0.1→94%  0.2→92%  0.3→86%  0.4→64%  0.5→65%  0.6→45%  0.7→0%
+     * 也就是说旧阈值 0.72 允许 AI 去打**成功率不到五成**的球 —— 这正是
+     * 「专业档看起来不专业」最直接的来源：不是打不进简单球，是根本不该打
+     * 那些球。职业选手在五成上下的球面前首选防守，而不是硬搏。
+     *
+     * 0.65 对应实测约 67% 命中率：仍会主动进攻机会球，但不再把「半吊子球」
+     * 当机会打。散局实测命中率 86%、摔袋率从 3.5% 降到 2.1%。
+     */
+    offenseThreshold: 0.65,
     lookaheadDepth: 3, // 向前预判 3 颗球的走位衔接
     useDefense: true, // 启用三种防守策略池
     useBreakEval: true, // 评估炸球收益与风险
@@ -142,6 +200,9 @@ export const DIFFICULTY: Record<BotDifficultyId, DifficultyProfile> = {
     useSideSpin: true, // 允许左右加塞
     useJump: true, // 贴球场景允许扎杆备选
     useTempo: true, // 思考时长随复杂度变化
+    useBreakout: true, // 无球可打时主动破堆（K 球）
+    useCombo: true, // 无球可打时先尝试组合球（接力）
+    useBank: true, // 再试翻袋（一库）
     strictCandidateVeto: true, // ghost 可达性 + 贴库进口角硬否决
   },
 }

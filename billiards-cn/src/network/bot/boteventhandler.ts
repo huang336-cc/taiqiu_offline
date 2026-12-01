@@ -7,6 +7,7 @@ import { AimCalculator } from "./aimcalculator"
 import { StartAimEvent } from "../../events/startaimevent"
 import { PlaceBallEvent, RespotBody } from "../../events/placeballevent"
 import { WatchEvent } from "../../events/watchevent"
+import { RerackEvent } from "../../events/rerackevent"
 import { EventUtil } from "../../events/eventutil"
 import { Respot } from "../../utils/respot"
 import { Session } from "../client/session"
@@ -365,6 +366,37 @@ botName === "TheFarJaw"
       (b) => b !== cueball && b.label !== 8 && b.onTable()
     )
 
+    // v1.19.0：中式黑8 —— 电脑开球打进黑8只复位，不算犯规、不换手，
+    // 由电脑继续出杆（与玩家侧 eightball.ts 的 respotEightBallKeepTurn 对称）。
+    if (this.thisShotIsBreak) {
+      const footSpot = new Vector3(TableGeometry.tableX / 2, 0, 0)
+      Respot.respotBehind(footSpot, eightBall, table)
+      eightBall.fround()
+
+      const scoredPots = Outcome.pots(outcome).filter(
+        (b) => b !== cueball && b.label !== 8
+      )
+      if (scoredPots.length > 0) {
+        session.addOpponentScore(scoredPots.length)
+        this.botRules.currentBreak += scoredPots.length
+        const { p1, p2 } = session.orderedScoresForHud()
+        this.container.sendScoreUpdate(
+          p1,
+          p2,
+          0,
+          this.container.inferActivePlayer()
+        )
+      }
+
+      this.publishSequenceToPlayer([
+        RerackEvent.fromJson({ balls: [eightBall.serialise()] }),
+        new WatchEvent(table.serialise()),
+      ])
+      this.queuedOwnStartAim = true
+      this.enqueueMessage(EventUtil.serialise(new StartAimEvent()))
+      return true
+    }
+
     // v1.5.5（#73）：与 handleEightBallFoul 同款 —— 球桌开放（p1type===0，含
     // 开球杆）时 bot 提前进黑8一律 respot + 犯规，不再落回通用结束判定。
     if (session.p1type === 0 || hasObjectBallsRemaining) {
@@ -658,10 +690,12 @@ botName === "TheFarJaw"
   }
 
   private aim() {
-    return this.strategy.aim(this.buildShotContext(), this.calculator)
+    // v1.19.2：出杆路径才带「本杆是否开球杆」—— 自由球摆位评估也用
+    // buildShotContext，那一刻 thisShotIsBreak 是上一杆的残留值。
+    return this.strategy.aim(this.buildShotContext(true), this.calculator)
   }
 
-  private buildShotContext(): BotShotContext {
+  private buildShotContext(withTurnFlags = false): BotShotContext {
     const cueBall =
       this.container.rules.rulename === "threecushion" ||
       this.container.rules.rulename === "sagu"
@@ -674,6 +708,13 @@ botName === "TheFarJaw"
       validTargetBalls: this.validTargetBalls(),
       ballInHand: false,
       pockets: this.calculator.pockets,
+      // v1.19.2：此前 isBreak 从未传给决策层 —— 于是专业档的炸球评估
+      // （`useBreakEval`）在真实对局里**永远是 false 分支，一次都没生效过**，
+      // 开球被当成普通进攻枚举，AI 会去薄进堆边一颗球、把球堆原样留给对手。
+      // harness 里能测出炸球逻辑，游戏里却从不触发，属于典型的「测的与跑的
+      // 不是同一条路」。规则名同样补上（缺省 eightball，九球/斯诺克会走错分支）。
+      isBreak: withTurnFlags ? this.thisShotIsBreak : false,
+      ruleName: this.container.rules.rulename,
     }
   }
 }

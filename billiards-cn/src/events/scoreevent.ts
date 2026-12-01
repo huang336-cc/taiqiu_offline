@@ -8,7 +8,10 @@ export class ScoreEvent extends GameEvent {
     readonly p2: number,
     readonly b: number,
     readonly active: 0 | 1 | 2 = 0,
-    readonly p1type?: number
+    readonly p1type?: number,
+    /** v1.10.2：录制时 HUD 快照的双方进球球序列（回放彩色比分栏数据源）。 */
+    readonly p1Balls?: Array<{ label: number; color: string; striped: boolean }>,
+    readonly p2Balls?: Array<{ label: number; color: string; striped: boolean }>
   ) {
     super()
     this.type = EventType.SCORE
@@ -24,7 +27,9 @@ export class ScoreEvent extends GameEvent {
       json.p2,
       json.b,
       json.active ?? 0,
-      json.p1type
+      json.p1type,
+      json.p1Balls,
+      json.p2Balls
     )
   }
 }

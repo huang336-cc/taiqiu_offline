@@ -1,0 +1,20 @@
+const puppeteer=require("puppeteer-core")
+;(async()=>{
+const br=await puppeteer.launch({executablePath:"/usr/bin/chromium",headless:true,protocolTimeout:120000,
+ args:["--no-sandbox","--disable-dev-shm-usage","--no-zygote","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--user-data-dir=/tmp/chrome-dk2-"+Date.now()]})
+const p=await br.newPage()
+for(const [tag,url] of [["原型","http://127.0.0.1:8199/index.html"],["我的","http://127.0.0.1:8190/menu.html"]]){
+ await p.setViewport({width:1280,height:800,deviceScaleFactor:2})
+ await p.goto(url,{waitUntil:"load"});await new Promise(r=>setTimeout(r,900))
+ const r=await p.evaluate(()=>{
+  const g=s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();const c=getComputedStyle(e)
+   return {y:Math.round(b.top),h:Math.round(b.height),disp:c.display,pad:c.padding,gap:c.gap,flex:c.flex,mx:c.margin}}
+  const root=document.getElementById("screen-home")||document.body
+  const rc=getComputedStyle(root)
+  return {root:{disp:rc.display,pad:rc.padding,gap:rc.gap,rowGap:rc.rowGap,gtc:rc.gridTemplateColumns},
+   topbar:g(".topbar"), lobby:g(".lobby"), hero:g(".hero"), console:g(".console"), dock:g(".dock")}
+ })
+ console.log("==",tag,"==",JSON.stringify(r))
+}
+await br.close()
+})()

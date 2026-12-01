@@ -1,0 +1,68 @@
+{
+  "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/?sharecode=I67DJCFW6E",
+  "results": [
+    {
+      "name": "默认只有一个玩法高亮",
+      "ok": true,
+      "info": "[\"nineball\"]"
+    },
+    {
+      "name": "默认高亮是九球",
+      "ok": true,
+      "info": "[\"nineball\"]"
+    },
+    {
+      "name": "存档八球时只有一个玩法高亮",
+      "ok": true,
+      "info": "[\"eightball\"]"
+    },
+    {
+      "name": "存档八球时高亮是八球",
+      "ok": true,
+      "info": "[\"eightball\"]"
+    },
+    {
+      "name": "对手active是专业",
+      "ok": true,
+      "info": "Professional"
+    },
+    {
+      "name": "对手active有渐变底",
+      "ok": true,
+      "info": "linear-gradient(135deg, color(srgb 0.882745 0.840235 0.75145"
+    },
+    {
+      "name": "对手active有阴影",
+      "ok": true,
+      "info": "color(srgb 0.658824 0.505882 0.227451 / 0.6) 0px 8"
+    },
+    {
+      "name": "对手active有上浮transform",
+      "ok": true,
+      "info": "matrix(1, 0, 0, 1, 0, -2)"
+    },
+    {
+      "name": "对手active加粗",
+      "ok": true,
+      "info": "700"
+    },
+    {
+      "name": "预览背景深色(亮度低)",
+      "ok": true,
+      "info": "rgb(6, 9, 16)"
+    },
+    {
+      "name": "预览背景近不透明(alpha≥0.9)",
+      "ok": true,
+      "info": "1"
+    },
+    {
+      "name": "name与tip不重叠(有间距)",
+      "ok": true,
+      "info": "gap=8 nameH=25 tipTop=56"
+    }
+  ],
+  "errs": [],
+  "pass": 12,
+  "total": 12
+}

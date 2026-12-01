@@ -34,7 +34,8 @@ export class PlaceAllBalls extends ControllerBase {
 
   override onFirst() {
     this.setupForCurrentBall()
-    this.container.table.cue.aimInputs.setDisabled(false)
+    // v1.8.12：摆球阶段不清零用户已设好的击球点（见 placeball.ts 同源说明）。
+    this.container.table.cue.aimInputs.setDisabled(false, true)
     this.addDragListeners()
   }
 
@@ -187,6 +188,7 @@ export class PlaceAllBalls extends ControllerBase {
       new BreakEvent(this.container.table.shortSerialise())
     )
     this.container.view.camera.forceMode(this.container.view.camera.aimView)
-    return new Aim(this.container)
+    // v1.8.12：摆球确认后保留用户设置好的白球击球点，不被 Aim 构造函数清零。
+    return new Aim(this.container, true)
   }
 }

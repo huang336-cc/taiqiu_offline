@@ -294,6 +294,68 @@ export class Hud {
     }
   }
 
+  /**
+   * v1.10.2：导出当前双方已进球的球号/颜色/花色序列（按实际进球顺序）。
+   *
+   * 录制 SCORE 事件时由 Recorder 调用，把「真实对局里 HUD 认定的进球」快照进
+   * 回放数据。回放侧的彩色球据此渲染，与正常游戏完全同源 —— 不依赖物理预演
+   * （预演落袋结果会漂移，实测正常游戏进 9 球但预演只落袋 4 球）。
+   */
+  exportPocketedSequence(table: Table): {
+    p1: Array<{ label: number; color: string; striped: boolean }>
+    p2: Array<{ label: number; color: string; striped: boolean }>
+  } {
+    const build = (labels: Set<number>) =>
+      Array.from(labels).map((label) => {
+        const ball = table.balls.find((b) => b.label === label)
+        const color = ball?.ballmesh?.color
+          ? "#" + ball.ballmesh.color.getHexString()
+          : "#cccccc"
+        return { label, color, striped: label > 8 }
+      })
+    return { p1: build(this.playerPocketed[1]), p2: build(this.playerPocketed[2]) }
+  }
+
+  /**
+   * v1.10.2：回放专用的彩色进球球渲染（纯查表，无增量状态）。
+   *
+   * 回放走查表旁路，不调用 updatePocketedBalls（那是实时对局的增量 diff 归因，
+   * 拖动进度条会漂移）。本方法直接接收「截至当前帧，双方已进的球」数组，按进球
+   * 顺序重建成与正常游戏完全一致的 .sc-ball 彩色球 DOM（含花色白带 + 球号）。
+   * 用 sequence key 做幂等：同一帧重复调用不重建 DOM。
+   */
+  renderReplayPocketedBalls(
+    p1Balls: Array<{ label: number; color: string; striped: boolean }>,
+    p2Balls: Array<{ label: number; color: string; striped: boolean }>
+  ) {
+    // p1/p2 已是 HUD 显示列顺序，由调用方（回放控制器）按录制时的
+    // playerIndex 映射好，与数字比分 updateScoreHud 的 orderedScores 同源。
+    this.renderBallList(this.p1BallsEl, p1Balls)
+    this.renderBallList(this.p2BallsEl, p2Balls)
+  }
+
+  private renderBallList(
+    container: HTMLElement | null,
+    balls: Array<{ label: number; color: string; striped: boolean }>
+  ) {
+    if (!container) return
+    const key = balls.map((b) => `${b.label}:${b.striped ? 1 : 0}`).join(",")
+    if (container.dataset.key === key) return
+    container.dataset.key = key
+    container.innerHTML = ""
+    for (const b of balls) {
+      const div = document.createElement("div")
+      div.className = "sc-ball" + (b.striped ? " striped" : "")
+      div.style.background = b.color || "#cccccc"
+      div.title = String(b.label)
+      const num = document.createElement("span")
+      num.className = "sc-ball-num"
+      num.textContent = String(b.label)
+      div.appendChild(num)
+      container.appendChild(div)
+    }
+  }
+
   /** v1.2.6：新局开始时复位双方归因（Hud 重建时也会经构造函数重新初始化） */
   resetPocketedAttribution() {
     this.playerPocketed[1].clear()

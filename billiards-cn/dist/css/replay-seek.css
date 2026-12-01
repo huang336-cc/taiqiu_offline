@@ -13,8 +13,10 @@
   align-items: center;
   gap: 8px;
   /* v1.2.22：进度条整体做薄，减少底部遮挡
-     v1.2.32：底部再叠加 --vv-bottom */
-  padding: 4px 10px calc(4px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
+     v1.2.32：底部再叠加 --vv-bottom
+     v1.15.4：整条加高 —— 用户反馈实机上进度条太窄、点不准。改为 6px 上下留白，
+     配合下面 40px 的拖拽轨道，整条命中高度约 52px（+ 上下各 14px 扩展热区）。 */
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
   background: rgba(18, 14, 9, 0.72);
   border: none;
   border-top: 1px solid rgba(212, 175, 55, 0.5);
@@ -56,9 +58,15 @@
 .replay-pause-btn {
   flex: 0 0 auto;
   margin-left: 4px;
-  padding: 4px 10px;
-  min-width: 46px;
-  font-size: 12px;
+  /* v1.15.4：实机点不准 —— 按钮加高到 36px、字号 13px */
+  padding: 7px 13px;
+  min-height: 36px;
+  min-width: 56px;
+  font-size: 13px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-weight: 700;
   letter-spacing: 1px;
   text-align: center;
@@ -89,10 +97,16 @@
 .replay-speed-btn {
   flex: 0 0 auto;
   margin-left: 4px;
-  /* v1.2.22：按钮同步收紧 */
-  padding: 4px 10px;
-  min-width: 42px;
-  font-size: 12px;
+  /* v1.2.22：按钮同步收紧
+     v1.15.4：命中区加大（36px 高、13px 字） */
+  padding: 7px 12px;
+  min-height: 36px;
+  min-width: 52px;
+  font-size: 13px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-weight: 700;
   letter-spacing: 1px;
   text-align: center;
@@ -113,10 +127,16 @@
 .replay-cam-btn {
   flex: 0 0 auto;
   margin-left: 4px;
-  /* v1.2.24：与倍速按钮同尺寸风格，仅背景色不同以区分「视角」语义 */
-  padding: 4px 10px;
-  min-width: 42px;
-  font-size: 12px;
+  /* v1.2.24：与倍速按钮同尺寸风格，仅背景色不同以区分「视角」语义
+     v1.15.4：同步放大命中区 */
+  padding: 7px 12px;
+  min-height: 36px;
+  min-width: 52px;
+  font-size: 13px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-weight: 700;
   letter-spacing: 1px;
   text-align: center;
@@ -134,32 +154,42 @@
   background: rgba(90, 60, 35, 0.85);
 }
 
-.replay-seek-label {
-  flex: 0 0 auto;
-  color: #d4af37;
-  /* v1.2.22：标签同步缩小 */
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  white-space: nowrap;
-  user-select: none;
-}
+/* v1.14.2：删除「回放」文字标签（DOM 已移除，用户反馈深色字压在深色条上看不清） */
 
 .replay-seek-wrap {
   position: relative;
   flex: 1 1 auto;
-  /* v1.2.22：轨道高度从 24px 降到 18px */
-  height: 18px;
+  /* v1.2.22：轨道高度从 24px 降到 18px
+     v1.15.4：18 → 40px。容器本身就是拖拽热区，18px 在手机上几乎按不中；
+     40px 高 + 上下各 14px 的伪元素扩展，总命中高度 68px，接近系统推荐值。 */
+  height: 40px;
   display: flex;
   align-items: center;
+  /* v1.14.1：交给父层接管拖拽（见 #replaySeek 的 pointer-events:none） */
+  touch-action: none;
+  cursor: pointer;
+}
+
+/* v1.14.1：把可点热区上下各扩 10px —— 轨道只有 4px 高、滑块 14px，
+   手指很难稳稳按中；扩出来的区域命中测试落在 .replay-seek-wrap 上，
+   由 replay.ts 的 onScrubDown 统一换算比例 seek。
+   v1.15.4：扩到各 14px，与 40px 容器合计 68px 命中带。 */
+.replay-seek-wrap::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;
+  bottom: -14px;
 }
 
 #replaySeek {
   position: relative;
   z-index: 2;
   width: 100%;
-  /* v1.2.22：input 高度同步降低 */
-  height: 18px;
+  /* v1.2.22：input 高度同步降低
+     v1.15.4：跟随容器 40px —— 加高后滑块上下留白更多，视觉上也更易按 */
+  height: 40px;
   margin: 0;
   background: transparent;
   accent-color: #d4af37;
@@ -174,50 +204,57 @@
      表现为「进度条拖不动 / 拖着拖着跳回去」。
      进度条是纯拖拽控件，必须 none。 */
   touch-action: none;
+  /* v1.14.1：原生 range 只负责「显示滑块位置」，指针交互全部交给外层
+     .replay-seek-wrap —— 安卓 WebView 里原生控件的拖动会被页面手势层
+     截走（pointercancel），表现为「进度条拖不动 / 拖一半跳回去」。 */
+  pointer-events: none;
 }
 
 #replaySeek::-webkit-slider-runnable-track {
-  /* v1.2.22：轨道细到 4px */
-  height: 4px;
+  /* v1.2.22：轨道细到 4px
+     v1.15.4：4 → 9px，实机上才看得清、也才有「可以拖」的观感 */
+  height: 9px;
   border-radius: 999px;
   background: linear-gradient(
     to right,
-    rgba(212, 175, 55, 0.85),
-    rgba(212, 175, 55, 0.25)
+    rgba(212, 175, 55, 0.95),
+    rgba(212, 175, 55, 0.35)
   );
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
 }
 
 #replaySeek::-moz-range-track {
-  height: 4px;
+  height: 9px;
   border-radius: 999px;
   background: linear-gradient(
     to right,
-    rgba(212, 175, 55, 0.85),
-    rgba(212, 175, 55, 0.25)
+    rgba(212, 175, 55, 0.95),
+    rgba(212, 175, 55, 0.35)
   );
 }
 
 #replaySeek::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  /* v1.2.22：thumb 从 18px 降到 14px，垂直居中于 4px 轨道 */
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
+  /* v1.2.22：thumb 从 18px 降到 14px，垂直居中于 4px 轨道
+     v1.15.4：14 → 24px，margin-top 随之 = (9 − 24) / 2 = −7.5px */
+  width: 24px;
+  height: 24px;
+  margin-top: -7.5px;
   border-radius: 50%;
   background: #fff4d6;
-  border: 2px solid #d4af37;
-  box-shadow: 0 0 6px rgba(212, 175, 55, 0.8);
+  border: 3px solid #d4af37;
+  box-shadow: 0 0 8px rgba(212, 175, 55, 0.9);
   cursor: pointer;
 }
 
 #replaySeek::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: #fff4d6;
-  border: 2px solid #d4af37;
-  box-shadow: 0 0 6px rgba(212, 175, 55, 0.8);
+  border: 3px solid #d4af37;
+  box-shadow: 0 0 8px rgba(212, 175, 55, 0.9);
   cursor: pointer;
 }
 
@@ -242,14 +279,34 @@
 .replay-snap {
   position: absolute;
   top: 50%;
-  /* v1.2.22：吸附点同步缩小 */
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
-  margin-top: -3.5px;
+  /* v1.2.22：吸附点同步缩小
+     v1.15.4：7 → 11px。7px 的圆点在手机上既看不清也点不准（用户反馈
+     「判定困难」），加粗到 11px 并保留 40px 的隐形点击热区。 */
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  margin-top: -5.5px;
   border-radius: 50%;
   background: #ff5a3c;
-  box-shadow: 0 0 6px rgba(255, 90, 60, 0.95);
+  box-shadow: 0 0 7px rgba(255, 90, 60, 0.95);
+  /* v1.10.0：父层 pointer-events:none 只负责不挡拖动，圆点自身恢复可点击，
+     用于「点进球时刻跳转」。伪元素扩大热区，避免 7px 难点。 */
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.replay-snap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* v1.18.9：40 → 24px。旧热区 40px 在 40px 高的轨道上几乎首尾相接，
+     手指按轨道任意位置都命中吸附点，配合旧 onScrubDown 的 return 导致
+     「进度条拖不动」。现拖动已优先由 wrap 接管，热区只需覆盖点击即可。 */
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
 }
 
 /* v1.5.4（#70）：进球吸附点按归属分色 —— 玩家=蓝、AI=红，
@@ -262,4 +319,34 @@
 .replay-snap.snap-ai {
   background: #ff5a3c;
   box-shadow: 0 0 6px rgba(255, 90, 60, 0.95);
+}
+
+/* v1.12.0：旧版本回放（无逐帧录像，物理重演）诚实提示条。 */
+.replay-legacy-notice {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  width: min(92vw, 560px);
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid #d98324;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(60, 40, 12, 0.96), rgba(38, 26, 8, 0.96));
+  color: #ffe6bd;
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  line-height: 1.55;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+.replay-legacy-notice .rln-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffb454;
+  margin-bottom: 4px;
+}
+.replay-legacy-notice .rln-body b {
+  color: #ffd98a;
 }

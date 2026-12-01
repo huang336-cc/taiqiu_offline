@@ -401,6 +401,43 @@ export function scoreDifficulty(c: OffenseCandidate): number {
     if (ex === null || ex <= 0) return 0
     return clamp01(ex / (4 * R)) * 0.3
   })()
+  /**
+   * v1.19.1：**进袋入射角**（职业选手选袋的第一直觉，此前完全缺失）。
+   *
+   * 旧评分只区分「角袋 / 中袋」（中袋多 0.06 罚分），完全没看球是**以什么
+   * 角度**进袋。而真实情况是：同一个角袋，正对袋口（沿对角线）进是十拿九稳，
+   * 从 10° 斜着擦进去就是「打薄了撞袋角」。实测标定（40 局 / 333 杆进攻）：
+   *   自评难度 0.2~0.4 的「简单球」实际只有 80% 进球，零噪声下也还是 81~83%
+   *   —— 说明这不是瞄准误差，而是**难度评分本身没算对**。
+   *
+   * 现在把「球→袋口方向」与「袋口法线」的夹角余弦计入难度：
+   *   1 = 正对袋口（最容易），0 = 沿库面掠过（几乎必撞袋角）。
+   */
+  const entryCos = (() => {
+    const ax = Math.abs(c.pocket.x)
+    const ay = Math.abs(c.pocket.y)
+    let nx = 0
+    let ny = 0
+    if (ax > TableGeometry.X * 0.8 && ay > TableGeometry.Y * 0.8) {
+      // 角袋：法线沿对角线指向台外
+      const inv = 1 / Math.hypot(c.pocket.x, c.pocket.y)
+      nx = c.pocket.x * inv
+      ny = c.pocket.y * inv
+    } else if (ay > TableGeometry.Y * 0.8) {
+      ny = Math.sign(c.pocket.y)
+    } else if (ax > TableGeometry.X * 0.8) {
+      nx = Math.sign(c.pocket.x)
+    } else {
+      return 1 // 认不出袋口（自定义台面）→ 不做惩罚，行为与旧版一致
+    }
+    const toPocket = c.pocket.clone().sub(c.ball.pos).normalize()
+    return Math.max(0, Math.min(1, toPocket.x * nx + toPocket.y * ny))
+  })()
+  // 正对袋口不罚；越斜越难，掠射（entryCos < 0.35）额外重罚
+  const entryPenalty =
+    clamp01((0.85 - entryCos) / 0.85) * 0.16 +
+    (entryCos < 0.35 ? 0.06 : 0)
+
   const railPenalty = (c.targetOnRail ? 0.08 : 0) + (c.cueOnRail ? 0.05 : 0)
   const scratchPenalty = c.scratchRisk < 2.4 * R ? 0.12 : 0
   // v1.3.91：贴球惩罚（见 OffenseCandidate.cueTouchingThis 注释）。
@@ -422,6 +459,7 @@ export function scoreDifficulty(c: OffenseCandidate): number {
     0.14 * nearPocket +
     0.1 * blockCue +
     0.06 * blockObj +
+    entryPenalty +
     pocketPenalty +
     railMiddlePenalty +
     railPenalty +

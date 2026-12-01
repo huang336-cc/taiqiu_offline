@@ -1,0 +1,540 @@
+/* ==========================================================================
+   ui-theme-play.css — 游戏内操作区主题落地（v1.8.8）
+   --------------------------------------------------------------------------
+   用户反馈：「游戏内操作区全部统一主题风格，不要漏」。
+
+   v1.8.7 只做了「弹窗」，底部操作栏 / 比分卡 / 回放条 / 齿轮按钮仍然是
+   固定的「木纹 + 金边」皮肤。于是在 paper（米白纸面）主题下，首页与弹窗是
+   纸白朱红，一进球局却回到金棕木纹 —— 两套语言并存。
+
+   本文件覆盖四组：
+     1. 底部操作栏（.panel）+ ①②③ 触发按钮 + ④ 力度胶囊 + ⑤ 细瞄准条
+     2. 左上比分卡（--sc-* 变量重定义）
+     3. 右上齿轮按钮
+     4. 回放进度条
+
+   只改颜色 / 边框 / 阴影，不动任何尺寸与布局 —— 底部栏的像素级排布是
+   经过多轮真机调参的，改尺寸必然回归。力度条的「浅黄轨道 + 橙红填充 +
+   黑 8 球」是力度语义色，三主题一律保留，保证任何底色下都能读数。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 比分卡：整套 --sc-* 变量按主题重定义（scoreboard-v2.css 全部走变量）
+   -------------------------------------------------------------------------- */
+html[data-ui-theme="ivory"] {
+  --sc-wood-1: #fffdf7;
+  --sc-wood-2: #f4eee2;
+  --sc-gold: #8c6822;
+  --sc-gold-2: #6a4e15;
+  --sc-cream: #191d1a;
+  --sc-text: #191d1a;
+  --sc-shadow: 0 6px 18px rgba(25, 29, 26, 0.22);
+}
+
+html[data-ui-theme="felt"] {
+  --sc-wood-1: #0d211b;
+  --sc-wood-2: #0a1915;
+  --sc-gold: #d9b264;
+  --sc-gold-2: #f2e0ae;
+  --sc-cream: #f3ede0;
+  --sc-text: #f3ede0;
+  --sc-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+html[data-ui-theme="midnight"] {
+  --sc-wood-1: #0d0c20;
+  --sc-wood-2: #090918;
+  --sc-gold: #8b72ff;
+  --sc-gold-2: #c9b8ff;
+  --sc-cream: #f0eeff;
+  --sc-text: #f0eeff;
+  --sc-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+}
+
+/* 选手列：原来的「半透明黑 + 金边」在米白比分卡上会发灰，改成轨道色 */
+html body .score-card .sc-player {
+  border-color: var(--hud-border);
+  background: var(--hud-track);
+}
+
+html body .score-card .sc-player.is-active {
+  border-color: var(--hud-border);
+  background: var(--ui-accent-soft);
+  filter: none;
+}
+
+html body .score-card .sc-player-score {
+  text-shadow: none;
+}
+
+/* 系列赛比分 / 计时：跟随卡片文字色 */
+html body .score-card .sc-series,
+html body .score-card .sc-time {
+  color: var(--sc-cream);
+}
+
+/* --------------------------------------------------------------------------
+   2. 底部操作栏
+   -------------------------------------------------------------------------- */
+html body .panel {
+  background: linear-gradient(
+    180deg,
+    var(--hud-panel) 0%,
+    var(--hud-panel-2) 100%
+  );
+  border-top: 1px solid var(--hud-border);
+}
+
+/* ①②③ 触发按钮（击球 / 击球点 / 视角） */
+html body .seg-trigger,
+html body #camera {
+  background: linear-gradient(
+    180deg,
+    var(--hud-panel-solid) 0%,
+    var(--hud-panel-2) 100%
+  );
+  border-color: var(--hud-border);
+  color: var(--hud-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 6px rgba(0, 0, 0, 0.26);
+}
+
+html body .seg-trigger:active,
+html body #camera:active {
+  filter: brightness(0.95);
+}
+
+html body .seg-trigger:disabled,
+html body #camera:disabled {
+  filter: grayscale(0.5) opacity(0.55);
+}
+
+/* 相机小标（ᶻ / ᵀ / ᶠ）与图标同色 */
+html body #camera .cam-icon,
+html body #camera .cam-mode,
+html body #camera .seg-label {
+  color: var(--hud-ink);
+}
+
+/* ④ 力度胶囊外壳 */
+html body .bb-seg-power .powerSliderContainer {
+  background: linear-gradient(
+    180deg,
+    var(--hud-panel-solid) 0%,
+    var(--hud-panel-2) 100%
+  );
+  border-color: var(--hud-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 2px 6px rgba(0, 0, 0, 0.26);
+}
+
+html body .bb-seg-power .powerPercent {
+  color: var(--hud-ink);
+}
+
+/* 力度条主题化（v1.18.6）：
+   旧版是「浅黄凹轨 + 固定橙红填充」，与三套新主题的语言脱节 —— 深色主题下
+   一条橙红色带格外扎眼。现在填充 / 轨道 / 发光 / 滑块外环全部走 --power-*
+   token，每套主题从自身强调色派生一套渐变，低力度浅、高力度深，力度语义
+   保留，风格与底部栏 / 比分卡 / 按钮完全统一。只改颜色，不动任何尺寸布局。 */
+
+/* 凹轨：主题深色凹槽，内阴影压淡 */
+html body .bb-seg-power .power-track {
+  background: linear-gradient(
+    180deg,
+    var(--power-track-1, #fff6e2) 0%,
+    var(--power-track-2, #efe1c0) 100%
+  );
+  border-color: color-mix(in srgb, var(--power-fill-3, #8c6822) 38%, transparent);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.22),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.16);
+}
+
+/* 渐变填充：主题强调色四段渐变，横向从浅到深 */
+html body .bb-seg-power .power-fill {
+  background: linear-gradient(
+    to right,
+    var(--power-fill-1, #c8a860) 0%,
+    var(--power-fill-2, #a8813a) 35%,
+    var(--power-fill-3, #8c6822) 70%,
+    var(--power-fill-4, #5c4110) 100%
+  );
+  box-shadow: 0 0 10px var(--power-glow, rgba(140, 104, 34, 0.5));
+}
+
+/* 黑 8 球滑块：外环跟随主题墨色/强调色，保留写实球面 */
+html body .bb-seg-power .power-ball {
+  box-shadow:
+    0 0 0 2px var(--power-ball-ring, #fffdf7),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* ⑤ 细微瞄准条：滑轨 / 滑块 / 中线 */
+html body .aim-angle-track {
+  background: var(--hud-track);
+  border-color: var(--hud-border);
+}
+
+html body .aim-angle-center {
+  background: var(--hud-accent);
+}
+
+html body .aim-angle-slider::-webkit-slider-thumb {
+  background: var(--hud-thumb);
+}
+
+html body .aim-angle-slider::-moz-range-thumb {
+  background: var(--hud-thumb);
+  border-color: var(--hud-border);
+}
+
+/* --------------------------------------------------------------------------
+   3. 右上齿轮按钮
+   -------------------------------------------------------------------------- */
+html body #menu {
+  color: var(--hud-ink);
+}
+
+html body #menu .gear {
+  background: linear-gradient(
+    180deg,
+    var(--hud-panel-solid) 0%,
+    var(--hud-panel-2) 100%
+  );
+  border-color: var(--hud-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+html body #menu .gear svg {
+  stroke: var(--hud-ink);
+}
+
+html body #menu .gear svg [fill="currentColor"],
+html body #menu .gear svg circle[fill="currentColor"] {
+  fill: var(--hud-ink);
+}
+
+/* --------------------------------------------------------------------------
+   3b. 右上全桌视角按钮（#farViewBtn）：与齿轮按钮同款 HUD 主题 token。
+   v1.18.12：此前只在 bottombar-v2.css 里写了硬编码木纹金边，漏了跟随主题，
+   三主题下始终木金色、与齿轮/底栏不协调。现补齐主题覆盖 + 激活态。
+   -------------------------------------------------------------------------- */
+html body #farViewBtn {
+  color: var(--hud-ink);
+}
+
+html body #farViewBtn .gear {
+  background: linear-gradient(
+    180deg,
+    var(--hud-panel-solid) 0%,
+    var(--hud-panel-2) 100%
+  );
+  border-color: var(--hud-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+html body #farViewBtn .gear svg {
+  stroke: var(--hud-ink);
+}
+
+/* 激活态：用主题强调色勾边 + 外发光，一眼可辨当前机位 */
+html body #farViewBtn.active .gear {
+  border-color: var(--ui-accent, var(--hud-border));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 0 14px var(--ui-accent-soft, rgba(217, 178, 100, 0.55)),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+}
+html body #farViewBtn.active .gear svg {
+  stroke: var(--ui-accent, var(--hud-ink));
+}
+
+/* --------------------------------------------------------------------------
+   4. 回放进度条
+   -------------------------------------------------------------------------- */
+html body .replay-seek-bar {
+  background: var(--ui-overlay);
+  border-top: 1px solid var(--hud-border);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.28);
+}
+
+html body .replay-seek-bar .replay-seek-label,
+html body .replay-seek-bar .replay-speed-btn,
+html body .replay-seek-bar .replay-pause-btn,
+html body .replay-seek-bar .replay-exit-btn {
+  color: var(--hud-ink);
+  background: var(--hud-track);
+  border: 1px solid var(--hud-border);
+}
+
+html body .replay-seek-bar .replay-exit-btn {
+  background: var(--ui-danger-top);
+  color: var(--ui-danger-ink);
+  border-color: var(--ui-danger-border);
+}
+
+html body .replay-seek-bar input[type="range"] {
+  accent-color: var(--hud-accent);
+}
+
+/* --------------------------------------------------------------------------
+   5. 游戏内「设置 / 操作说明」浮层（iframe 之外的外壳）
+   iframe 内部由 help.html 自己按同一套 token 上色（见 help.html 的 theme 脚本）
+   -------------------------------------------------------------------------- */
+html body #helpOverlay {
+  background: var(--hud-panel-solid);
+  border: 1px solid var(--hud-border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  /* 主题切换行已移出游戏内浮层，这里保留较宽松的高度（原 88%），
+     让操作说明在横屏 390px 下首屏更完整。 */
+  height: min(94%, 700px);
+}
+
+/* flex 子项默认 min-height:auto，内容超出时会把页脚顶开；
+   显式给 0 让操作说明在 iframe 内部滚动，而不是被外壳裁掉。 */
+html body #helpOverlay iframe {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+html body #helpOverlay .help-footer {
+  border-top: 1px solid var(--ui-line);
+}
+
+html body #helpOverlay .lobby-btn {
+  background: var(--ui-btn-bg);
+  color: var(--ui-btn-ink);
+  border: 1px solid var(--ui-btn-border);
+}
+
+html body #helpOverlay #helpClose {
+  color: var(--ui-panel-text);
+  border-color: var(--ui-panel-border);
+  background: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   6. 图标与倒计时击球键
+   --------------------------------------------------------------------------
+   .seg-icon / #camera 的图标颜色在 v1.1.56 被写死成 #fff5d8（亮奶白），
+   并用了 !important —— 那是为木纹底优化的。换成米白底后奶白图标几乎不可见，
+   必须同样用 !important 抢回来（本文件在 bottombar-v2.css 之后加载）。 */
+html body .seg-icon {
+  color: var(--hud-ink);
+}
+
+html body .seg-icon svg {
+  stroke: currentColor;
+}
+
+html body #camera .cam-icon {
+  color: var(--hud-ink);
+}
+
+html body #camera .cam-icon svg rect,
+html body #camera .cam-icon svg circle {
+  fill: none !important;
+  stroke: var(--hud-ink) !important;
+}
+
+html body #camera .cam-icon svg path {
+  fill: var(--hud-ink) !important;
+  stroke: none !important;
+}
+
+html body #camera .cam-mode {
+  color: var(--hud-ink) !important;
+}
+
+/* ① 击球键带倒计时扫光：底色换主题，绿色进度环保留（那是"剩余时间"语义） */
+html body #cueHit.timeout-btn {
+  /* 无倒计时（本局限时为「无限制」）时 --timer-color 用的是 CSS 默认 #10b981，
+     会在浅色主题上留一圈绿。默认值改成主题强调色；JS 倒计时仍可覆盖。 */
+  --timer-color: var(--hud-accent);
+  background:
+    linear-gradient(
+        180deg,
+        var(--hud-panel-solid) 0%,
+        var(--hud-panel-2) 100%
+      )
+      padding-box,
+    conic-gradient(
+        var(--timer-color, #10b981) var(--sweep, 360deg),
+        var(--hud-border) 0deg
+      )
+      border-box;
+  color: var(--hud-ink);
+}
+
+/* --------------------------------------------------------------------------
+   7. ⑤ 细微瞄准条（右下角短滑条）
+   -------------------------------------------------------------------------- */
+html body .bb-seg-aim {
+  background: linear-gradient(
+    180deg,
+    var(--hud-panel-solid) 0%,
+    var(--hud-panel-2) 100%
+  );
+  border-color: var(--hud-border);
+}
+
+html body .bb-seg-aim .aim-angle-track::before {
+  background: linear-gradient(
+    to right,
+    var(--hud-track) 0%,
+    var(--hud-ink-dim) 50%,
+    var(--hud-track) 100%
+  );
+}
+
+/* --------------------------------------------------------------------------
+   8. 白球击球点弹窗的复位按钮（⟲）
+   --------------------------------------------------------------------------
+   aiminputs.css 把它做成固定的金色渐变（#f3cb88→#c89534）。金块在米白面板里
+   突兀、在近黑面板里又和青边打架 —— 统一成主题按钮色。 */
+html body .resetSpin {
+  background: linear-gradient(
+    180deg,
+    var(--hud-panel-solid) 0%,
+    var(--hud-panel-2) 100%
+  );
+  border-color: var(--hud-border);
+  color: var(--hud-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+/* ==========================================================================
+   v1.14.2（#回放可读性）：回放模式统一「深底白字」
+   --------------------------------------------------------------------------
+   用户反馈：「回放模式下字体用白色，如图黑色字体根本看不清」。
+
+   原因：回放模式下比分卡沿用当前 UI 主题的配色 —— paper（米白）主题把
+   --sc-cream / --sc-text 定义成 #1c1a16（近黑），卡片底色又是 #fffdf6。
+   平时贴在木纹底上看还行，但回放时画面是台面特写、背景明暗不定，浅卡
+   黑字反而糊成一片；进度条上的「回放」标签同样是深色压在深色条上。
+
+   回放是「看图」场景，优先级是读得清、不抢画面 —— 所以这里不看主题，
+   统一成深色半透明底 + 纯白字，与倍速/俯视按钮保持一致。
+   ========================================================================== */
+
+/* ---- 1. 左上比分卡 ---- */
+body.replay-mode .score-card {
+  --sc-wood-1: #10161a;
+  --sc-wood-2: #05090b;
+  --sc-gold: rgba(212, 175, 55, 0.75);
+  --sc-gold-2: #f0c96a;
+  --sc-cream: #ffffff;
+  --sc-text: #ffffff;
+  --sc-muted: rgba(255, 255, 255, 0.62);
+  --sc-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(180deg, rgba(16, 22, 26, 0.92), rgba(5, 9, 11, 0.94));
+  border-color: rgba(212, 175, 55, 0.72);
+  color: #fff;
+}
+
+body.replay-mode .score-card .sc-player {
+  border-color: rgba(212, 175, 55, 0.42);
+  background: rgba(255, 255, 255, 0.08);
+}
+body.replay-mode .score-card .sc-player.is-active {
+  border-color: #f0c96a;
+  background: rgba(212, 175, 55, 0.26);
+}
+body.replay-mode .score-card .sc-player-label,
+body.replay-mode .score-card .sc-player-score,
+body.replay-mode .score-card .sc-series,
+body.replay-mode .score-card .sc-time {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+/* ---- 2. 底部进度条：底色压深，文字转白 ---- */
+body.replay-mode .replay-seek-bar {
+  background: rgba(8, 12, 14, 0.9);
+  border-top: 1px solid rgba(212, 175, 55, 0.45);
+}
+
+html body.replay-mode .replay-seek-bar .replay-pause-btn,
+html body.replay-mode .replay-seek-bar .replay-speed-btn {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+}
+
+html body.replay-mode .replay-seek-bar .replay-pause-btn.paused {
+  color: #fff4d8;
+  background: rgba(172, 110, 34, 0.92);
+  border-color: #f0c96a;
+  box-shadow: 0 0 8px rgba(240, 201, 106, 0.45);
+}
+
+/* ---- 3. 退出回放：从进度条里拿出来，固定到右上角 ----
+   注意 DOM 已经移到 body 顶层（见 play.html）—— 进度条带 backdrop-filter，
+   会在自身建立包含块，留在条内的话 position:fixed 会被困在条里。 */
+html body.replay-mode .replay-exit-btn {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  left: auto;
+  bottom: auto;
+  margin: 0;
+  padding: 7px 15px;
+  z-index: 60;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #ffffff;
+  background: linear-gradient(180deg, #b8352a 0%, #8c231a 100%);
+  border: 1px solid rgba(255, 198, 170, 0.7);
+  border-radius: 999px;
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  touch-action: manipulation;
+}
+
+html body.replay-mode .replay-exit-btn:active {
+  filter: brightness(0.92);
+}
+
+/* 双保险：不在回放模式时，退出按钮永不显示。
+   按钮已从进度条移出（父级 hidden 不再连带生效），万一某条退出路径漏了
+   setAttribute("hidden")，这条也不会让它露在右上角。 */
+html body:not(.replay-mode) #replayExitBtn {
+  display: none !important;
+}
+
+/* ==========================================================================
+   v1.16.0（主题残留修复）：横屏 (min-aspect-ratio 1.3 & min-height 560) 下
+   scoreboard-v2.css 第 277 行给 .score-card 写死了半透明木色渐变
+   rgba(107,74,34)/rgba(74,48,20)，特指度与媒体查询都盖过了 --sc-wood-*，
+   导致三套新主题下比分卡仍是棕色木纹。这里按主题覆盖成半透明主题色，
+   保留"透出球台"的半透明质感，只换色相。
+   ========================================================================== */
+@media (min-aspect-ratio: 1.3) and (min-height: 560px) {
+  html body .score-card {
+    background: linear-gradient(
+      180deg,
+      var(--hud-panel, #fffdf7) 0%,
+      var(--hud-panel-2, #f4eee2) 100%
+    );
+  }
+  /* 半透明处理：深色主题保留一丝透视感，浅色主题近乎不透明 */
+  html[data-ui-theme="felt"] body .score-card,
+  html[data-ui-theme="midnight"] body .score-card {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--hud-panel) 88%, transparent) 0%,
+      color-mix(in srgb, var(--hud-panel-2) 88%, transparent) 100%
+    );
+  }
+}

@@ -1,0 +1,457 @@
+/* ==========================================================================
+   ui-theme-pages.css — 二级屏 / 局域网面板主题落地（v1.8.8）
+   --------------------------------------------------------------------------
+   解决用户反馈：「游戏设置、局域网对战、游戏内操作区全部统一主题风格，不要漏」。
+
+   分工
+   · theme-tokens.css：只定义变量（含旧变量名 --bg-deep / --gold / --text …
+     按主题重定义），本文件负责把**仍然写死颜色**的那部分规则覆盖掉。
+   · 只在 menu.html 引入（play.html 用 ui-theme-play.css，互不干扰）。
+
+   为什么不用 !important 满天飞
+   本文件在 menu-cn.css / home-redesign.css / theme-tokens.css 之后加载，
+   选择器统一加 `html body .app` 前缀提升特异性，足以稳定压过原规则，
+   后续要微调也不会陷入 !important 泥潭。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 二级屏：与首页同款「一张纸卡放在深色桌面上」
+   -------------------------------------------------------------------------- */
+html body .app .screen.active:not(#screen-home) {
+  box-sizing: border-box;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  color: var(--text);
+  background-color: var(--bg-deep);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* paper 主题的纸卡要带一点纸纹，和首页是同一张纸 */
+html[data-ui-theme="ivory"] body .app .screen.active:not(#screen-home) {
+  background-image:
+    repeating-linear-gradient(0deg, rgba(28, 26, 22, 0.016) 0 1px, transparent 1px 4px),
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, 0.7), transparent 62%);
+}
+
+/* 二级屏标题：paper 下细一点，避免朱红大字过重 */
+html body .app .screen:not(#screen-home) .screen-title {
+  color: var(--gold);
+}
+
+/* --------------------------------------------------------------------------
+   2. 正文 / 列表 / 表格：清掉写死的浅色文字
+   -------------------------------------------------------------------------- */
+html body .app .about-text {
+  color: var(--text);
+}
+
+html body .app .about-text.dim {
+  color: var(--text-dim);
+}
+
+html body .app .about-text b {
+  color: var(--gold);
+}
+
+html body .app .guide-list {
+  color: var(--text);
+}
+
+html body .app .guide-list b {
+  color: var(--gold);
+}
+
+html body .app .guide-block {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+}
+
+/* 「小技巧」块：从固定绿渐变改为主题强调色淡染 */
+html body .app .guide-block.tip {
+  background: linear-gradient(
+    145deg,
+    var(--ui-accent-soft),
+    transparent 120%
+  );
+  border-color: var(--border);
+}
+
+html body .app .key-table td {
+  color: var(--text);
+  border-bottom-color: var(--border);
+}
+
+html body .app kbd {
+  background: var(--ui-card-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* --------------------------------------------------------------------------
+   3. 表单控件：开关 / 滑块 / 下拉 / 输入
+   -------------------------------------------------------------------------- */
+html body .app .slider-ui {
+  background: var(--ui-track);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+html body .app .slider-ui::before {
+  background: var(--ui-thumb);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+html body .app .switch input:checked + .slider-ui {
+  background: var(--felt-light);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+html body .app .switch input:checked + .slider-ui::before {
+  background: #fff;
+}
+
+html body .app .select {
+  background: var(--ui-field-bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* 下拉展开后的选项（安卓 WebView 走系统控件，桌面端靠这两行） */
+html body .app .select option {
+  background: var(--bg-deep);
+  color: var(--text);
+}
+
+html body .app .range {
+  accent-color: var(--felt-light);
+}
+
+html body .app .seg-btn .seg-icon {
+  color: var(--text-dim);
+}
+
+/* 选中态：统一用主题强调色，而不是 --felt。
+   --felt 在 arcade 下是深青（rgb(23,65,74)），与未选中的深底几乎无差，
+   截图里「午夜」被选中时看不出来；felt 下又是绿底白字，和页面
+   黄铜色标题不是一套语言。改用 --ui-accent 后三主题各自明确：
+   paper 朱红 / felt 黄铜 / arcade 电光青，且与首页 segment 一致。 */
+html body .app .seg-btn.active {
+  background: var(--ui-accent);
+  color: var(--ui-accent-ink);
+  font-weight: 700;
+}
+
+html body .app .seg-btn.active .seg-icon {
+  color: var(--ui-accent-ink);
+}
+
+html body .app .btn-primary {
+  box-shadow:
+    0 4px 16px var(--ui-accent-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* v1.8.8：二级屏的主按钮（返回 / 开始游戏 / 保存…）
+   v1.8.7 把它们统一成了香槟金渐变，在 paper 米白纸面上与朱红强调撞色，
+   而且和首页「开始游戏」的墨黑按钮不是一套语言。这里改成主题按钮色：
+   paper = 墨黑底米白字，felt = 象牙底深字，arcade = 荧光黄底黑字。 */
+html body .app .btn-primary:not(.btn-start) {
+  border: 1px solid var(--ui-btn-border);
+  background: var(--ui-btn-bg);
+  color: var(--ui-btn-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 6px 18px rgba(0, 0, 0, 0.20);
+}
+
+html body .app .btn-mini {
+  background: var(--bg-panel-strong);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+html body .app .btn-mini.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+/* --------------------------------------------------------------------------
+   4. 局域网对战面板 —— 居中模态（跟随首页主题 --hr-*）
+   --------------------------------------------------------------------------
+   v1.8.8 修复：面板原先内联在「02 对手」下方。内容高约 324px，而横屏
+   390px 的首页能分给它的只有 ~130px —— v1.8.7 首页重构给 .sec-opponent
+   设了 min-height:0，面板直接溢出并压在「03 外观定制 / 开始游戏」上面，
+   两段文字互相盖住（三套主题都一样）。
+   改为 fixed 居中模态：既不占首页布局，也让面板一屏可见；
+   遮罩用 box-shadow 向四周扩散，省掉一个额外 DOM 节点。 */
+html body #lanPanel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 90;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 430px);
+  max-height: 88%;
+  margin: 0;
+  padding: 14px 16px 16px;
+  overflow-y: auto;
+  border-radius: 14px;
+  background: var(--ui-page, #f6f1e4);
+  border: 1px solid var(--hr-card-border);
+  box-shadow:
+    0 0 0 100vmax var(--ui-overlay, rgba(2, 5, 9, 0.62)),
+    0 18px 44px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  /* v1.17.6：移除 lanPop 淡入动画。该 animation 在 hidden→显示时被延迟
+     启动（约 250ms），造成「先满不透明→拉回 0→再淡入」的肉眼闪烁；
+     面板改为打开即稳定显示，透明遮罩由静态 box-shadow 提供，不参与动画。 */
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+/* 关键：首页各分区有入场动画 hrRise（animation-fill-mode: both），
+   动画结束后元素仍保有 transform: translateY(0) —— 这会**建立 fixed 的
+   包含块**，于是上面那个 fixed 面板的 top/left 50% 只相对这 50px 高的
+   section 计算，max-height:88% 变成 44px，面板被压成一条。
+   面板打开时把该分区的动画与 transform 一起清掉即可回到相对视口定位。 */
+html body #screen-home .sec-opponent.lan-open {
+  animation: none;
+  transform: none;
+}
+
+/* 关闭按钮：右上角 ×，切回上一次的对手类型 */
+html body #lanPanel .lan-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-family: inherit;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--hr-ink-2);
+  background: transparent;
+  border: 1px solid var(--hr-card-border);
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html body #lanPanel .lan-close:active {
+  transform: scale(0.94);
+}
+
+html body #lanPanel .lan-block-title {
+  color: var(--hr-ink);
+}
+
+html body #lanPanel .lan-step {
+  background: var(--hr-accent);
+  color: var(--hr-accent-ink);
+}
+
+html body #lanPanel .lan-block-tip {
+  color: var(--hr-ink-2);
+}
+
+html body #lanPanel .lan-block-tip.is-warn {
+  color: var(--ui-warn);
+}
+
+html body #lanPanel .lan-block-tip.is-ok {
+  color: var(--ui-ok);
+}
+
+html body #lanPanel .lan-divider {
+  color: var(--hr-ink-3);
+}
+
+html body #lanPanel .lan-divider::before,
+html body #lanPanel .lan-divider::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--hr-line) 30%,
+    var(--hr-line) 70%,
+    transparent
+  );
+}
+
+html body #lanPanel .lan-input {
+  background: var(--ui-field-bg);
+  color: var(--hr-ink);
+  border-color: var(--hr-card-border);
+}
+
+html body #lanPanel .lan-input::placeholder {
+  color: var(--hr-ink-3);
+}
+
+html body #lanPanel .lan-input:focus {
+  border-color: var(--hr-accent);
+}
+
+html body #lanPanel .lan-btn {
+  background: var(--hr-surface-2);
+  color: var(--hr-ink);
+  border-color: var(--hr-card-border);
+}
+
+html body #lanPanel .lan-btn.primary {
+  background: var(--hr-accent);
+  color: var(--hr-accent-ink);
+  border-color: transparent;
+}
+
+html body #lanPanel .lan-btn[data-busy="1"],
+html body #lanPanel .lan-btn:disabled {
+  opacity: 0.55;
+}
+
+html body #lanPanel .lan-tip {
+  color: var(--hr-ink-2);
+  border-top-color: var(--hr-line);
+}
+
+/* --------------------------------------------------------------------------
+   6. 球杆全屏预览 / 回放列表遮罩层
+   -------------------------------------------------------------------------- */
+html body #cuePreviewOverlay,
+html body #replayListOverlay {
+  background: var(--ui-overlay);
+}
+/* v1.17.5：球杆 3D 预览是影院式沉浸场景，必须用深色近不透明背景。
+   象牙纸主题下 --ui-overlay 仅 rgba(40,32,16,0.46)，底层二级屏的
+   “球杆主题”标题会透上来叠在浮层的主题名上 → 文字重叠。此处单独加深，
+   不影响回放列表等其它共用 --ui-overlay 的遮罩。 */
+html body #cuePreviewOverlay {
+  background: rgba(6, 9, 16, 1) !important;
+}
+
+html body #cuePreviewOverlay .preview-close,
+html body #replayListOverlay .replay-close {
+  color: var(--ui-panel-text);
+  border-color: var(--ui-panel-border);
+}
+
+/* paper 主题下，二级屏里的图片式缩略图边缘统一加一圈纸色描边 */
+html[data-ui-theme="ivory"] body .app .skin-card,
+html[data-ui-theme="ivory"] body .app .scene-card,
+html[data-ui-theme="ivory"] body .app .replay-item {
+  border-color: var(--border);
+  background: var(--ui-card);
+}
+
+/* --------------------------------------------------------------------------
+   7. 回放列表 / 删除确认（.replay-modal）—— 原本固定深棕 + 金边
+   -------------------------------------------------------------------------- */
+html body .replay-backdrop {
+  background: var(--ui-overlay);
+}
+
+html body .replay-modal {
+  background: linear-gradient(
+    180deg,
+    var(--ui-panel-top) 0%,
+    var(--ui-panel-bottom) 100%
+  );
+  border: 2px solid var(--ui-panel-border);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.45);
+}
+
+html body .replay-modal-head {
+  border-bottom: 1px solid var(--ui-line);
+}
+
+html body .replay-modal-head h3,
+html body .replay-del-modal h3 {
+  color: var(--ui-title);
+}
+
+html body .replay-close {
+  border: 1px solid var(--ui-panel-border);
+  background: transparent;
+  color: var(--ui-panel-text);
+}
+
+html body .replay-empty {
+  color: var(--ui-panel-sub);
+}
+
+html body .replay-del-text {
+  color: var(--ui-panel-text);
+}
+
+html body .replay-item {
+  background: var(--ui-card-2);
+  border-color: var(--ui-line);
+}
+
+/* 回放卡片里的文字与图标按钮
+   v1.17.8：旧规则写成 .replay-name/.replay-meta（项目里根本不存在这两个类，
+   是历史笔误），导致主题覆盖从未生效——回放项一直是 menu-cn.css 里的
+   rgba(0,0,0,.22) 深底 + #f3d79a 浅金字，象牙纸主题下对比度极低。
+   改用真实 DOM 类名，并显式指定浅色卡片底 + 深色文字，三主题统一。 */
+html body .replay-item .replay-info {
+  background: var(--ui-card-2);
+  border-color: var(--ui-line);
+  color: var(--ui-panel-text);
+}
+html body .replay-item .replay-label {
+  color: var(--ui-title);
+}
+html body .replay-item .replay-date {
+  color: var(--ui-panel-sub);
+}
+html body .replay-item .replay-del {
+  background: linear-gradient(
+    180deg,
+    var(--ui-danger-top) 0%,
+    var(--ui-danger-bottom) 100%
+  );
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger-ink);
+}
+
+html body .replay-del-actions .btn-danger {
+  background: linear-gradient(
+    180deg,
+    var(--ui-danger-top) 0%,
+    var(--ui-danger-bottom) 100%
+  );
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger-ink);
+}
+
+/* --------------------------------------------------------------------------
+   8. 变更履历正文（.changelog-list）—— 原本写死 rgba(255,255,255,.85)
+   -------------------------------------------------------------------------- */
+html body .app .changelog-list {
+  color: var(--text);
+}
+
+html body .app .changelog-list code {
+  background: var(--ui-card-2);
+  color: var(--text);
+}
+
+html body .app .changelog-list b {
+  color: var(--gold);
+}
+
+/* --------------------------------------------------------------------------
+   9. paper 首页的两处三级小字（分区右侧说明 / 主视觉题字）
+   原 0.40 黑在米白上的对比只有 2.44:1，低于 WCAG AA（小字 4.5:1）。
+   这类字虽属装饰，但玩家确实要读（"4 种规则""场景 / 球杆"），提到 0.66。
+   -------------------------------------------------------------------------- */
+html[data-ui-theme="ivory"] #screen-home .section-meta,
+html[data-ui-theme="ivory"] #screen-home .signature-text {
+  color: rgba(28, 26, 22, 0.66);
+}

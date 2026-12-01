@@ -1,0 +1,1025 @@
+/* ==========================================================================
+   home-redesign.css — 首页美学重构 v1.8.8
+   --------------------------------------------------------------------------
+   设计准则（本次按用户要求加载的设计 skill 规则执行）
+   · frontend-design：先确定一个明确、大胆、不落俗套的美学方向，再用一致的
+     字体 / 色板 / 空间 / 动效把它执行到底；拒绝「AI 模板味」——不叠玻璃卡片、
+     不用紫色渐变、不用均匀分配的多重强调色、不用通用字体与通用圆角按钮。
+   · ui-ux-pro-max：按 8 类规则自检（可达性、触控、性能、布局响应、字体色彩、
+     动效、风格一致性、图表）；见随附报告中的评分表。
+
+   三条硬约束
+   1. 只覆盖表现层：不新增/删除任何带 id 的交互节点，不改 JS 选择器依赖
+      （.mode-card / .mode-rule / #opponentSeg .seg-btn / #customRows .menu-row
+       / #btnStart 等全部保留）。唯一的 HTML 改动是纯装饰的 SVG 插画与主题钩子。
+   2. 首页画布（#screen-home）自带主题背景；body / .app 的深色桌面与二级屏保持
+      原样，主题切换不会把二级屏染成半亮半暗。
+   3. 三套主题 felt / ivory / midnight 全部由 CSS 变量驱动，?theme= 只切装饰，
+      不参与任何游戏逻辑。默认 ivory（象牙纸）。
+
+   相对 v1.8.7 的关键改动
+   · 中段约 300px 纯黑 + 圆环 slogan → 一张纯 SVG 球台俯视主视觉（零图片资源）
+   · 「四色描边玻璃卡 + 香槟金渐变按钮」→ 单一强调色 + 明确的字体层级
+   · 01/02/03 小号斜体编号 + 渐变细线 → 大号衬线数字 + 实线分区，去掉报表感
+   · 竖屏 4 列 / 横屏双栏的成熟布局骨架保留，全部颜色变量化
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 主题色板
+   -------------------------------------------------------------------------- */
+:root {
+  /* ===== 默认：ivory｜象牙纸 =====
+     象牙纸面 + 墨字 + 黄铜。亮色在游戏主菜单里罕见，反差本身就是记忆点。 */
+  --hr-page: #ece4d5;
+  --hr-page-2: #f4eee2;
+  --hr-surface: #fffdf7;
+  --hr-surface-2: rgba(255, 255, 255, 0.62);
+  --hr-ink: #191d1a;
+  --hr-ink-2: #3b453f;
+  --hr-ink-3: #6d776f;
+  --hr-accent: #8c6822;
+  --hr-accent-ink: #fffdf7;
+  --hr-accent-soft: rgba(140, 104, 34, 0.09);
+  --hr-line: rgba(74, 58, 30, 0.20);
+  --hr-line-soft: rgba(74, 58, 30, 0.11);
+  --hr-btn-bg: #8c6822;
+  --hr-btn-ink: #fffdf7;
+  --hr-btn-border: #8c6822;
+  --hr-card-border: rgba(74, 58, 30, 0.18);
+  --hr-card-bg: #fffdf7;
+  --hr-card-shadow: 0 2px 0 rgba(25, 29, 26, 0.05);
+  --hr-card-sel-bg: rgba(140, 104, 34, 0.07);
+  --hr-card-sel-shadow: 0 2px 0 rgba(140, 104, 34, 0.14);
+  --hr-seg-bg: transparent;
+  --hr-seg-active-bg: #8c6822;
+  --hr-seg-active-ink: #fffdf7;
+  --hr-focus: #8c6822;
+  --hr-btn-shadow: 0 4px 0 rgba(25, 29, 26, 0.22), 0 12px 24px rgba(25, 29, 26, 0.16);
+  --hr-r-lg: 6px;
+  --hr-r-md: 4px;
+  --hr-r-pill: 999px;
+  --hr-page-texture:
+    repeating-linear-gradient(0deg, rgba(25, 29, 26, 0.018) 0 1px, transparent 1px 4px),
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, 0.7), transparent 62%);
+  --hr-font-num: Georgia, "Times New Roman", "Songti SC", serif;
+  --hr-font-body: "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --hr-font-mono: "Courier New", "Noto Sans Mono CJK SC", monospace;
+
+  /* SVG 主视觉：线稿蓝图（象牙纸） */
+  --hr-art-frame: #e6dbc4;
+  --hr-art-felt: #dde7d6;
+  --hr-art-stroke: #191d1a;
+  --hr-art-stroke-soft: rgba(25, 29, 26, 0.32);
+  --hr-art-pocket: #191d1a;
+  --hr-art-ball: #8c6822;
+  --hr-art-ball-alt: #191d1a;
+  --hr-art-cueball: #fffdf7;
+  --hr-art-cue: #8a6a3e;
+  --hr-art-note: rgba(25, 29, 26, 0.44);
+
+  /* 全局 token：二级屏兜底（深绿金调）；会被 theme-tokens.css 按主题覆盖 */
+  --bg-deep: #06110c;
+  --gold: #e6c483;
+  --gold-dim: #b98f49;
+  --text: #f4f1e8;
+  --text-dim: rgba(233, 240, 233, 0.55);
+  --border: rgba(255, 255, 255, 0.1);
+  --radius: 14px;
+  --felt: #12684a;
+  --felt-light: #1d8a63;
+}
+
+/* ===== felt｜墨绿绒 =====
+   深夜球房：极深墨绿绒面、黄铜金五金、象牙字。 */
+html[data-home-theme="felt"] {
+  --hr-page: #06110e;
+  --hr-page-2: #0a1915;
+  --hr-surface: rgba(255, 255, 255, 0.055);
+  --hr-surface-2: rgba(255, 255, 255, 0.09);
+  --hr-ink: #f3ede0;
+  --hr-ink-2: #cbd5cd;
+  --hr-ink-3: #8b9f93;
+  --hr-accent: #d9b264;
+  --hr-accent-ink: #211806;
+  --hr-accent-soft: rgba(217, 178, 100, 0.14);
+  --hr-line: rgba(226, 199, 134, 0.22);
+  --hr-line-soft: rgba(255, 255, 255, 0.075);
+  --hr-btn-bg: #d9b264;
+  --hr-btn-ink: #211806;
+  --hr-btn-border: #f7e8c2;
+  --hr-card-border: rgba(226, 199, 134, 0.20);
+  --hr-card-bg: rgba(255, 255, 255, 0.045);
+  --hr-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 20px rgba(0, 0, 0, 0.26);
+  --hr-card-sel-bg: rgba(217, 178, 100, 0.14);
+  --hr-card-sel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(217, 178, 100, 0.45), 0 10px 26px rgba(0, 0, 0, 0.32);
+  --hr-seg-bg: rgba(255, 255, 255, 0.045);
+  --hr-seg-active-bg: #d9b264;
+  --hr-seg-active-ink: #211806;
+  --hr-focus: #d9b264;
+  --hr-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 10px 26px rgba(0, 0, 0, 0.4);
+  --hr-r-lg: 16px;
+  --hr-r-md: 12px;
+  --hr-page-texture:
+    radial-gradient(110% 70% at 50% -12%, rgba(36, 122, 94, 0.30), transparent 66%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.02) 0 1px, transparent 1px 3px);
+  --hr-art-frame: #6b4a24;
+  --hr-art-felt: #1a6650;
+  --hr-art-stroke: rgba(217, 178, 100, 0.72);
+  --hr-art-stroke-soft: rgba(243, 237, 224, 0.30);
+  --hr-art-pocket: #030806;
+  --hr-art-ball: #d9b264;
+  --hr-art-ball-alt: #e06a50;
+  --hr-art-cueball: #f3ede0;
+  --hr-art-cue: #c69a5e;
+  --hr-art-note: rgba(217, 178, 100, 0.62);
+}
+
+/* ===== midnight｜霓虹夜 =====
+   紫黑底 + 电光紫 + 青绿点缀，等宽数字、锐利切角、扫描线。 */
+html[data-home-theme="midnight"] {
+  --hr-page: #05050c;
+  --hr-page-2: #090918;
+  --hr-surface: rgba(255, 255, 255, 0.05);
+  --hr-surface-2: rgba(255, 255, 255, 0.085);
+  --hr-ink: #f0eeff;
+  --hr-ink-2: #c8c3ea;
+  --hr-ink-3: #8d87b8;
+  --hr-accent: #8b72ff;
+  --hr-accent-ink: #0c0618;
+  --hr-accent-soft: rgba(139, 114, 255, 0.14);
+  --hr-line: rgba(139, 114, 255, 0.32);
+  --hr-line-soft: rgba(255, 255, 255, 0.085);
+  --hr-btn-bg: #8b72ff;
+  --hr-btn-ink: #0c0618;
+  --hr-btn-border: #cfc2ff;
+  --hr-card-border: rgba(139, 114, 255, 0.24);
+  --hr-card-bg: rgba(255, 255, 255, 0.05);
+  --hr-card-shadow: none;
+  --hr-card-sel-bg: rgba(139, 114, 255, 0.13);
+  --hr-card-sel-shadow: 0 0 0 1px rgba(139, 114, 255, 0.75), 0 0 20px rgba(139, 114, 255, 0.18);
+  --hr-seg-bg: rgba(255, 255, 255, 0.05);
+  --hr-seg-active-bg: #8b72ff;
+  --hr-seg-active-ink: #0c0618;
+  --hr-focus: #8b72ff;
+  --hr-btn-shadow: 0 0 0 1px rgba(139, 114, 255, 0.4), 0 0 26px rgba(139, 114, 255, 0.20);
+  --hr-r-lg: 2px;
+  --hr-r-md: 2px;
+  --hr-r-pill: 2px;
+  --hr-page-texture:
+    repeating-linear-gradient(0deg, rgba(139, 114, 255, 0.028) 0 1px, transparent 1px 4px),
+    radial-gradient(100% 60% at 50% -10%, rgba(139, 114, 255, 0.10), transparent 70%);
+  --hr-font-num: "Courier New", "Noto Sans Mono CJK SC", monospace;
+  --hr-font-body: "Courier New", "Noto Sans Mono CJK SC", "PingFang SC", monospace;
+  --hr-art-frame: rgba(139, 114, 255, 0.16);
+  --hr-art-felt: rgba(42, 31, 114, 0.35);
+  --hr-art-stroke: #8b72ff;
+  --hr-art-stroke-soft: rgba(139, 114, 255, 0.35);
+  --hr-art-pocket: #8b72ff;
+  --hr-art-ball: #46e6c4;
+  --hr-art-ball-alt: #8b72ff;
+  --hr-art-cueball: #f0eeff;
+  --hr-art-cue: #46e6c4;
+  --hr-art-note: rgba(139, 114, 255, 0.62);
+}
+
+/* --------------------------------------------------------------------------
+   2. 深色桌面（body / .app）：保持原样，供首页四周露边与二级屏使用
+   -------------------------------------------------------------------------- */
+body {
+  background:
+    radial-gradient(125% 68% at 50% -20%, rgba(38, 82, 60, 0.42) 0%, rgba(10, 28, 20, 0) 64%),
+    linear-gradient(176deg, #101a14 0%, #0a120d 56%, #060b08 100%);
+}
+
+.app {
+  padding-top: calc(var(--safe-top) + 12px);
+  padding-left: calc(var(--safe-left) + 14px);
+  padding-right: calc(var(--safe-right) + 14px);
+  /* padding-bottom 保留历史值：网页端 72px 地址栏避让必须留着 */
+}
+
+.app::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(118% 96% at 50% 44%, transparent 50%, rgba(0, 0, 0, 0.55) 100%);
+  opacity: 0.8;
+}
+
+.screen { position: relative; z-index: 1; }
+
+/* --------------------------------------------------------------------------
+   3. 首页画布：一张「主题卡片」放在深色桌面上
+   -------------------------------------------------------------------------- */
+#screen-home.active {
+  box-sizing: border-box;
+  gap: 12px;
+  padding: 15px 14px 12px;
+  color: var(--hr-ink);
+  background-color: var(--hr-page);
+  background-image: var(--hr-page-texture);
+  border: 1px solid var(--hr-line);
+  border-radius: 12px;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+#screen-home .section { margin-bottom: 0; flex: 0 0 auto; }
+
+#screen-home .sec-mode,
+#screen-home .sec-opponent,
+#screen-home .sec-custom {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#screen-home .sec-custom { padding: 0; }
+
+/* --------------------------------------------------------------------------
+   4. 分区标题：大号衬线编号 + 实线，取消渐变金线与斜体小字
+   -------------------------------------------------------------------------- */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin: 0 0 9px;
+  flex: 0 0 auto;
+}
+
+.section-no {
+  font-family: var(--hr-font-num);
+  font-size: 20px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.5px;
+  color: var(--hr-accent);
+}
+
+.section-label {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--hr-ink);
+  white-space: nowrap;
+}
+
+.section-rule {
+  flex: 1 1 auto;
+  height: 1px;
+  min-width: 12px;
+  align-self: center;
+  background: var(--hr-line);
+}
+
+.section-meta {
+  font-family: var(--hr-font-num);
+  font-size: 9px;
+  letter-spacing: 1.2px;
+  color: var(--hr-ink-3);
+  white-space: nowrap;
+}
+
+#screen-home .sec-custom-title { display: none; }
+
+/* --------------------------------------------------------------------------
+   5. 玩法卡片
+   -------------------------------------------------------------------------- */
+#screen-home .sec-mode .mode-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: auto;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+#screen-home .sec-mode .mode-card {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  /* 顶部留出角标空间，避免「规则」压在球图标上（矮屏尤其明显） */
+  padding: 22px 3px 10px;
+  gap: 6px;
+  justify-content: flex-start;
+  align-items: center;
+  border: 1px solid var(--hr-card-border);
+  border-radius: var(--hr-r-md);
+  background: var(--hr-card-bg);
+  box-shadow: var(--hr-card-shadow);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  overflow: hidden;
+}
+
+#screen-home .sec-mode .mode-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--hr-accent);
+}
+
+#screen-home .sec-mode .mode-card:active { transform: scale(0.975); }
+
+#screen-home .sec-mode .mode-card.selected {
+  border-color: var(--hr-accent);
+  background: var(--hr-card-sel-bg);
+  box-shadow: var(--hr-card-sel-shadow);
+}
+
+/* 顶部色条：选中前极淡，选中后变成实心强调色，不再四色并行 */
+#screen-home .sec-mode .mode-card-band {
+  top: 0;
+  height: 3px;
+  opacity: 0.16;
+  background: var(--hr-accent);
+}
+
+#screen-home .sec-mode .mode-card.selected .mode-card-band { opacity: 1; height: 3px; }
+
+/* 图标底座：去掉暗色主题的柔光圆盘，改为干净的居中图像 */
+#screen-home .sec-mode .mode-icon {
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  margin: 1px 0 0;
+  border-radius: 50%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.18));
+}
+
+#screen-home .sec-mode .mode-name {
+  margin-top: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--hr-ink-2);
+  white-space: nowrap;
+}
+
+#screen-home .sec-mode .mode-card.selected .mode-name { color: var(--hr-accent); }
+
+/* 「规则」角标：常驻但极低对比，避免四张卡上重复四次抢视线 */
+#screen-home .sec-mode .mode-rule {
+  top: 6px;
+  right: 6px;
+  padding: 1px 5px;
+  font-size: 8.5px;
+  letter-spacing: 0;
+  opacity: 0.52;
+  border-radius: var(--hr-r-pill);
+  border: 1px solid var(--hr-line);
+  background: var(--hr-surface-2);
+  color: var(--hr-ink-2);
+  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+}
+
+#screen-home .sec-mode .mode-card:hover .mode-rule,
+#screen-home .sec-mode .mode-rule:hover,
+#screen-home .sec-mode .mode-rule:active {
+  opacity: 1;
+  color: var(--hr-accent);
+  border-color: var(--hr-accent);
+}
+
+/* --------------------------------------------------------------------------
+   6. 对手选择
+   -------------------------------------------------------------------------- */
+#screen-home .sec-opponent .seg {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+#screen-home .sec-opponent .seg-btn {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 6px 11px;
+  gap: 6px;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  border: 1px solid var(--hr-card-border);
+  border-radius: var(--hr-r-md);
+  background: var(--hr-seg-bg);
+  color: var(--hr-ink-2);
+  box-shadow: none;
+  transition: transform 0.16s ease, color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+#screen-home .sec-opponent .seg-btn:hover {
+  color: var(--hr-ink);
+  border-color: var(--hr-accent);
+}
+
+#screen-home .sec-opponent .seg-btn:active { transform: scale(0.96); }
+
+#screen-home .sec-opponent .seg-btn .seg-icon {
+  font-size: 7px;
+  color: var(--hr-accent);
+  opacity: 0.7;
+}
+
+#screen-home .sec-opponent .seg-btn.active {
+  border-color: var(--hr-seg-active-bg);
+  background: var(--hr-seg-active-bg);
+  color: var(--hr-seg-active-ink);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+#screen-home .sec-opponent .seg-btn.active .seg-icon {
+  color: var(--hr-seg-active-ink);
+  opacity: 0.8;
+}
+
+/* --------------------------------------------------------------------------
+   7. 外观定制：两项等宽
+   -------------------------------------------------------------------------- */
+#screen-home .sec-custom .menu-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 0;
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+#screen-home .sec-custom .menu-row {
+  min-width: 0;
+  padding: 7px 7px 9px;
+  gap: 6px;
+  border: 1px solid var(--hr-card-border);
+  border-radius: var(--hr-r-md);
+  background: var(--hr-card-bg);
+  box-shadow: var(--hr-card-shadow);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+  text-align: center;
+}
+
+#screen-home .sec-custom .menu-row:hover {
+  transform: translateY(-2px);
+  border-color: var(--hr-accent);
+}
+
+#screen-home .sec-custom .menu-thumb {
+  width: 100%;
+  height: 68px;
+  aspect-ratio: auto;
+  border-radius: 2px;
+  border: 1px solid var(--hr-line-soft);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: none;
+}
+
+#screen-home .sec-custom .menu-row-text { align-items: center; gap: 1px; }
+
+#screen-home .sec-custom .menu-row-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--hr-ink);
+}
+
+#screen-home .sec-custom .menu-row-val {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: var(--hr-accent);
+}
+
+/* --------------------------------------------------------------------------
+   8. 中段主视觉：SVG 球台俯视图（取代圆环 + 大段黑底）
+   -------------------------------------------------------------------------- */
+.home-signature {
+  flex: 1 1 auto;
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.home-art {
+  width: 100%;
+  max-width: 300px;
+  display: flex;
+  justify-content: center;
+}
+
+.home-art svg { width: 100%; height: auto; display: block; overflow: visible; }
+
+.art-frame {
+  fill: var(--hr-art-frame);
+  stroke: var(--hr-art-stroke);
+  stroke-width: 1.2;
+}
+
+.art-felt {
+  fill: var(--hr-art-felt);
+  stroke: var(--hr-art-stroke-soft);
+  stroke-width: 0.8;
+}
+
+.art-pockets circle { fill: var(--hr-art-pocket); opacity: 0.88; }
+
+.art-line {
+  fill: none;
+  stroke: var(--hr-art-stroke-soft);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.art-balls circle { fill: var(--hr-art-ball); stroke: var(--hr-art-stroke-soft); stroke-width: 0.6; }
+.art-balls circle:nth-child(3n) { fill: var(--hr-art-ball-alt); }
+
+.art-cueball {
+  fill: var(--hr-art-cueball);
+  stroke: var(--hr-art-stroke);
+  stroke-width: 1;
+}
+
+.art-cue {
+  fill: none;
+  stroke: var(--hr-art-cue);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.art-note {
+  fill: var(--hr-art-note);
+  font-family: var(--hr-font-num);
+  font-size: 7.5px;
+  letter-spacing: 1.8px;
+}
+
+.signature-text {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--hr-ink-3);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   9. 主动作区
+   -------------------------------------------------------------------------- */
+#screen-home .actions { flex: 0 0 auto; margin-top: 0; padding-top: 0; }
+
+#screen-home .btn-start {
+  min-height: 48px;
+  padding: 11px 14px;
+  gap: 10px;
+  border-radius: var(--hr-r-md);
+  border: 1px solid var(--hr-btn-border);
+  background: var(--hr-btn-bg);
+  color: var(--hr-btn-ink);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  box-shadow: var(--hr-btn-shadow);
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+#screen-home .btn-start:hover { filter: brightness(1.12); }
+#screen-home .btn-start:active { transform: scale(0.985); }
+
+#screen-home .btn-start-icon {
+  width: 20px;
+  height: 20px;
+  padding-left: 1px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  color: var(--hr-btn-ink);
+  font-size: 9px;
+}
+
+#screen-home .btn-start-text { font-weight: 700; }
+
+#screen-home .actions-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+#screen-home .actions-row .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  border-radius: var(--hr-r-md);
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+#screen-home .btn-ghost {
+  border: 1px solid var(--hr-card-border);
+  background: var(--hr-surface-2);
+  color: var(--hr-ink-2);
+  box-shadow: none;
+}
+
+#screen-home .btn-ghost:hover {
+  border-color: var(--hr-accent);
+  background: var(--hr-accent-soft);
+  color: var(--hr-accent);
+}
+
+/* --------------------------------------------------------------------------
+   10. 二级屏：沿用 v1.8.7 深绿金调，不随首页主题变化
+   -------------------------------------------------------------------------- */
+.screen:not(#screen-home) .screen-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: #f7e6bf;
+}
+
+.screen:not(#screen-home) .screen-title::before,
+.screen:not(#screen-home) .screen-title::after {
+  content: "";
+  width: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(230, 196, 131, 0.42), transparent);
+}
+
+.guide-block,
+.setting-group,
+.lan-block {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.skin-card {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  flex: 1 1 calc(25% - 6px);
+  max-width: calc(25% - 6px);
+}
+
+.skin-name { font-size: 11px; line-height: 1.3; }
+
+.btn-primary:not(.btn-start) {
+  border: 1px solid rgba(255, 240, 205, 0.45);
+  background: linear-gradient(180deg, #f0dcae 0%, #d9b16a 100%);
+  color: #241806;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.btn-primary:not(.btn-start):active { filter: brightness(1.04); }
+
+/* --------------------------------------------------------------------------
+   11. 主题专属的结构差异（不只是换色）
+   -------------------------------------------------------------------------- */
+
+/* ivory：卡片加一条左侧定位线，编号用斜体衬线 */
+html[data-home-theme="ivory"] #screen-home .section-no,
+html:not([data-home-theme]) #screen-home .section-no { font-style: italic; }
+
+/* felt：木框 + 灯光晕，主视觉更像真实台面 */
+html[data-home-theme="felt"] #screen-home.active {
+  border-color: rgba(226, 199, 134, 0.35);
+  box-shadow:
+    inset 0 0 0 5px rgba(107, 74, 36, 0.55),
+    inset 0 0 60px rgba(0, 0, 0, 0.42),
+    0 22px 54px rgba(0, 0, 0, 0.55);
+}
+html[data-home-theme="felt"] .home-art svg {
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+}
+html[data-home-theme="felt"] .art-frame { stroke-width: 5; }
+html[data-home-theme="felt"] #screen-home .btn-start { font-family: var(--hr-font-body); }
+
+/* midnight：切角、扫描线、等宽大编号 */
+html[data-home-theme="midnight"] #screen-home.active {
+  border-color: rgba(139, 114, 255, 0.4);
+  box-shadow: 0 0 0 1px rgba(139, 114, 255, 0.12), 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+html[data-home-theme="midnight"] #screen-home .mode-card,
+html[data-home-theme="midnight"] #screen-home .menu-row,
+html[data-home-theme="midnight"] #screen-home .seg-btn,
+html[data-home-theme="midnight"] #screen-home .btn-start,
+html[data-home-theme="midnight"] #screen-home .btn-ghost {
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+}
+html[data-home-theme="midnight"] .section-no {
+  font-size: 15px;
+  letter-spacing: 2px;
+  padding: 2px 5px;
+  color: var(--hr-page);
+  background: var(--hr-accent);
+}
+html[data-home-theme="midnight"] .section-label { letter-spacing: 3px; }
+html[data-home-theme="midnight"] .section-meta { text-transform: uppercase; }
+html[data-home-theme="midnight"] .home-art svg { filter: drop-shadow(0 0 8px rgba(139, 114, 255, 0.35)); }
+html[data-home-theme="midnight"] .art-line { stroke-dasharray: 2 3; }
+
+/* --------------------------------------------------------------------------
+   12. 可达性 / 动效
+   -------------------------------------------------------------------------- */
+#screen-home button:focus-visible,
+#screen-home [role="button"]:focus-visible {
+  outline: 2px solid var(--hr-focus);
+  outline-offset: 2px;
+}
+
+@keyframes hrRise {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes hrDraw {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+#screen-home > * { animation: hrRise 0.4s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+#screen-home > :nth-child(1) { animation-delay: 0.02s; }
+#screen-home > :nth-child(2) { animation-delay: 0.08s; }
+#screen-home > :nth-child(3) { animation-delay: 0.14s; }
+#screen-home > :nth-child(4) { animation-delay: 0.2s; }
+#screen-home > :nth-child(5) { animation-delay: 0.26s; }
+
+.home-art svg { animation: hrDraw 0.7s 0.22s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  #screen-home > *,
+  .home-art svg { animation: none; }
+  #screen-home .mode-card,
+  #screen-home .mode-icon,
+  #screen-home .seg-btn,
+  #screen-home .menu-row,
+  #screen-home .btn { transition: none; }
+}
+
+/* --------------------------------------------------------------------------
+   13. 矮竖屏
+   -------------------------------------------------------------------------- */
+@media (orientation: portrait) and (max-height: 730px) {
+  #screen-home.active { gap: 8px; padding: 11px 12px 10px; }
+  #screen-home .section-head { margin-bottom: 6px; }
+  .section-no { font-size: 17px; }
+  .section-label { font-size: 12px; }
+  #screen-home .sec-mode .mode-card { padding: 19px 3px 7px; gap: 4px; }
+  #screen-home .sec-mode .mode-icon { width: 42px; height: 42px; padding: 3px; }
+  #screen-home .sec-mode .mode-name { font-size: 11px; }
+  #screen-home .sec-opponent .seg-btn { min-height: 28px; padding: 5px 9px; }
+  #screen-home .sec-custom .menu-thumb { height: 50px; }
+  #screen-home .btn-start { min-height: 43px; padding: 9px 12px; }
+  #screen-home .actions-row .btn { padding: 8px 3px; }
+  .home-signature { min-height: 20px; gap: 4px; }
+  .home-art { max-width: 220px; }
+}
+
+/* --------------------------------------------------------------------------
+   14. 横屏：左右双栏（保留 v1.8.7 已验证的骨架）
+   -------------------------------------------------------------------------- */
+@media (orientation: landscape) {
+  html body .app #screen-home.active {
+    display: grid;
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+    /* v1.8.8：右栏中部原本空出约 100px，把球台主视觉下放到这里补上 */
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas:
+      "mode     opponent"
+      "mode     custom"
+      "mode     art"
+      "mode     actions";
+    column-gap: 14px;
+    row-gap: 7px;
+    gap: 7px 14px;
+    height: 100%;
+    padding: 12px 14px;
+    overflow: hidden;
+    align-content: space-between;
+  }
+
+  html body .app #screen-home > .sec-mode       { grid-area: mode; align-self: stretch; }
+  html body .app #screen-home > .sec-opponent   { grid-area: opponent; }
+  html body .app #screen-home > .sec-custom     { grid-area: custom; }
+  html body .app #screen-home > .actions        { grid-area: actions; align-self: end; }
+  html body .app #screen-home > .home-signature {
+    grid-area: art;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  /* 两侧细线把小图接成「图纸标注」，避免缩略图孤零零浮在右栏中间 */
+  html body .app #screen-home > .home-signature::before,
+  html body .app #screen-home > .home-signature::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--hr-line);
+  }
+  /* 横屏 art 行较矮：SVG 必须按「高度」缩放，否则上下木框与袋口会被裁掉 */
+  html body .app #screen-home > .home-signature .home-art {
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    max-height: 112px;
+  }
+  html body .app #screen-home > .home-signature .home-art svg {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    animation: none;
+  }
+  html body .app #screen-home > .home-signature .signature-text { display: none; }
+
+  .section-head { margin-bottom: 5px; gap: 7px; }
+  .section-no { font-size: 16px; }
+  .section-label { font-size: 12px; }
+  .section-meta { display: none; }
+
+  /* v1.8.9：横屏玩法区重做。
+     旧做法是 2×2 把四张卡拉成 210×180 的巨框，卡内只有一个 62px 图标，四角全是空。
+     横屏的天然阅读方向是左右，改成「4 行横向列表」：左侧强调色竖条 → 球图标 →
+     玩法名 + 英文副标 → 右侧规则入口，四行正好填满左栏全高，不再有空洞。 */
+  html body .app #screen-home .sec-mode .mode-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    flex: 1 1 auto;
+    gap: 7px;
+    min-height: 0;
+  }
+
+  html body .app #screen-home .sec-mode .mode-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0 14px 0 12px;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  /* 顶部细条改为左侧强调竖条，贴合横排的阅读起点 */
+  html body .app #screen-home .sec-mode .mode-card-band {
+    top: 11px;
+    bottom: 11px;
+    left: 0;
+    right: auto;
+    width: 3px;
+    height: auto;
+    border-radius: 0 2px 2px 0;
+    opacity: 0.22;
+  }
+
+  html body .app #screen-home .sec-mode .mode-card.selected .mode-card-band {
+    height: auto;
+    opacity: 1;
+  }
+
+  html body .app #screen-home .sec-mode .mode-icon {
+    width: 42px;
+    height: 42px;
+    padding: 3px;
+    margin: 0;
+    flex: 0 0 auto;
+    max-height: none;
+    max-width: none;
+    aspect-ratio: auto;
+  }
+
+  /* 名称 + 英文副标：横屏有横向空间，用它建立层级而不是留一片白 */
+  html body .app #screen-home .sec-mode .mode-name {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.15;
+    letter-spacing: 1px;
+  }
+
+  html body .app #screen-home .sec-mode .mode-name::after {
+    font-family: var(--hr-font-num);
+    font-size: 9px;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 1.8px;
+    color: var(--hr-ink-3);
+  }
+
+  html body .app #screen-home .sec-mode .mode-card[data-rule="nineball"] .mode-name::after { content: "9-BALL"; }
+  html body .app #screen-home .sec-mode .mode-card[data-rule="eightball"] .mode-name::after { content: "8-BALL"; }
+  html body .app #screen-home .sec-mode .mode-card[data-rule="snooker"] .mode-name::after { content: "SNOOKER"; }
+  html body .app #screen-home .sec-mode .mode-card[data-rule="threecushion"] .mode-name::after { content: "3-CUSHION"; }
+
+  /* 规则入口不再绝对定位压在图标上，改为行尾的次级按钮。
+     名称与按钮之间用点线接起来，把横屏的行宽变成「菜单目录」的排版，而不是留一片白。 */
+  html body .app #screen-home .sec-mode .mode-rule {
+    position: relative;
+    margin-left: 10px;
+    flex: 0 0 auto;
+    align-self: center;
+    opacity: 0.52;
+    padding: 3px 9px;
+    font-size: 11px;
+  }
+
+  html body .app #screen-home .sec-mode .mode-rule::before {
+    content: "";
+    position: absolute;
+    right: calc(100% + 10px);
+    top: 50%;
+    width: clamp(48px, 19vw, 210px);
+    border-top: 1px dotted var(--hr-line);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  html body .app #screen-home .sec-mode .mode-card:hover .mode-rule,
+  html body .app #screen-home .sec-mode .mode-rule:hover {
+    opacity: 1;
+  }
+
+  /* 选中行底色是强调色浅调，点线要换成强调色才看得见 */
+  html body .app #screen-home .sec-mode .mode-card.selected .mode-rule::before {
+    border-top-color: var(--hr-accent);
+    opacity: 1;
+  }
+
+  html body .app #screen-home .sec-opponent .seg { gap: 4px; }
+  html body .app #screen-home .sec-opponent .seg-btn {
+    min-height: 28px;
+    padding: 4px 7px;
+    gap: 0;
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  html body .app #screen-home .sec-opponent .seg-btn .seg-icon { display: none; }
+
+  html body .app #screen-home .sec-custom .menu-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 0 0 auto;
+    gap: 7px;
+    margin-top: 0;
+  }
+
+  html body .app #screen-home .sec-custom .menu-row {
+    flex-direction: column;
+    gap: 4px;
+    padding: 5px 6px 6px;
+    min-height: 0;
+  }
+
+  html body .app #screen-home .sec-custom .menu-thumb {
+    height: 44px;
+    aspect-ratio: auto;
+    flex: 0 0 auto;
+  }
+
+  html body .app #screen-home .sec-custom .menu-row-title { font-size: 10px; }
+  html body .app #screen-home .sec-custom .menu-row-val { font-size: 9px; }
+
+  html body .app #screen-home .actions { margin-top: 0; padding-top: 0; }
+  html body .app #screen-home .btn-start { min-height: 37px; padding: 7px 12px; font-size: 13px; letter-spacing: 2px; }
+  html body .app #screen-home .actions-row { margin-top: 6px; gap: 6px; flex-wrap: nowrap; }
+  html body .app #screen-home .actions-row .btn { padding: 7px 2px; font-size: 10px; }
+}
+
+@media (orientation: landscape) and (max-height: 360px) {
+  html body .app #screen-home.active { row-gap: 4px; gap: 4px 12px; padding: 8px 12px; }
+  html body .app #screen-home .sec-mode .mode-grid { gap: 5px; }
+  html body .app #screen-home .sec-mode .mode-card { padding: 0 10px 0 9px; gap: 9px; }
+  html body .app #screen-home .sec-mode .mode-card-band { top: 8px; bottom: 8px; }
+  html body .app #screen-home .sec-mode .mode-icon { width: 34px; height: 34px; padding: 2px; }
+  html body .app #screen-home .sec-mode .mode-name { font-size: 13px; gap: 1px; }
+  html body .app #screen-home .sec-mode .mode-name::after { font-size: 8px; letter-spacing: 1.2px; }
+  html body .app #screen-home .sec-mode .mode-rule { padding: 2px 7px; font-size: 10px; margin-left: 8px; }
+  html body .app #screen-home .sec-mode .mode-rule::before { width: clamp(36px, 16vw, 160px); right: calc(100% + 8px); }
+  html body .app #screen-home .sec-custom .menu-thumb { height: 34px; }
+  html body .app #screen-home .btn-start { min-height: 32px; padding: 5px 10px; }
+}

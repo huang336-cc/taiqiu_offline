@@ -120,6 +120,9 @@ import {
   clearanceFactorOf,
 } from "../decision/clearance"
 import { BreakPlan } from "../decision/breaker"
+import { planBreakout } from "../decision/breakout"
+import { planCombo } from "../decision/combo"
+import { planBank } from "../decision/bank"
 import {
   DefensePlan,
   buildDefensePlans,
@@ -243,7 +246,24 @@ export class Professional extends TheFarJaw {
    * v1.4.6：最近一杆的出杆路径标记（诊断用，如 "attack" / "def:snooker" /
    * "defKick" / "safety" / "super"）。供 harness 定位犯规样本的来源路径。
    */
-  public lastShotPath: string | null = null
+  public override lastShotPath: string | null = null
+
+  /**
+   * v1.19.1：本杆是否「完全没有可打进候选」。
+   *
+   * 与 `lastShotPath` 的区别：防守有四种来源（贴球/斯诺克/推远/解球），
+   * 但**为什么**防守只有两种根因 —— 要么几何上根本没有能进的球（需要
+   * K 球 / 翻袋 / 组合球才能续上），要么有球但难度超过阈值（保守放弃）。
+   * 这两者的改进方向完全不同，必须能分开度量。
+   */
+  public override lastNoCand = false
+
+  /**
+   * v1.19.1：本杆选中方案的自评难度（0~1，进攻/组合/翻袋/破堆为难度，
+   * 防守与兜底为 null）。供 harness 做「难度 → 实际命中率」标定 ——
+   * 专业档要像职业选手，首先得知道自己哪一档球该打、哪一档该守。
+   */
+  public override lastDifficulty: number | null = null
 
   /**
    * v1.3.91 阶段4：最近一次采用的炸球方案（非炸球杆为 null）。
@@ -273,6 +293,8 @@ export class Professional extends TheFarJaw {
   override aim(context: BotShotContext, calculator: AimCalculator): GameEvent[] {
     this.lastDefenseKind = null
     this.lastShotPath = "attack"
+    this.lastNoCand = false
+    this.lastDifficulty = null
     this.lastPredictedStop = null
     this.lastBreakPlan = null
 
@@ -382,7 +404,20 @@ export class Professional extends TheFarJaw {
       }
     }
     if (candidates.length === 0) {
-      // 没有任何几何上可进的球 → 直接进入防守决策
+      // 没有任何几何上可进的球。
+      this.lastNoCand = true
+      // v1.19.1：先试破堆 —— 真实开球局面里 40% 的杆都属于这一类，
+      // 直接转防守等于每 5 杆有 2 杆在「推球」，这是专业档最不像专业的
+      // 地方。破堆用克隆台真实物理评估「撞完还有几颗球能打」，有收益才打。
+      // ① 组合球优先：能直接进球，比「撞散了再说」强一个档次。
+      const combo = this.tryCombo(context, calculator, dctx)
+      if (combo) return combo
+      // ② 翻袋：目标球到袋口的直线被挡，靠一库反射进袋。
+      const bank = this.tryBank(context, calculator, dctx)
+      if (bank) return bank
+      // ③ 破堆：球挤在一起、连桥都找不着时的解法。
+      const breakout = this.tryBreakout(context, calculator, dctx, balls)
+      if (breakout) return breakout
       return this.defend(context, calculator, dctx)
     }
 
@@ -409,6 +444,7 @@ export class Professional extends TheFarJaw {
     // 改成 0，排序彻底退化成「无偏好」，清台顺序完全失效（实测「难点球优先」
     // 选中率 0.0%，且死局数与纯贪心完全一致 0:0）。
     const best = this.rankPlans(candidates, dctx)
+    this.lastDifficulty = best.difficulty
     this.applyClearanceOrder(candidates, dctx)
     const threshold = this.offenseThreshold(dctx)
 
@@ -680,6 +716,132 @@ export class Professional extends TheFarJaw {
    *
    * 只有当防守策略池也完全无解（被彻底锁死）时，才退回老逻辑收尾。
    */
+  /**
+   * v1.19.1：翻袋（一库）—— 目标球到袋口被挡时的解法。
+   *
+   * 与组合球同一套纪律：几何解由 `decision/bank.ts` 给出并已在克隆台
+   * 验证「确实进袋」，这里只负责叠误差、过合法闸门、物理自验首撞。
+   */
+  private tryBank(
+    context: BotShotContext,
+    calculator: AimCalculator,
+    dctx: DecisionContext
+  ): GameEvent[] {
+    if (!this.profile.useBank) return []
+    const plan = planBank(dctx)
+    if (!plan) return []
+
+    const budget = errorBudget(dctx, plan.difficulty, "firm", false)
+    const shot = this.legalShot(
+      dctx,
+      (p) =>
+        calculator.generateShot(
+          context.table,
+          budget.aimNoise,
+          p,
+          plan.aimPoint,
+          new Vector3(0, 0, 0)
+        ),
+      jitterPower(plan.power, budget.powerJitter)
+    )
+    const aimJson = (shot.hit.tablejson as { aim?: unknown } | undefined)?.aim
+    if (!aimJson) return []
+    const aim = AimEvent.fromJson(aimJson)
+    const lbl = this.probeFirstHitLabel(context, aim)
+    if (lbl !== plan.ball.label) return []
+
+    this.lastShotPath = "bank"
+    this.lastDifficulty = plan.difficulty
+    return [aim, shot.hit]
+  }
+
+  /**
+   * v1.19.1：组合球（接力球）—— 无直接可打的球时的第一选择。
+   *
+   * 几何解由 `decision/combo.ts` 给出（两段 ghost），并在克隆台上验过
+   * 「目标球确实落袋、母球没落袋」。这里只负责：
+   *   ① 叠上难度对应的误差预算（组合球本身难，误差倍率自然更高）；
+   *   ② 过 legalShot 闸门（保证有球碰库，不犯无球碰库）；
+   *   ③ 物理自验**首撞必须是桥球**（含噪之后偏出桥球 → 整杆作废转防守）。
+   */
+  private tryCombo(
+    context: BotShotContext,
+    calculator: AimCalculator,
+    dctx: DecisionContext
+  ): GameEvent[] {
+    if (!this.profile.useCombo) return []
+    const plan = planCombo(dctx)
+    if (!plan) return []
+
+    const budget = errorBudget(dctx, plan.difficulty, "firm", false)
+    const shot = this.legalShot(
+      dctx,
+      (p) =>
+        calculator.generateShot(
+          context.table,
+          budget.aimNoise,
+          p,
+          plan.aimPoint,
+          new Vector3(0, 0, 0)
+        ),
+      jitterPower(plan.power, budget.powerJitter)
+    )
+    const aimJson = (shot.hit.tablejson as { aim?: unknown } | undefined)?.aim
+    if (!aimJson) return []
+    const aim = AimEvent.fromJson(aimJson)
+    const lbl = this.probeFirstHitLabel(context, aim)
+    if (lbl !== plan.bridge.label) return []
+
+    this.lastShotPath = "combo"
+    this.lastDifficulty = plan.difficulty
+    return [aim, shot.hit]
+  }
+
+  /**
+   * v1.19.1：破堆（K 球）—— 完全无球可打时的主动解法。
+   *
+   * 只在 `aimInternal` 的「无候选」分支调用，且必须同时满足：
+   *   ① 计划本身在克隆台上验证过「撞完有球可打」；
+   *   ② 实际含噪出杆的首撞仍是本方合法球（与主进攻同一个物理自验）；
+   *   ③ 力度不低于物理下界，保证有球碰库（legalShot 闸门）。
+   * 任何一条不满足就返回空，让上层转防守 —— 破堆绝不允许变成「白送犯规」。
+   */
+  private tryBreakout(
+    context: BotShotContext,
+    calculator: AimCalculator,
+    dctx: DecisionContext,
+    balls: Ball[]
+  ): GameEvent[] {
+    if (!this.profile.useBreakout) return []
+    const plan = planBreakout(dctx)
+    if (!plan) return []
+
+    const budget = errorBudget(dctx, 0.3, "medium", false)
+    const legalTargets = new Set<Ball>(balls)
+    const shot = this.legalShot(
+      dctx,
+      (p) =>
+        calculator.generateShot(
+          context.table,
+          budget.aimNoise,
+          p,
+          plan.aimPoint,
+          new Vector3(0, 0, 0)
+        ),
+      jitterPower(plan.power, budget.powerJitter)
+    )
+    const aimJson = (shot.hit.tablejson as { aim?: unknown } | undefined)?.aim
+    if (!aimJson) return []
+    const aim = AimEvent.fromJson(aimJson)
+    const lbl = this.probeFirstHitLabel(context, aim)
+    if (lbl === null) return []
+    const hitBall = context.table.balls.find((x) => x.label === lbl)
+    if (!hitBall || !legalTargets.has(hitBall)) return []
+
+    this.lastShotPath = "breakout"
+    return [aim, shot.hit]
+  }
+
   private fallbackDefense(
     context: BotShotContext,
     calculator: AimCalculator,

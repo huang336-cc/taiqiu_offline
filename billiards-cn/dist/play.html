@@ -19,14 +19,19 @@
          必须在样式表之前执行，避免弹窗闪默认色。 -->
     <script>
       (function () {
-        var OK = { paper: 1, felt: 1, arcade: 1 };
+        var OK = { felt: 1, ivory: 1, midnight: 1 };
         var t = null;
         try {
           var raw = localStorage.getItem('billiards_cn_settings_v1');
           var saved = raw ? JSON.parse(raw) : null;
-          if (saved && OK[saved.uiTheme]) t = saved.uiTheme;
+          if (saved && saved.uiTheme) {
+            var v = saved.uiTheme;
+            if (v === 'paper') v = 'ivory';        // v1.16.0 旧存档迁移
+            else if (v === 'arcade') v = 'midnight';
+            if (OK[v]) t = v;
+          }
         } catch (e) {}
-        if (!OK[t]) t = 'paper';
+        if (!OK[t]) t = 'ivory';
         document.documentElement.setAttribute('data-ui-theme', t);
       })();
     </script>
@@ -91,11 +96,11 @@
     <link rel="stylesheet" type="text/css" href="css/wood.css" />
     <link rel="stylesheet" type="text/css" href="css/ingame-cn.css" />
     <!-- v1.1.16: 底部栏改版 + 设置按钮右上角 -->
-    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=1.2.20" />
+    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=1.14.2" />
     <!-- v1.1.18: 顶部计分板卡片（参考图2） -->
-    <link rel="stylesheet" type="text/css" href="css/scoreboard-v2.css?v=1.2.20" />
+    <link rel="stylesheet" type="text/css" href="css/scoreboard-v2.css?v=1.14.2" />
     <!-- v1.2.9 #F5：回放进度条（可滑动 + 进球吸附点） -->
-    <link rel="stylesheet" type="text/css" href="css/replay-seek.css?v=1.2.20" />
+    <link rel="stylesheet" type="text/css" href="css/replay-seek.css?v=1.15.4" />
     <!-- v1.8.7 统一主题 token：最后引入以覆盖 notification.css 等的中性色默认值。
          纯变量层，不含任何布局规则，不会重染球台 3D 场景。 -->
     <link rel="stylesheet" type="text/css" href="css/theme-tokens.css" />
@@ -155,6 +160,27 @@
       <span class="gear" aria-hidden="true">
         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
           <path d="M19.14 12.94c0.04-0.3 0.06-0.61 0.06-0.94 0-0.32-0.02-0.64-0.07-0.94l2.03-1.58a0.49 0.49 0 0 0 0.12-0.61l-1.92-3.32a0.488 0.488 0 0 0-0.59-0.22l-2.39 0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4 2.81a0.5 0.5 0 0 0-0.48-0.41h-3.84a0.5 0.5 0 0 0-0.48 0.41L9.25 5.35C8.66 5.59 8.12 5.92 7.63 6.29L5.24 5.33a0.5 0.5 0 0 0-0.59 0.22L2.74 8.87a0.5 0.5 0 0 0 0.12 0.61l2.03 1.58c-0.05 0.3-0.07 0.62-0.07 0.94 0 0.32 0.02 0.64 0.07 0.94L2.86 14.52a0.49 0.49 0 0 0-0.12 0.61l1.92 3.32c0.12 0.22 0.37 0.29 0.59 0.22l2.39-0.96c0.5 0.38 1.03 0.7 1.62 0.94l0.36 2.54a0.5 0.5 0 0 0 0.48 0.41h3.84c0.24 0 0.45-0.17 0.48-0.41l0.36-2.54c0.59-0.24 1.13-0.56 1.62-0.94l2.39 0.96c0.22 0.08 0.47 0 0.59-0.22l1.92-3.32a0.49 0.49 0 0 0-0.12-0.61l-2.03-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+        </svg>
+      </span>
+    </button>
+
+    <!-- v1.18.9: 远端视角独立按钮（设置齿轮正下方）。此前「全桌/远端」藏在视角
+         按钮的多态循环里，要按好几下才到，且切换过程在低帧率设备上会卡顿。
+         现在独立成一键直达按钮，点一下看全桌与桌腿，再点回到瞄准视角。 -->
+    <button
+      class="far-view-btn"
+      title="全桌视角"
+      id="farViewBtn"
+      type="button"
+      aria-label="全桌视角"
+    >
+      <span class="gear" aria-hidden="true">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M3 8 V4.5 A1.5 1.5 0 0 1 4.5 3 H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M16 3 H19.5 A1.5 1.5 0 0 1 21 4.5 V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M21 16 V19.5 A1.5 1.5 0 0 1 19.5 21 H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M8 21 H4.5 A1.5 1.5 0 0 1 3 19.5 V16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/>
         </svg>
       </span>
     </button>
@@ -322,7 +348,8 @@
     <!-- v1.2.9 #F5：回放进度条（仅回放模式显示）。可拖动时间点到本杆任意时刻，
          并带「进球前时间点」吸附点（红球亮点），滑动到附近自动吸附，直觉察觉进球。 -->
     <div id="replaySeekBar" class="replay-seek-bar" hidden>
-      <span class="replay-seek-label">回放</span>
+      <!-- v1.14.2：删掉最左侧「回放」文字标签 —— 用户反馈它压在深色条上根本看不清，
+           而且进度条本身在回放模式下出现，本身就是「正在回放」的提示，不必再写一遍。 -->
       <div class="replay-seek-wrap">
         <input
           id="replaySeek"
@@ -348,8 +375,12 @@
       <button id="replayTopBtn" class="replay-speed-btn" type="button">俯视</button>
       <!-- v1.5.4（#70）：删除「视角切换（固定/俯视）」按钮 —— 回放改为自由视角，
            直接在画面上拖动即可转向、双指捏合/滚轮缩放，不需要按钮切换。 -->
-      <button id="replayExitBtn" class="replay-exit-btn" type="button" hidden>退出回放</button>
     </div>
+
+    <!-- v1.14.2：退出回放按钮移出进度条，改挂 body 顶层、固定在右上角。
+         （进度条带 backdrop-filter，会在内部形成包含块，子元素 position:fixed
+         会被困在条内 —— 所以必须移出 DOM，不能只改 CSS。） -->
+    <button id="replayExitBtn" class="replay-exit-btn" type="button" hidden>退出回放</button>
 
     <!-- v1.2.5：白球操作弹窗移到 body 直接子级，脱离底部栏的层叠/变形上下文，
          使 position:fixed 稳定相对视口定位；具体 left/bottom 由 aiminputs.ts 的
@@ -388,6 +419,9 @@
           </div>
           <angle-input id="cueTilt" aria-label="抬杆角度"></angle-input>
         </div>
+        <!-- v1.18.13：透明度滑块已从白球弹窗迁到齿轮设置面板（help.html）。
+             原因：面板透明度调低后，放在弹窗内的滑块自己也淡化、点不清，且弹窗挡球台。
+             这里只保留设置的应用（见下方 message 监听与 aiminputs 初始化），不再放控件。 -->
       </div>
       <span class="cueball-popup-arrow" aria-hidden="true"></span>
     </div>
@@ -395,7 +429,9 @@
     <script defer src="three_core.js"></script>
     <script defer src="three_module.js"></script>
     <script defer src="three_examples.js"></script>
-    <script defer src="index.js"></script>
+    <!-- v1.14.3：index.js 无 Cache-Control，浏览器会按 Last-Modified 启发式缓存；
+         带版本参数强制换 URL，避免更新后仍跑旧包 -->
+    <script defer src="index.js?v=1.14.3"></script>
     <script defer src="back-confirm-cn.js"></script>
 
     <!-- v1.8.8：系统返回键的**兜底实现**。
@@ -429,7 +465,7 @@
     <script>
       (function () {
         var KEY = "billiards_cn_settings_v1"
-        var OK = { paper: 1, felt: 1, arcade: 1 }
+        var OK = { felt: 1, ivory: 1, midnight: 1 }
         function read() {
           try {
             return JSON.parse(localStorage.getItem(KEY) || "{}") || {}
@@ -443,10 +479,12 @@
           var t = document.documentElement.getAttribute("data-ui-theme")
           if (OK[t]) return t
           var saved = read().uiTheme
-          return OK[saved] ? saved : "paper"
+          if (saved === "paper") saved = "ivory"
+          else if (saved === "arcade") saved = "midnight"
+          return OK[saved] ? saved : "ivory"
         }
         function apply(t) {
-          if (!OK[t]) t = "paper"
+          if (!OK[t]) t = "ivory"
           document.documentElement.setAttribute("data-ui-theme", t)
           var f = document.querySelector("#helpOverlay iframe")
           try {
@@ -506,6 +544,7 @@
           "摆球 / 击球": "Place / Shoot",
           "切换视角": "Switch View",
           "视角": "Camera",
+          "全桌视角": "Full Table View",
           "玩家": "You",
           "对手": "Opponent",
           "电脑": "CPU",
@@ -522,6 +561,12 @@
           "击球力度": "Shot power",
           "回放进度": "Replay progress",
           "游戏菜单": "Game Menu",
+          "击球点透明度": "Spin Dot Opacity",
+          "圆点太挡视线时可调低": "Lower it if the dot blocks your view",
+          "击球点透明度百分比": "Spin dot opacity percent",
+          "面板透明度": "Panel Opacity",
+          "整块面板淡化，不挡球台": "Fade the whole panel to keep the table visible",
+          "面板透明度百分比": "Panel opacity percent",
         }
 
         function curLang() {
@@ -627,15 +672,33 @@
         }
         watchScoreLabels()
 
-        // 监听游戏内设置覆盖层（help iframe）发来的语言切换
+        // 监听游戏内设置覆盖层（help iframe）发来的消息
         window.addEventListener("message", function (e) {
           var d = e.data
+          if (!d) return
           if (
-            d &&
             d.type === "billiards-language" &&
             (d.language === "en" || d.language === "zh")
           ) {
             applyIndexLang(d.language)
+          }
+          // v1.18.14：设置面板改透明度后实时作用于游戏画面（无需重开局）。
+          // 透明度合为一项：整块白球弹窗（含圆点）一起淡化。
+          // help-cn.js 的 save() 会 postMessage {type:"billiards-settings", data}。
+          if (d.type === "billiards-settings" && d.data) {
+            var s = d.data
+            var popup = document.getElementById("cueballPopup")
+            if (popup && typeof s.cuePopupOpacity === "number" && isFinite(s.cuePopupOpacity)) {
+              var cp = Math.min(1, Math.max(0.2, s.cuePopupOpacity))
+              popup.style.opacity = String(cp)
+              // 圆点随整块弹窗一起淡化：清掉旧的单独 opacity，避免两层叠加
+              var cueTip = document.getElementById("cueTip")
+              if (cueTip) cueTip.style.opacity = ""
+            }
+            // v1.18.20：帧率上限实时生效（设置面板里拖动后立刻套用新的渲染闸门）
+            if (typeof s.fpsCap === "number" && window.container && window.container.applyRuntimeSettings) {
+              window.container.applyRuntimeSettings({ fpsCap: s.fpsCap })
+            }
           }
         })
       })()

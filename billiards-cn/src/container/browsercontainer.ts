@@ -708,6 +708,14 @@ this.botName === "TheFarJaw"
       return
     }
     this.breakState = state
+    // v1.10.0：把录像里保存的视觉设置交给 Replay 构造时还原（需求5）。
+    if (state.settings && typeof state.settings === "object") {
+      this.container.pendingReplaySettings = state.settings
+    }
+    // v1.11.0：把真实逐帧录像交给 Replay 使用（零物理重演，拖动逐帧准确）。
+    if (Array.isArray(state.recordedShots) && state.recordedShots.length > 0) {
+      this.container.pendingRecordedShots = state.recordedShots
+    }
     const session = Session.getInstance()
     if (this.breakState.players) {
       session.playername = this.breakState.players.player1

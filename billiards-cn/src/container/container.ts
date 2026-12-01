@@ -43,10 +43,13 @@ import { WatchAim } from "../controller/watchaim"
 import { WatchShot } from "../controller/watchshot"
 import { BallTray } from "../view/ball-tray"
 import { ExportUtils } from "../utils/export-utils"
+import { LiveFrameRecorder } from "../replay/LiveFrameRecorder"
 import { TurnTimer } from "../utils/turntimer"
 import { ConcedeEvent } from "../events/concedeevent"
 import { setupFarGestures } from "../view/far-gestures"
 import { BallReturn } from "../view/ball-return"
+import { Settings } from "../utils/settings"
+import { applyRenderScale, getRenderScale } from "../utils/webgl"
 
 type ActivePlayer = 0 | 1 | 2
 
@@ -103,6 +106,32 @@ export class Container {
   replayPaused = false
   replayTimeScaleHook: (() => number) | null = null
   replayFrameHook: (() => void) | null = null
+  /**
+   * v1.10.0 回放重写：查表帧驱动旁路。
+   * 存在时 advance() 跳过整段表格物理推进，改由 FramePlayer 每帧把预计算帧
+   * 注入 mesh（零物理重跑，根除瞬移/错位）。退出回放由控制器置回 null。
+   */
+  replayFrameDriver: ((dtSec: number) => void) | null = null
+  /**
+   * v1.11.0 录像式回放：真实逐帧球位录制器。仅在对局推进真实物理时工作，
+   * 回放模式走 replayFrameDriver 旁路，不会触发 begin/sample/end。
+   */
+  readonly frameRecorder = new LiveFrameRecorder()
+  /**
+   * v1.10.0：startReplay 解析出的「录制时视觉设置」，由 Replay 构造时消费并清空。
+   * 用 container 中转是为了不改三个 new Replay 调用点的签名。
+   */
+  pendingReplaySettings?: {
+    scene?: string
+    skin?: string
+    cueTheme?: string
+    tableSkin?: string
+  }
+  /**
+   * v1.11.0：startReplay 解析出的真实逐帧录像，由 Replay 构造时消费并清空。
+   * 用 container 中转，避免改动三处 new Replay 调用点与 BreakEvent 签名。
+   */
+  pendingRecordedShots?: import("../replay/LiveFrameRecorder").RecordedShot[]
 
   private hudScores = {
     p1: 0,
@@ -193,7 +222,10 @@ try {
       () => { this.lastEventTime = performance.now() }
     )
     this.frame = (dt: number) => {
-      if (this.ballReturn.update(dt, this.table.balls, this.replayMode)) {
+      // v1.18.19：回放模式下回球动画由 FramePlayer 按回放时间轴驱动
+      // （暂停/倍速与画面严格同源），这里必须让位，否则同一帧会被推进两次。
+      if (this.replayMode) return
+      if (this.ballReturn.update(dt, this.table.balls, false)) {
         // 球全静止后容器 60s 会停 render；动画期间必须持续续命，否则会冻结
         this.lastEventTime = performance.now()
       }
@@ -381,6 +413,16 @@ try {
   advance(elapsed) {
     this.frame?.(elapsed)
 
+    // v1.10.0 回放重写：查表帧驱动旁路。命中时完全跳过表格物理推进，
+    // 由 FramePlayer 把预计算帧注入 mesh；保持渲染活跃并回调进度条 UI。
+    if (this.replayMode && this.replayFrameDriver) {
+      this.replayFrameDriver(elapsed)
+      this.lastEventTime = performance.now()
+      this.view.update(elapsed, this.table.cue.aim)
+      this.replayFrameHook?.()
+      return
+    }
+
     // v1.2.9 #F3 / #F5：回放模式下每帧决定 timeScale。
     // - 用户拖动进度条（seek）时冻结物理（timeScale=0）；
     // - 否则由 Replay 控制器回调给出本杆的动态倍速（常速 → 最后碰撞/进袋后倍速）；
@@ -400,6 +442,13 @@ try {
     const stateBefore = this.table.allStationary()
     for (let i = 0; i < steps; i++) {
       this.table.advance(this.step)
+      // v1.11.0 录像式回放：每个物理子步后按 table.time 节流采样真实球位。
+      this.frameRecorder.sample(this.table)
+    }
+    // v1.11.0：球在运动且未在录制 → 开一杆新录制（基于物理状态，覆盖所有出杆路径）。
+    // 放在推进后判定，避免 Table.hit() 多次调用造成重复开杆。球停时下方 end() 清空。
+    if (!this.table.allStationary() && !this.frameRecorder.isRecording()) {
+      this.frameRecorder.begin(this.table)
     }
     this.table.updateBallMesh(computedElapsed)
     this.view.update(computedElapsed, this.table.cue.aim)
@@ -408,6 +457,8 @@ try {
     this.table.cue.update(computedElapsed)
     this.particles.update(computedElapsed)
     if (!stateBefore && this.table.allStationary()) {
+      // v1.11.0 录像式回放：本杆球停，抓末帧并封存这一杆的真实帧序列。
+      this.frameRecorder.end(this.table)
       this.eventQueue.push(new StationaryEvent())
       this.table.cue.hittingAnimation = false
     }
@@ -450,6 +501,84 @@ try {
   /** v1.4.8：teardown 后为 true，用于停止渲染循环（见 animate）。 */
   private tornDown = false
 
+  /** v1.18.20：上一次真正渲染的时刻与上一次渲染间隔（ms），供帧率闸门与自适应分辨率使用。 */
+  private lastRenderAt = 0
+  private prevRenderMs = 0
+  private frameEma = 0
+  private adaptSamples = 0
+
+  /**
+   * v1.18.20：帧率上限闸门。
+   *
+   * 背景：Xiaomi Pad 5 Pro 这类 120Hz 平板，rAF 每秒索要 120 帧，而单帧在
+   * 2560×1600 上要画 370 万像素（4x MSAA），GPU 喂不饱，帧率被拖到 30fps 以下
+   * 且抖动。锁到 60 后每帧预算翻倍，观感是「稳定 60」而不是「抖动的 45」。
+   *
+   * 物理推进在闸门之外按真实 dt 走，球速与手感完全不变；只跳过重复的绘制。
+   */
+  private shouldRenderNow(timestamp: number): boolean {
+    const cap = Settings.get().fpsCap
+    if (!cap || cap <= 0) {
+      this.prevRenderMs = this.lastRenderAt ? timestamp - this.lastRenderAt : 0
+      this.lastRenderAt = timestamp
+      return true
+    }
+    const interval = 1000 / cap
+    // 留 1.5ms 容差：120Hz 屏上 1000/60 = 16.67，而 rAF 实际间隔在 16.6/16.7
+    // 之间交替，不留容差会把本该渲染的帧判掉一半，直接掉成 40fps。
+    if (this.lastRenderAt === 0 || timestamp - this.lastRenderAt >= interval - 1.5) {
+      this.prevRenderMs = this.lastRenderAt ? timestamp - this.lastRenderAt : 0
+      this.lastRenderAt = timestamp
+      return true
+    }
+    return false
+  }
+
+  /**
+   * v1.18.20：设置面板（help.html iframe）实时下发的运行时配置。
+   * 目前只承载帧率上限：改完立刻生效，不需要退出重进。
+   */
+  applyRuntimeSettings(patch: { fpsCap?: number }): void {
+    if (typeof patch.fpsCap === "number") {
+      Settings.set("fpsCap", patch.fpsCap)
+      // 换档后清掉平滑值，避免用旧档位的 EMA 立刻触发一次误降档
+      this.frameEma = 0
+      this.adaptSamples = 0
+      this.lastRenderAt = 0
+    }
+  }
+
+  /**
+   * v1.18.20：自适应分辨率。
+   *
+   * 以「实际渲染间隔」为观测量：持续超过目标帧时长的 1.22 倍就降 7% 像素比，
+   * 有明显余量（低于目标 0.85 倍）再升 4% 回收清晰度。像素比每变一次都重新
+   * 分配绘制缓冲，因此用 20 帧的滚动均值 + 1.5% 死区抑制抖动。
+   */
+  private adaptResolution() {
+    const renderer = this.view.getRenderer()
+    if (!renderer) return
+    const gap = this.prevRenderMs
+    // 首帧、切后台回来、切场景的异常长帧不参与采样，避免误降档
+    if (!gap || gap < 4 || gap > 200) return
+    const cap = Settings.get().fpsCap
+    // 不限帧时「渲染间隔」等于 GPU 实际耗时，空闲时会被误判成「有余量」而反复抬升，
+    // 形成分辨率呼吸。这种情况下不参与自适应，直接用像素预算给的初始值。
+    if (!cap || cap <= 0) return
+    const target = 1000 / cap
+    this.frameEma = this.frameEma === 0 ? gap : this.frameEma * 0.8 + gap * 0.2
+    if (++this.adaptSamples < 20) return
+    this.adaptSamples = 0
+    const scale = getRenderScale()
+    if (this.frameEma > target * 1.22) {
+      applyRenderScale(renderer, scale - 0.07)
+      this.frameEma = target
+    } else if (this.frameEma < target * 0.85) {
+      applyRenderScale(renderer, scale + 0.04)
+      this.frameEma = target
+    }
+  }
+
   lastEventTime = performance.now()
 
   animate(timestamp): void {
@@ -473,8 +602,9 @@ try {
         timestamp < this.lastEventTime + 60000 ||
         !this.table.allStationary() ||
         this.view.sizeChanged()
-      if (needsRender) {
+      if (needsRender && this.shouldRenderNow(timestamp)) {
         this.view.render()
+        this.adaptResolution()
       }
       // 电脑对战每回合倒计时（仅 vs 电脑 + 配置了 timer 时生效）
       if (this.turnTimer.enabled()) {

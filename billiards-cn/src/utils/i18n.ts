@@ -79,6 +79,11 @@ const STRINGS: Record<string, { zh: string; en: string }> = {
 
   // 局面提示
   breakTitle: { zh: "开球", en: "Break" },
+  // v1.19.0：中式黑8 开球进黑8 —— 复位后仍由开球方继续击球
+  eightBallRespotOnBreak: {
+    zh: "黑8进袋 · 已复位，继续击球",
+    en: "8-ball potted · respotted, keep shooting",
+  },
   yourTurn: { zh: "轮到你出杆", en: "Your Turn" },
   placeCueBall: { zh: "请摆放母球", en: "Place the Cue Ball" },
   systemError: { zh: "系统错误", en: "System Error" },

@@ -4,6 +4,7 @@ import {
   SRGBColorSpace,
   Texture,
 } from "three"
+import { makeCanvas as newCanvas } from "./texture-canvas"
 import { fbm2D, makeSeededRng, makeValueNoise2D } from "../utils/noise"
 
 /**
@@ -133,16 +134,6 @@ function build(kind: BeachTexKind): CanvasTexture {
   }
 }
 
-function newCanvas(w: number, h: number): {
-  cv: HTMLCanvasElement
-  ctx: CanvasRenderingContext2D
-} {
-  const cv = document.createElement("canvas")
-  cv.width = w
-  cv.height = h
-  const ctx = cv.getContext("2d")!
-  return { cv, ctx }
-}
 
 /**
  * 近景沙：细密颗粒 + 低频疏密斑。

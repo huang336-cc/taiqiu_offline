@@ -4,6 +4,7 @@ import { AimEvent } from "../events/aimevent"
 import { CameraTop } from "./cameratop"
 import { R } from "../model/physics/constants"
 import { Settings } from "../utils/settings"
+import { INDOOR_ENLARGE } from "./sceneenvironment"
 
 export class Camera {
   // v1.8.1：瞄准机位再拉远一档。用户反馈「画面几乎全是台呢、看不到球桌与房间」。
@@ -52,6 +53,20 @@ export class Camera {
    * 观战）走 forceMode，会清掉这个标记。
    */
   private userPinned = false
+
+  /**
+   * v1.8.12：回放模式标志。
+   * 回放的默认 farView 在室内会触发 lookLift（v1.8.10 为「看茶室牌匾」加的
+   * 注视点抬升），拉远时把球桌压到画面下缘、上方一大片房间 —— 用户报
+   * 「回放根本无法调整到正确观看视角」。回放的目的是看球，注视点必须锁在
+   * 球桌，故回放时把 farView / 自由视角的 lookLift 一并置零。
+   * 由 Replay 进入时 setReplayMode(true)、退出时 setReplayMode(false) 维护。
+   */
+  private replayMode = false
+
+  setReplayMode(on: boolean) {
+    this.replayMode = on
+  }
 
   private readonly target = new Vector3()
   private readonly lookTarget = new Vector3()
@@ -131,6 +146,22 @@ export class Camera {
   }
 
   /**
+   * v1.10.1：切俯视时直接跳位（不走 topView 的 0.9 lerp）。
+   * 回放从贴台自由机位切俯视跨度极大，软件渲染低帧率下 lerp 要好几秒才收敛，
+   * 中途一直是"球桌竖着被裁切、能看到桌腿侧面"的错误构图。直接 copy 目标位
+   * 一步到位，跟 farView 的 farSnap 同理。
+   */
+  snapTopView() {
+    this.camera.fov = CameraTop.fov
+    CameraTop.viewPoint(this.camera.aspect, this.camera.fov, this.tempVec)
+    this.camera.position.copy(this.tempVec)
+    this.camera.up = up
+    this.camera.lookAt(zero)
+    this.mode = this.topView
+    this.mainMode = this.topView
+  }
+
+  /**
    * v1.8.1：远台视角改成**全桌机位**（原来的「拉远版瞄准」作废）。
    *
    * 用户反馈「希望看到球桌腿和场景背景」。这件事在「跟随母球 + 沿击球方向」
@@ -172,7 +203,29 @@ export class Camera {
    * 会让「第一次滚轮拉远」直接被夹回 3.11，画面反而突然拉近 —— 实机探针
    * S3 抓到。取 R*200≈6.55，比默认远 56%，够看清整个房间。
    */
-  private static readonly FAR_DIST_MAX = R * 200
+  private static readonly FAR_DIST_MAX = R * 200 * INDOOR_ENLARGE
+
+  /**
+   * v1.15.2：全桌机位转到球桌 −x 端时的「集球盘注视锚点」。
+   *
+   * 病根：v1.15.1 放大房间后用户反馈「全桌位转到集球盘侧、拉低/拉远仍看不到
+   * 集球盘」。根因不在房间尺寸（挡住盘的是桌沿），而在 farView 的注视点锁死
+   * 台面中心 FAR_TARGET=(0,−0.05,−0.15)，且拉远时 lookLift 把它抬到 z≈+0.85，
+   * 视线越抬越高，桌下的盘必然出画。
+   *
+   * 修法：只改 lookAt 朝向（不碰 farCam.target / 相机位置 / 安全盒 —— 这些一旦
+   * 改动就会引入穿墙/穿顶回归）。yaw 转到 −x 端时把注视点平滑插值到这个锚点，
+   * 同时抑制 farLift 抬升；两者配合盘才入画（只关抬升时盘偏离视轴约 21°，
+   * 超过 fov36° 的半角 18°，仍出画）。
+   *
+   * x=−1.433：集球盘模型实测中心（ball-return.ts TRAY_CENTER_X）。
+   * z=−0.30：盘沿 z=−0.347 略上方，让盘与球整体入画并保留桌面/金色轨道上下文
+   *          （probe-tray-manual C_mid 机位实测：look z=−0.30 效果最佳）。
+   */
+  private static readonly TRAY_AIM_ANCHOR = new Vector3(-1.433, 0, -0.30)
+  /** yaw 门控：cos(yaw) 从 −0.35(≈110°) 到 −0.85(≈148°) 平滑升到 1 */
+  private static readonly TRAY_AIM_COS_START = -0.35
+  private static readonly TRAY_AIM_COS_FULL = -0.85
 
   /**
    * v1.8.2 修复：自由机位必须留在房间内，否则会看到墙的背面。
@@ -186,8 +239,12 @@ export class Camera {
    * yaw/pitch 方向完全保留（旋转自由度不受影响），只是拉远时相机停在墙内侧。
    * −y 下界取 −2.85 与默认机位一致，保证首屏构图与 v1.8.1 逐像素相同。
    */
-  private static readonly FAR_ROOM_MIN = new Vector3(-3.4, -2.85, 0.45)
-  private static readonly FAR_ROOM_MAX = new Vector3(3.4, 2.55, 2.45)
+  private static readonly FAR_ROOM_MIN = new Vector3(
+    -3.4 * INDOOR_ENLARGE, -2.85 * INDOOR_ENLARGE, 0.45
+  )
+  private static readonly FAR_ROOM_MAX = new Vector3(
+    3.4 * INDOOR_ENLARGE, 2.55 * INDOOR_ENLARGE, 2.45 * INDOOR_ENLARGE
+  )
 
   /**
    * v1.8.9：相机允许的最高 z —— 必须低于当前场景真实天花板，否则会穿顶白屏。
@@ -210,12 +267,24 @@ export class Camera {
    * 数字 = 当前室内场景天花板底高度，相机必须待在其下方。
    */
   private ceilingZ: number | null = null
+  /**
+   * v1.15.1：是否封闭室内场景。用于决定是否给回放自由视角施加水平防穿墙约束。
+   * 雪景/沙滩是开阔地形，回放相机绕原点拉远时原本无水平限制，不能被误夹；
+   * cell/seed 虽 ceilingZ=null（顶棚很高不约束 z），但仍是封闭房间，需要防穿墙。
+   * 由 View.applyScene 按场景注入。
+   */
+  private indoorRoom = false
   /** 相机中心到天花板必须保留的余量（球桌上方吊灯/装饰的安全间隙）。 */
   private static readonly CEIL_CLEARANCE = 0.18
 
   /** 由 View.applyScene 注入当前场景的顶棚高度；传 null 表示不限制。 */
   setCeilingZ(z: number | null) {
     this.ceilingZ = z
+  }
+
+  /** 由 View.applyScene 注入当前场景是否封闭室内（回放自由视角防穿墙用）。 */
+  setIndoorRoom(on: boolean) {
+    this.indoorRoom = on
   }
 
   /** 当前场景下相机 z 的实际上界（far 视角求交用）。 */
@@ -266,16 +335,32 @@ export class Camera {
    * 安全盒 / clampCameraZ 完全保留，不会重新引入白屏。
    */
   private static readonly FAR_LOOK_LIFT_MAX = 1.0
-  private static readonly FAR_LOOK_LIFT_H0 = 1.2
-  private static readonly FAR_LOOK_LIFT_H1 = 2.6
+  // v1.15.1：房间放大后相机可退到更远，抬升阈值按放大系数同步放大，
+  // 否则「拉远看房间」在 horiz 刚过 1.2 就抬满，看球构图被提前破坏。
+  private static readonly FAR_LOOK_LIFT_H0 = 1.2 * INDOOR_ENLARGE
+  private static readonly FAR_LOOK_LIFT_H1 = 2.6 * INDOOR_ENLARGE
   private static readonly FREE_LOOK_LIFT_MAX = 0.6
-  private static readonly FREE_LOOK_LIFT_H0 = 1.0
-  private static readonly FREE_LOOK_LIFT_H1 = 2.4
+  private static readonly FREE_LOOK_LIFT_H0 = 1.0 * INDOOR_ENLARGE
+  private static readonly FREE_LOOK_LIFT_H1 = 2.4 * INDOOR_ENLARGE
 
   private lookLift(horiz: number, max: number, h0: number, h1: number): number {
     if (this.ceilingZ === null) return 0
     const t = Math.max(0, Math.min(1, (horiz - h0) / (h1 - h0)))
     return t * t * (3 - 2 * t) * max // smoothstep
+  }
+
+  /**
+   * v1.15.2：−x 端集球盘注视权重 [0,1]。
+   * cos(yaw) 越小（相机越朝向 −x 端）权重越大；回放恒 0（回放注视点必须锁球桌）。
+   * 用与 lookLift 同形的 smoothstep，yaw 连续旋转时权重平滑无跳变。
+   */
+  private trayAimWeight(): number {
+    if (this.replayMode) return 0
+    const c = Math.cos(this.farCam.yaw)
+    const s = Camera.TRAY_AIM_COS_START
+    const f = Camera.TRAY_AIM_COS_FULL
+    const t = MathUtils.clamp((s - c) / (s - f), 0, 1)
+    return t * t * (3 - 2 * t)
   }
 
   farCam = {
@@ -350,16 +435,23 @@ export class Camera {
     // v1.8.10：拉远看房间时抬高注视点，把墙上牌匾/吊灯纳入画面；
     // 近机位抬升量为 0，看球构图与 v1.8.9 完全一致。用 farPos 算水平离台距离。
     const farHoriz = Math.hypot(this.farPos.x, this.farPos.y)
-    const farLift = this.lookLift(
-      farHoriz,
-      Camera.FAR_LOOK_LIFT_MAX,
-      Camera.FAR_LOOK_LIFT_H0,
-      Camera.FAR_LOOK_LIFT_H1
-    )
+    const farLift = this.replayMode
+      ? 0
+      : this.lookLift(
+          farHoriz,
+          Camera.FAR_LOOK_LIFT_MAX,
+          Camera.FAR_LOOK_LIFT_H0,
+          Camera.FAR_LOOK_LIFT_H1
+        )
+    // v1.15.2：yaw 转到 −x 端时把注视点从台面中心平滑插值到集球盘锚点，
+    // 并同步抑制 farLift 抬升（否则视线越抬越高，桌下的盘出画）。
+    // 只动 lookAt 朝向，相机位置/安全盒不变；w=0 时与旧版逐位相同。
+    const w = this.trayAimWeight()
+    const anchor = Camera.TRAY_AIM_ANCHOR
     this.lookTarget.set(
-      this.farCam.target.x,
-      this.farCam.target.y,
-      this.farCam.target.z + farLift
+      MathUtils.lerp(this.farCam.target.x, anchor.x, w),
+      MathUtils.lerp(this.farCam.target.y, anchor.y, w),
+      MathUtils.lerp(this.farCam.target.z, anchor.z, w) + farLift * (1 - w)
     )
     this.camera.lookAt(this.lookTarget)
   }
@@ -641,6 +733,29 @@ export class Camera {
     this.updateCameraButtonClass(mode === this.topView ? "topview" : "aim")
   }
 
+  /**
+   * v1.18.9：右上角独立「全桌视角」按钮专用 —— 一键直达 farView 并钉住，
+   * 与 #camera 的多态循环解耦。再点一次回到瞄准视角（toggle 语义）。
+   * userPinned=true 保证不会被 suggestMode 自动拉回；mainMode 同步避免后续
+   * 被系统机位改写。返回是否处于全桌视角，供按钮更新指示态。
+   */
+  toggleFarView(): boolean {
+    this.userPinned = true
+    this.restoreSavedDistance()
+    this.isZoomedOut = false
+    const toFar = this.mode !== this.farView
+    if (toFar) {
+      this.mode = this.farView
+      this.mainMode = this.farView
+      this.updateCameraButtonClass("far")
+    } else {
+      this.mode = this.aimView
+      this.mainMode = this.aimView
+      this.updateCameraButtonClass("aim")
+    }
+    return toFar
+  }
+
 forceMove(aim: AimEvent) {
 if (this.mode === this.aimView) {
 this.aimView(aim, 1)
@@ -664,11 +779,14 @@ this.aimView(aim, 1)
    *   - 单指拖动 → 转动方位角/俯仰角
    *   - 双指捏合 / 滚轮 → 拉近拉远
    */
-  freeCam = { yaw: Math.PI * 0.75, pitch: 0.72, dist: R * 42 }
+  // v1.10.1：默认机位从「贴台面 R*42≈1.4m」改为「全桌斜视 R*128≈4.2m」，
+  // 与 farView 的 FAR_DIST≈4.2m 同量级。旧默认太近，一进回放只能看到半张球桌、
+  // 视角贴着台面 —— 用户反馈"根本无法调整到正确观看视角"的根因。
+  freeCam = { yaw: Math.PI * 0.75, pitch: 0.52, dist: R * 128 }
   private static readonly FREE_PITCH_MIN = 0.18
   private static readonly FREE_PITCH_MAX = 1.45
   private static readonly FREE_DIST_MIN = R * 14
-  private static readonly FREE_DIST_MAX = R * 95
+  private static readonly FREE_DIST_MAX = R * 240
 
   /**
    * 自由视角：单指拖动旋转。dx/dy 为像素增量。
@@ -715,19 +833,35 @@ this.aimView(aim, 1)
     // v1.8.9：回放自由视角原本无任何房间净空约束，室内场景 pitch 拉高时
     // z 可达 3.09，必然穿出天花板白屏。目标位与平滑后的实际位都夹一次。
     this.target.z = this.clampCameraZ(this.target.z)
+    // v1.15.1：补水平防穿墙。回放自由视角绕原点旋转、拉远上限 FREE_DIST_MAX
+    // 放大后可达 R*240≈7.9m，远超旧房间墙（x±3.4）；放大后墙虽外扩到 ±4.76，
+    // 但仍需把 x/y 夹进安全盒，否则相机穿出墙面看到墙背面、球桌消失。
+    // 注视点是原点，安全盒以原点为基准，直接逐轴夹取（贴墙滑动，行为同 farView）。
+    const MIN = Camera.FAR_ROOM_MIN
+    const MAX = Camera.FAR_ROOM_MAX
+    if (this.indoorRoom) {
+      this.target.x = MathUtils.clamp(this.target.x, MIN.x, MAX.x)
+      this.target.y = MathUtils.clamp(this.target.y, MIN.y, MAX.y)
+    }
     // 位置平滑逼近手势目标
     this.camera.position.lerp(this.target, 0.3)
     this.camera.position.z = this.clampCameraZ(this.camera.position.z)
+    if (this.indoorRoom) {
+      this.camera.position.x = MathUtils.clamp(this.camera.position.x, MIN.x, MAX.x)
+      this.camera.position.y = MathUtils.clamp(this.camera.position.y, MIN.y, MAX.y)
+    }
     this.camera.up = up
     // v1.8.10：拉远看房间时抬高注视点，把墙上牌匾纳入画面；
     // 近机位抬升量为 0，仍对着球台 —— 看球构图与 v1.8.9 完全一致。
     const freeHoriz = Math.hypot(this.camera.position.x, this.camera.position.y)
-    const freeLift = this.lookLift(
-      freeHoriz,
-      Camera.FREE_LOOK_LIFT_MAX,
-      Camera.FREE_LOOK_LIFT_H0,
-      Camera.FREE_LOOK_LIFT_H1
-    )
+    const freeLift = this.replayMode
+      ? 0
+      : this.lookLift(
+          freeHoriz,
+          Camera.FREE_LOOK_LIFT_MAX,
+          Camera.FREE_LOOK_LIFT_H0,
+          Camera.FREE_LOOK_LIFT_H1
+        )
     this.lookTarget.set(0, 0, freeLift)
     this.camera.lookAt(this.lookTarget)
   }

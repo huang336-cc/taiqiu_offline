@@ -2,7 +2,6 @@ import { BeginEvent, Controller } from "./controller"
 import { Init } from "./init"
 import { Container } from "../container/container"
 import { MatchResult, MatchResultHelper } from "../network/client/matchresult"
-import { ReplayEncoder } from "../utils/replay-encoder"
 import { Session } from "../network/client/session"
 import { BreakEvent } from "../events/breakevent"
 import { Replay } from "./replay"
@@ -40,9 +39,12 @@ export class End extends Controller {
     ) {
       if (!this.result.replayData) {
         try {
-          const gameState = this.container.recorder.wholeGame()
-          const jsonState = JSON.stringify(gameState)
-          this.result.replayData = ReplayEncoder.crush(jsonState)
+          // v1.13.0：对局结束时走与「保存回放」相同的受保护路径。
+          // 旧实现这里直接 JSON.stringify + ReplayEncoder.crush()，而 v1.11.0 起
+          // wholeGame() 已含逐帧录像 recordedShots（base64 大字符串），JSONCrush
+          // 对其压缩耗时随长度平方增长（实测单杆 27KB→7.5s，整局数分钟直接卡死页面）。
+          // getWholeGameCompressed() 内部已对含录像数据跳过 crush，故复用之。
+          this.result.replayData = this.container.recorder.getWholeGameCompressed()
         } catch (e) {
           console.error("Failed to encode replay data", e)
         }

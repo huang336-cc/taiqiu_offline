@@ -1,4 +1,5 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Texture } from "three"
+import { makeCanvas as newCanvas } from "./texture-canvas"
 import { makeSeededRng } from "../utils/noise"
 
 /**
@@ -123,16 +124,6 @@ function build(kind: InteriorTexKind): CanvasTexture {
   }
 }
 
-function newCanvas(w: number, h: number): {
-  cv: HTMLCanvasElement
-  ctx: CanvasRenderingContext2D
-} {
-  const cv = document.createElement("canvas")
-  cv.width = w
-  cv.height = h
-  const ctx = cv.getContext("2d")!
-  return { cv, ctx }
-}
 
 /**
  * 逐像素画一张灰度细节层。

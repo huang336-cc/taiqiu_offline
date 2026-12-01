@@ -420,6 +420,14 @@ export class View {
     )
   }
 
+  /**
+   * v1.18.20：供 Container 的自适应分辨率控制器读写像素比。
+   * renderer 本身仍是私有字段，避免外部乱改渲染状态。
+   */
+  getRenderer(): WebGLRenderer | undefined {
+    return this.renderer
+  }
+
   updateSize() {
     const hasChanged = this.sizeChanged()
     if (hasChanged) {
@@ -479,7 +487,7 @@ export class View {
       // 旋转屏幕 / 折叠屏变换后 devicePixelRatio 可能改变，而像素比此前只在
       // 创建渲染器时设定过一次，导致渲染分辨率与当前屏幕不匹配（画质偏糊）。
       if (this.renderer) {
-        refreshPixelRatio(this.renderer)
+        refreshPixelRatio(this.renderer, width, height)
         this.renderer.setSize(width, height)
         this.renderer.setViewport(0, 0, width, height)
         this.renderer.setScissor(0, 0, width, height)
@@ -492,6 +500,14 @@ export class View {
     if (sizeChanged || cam.camera.fov !== this.lastFov) {
       cam.camera.updateProjectionMatrix()
       this.lastFov = cam.camera.fov
+    }
+
+    // v1.18.20：配合 shadowMap.autoUpdate=false —— 只在台面有球在动（或球杆
+    // 正在进行击球动画）时刷新一次阴影图，静止时完全跳过 shadow pass。
+    if (this.renderer?.shadowMap.enabled) {
+      if (!this.table.allStationary() || this.table.cue.hittingAnimation) {
+        this.renderer.shadowMap.needsUpdate = true
+      }
     }
 
     this.renderer?.render(this.scene, cam.camera)
@@ -866,6 +882,9 @@ export class View {
     // 防止拖动视角抬高机位时穿进天花板白屏。室内新场景 room/tea 有明确高度，
     // 其余场景（户外 / 高顶棚）为 null → 相机保持原有行为。
     this.camera.setCeilingZ(CAMERA_CEILING_Z[sceneId] ?? null)
+    // v1.15.1：封闭室内场景（spec.indoor 为 true 的 room/tea/cell/seed/min）
+    // 才给回放自由视角施加水平防穿墙约束；雪景/沙滩保持开阔机位不受限。
+    this.camera.setIndoorRoom(spec.indoor)
 
     if (this.sun) this.sun.visible = spec.outdoor
     if (this.hemi) this.hemi.visible = spec.outdoor
@@ -906,6 +925,14 @@ export class View {
       this.renderer.shadowMap.type = spec.indoor
         ? PCFShadowMap
         : BasicShadowMap
+      /**
+       * v1.18.20：阴影图改为按需刷新。球桌、球房、灯架都是静态物件，每帧把
+       * 全部投影体重画进 1024² 阴影图纯属浪费（真机上约占 1~2ms/帧）。
+       * 关闭 autoUpdate 后只在球/球杆真在动时置一次 needsUpdate，
+       * 静止瞄准期间整个 shadow pass 直接省掉。
+       */
+      this.renderer.shadowMap.autoUpdate = false
+      this.renderer.shadowMap.needsUpdate = true
     }
 
     // 远裁剪面：必须能容纳天穹（天穹半径 + 相机最大偏心 22.2）

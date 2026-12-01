@@ -2,6 +2,10 @@
  * 主菜单逻辑（纯离线，无任何网络请求）
  *
  * 设置数据与游戏内共用同一份 localStorage，键名保持一致。
+ *
+ * v1.17.7：改变 SHA-1，强制 OTA 把本文件重新下发到「清单显示新版本、
+ * 实际 JS 仍停留在 v1.17.3（双高亮 / 规则空白）」的坏状态设备。
+ * 纯注释，逻辑零改动。
  */
 ;(function () {
   "use strict"
@@ -39,7 +43,7 @@
         eightball: {
           title: "八球规则",
           body:
-            '<div class="guide-block"><h3>八球</h3><p>开球后由第一颗合法落袋的球确定己方球组（全色 1~7 或花色 9~15）。清完己方球组后，最后打进黑 8 者获胜。黑 8 提前落袋判负。</p></div>' +
+            '<div class="guide-block"><h3>八球</h3><p>开球后由第一颗合法落袋的球确定己方球组（全色 1~7 或花色 9~15）。清完己方球组后，最后打进黑 8 者获胜。开球时黑 8 进袋不算输也不算犯规：黑 8 取出复位，开球方继续击球；开球后黑 8 提前落袋按犯规处理，黑 8 复位并交换球权。</p></div>' +
             '<div class="guide-block"><h3>犯规</h3><ul class="guide-list"><li>母球落袋</li><li>空杆（未击中任何球）</li><li>开局先碰黑八，犯规</li><li>先碰到了对方的球</li><li>本方球已清台，必须先碰黑八（否则犯规）</li><li>击球后无任何球碰库且无球落袋</li></ul><p class="about-text dim">犯规后对手获得自由球，可任意摆放母球。</p></div>',
         },
         snooker: {
@@ -91,7 +95,7 @@
         eightball: {
           title: "8-Ball Rules",
           body:
-            '<div class="guide-block"><h3>8-Ball</h3><p>After the break, the first legally pocketed ball decides your group (solids 1–7 or stripes 9–15). Clear your group, then pocket the black 8 to win. Pocketing the 8 early loses.</p></div>' +
+            '<div class="guide-block"><h3>8-Ball</h3><p>After the break, the first legally pocketed ball decides your group (solids 1–7 or stripes 9–15). Clear your group, then pocket the black 8 to win. Pocketing the 8 on the break is neither a loss nor a foul: it is respotted and the breaker keeps shooting. After the break, pocketing the 8 early is a foul — it is respotted and the turn passes.</p></div>' +
             '<div class="guide-block"><h3>Fouls</h3><ul class="guide-list"><li>Cue ball pocketed</li><li>No ball hit</li><li>First contact is the 8-ball on the break (foul)</li><li>Hit opponent ball first</li><li>After clearing your group you must hit the 8 first (otherwise foul)</li><li>After the shot no ball hits a rail and none is pocketed</li></ul><p class="about-text dim">After a foul the opponent gets ball-in-hand and may place the cue ball anywhere.</p></div>',
         },
         snooker: {
@@ -210,6 +214,10 @@
     "音效开关": "Sound on/off",
     "音量": "Volume",
     "操作": "Controls",
+    "性能": "Performance",
+    "帧率上限": "Frame rate cap",
+    "默认 60 帧。高刷屏（90/120Hz）满速渲染会让 GPU 过载、帧率反而掉到 30fps 以下，锁 60 更稳更省电。渲染分辨率会按实测帧时间自动调节，发烫掉帧时自动降清晰度保帧率。":
+      "Defaults to 60 fps. On 90/120 Hz panels, uncapped rendering overloads the GPU and can drop below 30 fps; capping at 60 is smoother and saves power. Render resolution adapts to measured frame time, lowering sharpness to keep the frame rate up when the device heats up.",
     "球杆延长线": "Cue extension line",
     "进球预测线": "Pot prediction line",
     "辅助线长度": "Aim line length",
@@ -412,6 +420,13 @@
     return a[i] != null ? a[i] : I18N.zh.tline[i]
   }
 
+  // v1.18.22：帧率上限档位（滑块下标 → fps，0 表示不限制）。与 help-cn.js 完全一致。
+  var FPS_STEPS = [30, 60, 90, 120, 0]
+  function FL(v) {
+    if (!v) return curLang() === "en" ? "Unlimited" : "不限制"
+    return v + " fps"
+  }
+
   function setLang(l) {
     if (l !== "en" && l !== "zh") l = "zh"
     var s = {}
@@ -482,7 +497,7 @@
   var TLINE_LABELS = I18N.zh.tline
 
   /* v1.8.3：受支持的环境场景（足球场 / 篮球场 / UFC八角笼已下线） */
-  var SCENE_IDS = ["room", "beach", "snow", "tea", "cell", "seed"]
+  var SCENE_IDS = ["room", "beach", "snow", "tea", "cell", "seed", "min"]
 
   var DEFAULTS = {
     lod: 3,
@@ -497,12 +512,16 @@
     // v1.3.65：局域网对战「加入房间」时上次输入的对方 IP（可带 :端口）
     lastLanHost: "",
     vsBot: false,
-    fpsCap: 0,
+    // v1.18.20：与 settings.ts / help-cn.js 对齐，默认锁 60 帧。
+    // 此前是 0（不限），首次进首页会把 0 写进存档，导致游戏内无帧率护栏。
+    fpsCap: 60,
     // v1.2.28：辅助线长度默认最长（3）。此前此处写 2（中）与 settings.ts 的 3 不一致，
     // 且菜单这份 DEFAULTS 会被持久化，导致首次进入游戏辅助线默认不是最长。统一为 3。
     targetLineLength: 3,
     aimLine: true,
     aimSlider: true,
+    // v1.18.14：透明度合为一项（整块白球弹窗含圆点一起淡化），与游戏内共用同一 localStorage 键。
+    cuePopupOpacity: 1,
     keepAllViews: true,
     skin: "classic",
     cueTheme: "auto",
@@ -512,10 +531,10 @@
     scene: "snow",
     // v1.3.19：界面语言默认中文
     language: "zh",
-    // v1.8.7：界面主题（paper/felt/arcade），同时驱动首页与游戏内弹窗
-    uiTheme: "paper",
+    // v1.16.0：界面主题（felt 墨绿绒 / ivory 象牙纸 / midnight 霓虹夜）
+    uiTheme: "ivory",
   }
-  var UI_THEMES = { paper: 1, felt: 1, arcade: 1 }
+  var UI_THEMES = { felt: 1, ivory: 1, midnight: 1 }
 
   /* ---------------- 设置存取 ---------------- */
 
@@ -531,14 +550,22 @@
     var merged = {}
     for (var k in DEFAULTS) merged[k] = DEFAULTS[k]
     for (var k2 in s) merged[k2] = s[k2]
+    // v1.18.14：透明度合为一项。旧存档若只有 spinDotOpacity（击球点透明度）、
+    // 没有 cuePopupOpacity，则继承其值，避免老用户设置丢失。必须在 DEFAULTS 补齐之后判断原始 s。
+    if (typeof s.spinDotOpacity === "number" && isFinite(s.spinDotOpacity)
+        && typeof s.cuePopupOpacity !== "number") {
+      merged.cuePopupOpacity = s.spinDotOpacity
+    }
     if (isFirst) merged.lod = detectLod()
     merged.lod = Math.min(5, Math.max(0, Math.round(merged.lod)))
     // v1.8.3：场景选择改为真正持久化。此前这里把任何非雪山场景强制改回
     // 雪山，导致「退出游戏再进又变回默认雪山」。现改为白名单校验：
     // 只拦已下线（football / basketball / ufc）或脏数据的旧存档，回落到雪山。
     if (SCENE_IDS.indexOf(merged.scene) < 0) merged.scene = "snow"
-    // v1.8.7：界面主题白名单校验，脏数据回落 paper
-    if (!UI_THEMES[merged.uiTheme]) merged.uiTheme = "paper"
+    // v1.16.0：旧存档迁移 paper→ivory、arcade→midnight，脏数据回落 ivory
+    if (merged.uiTheme === "paper") merged.uiTheme = "ivory"
+    else if (merged.uiTheme === "arcade") merged.uiTheme = "midnight"
+    if (!UI_THEMES[merged.uiTheme]) merged.uiTheme = "ivory"
     // v1.1.10：seenGuide 独立 key 兜底。主 key 写入失败时，独立 key 仍可读到。
     // v1.5.1：补齐第三通道 globalThis.__billiardsSeenGuide，与 Settings.hasSeenGuide()
     // 的三通道判定完全对齐 —— 游戏内引导完成时先写内存标记，主 key 落盘有可能
@@ -577,10 +604,19 @@
    * 但刷新后 URL 参数仍会赢——这是选稿模式的设计意图）。
    */
   function applyUiTheme(t) {
-    if (!UI_THEMES[t]) t = "paper"
+    if (t === "paper") t = "ivory"
+    else if (t === "arcade") t = "midnight"
+    if (!UI_THEMES[t]) t = "ivory"
     var root = document.documentElement
     root.setAttribute("data-ui-theme", t)
     root.setAttribute("data-home-theme", t)
+    // v1.18.0：把当前主题上报给原生壳，让系统 AlertDialog（更新询问/更新完成/
+    // 壳升级/致命错误）与游戏主题一致。浏览器环境无 __upd，安全跳过。
+    try {
+      if (window.__upd && typeof window.__upd.setTheme === "function") {
+        window.__upd.setTheme(t)
+      }
+    } catch (e) {}
   }
 
   /**
@@ -590,7 +626,7 @@
   function syncThemeButtons() {
     var btns = document.querySelectorAll("[data-theme-value]")
     // 高亮以「当前实际生效的主题」为准（head 脚本可能用 URL ?theme= 选稿，
-    // 这时存档还是旧值，按钮必须跟着画面走，否则出现"画面是午夜、按钮亮米白"）
+    // 这时存档还是旧值，按钮必须跟着画面走，否则出现"画面是霓虹夜、按钮亮象牙纸"）
     var cur = ""
     try {
       cur = document.documentElement.getAttribute("data-ui-theme") || ""
@@ -708,9 +744,10 @@
       var meta = getModeMeta(rule)
       // 把 data-tint 转成 CSS 变量，让色彩主题在卡片各处生效
       card.style.setProperty("--tint", meta.tint)
-      if (rule === selectedRule) {
-        card.classList.add("selected")
-      }
+      // 修复：menu.html 里九球卡片写死了 selected 类，若存档是其它玩法，
+      // 旧代码只 add 不 remove → 两个玩法同时高亮。改为按当前玩法精确切换，
+      // 保证任何时刻只有一张卡处于选中态。
+      card.classList.toggle("selected", rule === selectedRule)
       // v1.2.11 #F4：外层改为 div，补 keydown 触发模式选择（可访问性）
       card.addEventListener("click", function (e) {
         // 若点击来自规则按钮，不触发模式选择
@@ -749,16 +786,42 @@
   /** v1.2.11 #F4：各玩法规则文本（含犯规规则），填充到 #screen-rules。
    *  v1.3.19：规则文本改由 I18N[lang].modeRules 提供（见文件顶部），按语言切换。 */
   var currentRuleForLang = null
+  // v1.18.2：点某张玩法卡的「规则」按钮时，钉住要显示的玩法；
+  // 这样紧随其后的 showScreen("rules") 不会用 selectedRule 覆盖掉它。
+  var rulesPinnedRule = null
 
   function showModeRules(rule) {
     var info = (I18N[curLang()].modeRules || I18N.zh.modeRules)[rule]
     if (!info) return
     currentRuleForLang = rule
+    rulesPinnedRule = rule
     var titleEl = $("rulesTitle")
     var bodyEl = $("rulesBody")
     if (titleEl) titleEl.textContent = info.title
-    if (bodyEl) bodyEl.innerHTML = info.body
+    if (bodyEl) { bodyEl.innerHTML = info.body; bodyEl.scrollTop = 0 }
     showScreen("rules")
+    rulesPinnedRule = null
+  }
+
+  /** 进入规则屏时按当前选中玩法填充正文。
+   *  v1.18.2 修复：旧实现优先用 currentRuleForLang（上次点某张卡「规则」留下的值），
+   *  且正文非空就跳过 —— 导致切换玩法后从首页「玩法规则」进入仍显示旧玩法规则。
+   *  现在：默认按 selectedRule（当前选中玩法）刷新；只有 showModeRules 显式指定
+   *  某个玩法时传 forceRule 覆盖（点某张卡的「规则」按钮场景）。 */
+  function ensureRulesBody(forceRule) {
+    var bodyEl = $("rulesBody")
+    if (!bodyEl) return
+    var rule = forceRule || selectedRule || "nineball"
+    var dict = I18N[curLang()].modeRules || I18N.zh.modeRules
+    var info = dict[rule] || dict.nineball
+    if (!info) return
+    // 已显示同样玩法的规则则不重复写入（避免丢失滚动位置）
+    if (!forceRule && currentRuleForLang === rule && (bodyEl.innerHTML || "").trim()) return
+    currentRuleForLang = rule
+    var titleEl = $("rulesTitle")
+    if (titleEl) titleEl.textContent = info.title
+    bodyEl.innerHTML = info.body
+    bodyEl.scrollTop = 0
   }
 
   /**
@@ -792,6 +855,8 @@
     saveSettings(settings)
     updateLanPanel()
   }
+  // v1.16.0：暴露给首页新 UI 的独立「局域网对战」入口
+  window.__menuSelectOpponent = selectOpponent
 
   /* ---------------- v1.3.65：局域网对战面板 ----------------
      选「局域网对战」时展开：建房（本机做服务端、自己先开球）或
@@ -1062,6 +1127,10 @@
   }
 
   function showScreen(name) {
+    // 首页「玩法规则」入口直接切屏：进入 rules 前按当前选中玩法刷新正文。
+    // v1.18.2：点某张卡「规则」按钮时用 rulesPinnedRule 钉住指定玩法，不被覆盖。
+    if (name === "rules") ensureRulesBody(rulesPinnedRule || undefined)
+
     if (!name || name === currentScreen) {
       applyScreen(name || "home")
       return
@@ -1077,6 +1146,8 @@
     screenStack.push(currentScreen)
     applyScreen(name)
   }
+  // v1.16.0：暴露给首页新 UI 的按钮（玩法规则/全部设置/操作介绍/外观）
+  window.__menuShowScreen = showScreen
 
   /**
    * 返回按钮 / 系统返回键共用的回退入口。
@@ -1219,11 +1290,7 @@
       saveSettings(settings)
     })
 
-    $("setVolume").addEventListener("input", function (e) {
-      settings.volume = parseInt(e.target.value, 10) / 100
-      $("volumeVal").textContent = e.target.value + "%"
-      saveSettings(settings)
-    })
+    // v1.18.2：音量调节已移除，音效音量完全跟随系统；仅保留音效开关。
 
     $("setAim").addEventListener("change", function (e) {
       settings.aimAssist = e.target.checked
@@ -1246,6 +1313,29 @@
       saveSettings(settings)
     })
 
+    // v1.18.22：帧率上限（与局内「设置 → 性能」共用 settings.fpsCap）
+    var $fpsCap = $("setFpsCap")
+    if ($fpsCap) {
+      $fpsCap.addEventListener("input", function (e) {
+        var v = FPS_STEPS[parseInt(e.target.value, 10)]
+        if (typeof v !== "number") v = 60
+        settings.fpsCap = v
+        if ($("setFpsCapVal")) $("setFpsCapVal").textContent = FL(v)
+        saveSettings(settings)
+      })
+    }
+
+    // v1.18.14：透明度合为一项（setCuePopupOpacity 与局内/游戏主页面共用同源设置）
+    var $popupOpacity = $("setCuePopupOpacity")
+    if ($popupOpacity) {
+      $popupOpacity.addEventListener("input", function (e) {
+        var pct = parseInt(e.target.value, 10)
+        settings.cuePopupOpacity = Math.min(1, Math.max(0.2, pct / 100))
+        if ($("setCuePopupOpacityVal")) $("setCuePopupOpacityVal").textContent = pct + "%"
+        saveSettings(settings)
+      })
+    }
+
 // v1.3.59：移除 setCueTheme / setScene 的监听 —— 「外观与场景」整组已从游戏设置
 // 移除（台球桌外观 v1.3.58 已删），三项外观设置统一在首页「外观定制」里改。
 // 若保留此段，$("setCueTheme") 为 null 会在初始化时直接抛错导致菜单白屏。
@@ -1263,7 +1353,7 @@
       d.lod = detectLod()
       settings = d
       saveSettings(settings)
-      // v1.8.7：重置也要把主题应用回默认 paper
+      // v1.16.0：重置也要把主题应用回默认 ivory
       applyUiTheme(settings.uiTheme)
       syncSettingsUI()
       buzz(20)
@@ -1276,13 +1366,30 @@
     if (qSel) qSel.value = String(settings.lod)
     if ($("qualityHint")) $("qualityHint").textContent = QH(settings.lod)
     $("setSound").checked = !!settings.sound
-    $("setVolume").value = String(Math.round(settings.volume * 100))
-    $("volumeVal").textContent = Math.round(settings.volume * 100) + "%"
+    // v1.18.2：音量调节已移除（跟随系统），不再回显 setVolume / volumeVal。
     $("setAim").checked = !!settings.aimAssist
     $("setAimLine").checked = settings.aimLine !== false
     $("setTLine").value = String(settings.targetLineLength || 3)
     $("setTLineVal").textContent = TL(settings.targetLineLength || 3) || "中"
 $("setKeepViews").checked = settings.keepAllViews !== false
+    // v1.18.22：帧率上限回显（下标 0~4 → 30/60/90/120/不限制；旧存档缺字段按 60）
+    var $fpsCapUI = $("setFpsCap")
+    if ($fpsCapUI) {
+      var fv = typeof settings.fpsCap === "number" ? settings.fpsCap : 60
+      var fi = FPS_STEPS.indexOf(fv)
+      if (fi < 0) fi = 1
+      $fpsCapUI.value = String(fi)
+      if ($("setFpsCapVal")) $("setFpsCapVal").textContent = FL(FPS_STEPS[fi])
+    }
+    // v1.18.14：回显单一透明度（兼容旧存档：缺字段默认 1；只有 spinDotOpacity 时继承其原始值）
+    var $popupOpacityUI = $("setCuePopupOpacity")
+    if ($popupOpacityUI) {
+      var cpo = (typeof settings.cuePopupOpacity === "number" && isFinite(settings.cuePopupOpacity))
+        ? settings.cuePopupOpacity : 1
+      var cpoPct = Math.round(Math.min(1, Math.max(0.2, cpo)) * 100)
+      $popupOpacityUI.value = String(cpoPct)
+      if ($("setCuePopupOpacityVal")) $("setCuePopupOpacityVal").textContent = cpoPct + "%"
+    }
 // v1.3.59：$("setCueTheme") / $("setScene") 已随「外观与场景」整组从游戏设置移除，
 // 此处同步删除赋值。这两行原本没有 null 保护，只删 HTML 不删 JS 会启动即抛错白屏。
     $("setTurnTimer").value = String(settings.turnTimer || 0)
@@ -2295,6 +2402,13 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     renderQualityOptions()
     if ($("qualityHint")) $("qualityHint").textContent = QH(settings.lod)
     if ($("setTLineVal")) $("setTLineVal").textContent = TL(settings.targetLineLength || 3)
+    // v1.18.22：切换语言后「不限制 / Unlimited」需按新语言重刷
+    if ($("setFpsCap")) {
+      var fvLang = typeof settings.fpsCap === "number" ? settings.fpsCap : 60
+      var fiLang = FPS_STEPS.indexOf(fvLang)
+      if (fiLang < 0) fiLang = 1
+      if ($("setFpsCapVal")) $("setFpsCapVal").textContent = FL(FPS_STEPS[fiLang])
+    }
     refreshCustomRows()
     // v1.3.60：语言分段控件已随「语言」整组从设置面板移除，此处不再回写选中态
     if (currentRuleForLang) showModeRules(currentRuleForLang)
@@ -2400,8 +2514,10 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     })
 
     // 首页「外观定制」二级菜单入口（item 4）
+    // 修复：原型首页卡片是纯 .skin-card（无 .menu-row），旧选择器一个都选不到
+    // → 点击无反应。改用 #customRows 下的 data-target 精确绑定，不依赖会被换掉的类名。
     Array.prototype.forEach.call(
-      document.querySelectorAll("#customRows .menu-row"),
+      document.querySelectorAll("#customRows [data-target]"),
       function (row) {
         row.addEventListener("click", function () {
           buzz(10)

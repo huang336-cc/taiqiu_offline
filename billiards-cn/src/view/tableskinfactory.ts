@@ -5,6 +5,7 @@ import {
   SRGBColorSpace,
   Texture,
 } from "three"
+import { makeCanvas, toTexture } from "./texture-canvas"
 import { getTableSkin } from "../utils/settings"
 import { makeValueNoise2D } from "../utils/noise"
 
@@ -367,16 +368,9 @@ export function getCushionTexture(tableSkinId: string): Texture | null {
 }
 
 function newCanvas(): { cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
-  const cv = document.createElement("canvas")
-  cv.width = W
-  cv.height = H
-  const ctx = cv.getContext("2d")!
-  return { cv, ctx }
+  return makeCanvas(W, H)
 }
 
-function toTexture(cv: HTMLCanvasElement): CanvasTexture {
-  return new CanvasTexture(cv)
-}
 
 function hex(n: number): string {
   return "#" + (n >>> 0).toString(16).padStart(6, "0").slice(-6)

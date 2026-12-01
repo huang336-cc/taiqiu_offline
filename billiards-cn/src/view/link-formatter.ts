@@ -11,7 +11,10 @@ export class LinkFormatter {
 
   getReplayUri(state: any): string {
     const serialised = typeof state === "string" ? state : JSON.stringify(state)
-    const compressed = ReplayEncoder.crush(serialised)
+    // v1.11.0：含真实录像时 base64 已紧凑，JSONCrush 收益极低且极慢，跳过。
+    const hasFrames = !!state && typeof state === "object" &&
+      Array.isArray(state.recordedShots) && state.recordedShots.length > 0
+    const compressed = hasFrames ? serialised : ReplayEncoder.crush(serialised)
     return `${this.replayUrl}${ReplayEncoder.fullyEncodeURI(compressed)}`
   }
 

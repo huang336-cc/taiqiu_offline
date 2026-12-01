@@ -355,7 +355,8 @@ body.train-mode .score-card {
 body.replay-mode .score-card {
   padding: 3px 4px;
   gap: 2px;
-  max-width: 122px;
+  /* v1.14.2：122px 装不下「电脑(稳健)」六个字，标签被挤成两行；放到 150px。 */
+  max-width: 150px;
   border-radius: 8px;
 }
 body.replay-mode .sc-players {
@@ -372,6 +373,8 @@ body.replay-mode .sc-player-head {
 }
 body.replay-mode .sc-player-label {
   font-size: 9px;
+  /* v1.14.2：不许换行 —— 两行会把比分数字顶歪 */
+  white-space: nowrap;
 }
 body.replay-mode .sc-player-score {
   font-size: 14px;

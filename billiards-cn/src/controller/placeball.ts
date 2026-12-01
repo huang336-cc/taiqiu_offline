@@ -49,7 +49,9 @@ export class PlaceBall extends ControllerBase {
     this.container.table.cue.showHelper(false)
     this.container.table.cue.moveTo(this.container.table.cueball.pos)
     this.container.table.cue.aimInputs.setButtonText(t("placeBallButton"))
-    this.container.table.cue.aimInputs.setDisabled(false)
+    // v1.8.12：摆球阶段不清零击球点 —— 用户可能在进入摆球前就设好了打点，
+    // 整个摆球流程（进入 + 确认）都保留，直到 confirm 后的 Aim 继续保留。
+    this.container.table.cue.aimInputs.setDisabled(false, true)
     this.addTableClickListener()
     if (!this.container.rules.allowsPlaceBall()) {
       this.container.inputQueue.push(new Input(1, "SpaceUp"))
@@ -183,6 +185,8 @@ export class PlaceBall extends ControllerBase {
       new BreakEvent(this.container.table.shortSerialise())
     )
     this.container.view.camera.forceMode(this.container.view.camera.aimView)
-    return new Aim(this.container)
+    // v1.8.12：摆球确认后保留用户在摆球阶段设置好的白球击球点（加塞/高低杆），
+    // 不再被 Aim 构造函数无条件清零。用户反馈「设置击球点后点摆球会重置」。
+    return new Aim(this.container, true)
   }
 }
