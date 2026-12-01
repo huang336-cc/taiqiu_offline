@@ -93,9 +93,16 @@ const trayFloorZ = (x: number) => TRAY_Z_AT_X0 + TRAY_SLOPE * (x - TRAY_X0)
 /** 球心高度：坐在盘面上 */
 const trayBallZ = (x: number) => trayFloorZ(x) + R
 const TRAY_CENTER_X = -1.433
-/** 盘内可用半径（盘壁内表面再内缩一个球半径） */
-const TRAY_HALF_X = 0.150
-const TRAY_HALF_Y = 0.145
+/**
+ * v1.20.4：盘内可用半宽按**实测盘面**收紧。
+ *
+ * 对 `mscorecard` 的 594 个三角形逐点打竖直线（13×13 网格），实际可落球面：
+ *   x ∈ [−1.605, −1.255]（宽 0.350）、y ∈ [−0.167, 0.167]（深 0.334）
+ * 扣掉一个球半径后，球心可用范围就是 x ±0.142 / y ±0.134。旧值 0.150/0.145
+ * 会让球心贴到盘壁上、半颗球悬在盘沿外 —— 也是球总堆在四角的原因之一。
+ */
+const TRAY_HALF_X = 0.142
+const TRAY_HALF_Y = 0.134
 /** 长边滑行所在的 y（轨道杆截面 y ∈ [0.698, 0.786]，取正中，球落在通道里） */
 const RAIL_Y = 0.742
 /**
@@ -169,17 +176,34 @@ const V_RAIL = 1.15
 const T_STAGGER = 0.11
 /** 从盘口落到盘底 */
 const T_TRAY_DROP = 0.16
-/** 槽内摩擦系数与静止阈值 */
-const TRAY_DAMP = 2.1
-const TRAY_STOP = 0.03
-/** 盘面下倾的重力分量（m/s²），让球滚到盘底堆叠 */
-const TRAY_SLIDE_ACC = 0.42
+/**
+ * v1.20.4：集球盘内改为**三角形码放**。
+ *
+ * 旧版是 2D 刚体近似（初速 + 摩擦 + 球间分离），球最终被壁面约束挤到四个角上，
+ * 还会两三颗重叠在同一点 —— 播完一局看过去就是「一堆球乱摊在盘里」。
+ * 真实集球盘是球顺着斜底滚到最里面、彼此挤成三角堆，这里改成显式的三角槽位：
+ * 先入袋的球占尖端（−x 深处），后入袋的依次向底边（+x 侧）排，正好贴着
+ * 落球口那一侧进场，新球不需要穿过已有球。
+ *
+ * 行距 = 2R·cos30°（正三角密堆），行内间距 = 2R；盘宽不够时按可用宽度等比压缩。
+ */
+const TRAY_ROW_STEP = 2 * R * Math.cos(Math.PI / 6)
+/** 槽位追踪的最大速度（m/s）：新球从落球口滑到深处约 0.15s，太快会像瞬移 */
+const TRAY_SLIDE_MAX = 1.8
+/** 槽位追踪的接近速率（1/s）：近了自动减速，避免过冲抖动 */
+const TRAY_SLIDE_K = 3.4
+/** 槽位追踪的最小速度，保证最后几毫米也能收敛 */
+const TRAY_SLIDE_MIN = 0.04
 
 interface TrayBody {
   x: number
   y: number
-  vx: number
-  vy: number
+}
+
+/** v1.20.4：三角槽位（盘内平面坐标） */
+interface TrayDock {
+  x: number
+  y: number
 }
 
 interface ReturnAnim {
@@ -203,6 +227,8 @@ interface ReturnAnim {
   prev: Vector3
   phase: "route" | "tray"
   body: TrayBody | null
+  /** v1.20.4：入盘顺序（越小越靠三角尖端），槽位按它分配 */
+  seq: number
   done: boolean
 }
 
@@ -226,6 +252,8 @@ export class BallReturn {
    * 球是否贴着金色管走。
    */
   timeScale = 1
+  /** v1.20.4：入盘顺序发号器（register / addSettled 共用） */
+  private seqCounter = 0
 
   constructor(scene: Scene) {
     this.group.name = "BallReturn"
@@ -354,6 +382,48 @@ export class BallReturn {
     return { pts, durs, eases }
   }
 
+  /**
+   * v1.20.4：三角槽位表。
+   *
+   * 行数取「最小 k 使 1+2+…+k ≥ n」，行内居中。**尖端在 −x（盘底/下坡端），
+   * 底边在 +x（落球口一侧）**：一是球顺斜面滚向深处，先入袋的球占尖端符合
+   * 重力直觉；二是新球总被排到 +x 的底边行，落球口就在那一侧，不需要穿过
+   * 已有球；三是回放默认机位在 −x/斜上方，近端是 1 颗尖、后面逐行展开，
+   * 三角形看得最清楚。
+   *
+   * 行距用正三角密堆的 2R·cos30°，盘内放不下时按可用宽度压缩；
+   * 5 行（15 颗）跨度 0.227×0.262，实测盘内可用 0.284×0.268，正好放得下。
+   */
+  private traySlots(n: number): TrayDock[] {
+    const slots: TrayDock[] = []
+    if (n <= 0) return slots
+
+    let rows = 1
+    while ((rows * (rows + 1)) / 2 < n) rows++
+
+    const rowStep = Math.min(
+      TRAY_ROW_STEP,
+      (TRAY_HALF_X * 2) / Math.max(1, rows - 1)
+    )
+    const colStep = Math.min(
+      2 * R,
+      (TRAY_HALF_Y * 2) / Math.max(1, rows - 1)
+    )
+    const xTip = TRAY_CENTER_X - ((rows - 1) * rowStep) / 2
+
+    let left = n
+    for (let r = 0; r < rows && left > 0; r++) {
+      const count = Math.min(r + 1, left)
+      left -= count
+      const x = xTip + r * rowStep
+      const y0 = -((count - 1) * colStep) / 2
+      for (let i = 0; i < count; i++) {
+        slots.push({ x, y: y0 + i * colStep })
+      }
+    }
+    return slots
+  }
+
   private register(ball: any, at?: Vector3) {
     const src: Mesh | undefined = ball.ballmesh?.mesh
     if (!src) return
@@ -389,6 +459,7 @@ export class BallReturn {
       prev: pocket.clone(),
       phase: "route",
       body: null,
+      seq: this.seqCounter++,
       done: false,
     })
   }
@@ -433,31 +504,30 @@ export class BallReturn {
     for (const [ball, a] of this.anims) {
       if (!live.has(ball)) this.removeAnim(ball, a)
     }
-    let idx = 0
+    // v1.20.4：快照直接按三角槽位落位，不再用旧的行列网格
+    const pending: any[] = []
+    for (const ball of balls) {
+      if (live.has(ball) && !this.anims.has(ball)) pending.push(ball)
+    }
+    if (!pending.length) return
+    const slots = this.traySlots(live.size)
+    let at = 0
     for (const ball of balls) {
       if (!live.has(ball)) continue
-      if (!this.anims.has(ball)) this.addSettled(ball, idx)
-      idx++
+      if (pending.includes(ball)) this.addSettled(ball, slots[at])
+      at++
     }
   }
 
   /** 在集球盘里摆一颗「已经停稳」的球（seek 快照用，无动画）。 */
-  private addSettled(ball: any, idx: number): void {
+  private addSettled(ball: any, dock: TrayDock): void {
     const src: Mesh | undefined = ball.ballmesh?.mesh
     if (!src) return
     const mesh = new Mesh(src.geometry, src.material)
     mesh.name = `ReturnBall_${ball.label ?? "cue"}`
     mesh.visible = true
-    const step = R * 2.04
-    // 真实滚动后球都堆在盘底（−x 侧），先沿 y 铺一排，排满再向 +x 退一格
-    const perCol = Math.max(1, Math.floor((TRAY_HALF_Y * 2 - R) / step))
-    const col = Math.floor(idx / perCol)
-    const row = idx % perCol
-    const x = Math.min(
-      TRAY_CENTER_X + TRAY_HALF_X - R,
-      TRAY_CENTER_X - TRAY_HALF_X + R + col * step
-    )
-    const y = -TRAY_HALF_Y + R + row * step
+    const x = dock.x
+    const y = dock.y
     mesh.position.set(x, y, trayBallZ(x))
     this.group.add(mesh)
     this.anims.set(ball, {
@@ -474,7 +544,8 @@ export class BallReturn {
       t: 0,
       prev: mesh.position.clone(),
       phase: "tray",
-      body: { x, y, vx: 0, vy: 0 },
+      body: { x, y },
+      seq: this.seqCounter++,
       done: true,
     })
   }
@@ -502,100 +573,43 @@ export class BallReturn {
   }
 
   /**
-   * 集球槽内的 2D 刚体近似：摩擦 + 壁面反弹 + 球间分离。
-   * 不用固定槽位，球按进槽顺序自然铺开，不会整齐堆在一角。
+   * v1.20.4：集球盘内三角码放。
+   *
+   * 按入盘顺序把球分配到三角槽位（先入袋的占尖端），每颗球以受限速度滑向
+   * 自己的槽位、近了自动减速，到位即停。取代旧版「2D 刚体 + 壁面 + 球间分离」
+   * —— 那套在窄盘里会把球挤到四个角、还会两三颗叠在同一点。
+   *
+   * 返回 true 表示还有球没到位，调用方据此续帧。
    */
-  private stepTray(dt: number): boolean {
-    const list: Array<[any, TrayBody]> = []
+  private stepTrayDocks(dt: number): boolean {
+    const list: ReturnAnim[] = []
     for (const a of this.anims.values()) {
-      if (a.body) list.push([a.ball, a.body])
+      if (a.phase === "tray" && a.body) list.push(a)
     }
     if (!list.length) return false
+    list.sort((p, q) => p.seq - q.seq)
+    const slots = this.traySlots(list.length)
 
-    // 1) 积分 + 摩擦
-    for (const [, b] of list) {
-      // 盘面朝 −x 下倾 8.7°（实测斜率 0.1533）：重力分量让球滚向盘底，
-      // 而不是停在落点。贴着 −x 内壁后不再施加，避免抖动。
-      if (b.x > TRAY_CENTER_X - TRAY_HALF_X + 2e-3) b.vx -= TRAY_SLIDE_ACC * dt
-      b.x += b.vx * dt
-      b.y += b.vy * dt
-      const damp = Math.exp(-TRAY_DAMP * dt)
-      b.vx *= damp
-      b.vy *= damp
-      if (Math.hypot(b.vx, b.vy) < TRAY_STOP) {
-        b.vx = 0
-        b.vy = 0
+    let moving = false
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i].body!
+      const s = slots[i]
+      if (!s) continue
+      const dx = s.x - b.x
+      const dy = s.y - b.y
+      const d = Math.hypot(dx, dy)
+      if (d <= 1e-4) {
+        b.x = s.x
+        b.y = s.y
+        continue
       }
+      const speed = Math.min(TRAY_SLIDE_MAX, TRAY_SLIDE_K * d + TRAY_SLIDE_MIN)
+      const step = Math.min(d, speed * dt)
+      b.x += (dx / d) * step
+      b.y += (dy / d) * step
+      if (step > 1e-5) moving = true
     }
-
-    // 2) 壁面（槽是窄长条：x 方向只有 0.19m，y 方向 1.26m）
-    for (const [, b] of list) {
-      const cx = TRAY_CENTER_X
-      if (b.x < cx - TRAY_HALF_X) {
-        b.x = cx - TRAY_HALF_X
-        b.vx = Math.abs(b.vx) * 0.35
-      } else if (b.x > cx + TRAY_HALF_X) {
-        b.x = cx + TRAY_HALF_X
-        b.vx = -Math.abs(b.vx) * 0.35
-      }
-      if (b.y < -TRAY_HALF_Y) {
-        b.y = -TRAY_HALF_Y
-        b.vy = Math.abs(b.vy) * 0.35
-      } else if (b.y > TRAY_HALF_Y) {
-        b.y = TRAY_HALF_Y
-        b.vy = -Math.abs(b.vy) * 0.35
-      }
-    }
-
-    // 3) 球间分离（迭代到收敛，保证多球挤压时也能推开）
-    const minD = 2 * R
-    let overlapping = false
-    for (let iter = 0; iter < 8; iter++) {
-      let moved = false
-      for (let i = 0; i < list.length; i++) {
-        for (let j = i + 1; j < list.length; j++) {
-          const A = list[i][1]
-          const B = list[j][1]
-          let dx = B.x - A.x
-          let dy = B.y - A.y
-          let d = Math.hypot(dx, dy)
-          if (d >= minD - 1e-4) continue
-          if (d < 1e-6) {
-            dx = 1
-            dy = 0
-            d = 1
-          }
-          const nx = dx / d
-          const ny = dy / d
-          const push = (minD - d) / 2 + 1e-4
-          A.x -= nx * push
-          A.y -= ny * push
-          B.x += nx * push
-          B.y += ny * push
-          // 沿法线交换速度分量（等质量弹性碰撞的简化）
-          const rel = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny
-          if (rel < 0) {
-            const imp = rel * 0.5
-            A.vx += nx * imp
-            A.vy += ny * imp
-            B.vx -= nx * imp
-            B.vy -= ny * imp
-          }
-          moved = true
-          overlapping = true
-        }
-      }
-      // 每轮分离后重新夹回槽壁，避免球被推出槽外
-      for (const [, b] of list) {
-        b.y = Math.min(TRAY_HALF_Y, Math.max(-TRAY_HALF_Y, b.y))
-        b.x = Math.min(
-          TRAY_CENTER_X + TRAY_HALF_X,
-          Math.max(TRAY_CENTER_X - TRAY_HALF_X, b.x)
-        )
-      }
-      if (!moved) break
-    }
-    return overlapping
+    return moving
   }
 
   /**
@@ -651,17 +665,11 @@ export class BallReturn {
         a.prev.copy(pos)
 
         if (t >= a.total) {
-          // 入槽：给一个朝槽内、朝向对侧的速度，之后交给 2D 物理
+          // 入槽：从落球口接着落，之后由三角槽位接管（不横向瞬移）
           a.phase = "tray"
-          // 按登记序号给不同初速：同一袋口连续落袋的球不会精确叠在一点
-          const idx = Math.round(a.delay / T_STAGGER)
           a.body = {
-            // 从落球口接着落，不横向瞬移
             x: MOUTH_X,
             y: a.side * MOUTH_Y,
-            // 入盘后朝盘心/对侧推一点，多球自然铺开而不是叠在落点
-            vx: -0.10 - (idx % 3) * 0.04,
-            vy: -a.side * (0.14 + idx * 0.04),
           }
           a.mesh.position.set(a.body.x, a.body.y, trayBallZ(a.body.x))
           a.prev.copy(a.mesh.position)
@@ -671,12 +679,12 @@ export class BallReturn {
         continue
       }
 
-      // 槽内：先积分再取位置（stepTray 统一推进所有球）
+      // 槽内：位置由 stepTrayDocks 统一推进
       active = true
     }
 
-    // 槽内物理统一推进（所有 body 一起算，球间碰撞才正确）
-    const stillOverlap = this.stepTray(sdt)
+    // 槽内三角码放统一推进（所有球一起排序分配槽位）
+    const stillMoving = this.stepTrayDocks(sdt)
     for (const a of this.anims.values()) {
       if (a.phase !== "tray") continue
       const b = a.body!
@@ -691,11 +699,11 @@ export class BallReturn {
           a.mesh.rotateOnWorldAxis(this.tmpAxis, ds / R)
         }
       }
-      // 即使已停稳也要同步位置：分离约束可能仍在轻微推动它
+      // 即使已停稳也要同步位置（盘里球数变化时会重新分配槽位）
       const bz = trayBallZ(b.x)
       a.mesh.position.set(b.x, b.y, bz)
       a.prev.set(b.x, b.y, bz)
-      if (b.vx !== 0 || b.vy !== 0 || stillOverlap) {
+      if (stillMoving) {
         active = true
       } else {
         a.done = true
