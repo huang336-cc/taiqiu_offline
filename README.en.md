@@ -11,7 +11,7 @@
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
 [![Version](https://img.shields.io/badge/version-v1.20.0-blue.svg)](../../releases/latest)
 
-A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission with no external network traffic beyond the optional content update.
+A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
 - Current version: **v1.20.0** (2026-12-01)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, Practice
@@ -61,7 +61,7 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 
 | | |
 |---|---|
-| **Offline / LAN Play** | Offline single-player by default, optional LAN multiplayer; no account, no ads, no in-app purchases, no telemetry |
+| **Offline / LAN Play** | Offline single-player by default, optional LAN multiplayer; no account, no ads, no in-app purchases, no telemetry. The only outbound access is the optional content update (can be disabled), which carries no device information |
 | **Minimal Permissions** | `AndroidManifest.xml` declares only one `INTERNET` (LAN play plus optional content update), and no storage/location/phone/camera permissions; verify yourself with `aapt2 dump badging` |
 | **All Chinese** | Menus, gameplay, settings, foul prompts, and results text fully localized |
 | **Realistic Physics** | Inherits the original project's ball collision, spin (English), cushion rebound, and friction models |
