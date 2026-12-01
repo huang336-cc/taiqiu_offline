@@ -37,3 +37,6 @@ apk-publish/*.tar.gz
 # Python 缓存
 __pycache__/
 *.pyc
+
+# Release 附件（发布包体积大，走 Release 而非源码树）
+release-*.zip
