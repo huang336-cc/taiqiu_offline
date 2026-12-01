@@ -36,9 +36,9 @@
         });
       })();
     </script>
-    <link rel="stylesheet" href="css/help-cn.css" />
-    <link rel="stylesheet" href="css/theme-tokens.css" />
-    <link rel="stylesheet" href="css/ui-theme-help.css" />
+    <link rel="stylesheet" href="css/help-cn.css?v=1.20.2" />
+    <link rel="stylesheet" href="css/theme-tokens.css?v=1.20.2" />
+    <link rel="stylesheet" href="css/ui-theme-help.css?v=1.20.2" />
   </head>
   <body>
     <div class="tabs">
@@ -89,8 +89,10 @@
       <!-- v1.3.60：「语言」「画面」分组从游戏内设置覆盖层删除。
            语言切换/画质档位在电脑端首页「设置」面板里有完整入口；
            这两块若保留，只有手机 APP / 移动浏览器才进入此覆盖层，
-           对该用户群是「无意义克隆」。仅保留声音 + 操作（球杆延长线、
-           进球预测线、辅助线长度、视角切换）四组核心选项。 -->
+           对该用户群是「无意义克隆」。仅保留声音开关 + 操作（球杆延长线、
+           进球预测线、辅助线长度、视角切换）这部分核心选项。
+           v1.18.2 已删首页的音量滑块，此处为局内覆盖层漏删，本次一并删除：
+           音量完全跟随系统，只在局内保留「音效」开关键。 -->
 
       <div class="block">
         <h3>声音</h3>
@@ -99,11 +101,6 @@
           <label class="sw"
             ><input type="checkbox" id="snd" /><span></span
           ></label>
-        </div>
-        <div class="row">
-          <label for="vol">音量</label>
-          <input type="range" id="vol" min="0" max="100" step="5" />
-          <span class="val" id="volv">80%</span>
         </div>
       </div>
       <div class="block">
@@ -190,6 +187,6 @@
 
     <!-- v1.2.11 #F9：删除「规则」pane（规则入口已迁至首页模式卡片） -->
 
-    <script src="help-cn.js"></script>
+    <script src="help-cn.js?v=1.20.2"></script>
   </body>
 </html>

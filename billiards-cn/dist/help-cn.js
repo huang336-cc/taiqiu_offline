@@ -240,7 +240,6 @@
   var DEFAULTS = {
     lod: 3,
     sound: true,
-    volume: 0.8,
     aimAssist: true,
     seenGuide: false,
     lastRule: "nineball",
@@ -316,8 +315,7 @@
 
   function sync() {
     $("snd").checked = !!st.sound
-    $("vol").value = String(Math.round(st.volume * 100))
-    $("volv").textContent = Math.round(st.volume * 100) + "%"
+    // v1.20.1：局内「音量」滑块删除（v1.18.2 首页已删，此处漏删），音量跟随系统
     $("aim").checked = !!st.aimAssist
     $("aimline").checked = st.aimLine !== false
     // v1.2.11 #F10：删除 aimslider 同步（设置项已移除，控件默认存在）
@@ -359,11 +357,7 @@
     st.sound = e.target.checked
     save(st)
   })
-  $("vol").addEventListener("input", function (e) {
-    st.volume = parseInt(e.target.value, 10) / 100
-    $("volv").textContent = e.target.value + "%"
-    save(st)
-  })
+  // v1.20.1：删除「音量」滑块的事件监听（控件与回显已移除，音量跟随系统）
   $("aim").addEventListener("change", function (e) {
     st.aimAssist = e.target.checked
     save(st)

@@ -1,6 +1,7 @@
 import { Container } from "../container/container"
 import { WatchShot } from "../controller/watchshot"
 import { getButton } from "../utils/dom"
+import { VERSION } from "../utils/version"
 import { Session } from "../network/client/session"
 import { ConcedeEvent } from "../events/concedeevent"
 
@@ -156,7 +157,10 @@ export class Menu {
     if (overlay) {
       const iframe = overlay.querySelector("iframe")
       if (iframe) {
-        iframe.setAttribute("src", url)
+        // v1.20.2：带上构建戳，避免浏览器按 Last-Modified 启发式缓存旧版帮助页
+        // （v1.20.1 局内音量滑块删除后，旧缓存会让玩家仍看到音量条）
+        const sep = url.indexOf("?") >= 0 ? "&" : "?"
+        iframe.setAttribute("src", `${url}${sep}v=${VERSION}`)
       }
       overlay.removeAttribute("hidden")
     }

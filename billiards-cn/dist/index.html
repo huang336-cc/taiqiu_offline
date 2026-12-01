@@ -149,42 +149,59 @@
       <div class="brand">
         <div class="logo"></div>
         <h1>台球大师 · 中文离线版</h1>
-        <div class="ver">v1.20.0 · 2026-12-01</div>
+        <div class="ver">v1.20.2 · 2026-12-02</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v1.20.0.apk" download
-           data-file="billiards-cn-v1.20.0.apk">
+        <a class="dl" href="billiards-cn-v1.20.2.apk" download
+           data-file="billiards-cn-v1.20.2.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v1.20.0.apk · 约 15.5 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v1.20.2.apk · 约 15.5 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v1.20.0.zip" download
-           data-file="release-v1.20.0.zip">
+        <a class="dl" href="release-v1.20.2.zip" download
+           data-file="release-v1.20.2.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v1.20.0.zip · 约 77.0 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v1.20.2.zip · 约 77.2 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v1.20.0.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v1.20.0.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v1.20.2.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v1.20.2.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
           请点上面的<b>「复制下载链接」</b>，粘贴到系统浏览器（Chrome / 夸克 / Safari）的地址栏打开即可。
         </div>
         <a class="play" href="menu.html">▶ 进入网页版游戏</a>
+      </div>
+
+      <div class="card">
+        <h2>v1.20.2 更新要点</h2>
+        <ul class="log">
+          <li><b>局内帮助页加缓存戳</b>：上一版删掉局内音量滑块后，部分设备打开「设置」仍显示旧界面——帮助页是 iframe 独立文档，浏览器按文件时间做了启发式缓存。现在覆盖层加载时自动带上构建号（<code>help.html?v=…</code>），内部样式与脚本同样带版本号，改版后一定拿到新界面。</li>
+          <li>无功能变化：局内「设置 → 声音」仍然只有「音效」开关，音量继续跟随系统；物理、规则、回放与 AI 未改动。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v1.20.1 更新要点</h2>
+        <ul class="log">
+          <li><b>删除局内设置里残留的音量滑块</b>：v1.18.2 已把首页的「音量」删掉、改为完全跟随系统，但游戏内「设置 → 声音」这一份漏删了，所以还能看到一个音量条。现在局内只剩「音效」开关，音量统一用手机音量键。</li>
+          <li>只删控件：存档里旧的音量值不再读取，音效开关状态与其它设置、存档完全不受影响。</li>
+          <li>纯界面调整，物理、规则、回放与 AI 均未改动；只需 OTA 更新，不用重装。</li>
+        </ul>
       </div>
 
       <div class="card">
