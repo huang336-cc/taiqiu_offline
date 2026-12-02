@@ -149,42 +149,53 @@
       <div class="brand">
         <div class="logo"></div>
         <h1>台球大师 · 中文离线版</h1>
-        <div class="ver">v1.20.7 · 2026-12-02</div>
+        <div class="ver">v1.20.8 · 2026-12-02</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v1.20.7.apk" download
-           data-file="billiards-cn-v1.20.7.apk">
+        <a class="dl" href="billiards-cn-v1.20.8.apk" download
+           data-file="billiards-cn-v1.20.8.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v1.20.7.apk · 约 15.5 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v1.20.8.apk · 约 15.5 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v1.20.7.zip" download
-           data-file="release-v1.20.7.zip">
+        <a class="dl" href="release-v1.20.8.zip" download
+           data-file="release-v1.20.8.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v1.20.7.zip · 约 77.7 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v1.20.8.zip · 约 77.7 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v1.20.7.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v1.20.7.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v1.20.8.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v1.20.8.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
           请点上面的<b>「复制下载链接」</b>，粘贴到系统浏览器（Chrome / 夸克 / Safari）的地址栏打开即可。
         </div>
         <a class="play" href="menu.html">▶ 进入网页版游戏</a>
+      </div>
+
+      <div class="card">
+        <h2>v1.20.8 更新要点</h2>
+        <ul class="log">
+          <li><b>斯诺克入口暂时关闭</b>：斯诺克球台模型要重做，先把入口锁上 —— 首页卡片保留占位，但灰显、虚线边框、标注「维护中」，点击只提示「斯诺克球台升级中，暂未开放」，既不会被选中，也不会写进「上次玩法」。</li>
+          <li><b>老存档自动回退</b>：之前选过斯诺克的设备，更新后启动直接回到八球，不会出现「四张卡都没高亮」的空档。</li>
+          <li><b>旧链接与联机直连拦截</b>：直接打开 <code>play.html?ruletype=snooker</code>（书签、旧版本联机建房）会提示并退回首页，避免拿还没定稿的球台开局。</li>
+          <li><b>规则仍可查看</b>：卡片上的「规则」按钮保留，想先了解斯诺克打法不受影响。</li>
+          <li>新球台模型导入后，删掉 <code>menu-cn.js</code> 里的 <code>LOCKED_RULES</code> 和卡片上的 <code>is-locked</code> 即可恢复，其余逻辑无需改动。</li>
+        </ul>
       </div>
 
       <div class="card">

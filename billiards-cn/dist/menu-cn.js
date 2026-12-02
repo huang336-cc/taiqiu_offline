@@ -715,7 +715,37 @@
 
   /* ---------------- 界面状态 ---------------- */
 
+  /**
+   * v1.20.8：暂时关闭的玩法。
+   *
+   * 斯诺克球台模型要重做，先屏蔽入口：卡片保留在首页（灰显 + 「维护中」），
+   * 但点不中、也不会被存档记住。新模型导入后，把这里的 snooker 删掉即可恢复，
+   * 其余逻辑（选中/存档/开局/规则）都不用再动。
+   */
+  var LOCKED_RULES = { snooker: true }
+
+  function isRuleLocked(rule) {
+    return !!LOCKED_RULES[rule]
+  }
+
+  function lockedTag() {
+    return curLang && curLang() === "en" ? "COMING SOON" : "维护中"
+  }
+
+  function lockedHint() {
+    return curLang && curLang() === "en"
+      ? "Snooker table is being rebuilt. Stay tuned."
+      : "斯诺克球台升级中，暂未开放，敬请期待"
+  }
+
   var selectedRule = settings.lastRule || "eightball"
+  // 存档里若还是被关闭的玩法（老版本选过斯诺克），启动时退回 8 球并落盘，
+  // 避免首页出现「没有任何卡片高亮」或开局参数带着 snooker。
+  if (isRuleLocked(selectedRule)) {
+    selectedRule = "eightball"
+    settings.lastRule = selectedRule
+    saveSettings(settings)
+  }
   var selectedOpponent = settings.lastOpponent || "solo"
   // v1.8.8：打开局域网模态前选的是哪种对手，关闭时原样退回
   var lanPrevOpponent = selectedOpponent === "lan" ? "solo" : selectedOpponent
@@ -748,6 +778,11 @@
    * 现在点「规则」也会顺带把该玩法设为选中；卡片主体点击逻辑不变。
    */
   function selectMode(rule) {
+    // v1.20.8：被关闭的玩法不可选中，点一下给个提示即可。
+    if (isRuleLocked(rule)) {
+      showToast(lockedHint())
+      return
+    }
     var cards = document.querySelectorAll(".mode-card")
     Array.prototype.forEach.call(cards, function (c) {
       c.classList.toggle("selected", c.getAttribute("data-rule") === rule)
@@ -765,10 +800,20 @@
       var meta = getModeMeta(rule)
       // 把 data-tint 转成 CSS 变量，让色彩主题在卡片各处生效
       card.style.setProperty("--tint", meta.tint)
+      // v1.20.8：被关闭的玩法 —— 灰显、标记 aria-disabled、键盘跳过，
+      // 卡片仍保留占位（4 格布局不塌），点它只会弹一句提示。
+      if (isRuleLocked(rule)) {
+        card.classList.add("is-locked")
+        card.setAttribute("aria-disabled", "true")
+        card.removeAttribute("tabindex")
+        card.tabIndex = -1
+        var tagEl = card.querySelector(".mode-copy em")
+        if (tagEl) tagEl.textContent = lockedTag()
+      }
       // 修复：menu.html 里九球卡片写死了 selected 类，若存档是其它玩法，
       // 旧代码只 add 不 remove → 两个玩法同时高亮。改为按当前玩法精确切换，
       // 保证任何时刻只有一张卡处于选中态。
-      card.classList.toggle("selected", rule === selectedRule)
+      card.classList.toggle("selected", rule === selectedRule && !isRuleLocked(rule))
       // v1.2.11 #F4：外层改为 div，补 keydown 触发模式选择（可访问性）
       var handledByTouch = 0
       card.addEventListener("click", function (e) {
@@ -821,7 +866,8 @@
         e.preventDefault()
         var rule = btn.getAttribute("data-rule")
         // v1.20.7：先选中该玩法，再展示规则
-        selectMode(rule)
+        // v1.20.8：被锁的玩法不参与选中（规则仍可查看，方便玩家了解打法）
+        if (!isRuleLocked(rule)) selectMode(rule)
         showModeRules(rule)
         buzz(10)
       })
@@ -949,6 +995,8 @@
   }
 
   function startLan(role) {
+    // v1.20.8：联机建房同样不允许带被关闭的玩法
+    if (isRuleLocked(selectedRule)) selectedRule = "eightball"
     var params = ["ruletype=" + encodeURIComponent(selectedRule)]
     if (role === "join") {
       var raw = ($("lanPeerInput") && $("lanPeerInput").value) || ""
@@ -2378,6 +2426,8 @@ $("setKeepViews").checked = settings.keepAllViews !== false
   }
 
   function startGame() {
+    // v1.20.8：兜底 —— 任何路径下都不把被关闭的玩法带进对局页
+    if (isRuleLocked(selectedRule)) selectedRule = "eightball"
     var params = []
     params.push("ruletype=" + encodeURIComponent(selectedRule))
     if (selectedOpponent === "lan") {

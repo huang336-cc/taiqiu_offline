@@ -102,6 +102,16 @@ export class BrowserContainer {
     }
     // v1.20.3：无 ruletype 时默认 8 球（与首页默认玩法一致）
     this.ruletype = params.get("ruletype") ?? "eightball"
+    // v1.20.8：斯诺克球台模型重做中，首页入口已屏蔽。
+    // 旧链接/书签（?ruletype=snooker）或老版本客户端联机建房仍可能直连进来，
+    // 这里统一拦下并退回菜单，避免用尚未校准的球台开局。
+    if (this.ruletype === "snooker") {
+      try {
+        alert("斯诺克球台升级中，暂未开放，敬请期待。")
+      } catch {}
+      globalThis.location.href = "menu.html"
+      return
+    }
     // 离线版永不建立网络连接
     this.lobbyUrl = null
     this.wss = null

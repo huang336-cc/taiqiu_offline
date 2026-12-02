@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#下载)
 [![Permissions](https://img.shields.io/badge/权限-仅INTERNET（局域网%20%2B%20可选更新）-brightgreen.svg)](#隐私)
-[![Version](https://img.shields.io/badge/version-v1.20.7-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.20.8-blue.svg)](../../releases/latest)
 
 一个全中文、无广告的安卓台球游戏。基于 three.js 的真实物理引擎，内置本地 AI 对手，单机完全离线可玩；可选**局域网对战**（同 WiFi 直连），仅申请一个 `INTERNET` 权限。单机游玩不发起任何网络请求，唯一的外联是可在设置里关闭的增量更新检查。
 
-- 当前版本：**v1.20.7**（2026-12-02）
+- 当前版本：**v1.20.8**（2026-12-02）
 - 玩法：八球（中式黑 8）、九球、斯诺克、三库开伦、练习
 - 电脑对手：稳健 / 激进 / 专业 三档，全部本地计算
 
@@ -63,8 +63,8 @@
 
 | 附件 | 用途 |
 |---|---|
-| `billiards-cn-v1.20.7.apk` | 安卓安装包，约 16 MB，Android 5.0+ |
-| `release-v1.20.7.zip` | 完整发布包：APK + 前端源码 + 构建产物 + 发布说明，约 77 MB |
+| `billiards-cn-v1.20.8.apk` | 安卓安装包，约 16 MB，Android 5.0+ |
+| `release-v1.20.8.zip` | 完整发布包：APK + 前端源码 + 构建产物 + 发布说明，约 77 MB |
 
 安装说明与常见问题见 [`docs/安装与使用说明.md`](docs/安装与使用说明.md)。
 
@@ -125,6 +125,9 @@ v1.3.65 起重新加入**局域网对战**，但仅限同一局域网/直连，�
 
 **近期版本（v1.9 ~ v1.20）**
 
+- **斯诺克入口暂时关闭（v1.20.8）**：球台模型准备重做，首页卡片灰显标注「维护中」，
+  不可选中；老存档自动回退八球，`?ruletype=snooker` 直连会提示并退回首页。
+  新模型导入后删掉 `menu-cn.js` 的 `LOCKED_RULES` 与卡片的 `is-locked` 即可恢复。
 - **斯诺克球台（v1.20.7）**：模型改为按物理台面实测贴合，库边内沿 3.380×1.651 m
   与可运动区逐毫米一致（此前模型 3.57×1.84 m，球会提前反弹、袋口错位）；
   台面补上 baulk line、D 区与 6 个彩球点，位置取摆球坐标，球正好落在点上。

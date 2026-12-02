@@ -57,7 +57,7 @@
       })();
     </script>
     <link rel="icon" type="image/png" href="favicon.png" />
-    <link rel="stylesheet" href="css/menu-cn.css?v=1.20.7" />
+    <link rel="stylesheet" href="css/menu-cn.css?v=1.20.8" />
     <!-- v1.8.8 首页美学重构（设计准则：frontend-design + ui-ux-pro-max）：
          独立的表现层覆盖文件，不改动任何交互 id / class。 -->
     <!-- v1.8.7 统一主题：三套主题（felt 墨绿绒 / ivory 象牙纸 / midnight 霓虹夜）同时驱动首页与游戏内弹窗。
@@ -86,13 +86,13 @@
         root.setAttribute('data-home-theme', t);
       })();
     </script>
-    <link rel="stylesheet" href="css/home-redesign.css?v=1.20.7" />
+    <link rel="stylesheet" href="css/home-redesign.css?v=1.20.8" />
     <!-- 共用主题 token（在 home-redesign.css 之后引入以覆盖 --hr-* 别名） -->
-    <link rel="stylesheet" href="css/theme-tokens.css?v=1.20.7" />
+    <link rel="stylesheet" href="css/theme-tokens.css?v=1.20.8" />
     <!-- v1.8.8：二级屏 / 局域网面板的主题落地（纯覆盖层，变量来自 theme-tokens.css） -->
-    <link rel="stylesheet" href="css/ui-theme-pages.css?v=1.20.7" />
+    <link rel="stylesheet" href="css/ui-theme-pages.css?v=1.20.8" />
     <!-- v1.16.0 全新双栏大厅（1:1 复刻新 UI 设计，#screen-home 作用域隔离） -->
-    <link rel="stylesheet" href="css/home-v2.css?v=1.20.7" />
+    <link rel="stylesheet" href="css/home-v2.css?v=1.20.8" />
   </head>
   <body>
     <div class="app">
@@ -168,7 +168,7 @@
                 <span class="step">01</span>
                 <h2>选择玩法</h2>
                 <span class="rule"></span>
-                <span class="meta">4 种规则</span>
+                <span class="meta">3 种可玩</span>
               </div>
               <div class="mode-grid" id="modeGrid">
                 <!-- v1.20.3：8 球移到第一位并作为默认玩法（无存档时），存档里上次选的玩法仍优先 -->
@@ -182,9 +182,11 @@
                   <span class="mode-copy"><b>九球</b><em>NINE BALL</em></span>
                   <button type="button" class="mode-rule" data-rule="nineball" aria-label="九球规则">规则</button>
                 </div>
-                <div class="mode-card" data-rule="snooker" role="button" tabindex="0">
+                <!-- v1.20.8：斯诺克球台模型重做中，入口暂时锁定（灰显、不可选中）。
+                     新模型导入后去掉 is-locked / aria-disabled，并清理 menu-cn.js 里的 LOCKED_RULES。 -->
+                <div class="mode-card is-locked" data-rule="snooker" role="button" aria-disabled="true">
                   <span class="mode-ball"><i>R</i></span>
-                  <span class="mode-copy"><b>斯诺克</b><em>SNOOKER</em></span>
+                  <span class="mode-copy"><b>斯诺克</b><em>维护中</em></span>
                   <button type="button" class="mode-rule" data-rule="snooker" aria-label="斯诺克规则">规则</button>
                 </div>
                 <div class="mode-card" data-rule="threecushion" role="button" tabindex="0">
@@ -906,13 +908,13 @@
     </div>
 
     <script>
-      window.__BILLIARDS_VERSION__ = "1.20.7-26120207";
+      window.__BILLIARDS_VERSION__ = "1.20.8-26120208";
     </script>
-    <script src="menu-cn.js?v=1.20.7"></script>
+    <script src="menu-cn.js?v=1.20.8"></script>
     <!-- v1.16.0 全新首页：球台线稿/文案/dock 摘要/新按钮接线（依赖 menu-cn.js 的 __menuShowScreen） -->
-    <script src="js/home-v2.js?v=1.20.7"></script>
+    <script src="js/home-v2.js?v=1.20.8"></script>
     <!-- v1.15.0：设置页「游戏更新」交互（仅在安卓壳内生效，浏览器自动降级） -->
-    <script defer src="ota-ui.js?v=1.20.7"></script>
+    <script defer src="ota-ui.js?v=1.20.8"></script>
     <script>
       // v1.3.2：iOS Safari / WebView 与 Android Chrome 的底部工具栏/地址栏常以 overlay
       // 形式盖在页面内容之上，导致菜单页底部“开始游戏”等按钮被压住。这里通过

@@ -756,6 +756,35 @@ html[data-ui-theme="ivory"] #screen-home .console{
 #screen-home .mode-card.selected::before{
   height: 60%;
 }
+/* v1.20.8：维护中的玩法卡（斯诺克球台重做中）——
+   仍占一格保持 4 宫格完整，灰显 + 虚线边框，不可选中 / 不可聚焦。
+   恢复时删掉 menu.html 上的 is-locked 类即可。 */
+#screen-home .mode-card.is-locked{
+  cursor: not-allowed;
+  border-style: dashed;
+  border-color: var(--line-soft);
+  background: color-mix(in srgb, var(--panel-2) 55%, transparent);
+}
+#screen-home .mode-card.is-locked:hover,
+#screen-home .mode-card.is-locked:active{
+  transform: none;
+  border-color: var(--line-soft);
+  background: color-mix(in srgb, var(--panel-2) 55%, transparent);
+}
+#screen-home .mode-card.is-locked::before{ display: none; }
+#screen-home .mode-card.is-locked .mode-ball,
+#screen-home .mode-card.is-locked .mode-copy b{
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+/* 紧凑布局下 em（英文名）本来会被隐藏；锁定时强制保留，用来显示「维护中」 */
+#screen-home .mode-card.is-locked .mode-copy em{
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+}
+#screen-home .mode-card.is-locked .mode-rule{ opacity: 0.6; }
 html[data-ui-theme="ivory"] #screen-home .mode-card.selected{
   border-color: var(--gold);
   background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 24%, #fffdf7), color-mix(in srgb, var(--gold) 9%, #fffdf7));

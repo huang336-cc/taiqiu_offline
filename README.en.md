@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.20.7-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.20.8-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.20.7** (2026-12-02)
+- Current version: **v1.20.8** (2026-12-02)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -63,8 +63,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.20.7.apk` | Android installer, ~16 MB, Android 5.0+ |
-| `release-v1.20.7.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
+| `billiards-cn-v1.20.8.apk` | Android installer, ~16 MB, Android 5.0+ |
+| `release-v1.20.8.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -124,6 +124,10 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Recent versions (v1.9 – v1.20)**
 
+- **Snooker entry temporarily closed (v1.20.8)**: the table model is being rebuilt, so the home card
+  is greyed out and marked "maintenance" and cannot be selected. Existing saves fall back to eight ball,
+  and a direct `?ruletype=snooker` link shows a notice and returns to the menu. Once the new model is
+  imported, remove `LOCKED_RULES` in `menu-cn.js` and the `is-locked` class on the card to restore it.
 - **Snooker table (v1.20.7)**: the model is now fitted to the physical play area — cushion inner
   edges measure 3.380×1.651 m, matching the collision bounds to the millimetre (the model used to be
   3.57×1.84 m, so balls bounced early and pockets sat off-centre). Baulk line, D zone and the six
