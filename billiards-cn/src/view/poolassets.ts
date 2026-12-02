@@ -1035,6 +1035,20 @@ const FLOOR_UV_PERIOD_M: Record<string, number> = {
 }
 
 /**
+ * v1.20.10：极简房间的木地板单独标定。
+ *
+ * pool_scene_min.glb 的木地板贴图里是「横向 8 条板宽 × 纵向 2 个板长」，
+ * 原 retile 把贴图纵向（板长方向）映射到房间 Y。默认机位下板缝全部朝
+ * 画面深处延伸，端头接缝被透视压没，看起来就是一条木板从球桌一直铺到墙根，
+ * 不符合常理。极简场景单独做两件事：
+ *   ① uv 转 90°，板长方向改为沿球桌长边（X），端头接缝进入视野；
+ *   ② 周期从 1.2m 收到 0.9m —— 放大 1.4 倍后单板长约 0.9/2×1.4 ≈ 0.63m、
+ *      板宽约 0.9/8×1.4 ≈ 0.16m，是常见实木地板的比例。
+ * 茶室与其它场景的 MAT_Floor 保持原参数不变。
+ */
+const MIN_FLOOR_PERIOD_M = 0.9
+
+/**
  * 按真实世界尺寸把地板 uv 平铺若干次。
  *
  * 注意：这些 GLB 的 uv **不是** [0,1] —— 实测 TeaFloor 的 u/v 跨度约 3.3/2.75，
@@ -1044,7 +1058,13 @@ const FLOOR_UV_PERIOD_M: Record<string, number> = {
  * x/y 分别换算：贴图原本在 8.6×6.9 的地面上就被拉伸了约 4%，分开算才能让
  * 砖恢复成正方形。缩放后把 uv 平移到从 0 起，保证四边落在整块砖上。
  */
-function retileFloorUv(g: any, box: any, period: number, label = ""): void {
+function retileFloorUv(
+  g: any,
+  box: any,
+  period: number,
+  label = "",
+  rotate90 = false
+): void {
   const uv = g.attributes?.uv
   if (!uv) return
   const sx = box.max.x - box.min.x
@@ -1066,7 +1086,10 @@ function retileFloorUv(g: any, box: any, period: number, label = ""): void {
   const kx = sx / period / uSpan
   const ky = sy / period / vSpan
   for (let i = 0; i < uv.count; i++) {
-    uv.setXY(i, (uv.getX(i) - umin) * kx, (uv.getY(i) - vmin) * ky)
+    const su = (uv.getX(i) - umin) * kx
+    const sv = (uv.getY(i) - vmin) * ky
+    // rotate90：贴图 u（板宽轴）落到世界 Y，v（板长轴）落到世界 X。
+    uv.setXY(i, rotate90 ? sv : su, rotate90 ? su : sv)
   }
   uv.needsUpdate = true
   if (Math.abs(kx - 1) > 0.01 || Math.abs(ky - 1) > 0.01) {
@@ -1128,8 +1151,14 @@ export function loadPoolEnvironment(id: string): Promise<Group> {
 
         const g = normalizeGeo(m)
         // v1.15.4：地板按真实尺寸重铺贴图（详见 FLOOR_UV_PERIOD_M 注释）
-        const floorPeriod = FLOOR_UV_PERIOD_M[matName]
-        if (floorPeriod) retileFloorUv(g, box, floorPeriod, nodeName + "/" + matName)
+        // v1.20.10：极简房间单独收紧周期并把板纹转 90°，见 MIN_FLOOR_PERIOD_M
+        const isMinFloor = id === "min" && matName === "MAT_Floor"
+        const floorPeriod = isMinFloor
+          ? MIN_FLOOR_PERIOD_M
+          : FLOOR_UV_PERIOD_M[matName]
+        if (floorPeriod) {
+          retileFloorUv(g, box, floorPeriod, nodeName + "/" + matName, isMinFloor)
+        }
         if (isSpecialMaterial(mat)) {
           const clone = new Mesh(g, m.material)
           clone.name = nodeName

@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.20.9-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.20.10-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.20.9** (2026-12-03)
+- Current version: **v1.20.10** (2026-12-03)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -63,8 +63,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.20.9.apk` | Android installer, ~16 MB, Android 5.0+ |
-| `release-v1.20.9.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
+| `billiards-cn-v1.20.10.apk` | Android installer, ~16 MB, Android 5.0+ |
+| `release-v1.20.10.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -124,6 +124,9 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Recent versions (v1.9 – v1.20)**
 
+- **Minimal-room floor (v1.20.10)**: the plank grain is rotated 90° to run parallel to the table's long edge,
+  and the texture period drops from 1.2 m to 0.9 m. Individual boards are now about 0.63 m long and 0.16 m wide,
+  with visible staggered end joints in the default view.
 - **Snooker entry temporarily closed (v1.20.8)**: the table model is being rebuilt, so the home card
   is greyed out and marked "maintenance" and cannot be selected. Existing saves fall back to eight ball,
   and a direct `?ruletype=snooker` link shows a notice and returns to the menu. Once the new model is
