@@ -385,11 +385,14 @@ export class BallReturn {
   /**
    * v1.20.4：三角槽位表。
    *
-   * 行数取「最小 k 使 1+2+…+k ≥ n」，行内居中。**尖端在 −x（盘底/下坡端），
-   * 底边在 +x（落球口一侧）**：一是球顺斜面滚向深处，先入袋的球占尖端符合
-   * 重力直觉；二是新球总被排到 +x 的底边行，落球口就在那一侧，不需要穿过
-   * 已有球；三是回放默认机位在 −x/斜上方，近端是 1 颗尖、后面逐行展开，
-   * 三角形看得最清楚。
+   * 行数取「最小 k 使 1+2+…+k ≥ n」，行内居中。**尖端在 +x（落球口一侧），
+   * 底边在 −x（盘底/下坡端）**：回放默认机位在 −x 斜上方，看过去近端是一整排
+   * 球、尖端朝远端收拢 —— 这才是玩家熟悉的三角框朝向（v1.20.5 按反馈翻正，
+   * v1.20.4 是尖朝玩家的反向摆法）。
+   *
+   * 分配时用倒序索引（见 stepTrayDocks）：最早入袋的球占最深的底边槽，
+   * 后入袋的依次向落球口填 —— 与现实里「新球把旧球顶向深处」一致，
+   * 也保证新球落点永远在落球口附近，不会横穿已有球。
    *
    * 行距用正三角密堆的 2R·cos30°，盘内放不下时按可用宽度压缩；
    * 5 行（15 颗）跨度 0.227×0.262，实测盘内可用 0.284×0.268，正好放得下。
@@ -409,13 +412,14 @@ export class BallReturn {
       2 * R,
       (TRAY_HALF_Y * 2) / Math.max(1, rows - 1)
     )
-    const xTip = TRAY_CENTER_X - ((rows - 1) * rowStep) / 2
+    // v1.20.5：尖端在 +x（落球口侧），底边朝 −x 盘底
+    const xTip = TRAY_CENTER_X + ((rows - 1) * rowStep) / 2
 
     let left = n
     for (let r = 0; r < rows && left > 0; r++) {
       const count = Math.min(r + 1, left)
       left -= count
-      const x = xTip + r * rowStep
+      const x = xTip - r * rowStep
       const y0 = -((count - 1) * colStep) / 2
       for (let i = 0; i < count; i++) {
         slots.push({ x, y: y0 + i * colStep })
@@ -514,7 +518,8 @@ export class BallReturn {
     let at = 0
     for (const ball of balls) {
       if (!live.has(ball)) continue
-      if (pending.includes(ball)) this.addSettled(ball, slots[at])
+      // v1.20.5：与 stepTrayDocks 同一套倒序分配，快照与连续播放朝向一致
+      if (pending.includes(ball)) this.addSettled(ball, slots[slots.length - 1 - at])
       at++
     }
   }
@@ -593,7 +598,9 @@ export class BallReturn {
     let moving = false
     for (let i = 0; i < list.length; i++) {
       const b = list[i].body!
-      const s = slots[i]
+      // v1.20.5：倒序取槽 —— 最早入袋的球在最深的底边槽，后入袋的依次向
+      // 落球口（+x 尖端）填，符合「新球把旧球顶向深处」，也不会穿过已有球。
+      const s = slots[slots.length - 1 - i]
       if (!s) continue
       const dx = s.x - b.x
       const dy = s.y - b.y
