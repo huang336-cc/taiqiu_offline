@@ -1,13 +1,13 @@
 {
   "app": "billiards-cn",
-  "version": "1.20.5",
-  "build": "261202.0820",
-  "generated": "2026-12-02T00:20:10.825Z",
+  "version": "1.20.6",
+  "build": "261202.1158",
+  "generated": "2026-12-02T03:58:16.462Z",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "1.18.4",
   "notes": "",
-  "totalBytes": 31568453,
+  "totalBytes": 31570726,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -50,8 +50,8 @@
       "h": "f36f54e55ab42ec5eb9e2f751fc7bb293b2bdcef"
     },
     "changelog-data.js": {
-      "s": 584865,
-      "h": "b580cad666a68b9254219128a00cfa0c173c6745"
+      "s": 585894,
+      "h": "7d17d251c19e548ff47ec028882e130749a2496f"
     },
     "css/aiminputs.css": {
       "s": 9814,
@@ -162,12 +162,12 @@
       "h": "f253d528a76a71de7b0e47fe5febcdd86ce3085d"
     },
     "index.html": {
-      "s": 101420,
-      "h": "9dbf4d95fea826385bb5a10a6d660626f91cb3f5"
+      "s": 102483,
+      "h": "d3c83162233a46b80149a3ac8f6a1c5fd0247f7d"
     },
     "index.js": {
-      "s": 683446,
-      "h": "583a87c7de738348b02a8ab277206dfcff6f7ae2"
+      "s": 683627,
+      "h": "9b48ee7497bf755652681225294e13a1c121c9c7"
     },
     "js/home-v2.js": {
       "s": 15328,
@@ -179,7 +179,7 @@
     },
     "menu.html": {
       "s": 55394,
-      "h": "c8921bee6240db351dc90e0be54f427ee1e350bf"
+      "h": "94eacfbbdf90a948938386a1a9936134b79d3c71"
     },
     "models/background.bin": {
       "s": 992,

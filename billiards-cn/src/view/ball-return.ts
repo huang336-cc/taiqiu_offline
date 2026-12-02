@@ -204,6 +204,8 @@ interface TrayBody {
 interface TrayDock {
   x: number
   y: number
+  /** v1.20.6：叠层高度（0 = 底层；斯诺克 22 颗时超出底层的球往上叠） */
+  dz: number
 }
 
 interface ReturnAnim {
@@ -229,6 +231,8 @@ interface ReturnAnim {
   body: TrayBody | null
   /** v1.20.4：入盘顺序（越小越靠三角尖端），槽位按它分配 */
   seq: number
+  /** v1.20.6：所在叠层高度 */
+  dz: number
   done: boolean
 }
 
@@ -383,47 +387,55 @@ export class BallReturn {
   }
 
   /**
-   * v1.20.4：三角槽位表。
+   * v1.20.6：按「斜面重力堆积」生成槽位，替换 v1.20.4/5 的居中三角表。
    *
-   * 行数取「最小 k 使 1+2+…+k ≥ n」，行内居中。**尖端在 +x（落球口一侧），
-   * 底边在 −x（盘底/下坡端）**：回放默认机位在 −x 斜上方，看过去近端是一整排
-   * 球、尖端朝远端收拢 —— 这才是玩家熟悉的三角框朝向（v1.20.5 按反馈翻正，
-   * v1.20.4 是尖朝玩家的反向摆法）。
+   * 旧版把整张三角表按球数**居中**摆放，导致 1 颗球时唯一槽位在盘心（半坡上），
+   * 球落下来就停住不再往下滚 —— 用户反馈的「不符合物理」就是这里：
+   * 集球盘朝 −x 下倾 8.7°，球一定会滚到最低处。
    *
-   * 分配时用倒序索引（见 stepTrayDocks）：最早入袋的球占最深的底边槽，
-   * 后入袋的依次向落球口填 —— 与现实里「新球把旧球顶向深处」一致，
-   * 也保证新球落点永远在落球口附近，不会横穿已有球。
-   *
-   * 行距用正三角密堆的 2R·cos30°，盘内放不下时按可用宽度压缩；
-   * 5 行（15 颗）跨度 0.227×0.262，实测盘内可用 0.284×0.268，正好放得下。
+   * 现在从盘最低点（−x 侧、y=0）开始由下往上堆：
+   *   - 第 0 行（底边）贴住低侧壁，最多 5 颗，从中间向两侧排；
+   *   - 满了进第 1 行（+x 方向一个密堆行距），中心对齐，天然落在底边的凹处；
+   *   - 依次递减到 1 颗，15 颗正好 5+4+3+2+1。
+   * 单颗球时槽位就是最低点，符合「先进袋的球滚到底部」；球越多越往上叠，
+   * 不会有整组重排的跳变（第 k 颗球的位置只由 k 决定）。
+   * 行距取 2R·cos30° 的六方密堆，5 行跨度 0.227×0.262，盘内可用 0.284×0.268。
    */
   private traySlots(n: number): TrayDock[] {
     const slots: TrayDock[] = []
     if (n <= 0) return slots
 
-    let rows = 1
-    while ((rows * (rows + 1)) / 2 < n) rows++
-
-    const rowStep = Math.min(
-      TRAY_ROW_STEP,
-      (TRAY_HALF_X * 2) / Math.max(1, rows - 1)
-    )
-    const colStep = Math.min(
-      2 * R,
-      (TRAY_HALF_Y * 2) / Math.max(1, rows - 1)
-    )
-    // v1.20.5：尖端在 +x（落球口侧），底边朝 −x 盘底
-    const xTip = TRAY_CENTER_X + ((rows - 1) * rowStep) / 2
+    // 底边容量：可用宽度能排几颗（5 颗，间距 2R）
+    const cols = Math.max(1, Math.floor((TRAY_HALF_Y * 2) / (2 * R)) + 1)
+    // 最深处球心：贴住低侧壁（留 3mm 避免半颗压出盘沿）
+    const xDeep = TRAY_CENTER_X - TRAY_HALF_X + 0.003
+    const rowStep = TRAY_ROW_STEP
 
     let left = n
-    for (let r = 0; r < rows && left > 0; r++) {
-      const count = Math.min(r + 1, left)
+    let row = 0
+    while (left > 0 && row < cols) {
+      const cap = Math.max(1, cols - row)
+      const count = Math.min(cap, left)
       left -= count
-      const x = xTip - r * rowStep
-      const y0 = -((count - 1) * colStep) / 2
-      for (let i = 0; i < count; i++) {
-        slots.push({ x, y: y0 + i * colStep })
-      }
+      const x = xDeep + row * rowStep
+      // v1.20.6：行内居中（偶数行天然落在下一行的凹处），但**填充顺序从中间向两侧**
+      // （0, +2R, −2R, +4R, −4R…）。球滚到最低点先停在中间，后续球才向两侧铺，
+      // 这才是斜面上的真实堆积；若从一侧开始排，第一颗球会贴着侧壁停在角落，
+      // 看起来像被吸过去。
+      const ys = Array.from({ length: count }, (_, j) => (j - (count - 1) / 2) * 2 * R)
+      ys.sort((a, b) => Math.abs(a) - Math.abs(b) || b - a)
+      for (const y of ys) slots.push({ x, y, dz: 0 })
+      row++
+    }
+    // 盘内放不下（斯诺克 22 颗）：剩余球压在底层已有球上，逐层往上叠
+    const base = slots.slice()
+    let k = 0
+    while (left > 0 && base.length) {
+      const src = base[k % base.length]
+      const layer = 1 + Math.floor(k / base.length)
+      slots.push({ x: src.x, y: src.y, dz: layer * 2 * R })
+      k++
+      left--
     }
     return slots
   }
@@ -464,6 +476,7 @@ export class BallReturn {
       phase: "route",
       body: null,
       seq: this.seqCounter++,
+      dz: 0,
       done: false,
     })
   }
@@ -518,8 +531,8 @@ export class BallReturn {
     let at = 0
     for (const ball of balls) {
       if (!live.has(ball)) continue
-      // v1.20.5：与 stepTrayDocks 同一套倒序分配，快照与连续播放朝向一致
-      if (pending.includes(ball)) this.addSettled(ball, slots[slots.length - 1 - at])
+      // v1.20.6：与 stepTrayDocks 同一套顺序（第 i 颗取第 i 个槽），快照与连续播放一致
+      if (pending.includes(ball)) this.addSettled(ball, slots[at])
       at++
     }
   }
@@ -533,7 +546,7 @@ export class BallReturn {
     mesh.visible = true
     const x = dock.x
     const y = dock.y
-    mesh.position.set(x, y, trayBallZ(x))
+    mesh.position.set(x, y, trayBallZ(x) + (dock.dz ?? 0))
     this.group.add(mesh)
     this.anims.set(ball, {
       ball,
@@ -551,6 +564,7 @@ export class BallReturn {
       phase: "tray",
       body: { x, y },
       seq: this.seqCounter++,
+      dz: dock.dz ?? 0,
       done: true,
     })
   }
@@ -598,9 +612,8 @@ export class BallReturn {
     let moving = false
     for (let i = 0; i < list.length; i++) {
       const b = list[i].body!
-      // v1.20.5：倒序取槽 —— 最早入袋的球在最深的底边槽，后入袋的依次向
-      // 落球口（+x 尖端）填，符合「新球把旧球顶向深处」，也不会穿过已有球。
-      const s = slots[slots.length - 1 - i]
+      // v1.20.6：slots 已按「从最深底边往上」排好，第 i 颗直接取第 i 个槽。
+      const s = slots[i]
       if (!s) continue
       const dx = s.x - b.x
       const dy = s.y - b.y
@@ -678,7 +691,7 @@ export class BallReturn {
             x: MOUTH_X,
             y: a.side * MOUTH_Y,
           }
-          a.mesh.position.set(a.body.x, a.body.y, trayBallZ(a.body.x))
+          a.mesh.position.set(a.body.x, a.body.y, trayBallZ(a.body.x) + a.dz)
           a.prev.copy(a.mesh.position)
         } else {
           active = true
@@ -707,7 +720,7 @@ export class BallReturn {
         }
       }
       // 即使已停稳也要同步位置（盘里球数变化时会重新分配槽位）
-      const bz = trayBallZ(b.x)
+      const bz = trayBallZ(b.x) + a.dz
       a.mesh.position.set(b.x, b.y, bz)
       a.prev.set(b.x, b.y, bz)
       if (stillMoving) {
