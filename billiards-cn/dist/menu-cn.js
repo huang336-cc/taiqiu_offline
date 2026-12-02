@@ -739,6 +739,25 @@
     return MODE_META[rule] || MODE_META.eightball
   }
 
+  /**
+   * v1.20.7：统一选中某个玩法。
+   *
+   * 旧实现把这段逻辑直接写在每张卡的 click 里，而「规则」按钮的处理函数会
+   * stopPropagation —— 点卡片右上角「规则」时只弹规则、不选中。手机小屏上
+   * 卡片本来就窄，很容易点在角标上，表现就是「斯诺克怎么点都选不中」。
+   * 现在点「规则」也会顺带把该玩法设为选中；卡片主体点击逻辑不变。
+   */
+  function selectMode(rule) {
+    var cards = document.querySelectorAll(".mode-card")
+    Array.prototype.forEach.call(cards, function (c) {
+      c.classList.toggle("selected", c.getAttribute("data-rule") === rule)
+    })
+    selectedRule = rule
+    settings.lastRule = rule
+    saveSettings(settings)
+    updateOpponentAvailability()
+  }
+
   function initModes() {
     var cards = document.querySelectorAll(".mode-card")
     Array.prototype.forEach.call(cards, function (card) {
@@ -751,17 +770,13 @@
       // 保证任何时刻只有一张卡处于选中态。
       card.classList.toggle("selected", rule === selectedRule)
       // v1.2.11 #F4：外层改为 div，补 keydown 触发模式选择（可访问性）
+      var handledByTouch = 0
       card.addEventListener("click", function (e) {
-        // 若点击来自规则按钮，不触发模式选择
+        // 若点击来自规则按钮，不触发模式选择（按钮自己有处理函数）
         if (e.target && e.target.classList && e.target.classList.contains("mode-rule")) return
-        Array.prototype.forEach.call(cards, function (c) {
-          c.classList.remove("selected")
-        })
-        card.classList.add("selected")
-        selectedRule = rule
-        settings.lastRule = selectedRule
-        saveSettings(settings)
-        updateOpponentAvailability()
+        // touchend 已经选过就跳过，避免同一次点击重复落盘
+        if (Date.now() - handledByTouch < 600) return
+        selectMode(rule)
         buzz(10)
       })
       card.addEventListener("keydown", function (e) {
@@ -770,6 +785,32 @@
           card.click()
         }
       })
+
+      /**
+       * v1.20.7：触摸兜底。
+       *
+       * 部分安卓 WebView 在手指按下后有 2~3px 抖动时，会把这次触摸判成滚动
+       * 并**丢掉 click** —— 卡片看起来完全点不动（斯诺克卡在第二行，最容易
+       * 碰上下方的滚动区）。这里在 touchend 自己做一次「位移 < 12px 且
+       * < 600ms」的判定直接选中；真正的滑动（>12px）仍然只滚动页面。
+       * 与 click 同时触发时 selectMode 幂等，不会抖。
+       */
+      var tsX = 0, tsY = 0, tsAt = 0
+      card.addEventListener("touchstart", function (e) {
+        var t = e.touches && e.touches[0]
+        if (!t) return
+        tsX = t.clientX; tsY = t.clientY; tsAt = Date.now()
+      }, { passive: true })
+      card.addEventListener("touchend", function (e) {
+        if (e.target && e.target.classList && e.target.classList.contains("mode-rule")) return
+        var t = e.changedTouches && e.changedTouches[0]
+        if (!t) return
+        if (Math.abs(t.clientX - tsX) > 12 || Math.abs(t.clientY - tsY) > 12) return
+        if (Date.now() - tsAt > 600) return
+        handledByTouch = Date.now()
+        selectMode(rule)
+        buzz(10)
+      }, { passive: true })
     })
 
     // v1.2.11 #F4：绑定「规则」按钮点击 → 弹出对应玩法规则
@@ -779,6 +820,8 @@
         e.stopPropagation()
         e.preventDefault()
         var rule = btn.getAttribute("data-rule")
+        // v1.20.7：先选中该玩法，再展示规则
+        selectMode(rule)
         showModeRules(rule)
         buzz(10)
       })

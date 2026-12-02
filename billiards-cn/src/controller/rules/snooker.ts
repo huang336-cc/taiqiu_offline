@@ -21,7 +21,8 @@ import { SnookerUtils, ShotInfo } from "./snookerutils"
 import { SnookerScoring } from "./snookerscoring"
 import { StartAimEvent } from "../../events/startaimevent"
 import { RerackEvent } from "../../events/rerackevent"
-import { scaleTableModel } from "../../utils/table-scaler"
+import { fitTableModel, scaleTableModel } from "../../utils/table-scaler"
+import { TableGeometry } from "../../view/tablegeometry"
 import { t, foulReason } from "../../utils/i18n"
 import { respotOffTable } from "../../utils/offtable"
 
@@ -176,6 +177,12 @@ export class Snooker implements Rules {
     if (!stretch) return
 
     scaleTableModel(scene, stretch.x, stretch.y)
+    /**
+     * v1.20.7：经验拉伸只保证「看起来像 12ft 斯诺克台」，但模型实测
+     * 3.57×1.84 而物理可运动区只有 3.38×1.65 —— 台呢比库边大一圈，
+     * 球在台面上提前反弹、六袋位置也对不上。这里按物理台面再校准一次。
+     */
+    fitTableModel(scene, TableGeometry.tableX * 2, TableGeometry.tableY * 2)
   }
 
   table(): Table {

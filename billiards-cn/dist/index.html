@@ -149,42 +149,52 @@
       <div class="brand">
         <div class="logo"></div>
         <h1>台球大师 · 中文离线版</h1>
-        <div class="ver">v1.20.6 · 2026-12-02</div>
+        <div class="ver">v1.20.7 · 2026-12-02</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v1.20.6.apk" download
-           data-file="billiards-cn-v1.20.6.apk">
+        <a class="dl" href="billiards-cn-v1.20.7.apk" download
+           data-file="billiards-cn-v1.20.7.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v1.20.6.apk · 约 15.5 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v1.20.7.apk · 约 15.5 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v1.20.6.zip" download
-           data-file="release-v1.20.6.zip">
+        <a class="dl" href="release-v1.20.7.zip" download
+           data-file="release-v1.20.7.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v1.20.6.zip · 约 77.7 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v1.20.7.zip · 约 77.7 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v1.20.6.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v1.20.6.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v1.20.7.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v1.20.7.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
           请点上面的<b>「复制下载链接」</b>，粘贴到系统浏览器（Chrome / 夸克 / Safari）的地址栏打开即可。
         </div>
         <a class="play" href="menu.html">▶ 进入网页版游戏</a>
+      </div>
+
+      <div class="card">
+        <h2>v1.20.7 更新要点</h2>
+        <ul class="log">
+          <li><b>斯诺克球台按物理台面重新校准</b>：之前模型是单独按「看起来像 12ft」的经验值拉伸的，实测库边内沿 3.57×1.84 m，而球真正能走到的区域只有 3.38×1.65 m —— 台呢比库边大一圈，球会在离库边还有一段距离时提前反弹，六个袋口也对不上。现在加载后实测模型尺寸并二次贴合，库边内沿与物理台面逐毫米一致（3.380×1.651），长宽比回到真实的 2.05:1。</li>
+          <li><b>补上斯诺克台面标记</b>：通用绿台模型上没有 baulk line、没有 D 区、没有彩球点，一眼就不像斯诺克台。现在用独立透明覆盖层画出开球线、D 区和六个彩球点，位置直接取摆球用的物理坐标（黄绿棕蓝粉黑），球正好落在点上；贴图关闭 mipmap，远机位也不会被平均掉。</li>
+          <li><b>首页玩法卡点「规则」也会选中该玩法</b>：旧逻辑里规则按钮 stopPropagation，点它只弹规则、不切换玩法；小屏上卡片窄，很容易点在角标上，看起来就是「斯诺克怎么点都选不中」。</li>
+          <li><b>触摸兜底</b>：部分安卓 WebView 在手指按下有 2~3px 抖动时会把触摸判成滚动并丢掉 click，卡片完全没反应。现在 touchend 自行判定「位移小于 12px 且 600ms 内」即选中，真正滑动仍然只滚页面。</li>
+        </ul>
       </div>
 
       <div class="card">

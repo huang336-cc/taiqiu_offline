@@ -35,6 +35,7 @@ import {
   getFrameNormalTexture,
   getFrameRoughnessTexture,
 } from "./tableskinfactory"
+import { addSnookerMarks } from "./snookermarks"
 
 export class Assets {
   /**
@@ -566,6 +567,15 @@ export class Assets {
     // 切换球桌主题时若旧覆盖层仍挂在场景里（如热切换场景），在此处清掉，
     // 避免残留一个孤儿 mesh。
     this.removeClothMarks()
+
+    /**
+     * v1.20.7：斯诺克台面必须有 baulk line、D 区和 6 个彩球点 ——
+     * 通用绿台模型上这些一个都没有，一眼就不像斯诺克台。用独立覆盖层画，
+     * 位置直接取摆球用的物理坐标，换肤时随 cfg.clothColor 重新生成。
+     */
+    if (this.rules?.rulename === "snooker") {
+      addSnookerMarks(scene, cfg.clothColor)
+    }
   }
 
   /**
