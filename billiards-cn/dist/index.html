@@ -149,42 +149,51 @@
       <div class="brand">
         <div class="logo"></div>
         <h1>台球大师 · 中文离线版</h1>
-        <div class="ver">v1.20.8 · 2026-12-02</div>
+        <div class="ver">v1.20.9 · 2026-12-03</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v1.20.8.apk" download
-           data-file="billiards-cn-v1.20.8.apk">
+        <a class="dl" href="billiards-cn-v1.20.9.apk" download
+           data-file="billiards-cn-v1.20.9.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v1.20.8.apk · 约 15.5 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v1.20.9.apk · 约 15.5 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v1.20.8.zip" download
-           data-file="release-v1.20.8.zip">
+        <a class="dl" href="release-v1.20.9.zip" download
+           data-file="release-v1.20.9.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v1.20.8.zip · 约 77.7 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v1.20.9.zip · 约 77.7 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v1.20.8.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v1.20.8.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v1.20.9.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v1.20.9.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
           请点上面的<b>「复制下载链接」</b>，粘贴到系统浏览器（Chrome / 夸克 / Safari）的地址栏打开即可。
         </div>
         <a class="play" href="menu.html">▶ 进入网页版游戏</a>
+      </div>
+
+      <div class="card">
+        <h2>v1.20.9 更新要点</h2>
+        <ul class="log">
+          <li><b>菜单轻提示（toast）跟随主题</b>：斯诺克「暂未开放」的提示条此前在脚本里写死了深蓝底 + 金边 + 金字，象牙纸主题下像贴上去的一块补丁。现在改为复用主题层的 <code>--notification-*</code> 色板 —— 象牙纸是米白底墨字黄铜边、墨绿绒是墨绿底象牙字、霓虹夜是紫黑底淡紫字配电光紫边。</li>
+          <li><b>一并修好其它提示</b>：局域网地址为空／格式不正确、「已开启新手引导」等提示复用的是同一个函数，配色同步生效。</li>
+          <li>提示条的字号、圆角、投影也按主题阴影重新调过，深色主题下不再有突兀的硬阴影。</li>
+        </ul>
       </div>
 
       <div class="card">

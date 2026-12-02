@@ -1,13 +1,13 @@
 {
   "app": "billiards-cn",
-  "version": "1.20.8",
-  "build": "261202.1809",
-  "generated": "2026-12-02T10:09:47.673Z",
+  "version": "1.20.9",
+  "build": "261203.0033",
+  "generated": "2026-12-02T16:33:57.886Z",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "1.18.4",
   "notes": "",
-  "totalBytes": 31584877,
+  "totalBytes": 31587658,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -50,8 +50,8 @@
       "h": "f36f54e55ab42ec5eb9e2f751fc7bb293b2bdcef"
     },
     "changelog-data.js": {
-      "s": 588479,
-      "h": "27b0d5c55d647f898dfdee17ea4f5cf64dd6e393"
+      "s": 589292,
+      "h": "7c79f2ff52370bb95f334927a9518fae384cd07b"
     },
     "css/aiminputs.css": {
       "s": 9814,
@@ -82,8 +82,8 @@
       "h": "cc094eef06c4be61b7cf60e7f0dfc7b2ffad7d0c"
     },
     "css/home-v2.css": {
-      "s": 114472,
-      "h": "d73e1a58787147e2744fed3c66ee17b218217a86"
+      "s": 115832,
+      "h": "54b2a61e4b7434c41f4c2c80a1f04cb5b5755e5b"
     },
     "css/index.css": {
       "s": 7785,
@@ -162,24 +162,24 @@
       "h": "f253d528a76a71de7b0e47fe5febcdd86ce3085d"
     },
     "index.html": {
-      "s": 105143,
-      "h": "5b7750f25521670b466da3476dd15c3d8e6290cd"
+      "s": 105983,
+      "h": "32c6500b269b9416b1bd516552903e2ced931686"
     },
     "index.js": {
       "s": 686932,
-      "h": "1d01c04689d2f4c8139df8f16f350c5b57b7176b"
+      "h": "8f761993f357ba9d412666ed5926119bec9f1155"
     },
     "js/home-v2.js": {
       "s": 15328,
       "h": "13577c9d4ad6ba46a09de38f15adef919bdbfa44"
     },
     "menu-cn.js": {
-      "s": 151271,
-      "h": "f801a976e48c226135b0da8f64404182a8c45c85"
+      "s": 151039,
+      "h": "748035fa4931b82e01dfdb302a2c5daa1fae5897"
     },
     "menu.html": {
       "s": 55649,
-      "h": "b4b611234c9b0ce5ec1545d26b4f607e2d5cc4ef"
+      "h": "905472c71cebc90bbd51ce4221971b4dd1b87994"
     },
     "models/background.bin": {
       "s": 992,
@@ -331,7 +331,7 @@
     },
     "play.html": {
       "s": 34917,
-      "h": "a957963feb5e1d015a56df60a1de12bf82bffbf6"
+      "h": "b9c687b817a30b8eff809f22672cf0522c9253ba"
     },
     "preview-render.html": {
       "s": 1229,

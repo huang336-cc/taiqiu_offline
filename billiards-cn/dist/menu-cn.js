@@ -2464,14 +2464,10 @@ $("setKeepViews").checked = settings.keepAllViews !== false
   function showToast(msg) {
     try {
       var el = document.createElement("div")
+      // v1.20.9：样式交给 CSS（.menu-toast），跟随 --notification-* 主题 token。
+      // 旧实现把深蓝底 + 金边写死在行内，象牙纸主题下与页面完全脱节。
+      el.className = "menu-toast"
       el.textContent = msg
-      el.style.cssText =
-        "position:fixed;left:50%;bottom:18%;transform:translateX(-50%);" +
-        "max-width:80vw;padding:10px 16px;background:rgba(20,28,40,.92);" +
-        "color:#f3d79a;font-size:14px;font-weight:700;line-height:1.4;" +
-        "border:1.5px solid #c89534;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.4);" +
-        "z-index:99999;text-align:center;pointer-events:none;" +
-        "transition:opacity .25s ease;opacity:1;"
       document.body.appendChild(el)
       setTimeout(function () {
         el.style.opacity = "0"

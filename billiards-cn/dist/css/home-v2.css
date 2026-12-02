@@ -4398,3 +4398,37 @@ html body #screen-home .oppo-grid .oppo.active .skill i.on,
 html body #screen-home #opponentSeg .seg-btn.active .skill i.on {
   background: var(--gold-deep) !important;
 }
+
+/* ==========================================================================
+   v1.20.9：菜单轻提示（toast）跟随主题
+   --------------------------------------------------------------------------
+   旧实现在 JS 里写死「深蓝底 + 金边 + 金字」，象牙纸主题下像贴上去的一块补丁。
+   改为复用主题层已有的 --notification-* token（与游戏内提示同源）：
+     ivory   米白底 / 墨字 / 黄铜边
+     felt    墨绿底 / 象牙字 / 黄铜边
+     midnight 紫黑底 / 淡紫字 / 电光紫边
+   所有 var() 都带字面量兜底，token 缺失时退化为深底金字。
+   ========================================================================== */
+.menu-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  max-width: 80vw;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--notification-bg-gradient, linear-gradient(180deg, #1b2532 0%, #121a24 100%));
+  color: var(--notification-text-clr-main, #f3d79a);
+  border: 1.5px solid var(--notification-border-clr, #c89534);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.6);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  text-align: center;
+  z-index: 99999;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
