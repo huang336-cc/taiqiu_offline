@@ -8,7 +8,7 @@ import {
   MeshBasicMaterial,
   Vector3,
 } from "three"
-import { R, g, mu, muS } from "../model/physics/constants"
+import { R, g, muS, rollingDecel } from "../model/physics/constants"
 import { cueToSpin } from "../model/physics/physics"
 import { upCross } from "../utils/three-utils"
 import { TableGeometry } from "./tablegeometry"
@@ -396,7 +396,7 @@ export function computeThrowDeflect(
    * 预测偏角 3.86° vs 实测 1.75°（过修 2.1°）—— 正是首版公式的病灶。
    */
   const aSlide = muS * g
-  const aRoll = (mu * g) / Math.SQRT2
+  const aRoll = rollingDecel()
   const d = Math.max(0.01, cueToBall)
   /**
    * 高低杆会改变滑动段长度：顶杆（oy>0）出杆时就带正向滚动自旋，几乎立刻
@@ -418,12 +418,17 @@ export function computeThrowDeflect(
 
   // 侧旋：撞击瞬间仍有衰减，用 (v0+vi)/2 代入 cueToSpin 与实测吻合（误差 <1.5%）
   const vSpin = (v0 + vi) / 2
-  const velSpin = new Vector3(
+  /**
+   * v1.20.14：与 cueStrike 保持同源 —— 自旋按**实际球心水平速度**
+   * （vSpin·cos elevation）计算，不再拿未折减的速度再除一次 cos。
+   * 否则抬杆时这里会算出比真实物理大 1/cos 的自旋，辅助线预测随之漂移。
+   */
+  const vh = new Vector3(
     aimDx * vSpin * Math.cos(elevation),
     aimDy * vSpin * Math.cos(elevation),
-    vSpin * Math.sin(elevation)
+    0
   )
-  const rvel = cueToSpin(new Vector3(ox, oy, 0), velSpin, elevation).clone()
+  const rvel = cueToSpin(new Vector3(ox, oy, 0), vh, elevation).clone()
 
   /**
    * 叠加**滚动自旋**（出杆后台呢摩擦建立的绕横轴自旋）。

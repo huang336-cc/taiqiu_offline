@@ -16,11 +16,11 @@
  * updateFall 只在球偏外时把球往袋心推。真正的"弹回"只发生在 knuckle（e=0.86），
  * 属几何淘汰 —— 因此袋口应建模为**距离偏移**（减袋口半径），不是额外减速。
  */
-import { R, g, mu, muS } from "../../model/physics/constants"
+import { R, g, muS, rollingDecel } from "../../model/physics/constants"
 
-/** 纯滚动减速度 a_roll = mu·g/√2（physics.ts rollingFull） */
+/** 纯滚动减速度，与 physics.ts rollingFull 同源（v1.20.14 起含滚阻倍率） */
 export function aRoll(): number {
-  return (mu * g) / Math.SQRT2
+  return rollingDecel()
 }
 
 /**

@@ -161,6 +161,42 @@ export class Table {
     ) {
       return true
     }
+    /**
+     * v1.20.14（Depth exceeded · 跳球压线）：**腾空球落地时已越过库线、且还在
+     * 继续向外**，直接按跳台处理。
+     *
+     * 产生条件：跳球以 z > 1.5R 飞越库边（上面两条豁免让库判定整段跳过），
+     * 落点压在库沿外 1~4cm。`checkOffTable` 的腾空容差是 1.2R（≈3.9cm，
+     * 为容忍高速擦库的预测偏差），越线不足这个量就不判出界 —— 球于是
+     * "贴台停在了库外"。
+     *
+     * 后果：`willBounceLong/Short` 只比较**未来位置**与库线，球在库外时每帧
+     * 都成立 → 反复反弹；而反弹只改速度不改位置，如果该处恰好是袋口缺口
+     * （没有库段可弹），球就永远走不出库外 → `prepareAdvanceAll` 恒定 false，
+     * 100 层后抛 `Depth exceeded`。压力测试 400 杆可稳定复现（67° 跳球压线）。
+     *
+     * 判据用「越线 + 速度仍朝外」而不是单纯「越线」：正常贴库球撞库后速度
+     * 已被 `bounceAny` 翻向台内，不会命中；只有真的飞出台面的球才满足。
+     * 并且只对 `wasAirborne` 的球生效 —— 地面滚动的球（含袋口附近的正常球）
+     * 完全不走这条，零回归（曾用「一律夹回库线」的实现，把成堆贴库球夹成
+     * 重叠并判出界，进球率从 81% 掉到 1.4%，已废弃）。
+     */
+    if (a.wasAirborne) {
+      const overX = Math.abs(a.pos.x) - TableGeometry.tableX
+      const overY = Math.abs(a.pos.y) - TableGeometry.tableY
+      if (overX > 0 || overY > 0) {
+        // vOut >= 0：速度没有明显指回台内（含 vy=0 的「垂直下落」）
+        const vOutX = a.pos.x > 0 ? a.vel.x : -a.vel.x
+        const vOutY = a.pos.y > 0 ? a.vel.y : -a.vel.y
+        if ((overX > 0 && vOutX >= 0) || (overY > 0 && vOutY >= 0)) {
+          a.offTable = true
+          const speed = a.vel.length()
+          a.setStationary()
+          this.outcome.push(Outcome.offTable(a, speed, this.time))
+          return true
+        }
+      }
+    }
     const futurePosition = a.futurePosition(t)
     if (
       Math.abs(futurePosition.y) < TableGeometry.tableY &&

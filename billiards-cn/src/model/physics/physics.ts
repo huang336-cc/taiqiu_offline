@@ -263,9 +263,22 @@ export function cueStrike(
   // 既贴真实，又保留了「仰角越大跳得越高越近、越小跳得越远越贴地」的手感。
   velCos.z = speed * Math.sin(elevation) * JUMP_VZ_EFFICIENCY
 
+  /**
+   * v1.20.14（抬杆自旋）：自旋必须按**实际球心速度**算，不能拿未折减的
+   * `vel` 再除一次 cos。
+   *
+   * 旧写法传给 cueToSpin 的是未乘 cos 的 `vel`（长度 = speed），而 cueToSpin
+   * 内部又用 `1/max(0.5,cosα)` 再放大一次 —— 抬杆 72° 时自旋被放大
+   * 1/cos²(72°) ≈ 10.5 倍。物理上抬杆只降低打进球的水平冲量，自旋随球速
+   * 一同变小，绝不该反向暴涨；这也是「陡抬杆跳球会带出夸张侧旋」的来源。
+   * 这里改传实际水平速度（speed·cos），并把 projection 固定为 1，总效果
+   * 是「自旋随抬杆单调减小」，平杆（cos=1）与旧行为完全一致。
+   */
+  const vh = new Vector3(vel.x, vel.y, 0).multiplyScalar(Math.cos(elevation))
+
   return {
     vel: velCos,
-    rvel: cueToSpin(offset, vel, elevation),
+    rvel: cueToSpin(offset, vh, elevation),
   }
 }
 
@@ -282,7 +295,12 @@ export function cueToSpin(offset: Vector3, v: Vector3, elevation: number = 0) {
   const cosAlpha = Math.max(1e-3, Math.cos(elevation))
   const sinAlpha = Math.sin(elevation)
 
-  const projection = Math.max(0.5, cosAlpha) // clamp floor
+  /**
+   * v1.20.14：不再除 cos。调用方（cueStrike）传进来的已是**实际球心水平
+   * 速度**，自旋 ∝ 该速度即可；再除一次 cos 会把抬杆自旋放大 1/cos 倍。
+   * 保留常数 1 只为让下面公式保持单一形式。
+   */
+  const projection = 1
   const spinRate =
     ((5 / 2) * v.length() * (offset.length() * R)) / (R * R * projection)
   const dir = v.clone().normalize()

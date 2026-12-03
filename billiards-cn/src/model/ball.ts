@@ -6,7 +6,7 @@ import {
   sliding,
   surfaceVelocityFull,
 } from "../model/physics/physics"
-import { g, μs } from "../model/physics/constants"
+import { g, μs, R } from "../model/physics/constants"
 import { BallMesh } from "../view/ballmesh"
 import { Pocket } from "./physics/pocket"
 import { BallAppearance } from "../view/ballappearance"
@@ -96,11 +96,13 @@ export class Ball {
   static readonly airborneThreshold = 0.05
 
   /**
-   * v1.5.6（#78）：落地冲击对水平速度的**最大**损失比例（0.6 = 最多损失 60%）。
-   * 物理上 Δv 可以超过水平速度（球落地即停），但那会让跳球越过障碍后完全
-   * 失去走位能力、观感突变，故留 40% 保底。见 applyLandingLoss。
+   * v1.20.14：落地损失比例上限已移除。
+   *
+   * 旧版用 `landingMaxLossRatio = 0.6` 硬性截断，是为了兜住「一律按 μs·vz
+   * 减速」在高速砸地时把球直接按停的观感问题。现在落地损失按接触点滑移量
+   * 与摩擦上限取小（见 applyLandingLoss），本身就有物理上界、不会凭空把球
+   * 按死，这条人为截断反而会让强下旋落地少减了它该减的速度，故一并去掉。
    */
-  static readonly landingMaxLossRatio = 0.6
 
   constructor(pos, color?, label?: number, appearance?: BallAppearance) {
     this.pos = pos.clone()
@@ -175,23 +177,51 @@ export class Ball {
   /**
    * v1.5.6（#78）：落地冲击造成的水平速度损失。
    *
-   * 物理：球以竖直速度 `vzImpact` 砸到台呢，法向冲量 J_n = m·|vz|（完全非弹性，
-   * 落地不反弹、vz 直接清零）。该冲量同时带来切向摩擦冲量上限 J_t = μs·J_n，
-   * 折算成水平速度损失 Δv = μs·|vz| —— 用台呢滑动摩擦系数 μs（=0.2，与
-   * constants.ts 的 Mathavan 台面系数同一套，不自造常数）。
+   * ## 旧实现及其物理缺陷（v1.20.14 修正）
+   * 旧版一律 `Δv = μs·|vz|` 沿水平方向减速，**完全不看自旋**。这等于假设
+   * 球落地时接触点一定在向前滑，可真实落地时接触点的滑移由「平动 + 旋转」
+   * 共同决定：
+   *   · 纯滚动落地（ωR = v）：接触点相对速度 ≈ 0 → **几乎不损失**；
+   *   · 顶旋落地（ωR > v）：接触点向后滑 → 摩擦**向前**推，球反而加速；
+   *   · 下旋落地（ω < 0）：接触点向前滑 → 摩擦向后，强烈减速甚至回弹。
+   * 旧实现把三种情况压成同一个数，直接导致「跳球带顶杆落地掉速」
+   * 「跳球带缩杆落地不回拉」，也让跳球后完全失去走位控制。
    *
-   * 冲击越强损失越大：温和跳球（vz≈1 m/s）损约 0.2 m/s，高速砸地（vz≈4.4 m/s）
-   * 损约 0.88 m/s。为避免极端情况下球一落地几乎停死（Δv ≥ 水平速度时物理上
-   * 应该停住，但那会让跳球战术完全失效、观感突兀），损失比例上限取 60%。
+   * ## 现在的模型（库仑摩擦冲量）
+   * 接触点在球底，相对球心 r = (0, 0, −R)，接触点水平滑移速度
+   *   s = v_h + ω × r = (vx − R·ωy, vy + R·ωx)
+   * 法向冲量（完全非弹性落地）Jn = m·|vz|，切向摩擦上限 Jt = μs·Jn，
+   * 折算成水平速度上限 Δv_max = μs·|vz|。同时「粘着」约束要求滑移被消除
+   * 即止：由 Δv_contact = (7/2)·Δv（均匀球，见下方系数）得 Δv = 2s/7。
+   * 取二者较小值，方向与滑移相反，并同步把角速度改到匹配（摩擦冲量对球心
+   * 的力矩），于是顶旋落地被吃掉、下旋落地被放大，纯滚动严格不损失。
+   *
+   * 收敛性：这一步只做一次线性冲量，不做迭代；落地后若仍有滑移，交给
+   * Sliding 状态下的 sliding() 继续衰减 —— 与台面上的滑动摩擦同一套模型。
    */
   private applyLandingLoss(vzImpact: number) {
     if (vzImpact <= 0) return
-    const vh = Math.hypot(this.vel.x, this.vel.y)
-    if (vh <= 0) return
-    const dv = Math.min(μs * vzImpact, vh * Ball.landingMaxLossRatio)
-    const k = 1 - dv / vh
-    this.vel.x *= k
-    this.vel.y *= k
+    // 接触点（球底）的水平滑移速度：ω × (0,0,−R) = (−R·ωy, R·ωx, 0)
+    const slipX = this.vel.x - R * this.rvel.y
+    const slipY = this.vel.y + R * this.rvel.x
+    const slip = Math.hypot(slipX, slipY)
+    if (slip <= 1e-6) return // 纯滚动落地：无相对滑移，不产生摩擦冲量
+
+    // Δv = min(粘着所需 2s/7, 摩擦上限 μs·|vz|)
+    const dv = Math.min((2 / 7) * slip, μs * vzImpact)
+    if (dv <= 0) return
+
+    const ux = slipX / slip
+    const uy = slipY / slip
+    this.vel.x -= ux * dv
+    this.vel.y -= uy * dv
+
+    // 同一摩擦冲量作用在球底，产生力矩：Δω = (5/(2R))·(−uy, ux, 0)·dv
+    // 由 Δω×r 与 Δv 同向、且 |Δω×r| = (5/2)Δv 推出接触点速度变化 (7/2)Δv，
+    // 与上面 2s/7 的系数互为表里，保证「滑移刚好被消除」。
+    const c = (5 / (2 * R)) * dv
+    this.rvel.x += -uy * c
+    this.rvel.y += ux * c
   }
 
   private updatePosition(t: number) {

@@ -538,6 +538,15 @@ export class Professional extends TheFarJaw {
     let finalPower = spinChoice.isJump
       ? powerChoice.power / Math.cos(spinChoice.elevation)
       : powerChoice.power
+    /**
+     * v1.20.14：本杆的**力度硬下限**。收力分支把杆法改成 −0.45 极限低杆后，
+     * 低杆的滚动效率只有 0.453（中杆 0.714），进袋所需出杆速度会显著变大。
+     * 这个下限必须一直跟到最终 `shotPower`，否则后面 `jitterPower()` 向下
+     * 抖 20% 就会把力度拉回到下限以下 —— 实测 147R 的下限被抖成 115R，
+     * 物体球停在袋口前，正是用户说的「AI 瞄准了但力度不够」。
+     * 0 表示本杆没有收力分支，行为与旧版完全一致。
+     */
+    let powerFloor = 0
 
     // v1.3.91 ②·续：用**实际力度**复核摔袋风险并做最后收力。
     //
@@ -602,6 +611,7 @@ export class Professional extends TheFarJaw {
         finalPower = re2.wouldScratch
           ? Math.max(requiredDraw, requiredDraw * 1.15)
           : capped
+        powerFloor = requiredDraw
         spinChoice.spin.y = -0.45
         spinChoice.spin.x = 0
       }
@@ -611,7 +621,11 @@ export class Professional extends TheFarJaw {
     // v1.4.2：力度**只抖一次**并定死，后面主线路 / 远袋角预览 / 直击兜底
     // 全部共用它 —— 此前每个 generateShot 各抖一次，预览与实际其实是两杆
     // 不同力度的球；现在同力度，且合法性闸门验的就是真正打出去的那一杆。
-    const shotPower = jitterPower(finalPower, budget.powerJitter)
+    // v1.20.14：抖动只允许向上，不允许突破进袋下限（见 powerFloor 注释）
+    const shotPower = Math.max(
+      powerFloor,
+      jitterPower(finalPower, budget.powerJitter)
+    )
     const pocketPlan = this.legalShot(
       dctx,
       (p) =>

@@ -149,42 +149,55 @@
       <div class="brand">
         <div class="logo"></div>
         <h1>台球大师 · 中文离线版</h1>
-        <div class="ver">v1.20.13 · 2026-12-03</div>
+        <div class="ver">v1.20.14 · 2026-12-03</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v1.20.13.apk" download
-           data-file="billiards-cn-v1.20.13.apk">
+        <a class="dl" href="billiards-cn-v1.20.14.apk" download
+           data-file="billiards-cn-v1.20.14.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v1.20.13.apk · 约 15.5 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v1.20.14.apk · 约 15.5 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v1.20.13.zip" download
-           data-file="release-v1.20.13.zip">
+        <a class="dl" href="release-v1.20.14.zip" download
+           data-file="release-v1.20.14.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v1.20.13.zip · 约 78.6 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v1.20.14.zip · 约 78.7 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v1.20.13.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v1.20.13.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v1.20.14.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v1.20.14.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
           请点上面的<b>「复制下载链接」</b>，粘贴到系统浏览器（Chrome / 夸克 / Safari）的地址栏打开即可。
         </div>
         <a class="play" href="menu.html">▶ 进入网页版游戏</a>
+      </div>
+
+      <div class="card">
+        <h2>v1.20.14 更新要点</h2>
+        <ul class="log">
+          <li><b>跳球撞球后会垂直飞天（已修）</b>：腾空球一旦在飞行途中撞到别的球，旧逻辑会把它的状态改成「台面滑动」——而重力只在「空中」状态里施加，于是球的竖直速度被永久冻结，会以恒定速度一路往上升、永不落地，本杆也永远结算不了。现在空中的球相撞后仍保持腾空状态，继续受重力并正常落回台面。</li>
+          <li><b>落地损失不看旋转（已修）</b>：旧版落地一律按 `μs×竖直速度` 减速，顶旋、无旋、下旋掉的速度完全一样，于是「跳球带顶杆落地掉速」「带缩杆落地不回拉」。现在按球底接触点的真实滑移量施加摩擦冲量：纯滚动落地几乎不损失、顶旋甚至被向前推、下旋强烈减速。</li>
+          <li><b>台呢太滑、球滚太远（已校准）</b>：1 m/s 的球原来要滚 5.12 米、耗时 10 秒，而真实台呢只有 1.5~2 米。原因是滚动阻力与侧旋衰减共用了同一个系数。现在把滚动阻力单独标定为 2.9 倍，1 m/s 滚 1.76 米；侧旋衰减保持原样，加塞手感不变。</li>
+          <li><b>抬杆时自旋被放大 10 倍（已修）</b>：抬杆 72° 时自旋被按 1/cos² 放大，陡抬杆会打出夸张侧旋。现在自旋按实际球心速度计算，随抬杆单调减小。</li>
+          <li><b>跳球撞球时竖直速度被覆盖（已修）</b>：白球在空中的「跟进」逻辑会把沿连心线的速度整个重设，连竖直分量一起盖掉。该逻辑现在只在双方都贴台时生效。</li>
+          <li><b>偶发卡死（已修）</b>：球停在另一颗球旁边（恰好相切）时，浮点误差会让碰撞判定每帧成立却推不开，100 层后抛异常整局卡死；被判出界的球也会留在碰撞列表里互相顶。现在相切不再算碰撞、出界球退出碰撞检测，1500 杆随机压力测试零崩溃。</li>
+          <li><b>AI 力度不足（已修）</b>：低杆的滚动效率只有中杆的 63%，长台低杆所需力度常超出 AI 的力度档位上限，被截断后球滚不到袋口。现在物理下限优先于档位美学，抖动也不会把力度拉到下限以下。</li>
+        </ul>
       </div>
 
       <div class="card">

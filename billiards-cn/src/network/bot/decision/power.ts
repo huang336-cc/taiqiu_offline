@@ -103,8 +103,24 @@ export function choosePowerTier(
 
   // 3) 取「档位内、够用且不超供」的值：以 required 上浮 10% 为基准，夹进档位区间
   let power = Math.max(lo, Math.min(hi, required * 1.1))
-  // 反解异常值保护：不能低于档位下限（否则又变回小力），也不能超档位上限
-  power = Math.min(Math.max(power, lo), hi)
+  /**
+   * v1.20.14（力度不足）：物理下限高于本档上限时，**必须突破档位**。
+   *
+   * 旧代码无条件 `Math.min(..., hi)`，把力度死死压在档位上界。低杆的滚动
+   * 效率只有 0.453（中杆 0.714），同样的距离需要大得多的出杆速度：长台低杆
+   * 的 required 常达 120~150R，而 firm 档上界只有 116R —— 力度被截断后物体球
+   * 根本滚不到袋口，正是用户说的「AI 瞄得很准但力度不够」，也是 poweraudit
+   * 里成批违例的来源。档位只是「手感分层」的美学约束，物理合法性必须优先。
+   *
+   * 上限仍夹在 maxPower（160R）：反解值偶尔会因极端几何超过满力，那已无解，
+   * 只能给到满力。
+   */
+  if (required > hi) {
+    power = Math.min(160 * R, Math.max(power, required))
+  } else {
+    // 反解异常值保护：不能低于档位下限（否则又变回小力），也不能超档位上限
+    power = Math.min(Math.max(power, lo), hi)
+  }
 
   // 4) 摔袋风险收力（v1.3.91 分级）。
   //
