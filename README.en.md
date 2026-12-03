@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.21.3-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.22.0-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.21.3** (2026-12-03)
+- Current version: **v1.22.0** (2026-12-04)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -75,8 +75,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.21.3.apk` | Android installer, ~16 MB, Android 5.0+ |
-| `release-v1.21.3.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
+| `billiards-cn-v1.22.0.apk` | Android installer, ~16 MB, Android 5.0+ |
+| `release-v1.22.0.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -90,7 +90,7 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 | **Minimal Permissions** | `AndroidManifest.xml` declares only one `INTERNET` (LAN play plus optional content update), and no storage/location/phone/camera permissions; verify yourself with `aapt2 dump badging` |
 | **All Chinese** | Menus, gameplay, settings, foul prompts, and results text fully localized |
 | **Realistic Physics** | Inherits the original project's ball collision, spin (English), cushion rebound, and friction models |
-| **Five game modes** | 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, and Practice, with foul and win conditions implemented to standard rules; the Snooker entry is temporarily in maintenance while its table model is rebuilt |
+| **Five game modes** | 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, and Practice, with foul and win conditions implemented to standard rules; Snooker uses a real 12-ft table with Ø52.5mm balls |
 | **Three AI tiers** | Steady, Aggressive, Professional. The professional tier plays combination shots, one-cushion banks, and cluster breakouts; the lower tiers run a first-contact self-check to avoid fouls. Everything runs locally |
 | **Selectable break order** | "Winner breaks" (default) or "Alternate breaks", effective in 8-Ball and 9-Ball; snooker always starts with the player. The AI breaks automatically when it is its turn |
 | **Adjustable quality** | Six-tier LOD system plus a frame-rate cap (30 / 60 / 90 / 120 / unlimited), with automatic device detection so low-end phones stay smooth |
@@ -136,6 +136,7 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Recent versions (v1.9 – v1.21)**
 
+- **Real 12-ft snooker table restored (v1.22.0)**: Imported `snooker_table_12ft.glb` (MIT) from the pool-room asset pack — dark green cloth, dark walnut frame and six leather pockets — replacing the temporary generic green table; the home entry is no longer in maintenance. The play area now follows WPBSA dimensions (3569×1778 mm) with real Ø52.5mm balls; racking, pockets, collisions and rolling physics all scale with the new ball radius, and the camera is widened for the longer table. All other game modes keep their original physics.
 - **Language switch restored, first break selectable (v1.21.3)**: the Interface Language option is back in both the home settings and the in-game settings, applies instantly and is remembered. The sound toggle is removed from both places — audio is always on and volume follows the system. A new "First break" setting under Break order lets you choose whether you or the CPU breaks in the opening frame of a new match; when the CPU breaks, the game watches automatically and the CPU places and strikes right away, while later frames still follow winner/alternate breaks. Settings labels got their missing English strings, and the in-game gear now opens the Settings tab directly.
 - **Minimal scene is now the default (v1.21.2)**: a fresh install or cleared save starts in the Minimal room (beige walls, wood floor) instead of the indoor pool hall. Scene picks are written to the local save and restored on the next launch; retired or invalid scene ids in old saves fall back to Minimal automatically, with no need to clear data. The GitHub README now shows all five scenes and the cue-skin screen, and gameplay shots were retaken in the Minimal scene.
 - **Snow scene removed (v1.21.1)**: the snow mountain was the only procedural outdoor terrain scene in the project. Its terrain generator, sky dome, dedicated tone mapping and ball-shadow branch are all gone, cutting the scene list from six to five. The default scene and the save-file fallback became "indoor" at that point (changed to Minimal in v1.21.2), and old saves that picked snow migrate automatically. Main bundle drops from 673 KB to 653 KB.

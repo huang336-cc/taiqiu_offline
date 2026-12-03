@@ -20,14 +20,33 @@ export class Camera {
   // 横屏横向 FOV 上限（度）。超过该宽高比时收窄纵向 FOV，使横向 FOV 回到此值，
   // 球台在超宽屏（如 20:9 手机 2400×1080）上铺满宽度，避免两侧深色留白（黑边）。
   // 约对应 16:9 屏幕在纵向 40° 时的横向 FOV，更宽屏幕的取景与 16:9 一致。
-  static readonly maxHorizontalFovDeg = 60
+  // v1.22.0：改为可变——斯诺克真实 12 尺台需要更宽的横向 FOV 上限
+  static maxHorizontalFovDeg = 60
 
   static configureForRule(ruleType: string) {
-    if (ruleType === "threecushion" || ruleType === "sagu") {
+    if (ruleType === "snooker") {
+      /**
+       * v1.22.0 · 真实 12 尺台（玩区 3.569×1.778m）比八球台长约 27%，
+       * 机位按台面比例拉远（R 在斯诺克页已随模块加载变为小球半径），
+       * 并放宽 FOV 上限，保证整桌长短边都收进画面（预览器实测 fov 67）。
+       */
+      Camera.defaultHeight = R * 18
+      Camera.defaultDistance = R * 49
+      Camera.defaultFovOffset = 6
+      CameraTop.zoomFactor = 0.9
+      Camera.maxHorizontalFovDeg = 70
+    } else if (ruleType === "threecushion" || ruleType === "sagu") {
       Camera.defaultHeight = R * 23
       Camera.defaultDistance = R * 22
       Camera.defaultFovOffset = 6
       CameraTop.zoomFactor = 0.92
+      Camera.maxHorizontalFovDeg = 60
+    } else {
+      Camera.defaultHeight = R * 12
+      Camera.defaultDistance = R * 32
+      Camera.defaultFovOffset = 0
+      CameraTop.zoomFactor = 0.92
+      Camera.maxHorizontalFovDeg = 60
     }
   }
 

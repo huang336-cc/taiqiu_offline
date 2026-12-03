@@ -23,6 +23,7 @@ import { StartAimEvent } from "../../events/startaimevent"
 import { RerackEvent } from "../../events/rerackevent"
 import { fitTableModel, scaleTableModel } from "../../utils/table-scaler"
 import { TableGeometry } from "../../view/tablegeometry"
+import { Camera } from "../../view/camera"
 import { t, foulReason } from "../../utils/i18n"
 import { respotOffTable } from "../../utils/offtable"
 
@@ -41,6 +42,11 @@ export class Snooker implements Rules {
   foulPoints = 0
   rulename = "snooker"
 
+  /**
+   * v1.22.0：真实 12 尺斯诺克桌由 assets.ts 按 rulename 路由到
+   * loadSnookerTable()（scale=1 的米制模型）。此字段仅作旧回退 GLTF
+   * 的占位标识，不再参与主加载路径。
+   */
   static readonly tablemodel = "models/snooker.min.gltf"
 
   readonly container: Container
@@ -169,19 +175,21 @@ export class Snooker implements Rules {
       this.rulename,
       TableConfig.tableSizeFromUrl(this.rulename)
     )
+    // v1.22.0：真实 12 尺台比八球台更长，按台面比例放宽机位与 FOV
+    Camera.configureForRule("snooker")
   }
 
+  /**
+   * v1.22.0：真实 12 尺 GLB 已在 loadSnookerTable() 里按米制真尺寸
+   * 完成 Y-up→Z-up 与台呢对齐，无需旧的经验拉伸 / 贴合校准。
+   * 仅当新模型加载失败、回退到旧通用绿台 GLTF 时才走这里（保持旧行为）。
+   */
   scaleTableModel(scene: any): void {
     const stretch =
       tableModelStretchBySize[TableConfig.tableSizeFromUrl(this.rulename)]
     if (!stretch) return
 
     scaleTableModel(scene, stretch.x, stretch.y)
-    /**
-     * v1.20.7：经验拉伸只保证「看起来像 12ft 斯诺克台」，但模型实测
-     * 3.57×1.84 而物理可运动区只有 3.38×1.65 —— 台呢比库边大一圈，
-     * 球在台面上提前反弹、六袋位置也对不上。这里按物理台面再校准一次。
-     */
     fitTableModel(scene, TableGeometry.tableX * 2, TableGeometry.tableY * 2)
   }
 

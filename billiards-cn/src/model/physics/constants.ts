@@ -48,7 +48,27 @@ export function rollingDecel() {
 export let rho = 0.045 // Han spindown rate
 
 export let m = 0.23
-export let R = 0.03275
+/**
+ * v1.22.0 · 真实 12 尺斯诺克接入：
+ * 球半径默认 0.03275（中式八球 Ø65.5mm）。斯诺克用真实 Ø52.5mm 球，
+ * 半径 0.02625。由于大量物理/AI/相机常量在模块加载时按 R 固化，
+ * 这里在模块初始化时读 URL 的 ruletype：仅斯诺克页面用小球半径，
+ * 其余玩法完全不变。页面按 ruletype 整页跳转加载，互不污染。
+ */
+function initialRadius(): number {
+  try {
+    if (
+      typeof location !== "undefined" &&
+      new URLSearchParams(location.search).get("ruletype") === "snooker"
+    ) {
+      return 0.02625
+    }
+  } catch {
+    /* SSR / jest 无 location 时忽略 */
+  }
+  return 0.03275
+}
+export let R = initialRadius()
 export const g = 9.8
 
 // Mathavan cushion coefficient of restitution

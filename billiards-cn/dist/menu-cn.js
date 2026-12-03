@@ -857,13 +857,12 @@
   /* ---------------- 界面状态 ---------------- */
 
   /**
-   * v1.20.8：暂时关闭的玩法。
-   *
-   * 斯诺克球台模型要重做，先屏蔽入口：卡片保留在首页（灰显 + 「维护中」），
-   * 但点不中、也不会被存档记住。新模型导入后，把这里的 snooker 删掉即可恢复，
-   * 其余逻辑（选中/存档/开局/规则）都不用再动。
+   * v1.22.0：真实 12 尺斯诺克球桌（snooker_table_12ft.glb）已导入并完成
+   * 物理/视觉校准，斯诺克入口恢复开放。此前 v1.20.8 因球台重做临时屏蔽，
+   * 现将 LOCKED_RULES 清空 —— isRuleLocked() 恒为 false，
+   * 选中/存档/开局/规则等下游逻辑无需改动即可全部恢复。
    */
-  var LOCKED_RULES = { snooker: true }
+  var LOCKED_RULES = {}
 
   function isRuleLocked(rule) {
     return !!LOCKED_RULES[rule]

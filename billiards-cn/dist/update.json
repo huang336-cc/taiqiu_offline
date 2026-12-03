@@ -1,13 +1,13 @@
 {
   "app": "billiards-cn",
-  "version": "1.21.3",
-  "build": "261203.1936",
-  "generated": "2026-12-03T11:36:14.318Z",
+  "version": "1.22.0",
+  "build": "261204.0056",
+  "generated": "2026-12-03T16:56:45.810Z",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "1.18.4",
   "notes": "",
-  "totalBytes": 31323531,
+  "totalBytes": 33096416,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -46,8 +46,8 @@
       "h": "f36f54e55ab42ec5eb9e2f751fc7bb293b2bdcef"
     },
     "changelog-data.js": {
-      "s": 598034,
-      "h": "4d11ff6d2c81e5c9a63e321f911c988bc8faf58d"
+      "s": 599078,
+      "h": "c4965f89a73753452230c68fa5543ebd513aa191"
     },
     "css/aiminputs.css": {
       "s": 9814,
@@ -155,27 +155,27 @@
     },
     "help.html": {
       "s": 9634,
-      "h": "2ce768f69d7739b36bfefdbeab510510dfcebde6"
+      "h": "ee4aa4ec07dd90bdbfed43a9901cbc48b3937833"
     },
     "index.html": {
-      "s": 114909,
-      "h": "36cc2af8deacf85f8545038d59baae1a93fefc76"
+      "s": 115980,
+      "h": "915bbd08ce6610e21a754590b805c7324641b8d0"
     },
     "index.js": {
-      "s": 668180,
-      "h": "addc1ec69b88e2d4e1dd8dbc964df5bba3353c67"
+      "s": 669906,
+      "h": "df9854255c64a1bbb606304cb2bc6581663a1ecc"
     },
     "js/home-v2.js": {
       "s": 15386,
       "h": "dd84bce625c7af5a19c0eebeb8548457a9df4bf6"
     },
     "menu-cn.js": {
-      "s": 158895,
-      "h": "e98a9060707c868ab5e4ed2f8dff79f901a702fb"
+      "s": 158888,
+      "h": "1e68c66a8ded140d14e443ff93e2e0b47fc6dda4"
     },
     "menu.html": {
-      "s": 55991,
-      "h": "e7c2b07546e8be605b168453965602f22ccd72f7"
+      "s": 55830,
+      "h": "60dde6c115d66f75cd1d7445f2ff766fba59af87"
     },
     "models/background.bin": {
       "s": 992,
@@ -240,6 +240,10 @@
     "models/pool/pool_table_real_cn8.glb": {
       "s": 1626812,
       "h": "11da0176456dc9742d284f385a9ac2bcffb07fff"
+    },
+    "models/pool/snooker_table_12ft.glb": {
+      "s": 1769212,
+      "h": "321208e830ef4dac8a61888109fcfff1eca14d3f"
     },
     "models/pool/textures/ball_00.png": {
       "s": 3152,
@@ -327,7 +331,7 @@
     },
     "play.html": {
       "s": 35697,
-      "h": "e65603194b75bd90e30d7e9ce6468b7ad84b291b"
+      "h": "5f27428f398e0a812b8eafcbf06dc432926866cb"
     },
     "preview-render.html": {
       "s": 1229,

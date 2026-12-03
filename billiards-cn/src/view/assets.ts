@@ -24,6 +24,7 @@ import {
   applyPoolTableSkin,
   loadRealCn8Table,
   applyRealTableSkin,
+  loadSnookerTable,
 } from "./poolassets"
 import {
   getClothTexture,
@@ -161,6 +162,34 @@ export class Assets {
      * 尺寸不同，硬套会袋口错位，仍用原 GLTF。加载失败（离线缺文件）则回落
      * 到旧的 importGltf 路径，不阻断进游戏。
      */
+    /**
+     * v1.22.0 · 真实 12 尺斯诺克桌。资源包 snooker_table_12ft.glb 是米制
+     * 真尺寸（scale=1），四材质槽固定深绿台呢 + 深胡桃木框，不套 13 款换肤。
+     * 加载失败回退旧通用绿台 GLTF，绝不阻断进游戏。
+     */
+    if (this.rules.rulename === "snooker") {
+      const mountSnooker = (g: Group) => {
+        g.traverse((child: any) => {
+          if (!child.isMesh) return
+          child.receiveShadow = true
+          child.castShadow = true
+        })
+        // 不套换肤：斯诺克桌固定配色
+        this.realTable = false
+        this.poolTable = false
+        this.table = g as unknown as Mesh
+        TableMesh.mesh = g
+        this.done()
+      }
+      loadSnookerTable()
+        .then((g) => mountSnooker(g))
+        .catch((e) => {
+          console.warn("[assets] 真实斯诺克桌加载失败，回退旧 GLTF:", (e as Error)?.message)
+          this.loadLegacyTable()
+        })
+      return
+    }
+
     if (this.rules.asset.includes("p8.min")) {
       /**
        * v1.8.0 三级回退：写实中8桌 → 资源包程序化桌（可精确换肤）→ 旧 GLTF。
