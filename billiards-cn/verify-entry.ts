@@ -3,12 +3,10 @@
  *
  *   npx webpack --config webpack.verify.js
  *   node /root/.codebuddy/artifact/verify84j.js       # 贴图 + 场景健康
- *   node /root/.codebuddy/artifact/check_beach_pos.js # 沙滩落点回归
  *   node /root/.codebuddy/artifact/verify_indoor.js   # 室内提质验证
  */
 import * as THREE from "three"
 import { buildSceneEnvironment, ENV_SPECS } from "./src/view/sceneenvironment"
-import { getBeachTexture, __texStats } from "./src/view/beachtexturefactory"
 import {
   getInteriorTexture,
   __texStats as __interiorTexStats,
@@ -29,7 +27,6 @@ function __sceneStats(root: any) {
   let nan = 0
   let mapped = 0
   let mapNoUv = 0
-  let shrubMeshes = 0
   /** v1.3.85：材质类型 → 数量。用于 R1（室内应为 MeshStandardMaterial）、R3（范围外应为 MeshBasicMaterial）守门断言 */
   const mats: Record<string, number> = {}
   /**
@@ -102,11 +99,8 @@ function __sceneStats(root: any) {
       }
       texRepeats[label] = [map.repeat.x, map.repeat.y]
     }
-    if (o.name === "BeachShrubsMesh") shrubMeshes++
   })
 
-  const repeats = Object.values(texRepeats)
-  const sorted = repeats.slice().sort((a, b) => b[0] - a[0])
   return {
     meshes,
     verts,
@@ -117,8 +111,7 @@ function __sceneStats(root: any) {
     mats,
     mapped,
     mapNoUv,
-    shrubMeshes,
-    texRepeats: { sand: sorted[0] || null, sandFar: sorted[1] || null, all: texRepeats },
+    texRepeats,
   }
 }
 
@@ -172,8 +165,6 @@ export {
   THREE,
   buildSceneEnvironment,
   ENV_SPECS,
-  getBeachTexture,
-  __texStats,
   __sceneStats,
   __tableUvAudit,
   getInteriorTexture,

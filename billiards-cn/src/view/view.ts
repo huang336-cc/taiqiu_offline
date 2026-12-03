@@ -912,7 +912,7 @@ export class View {
      *
      * 户外（雪山）本来就有 sun.castShadow，靠 spec.outdoor 打开；
      * 室内现在也投阴影（indoorDir.castShadow），因此两者取「或」。
-     * 其余场景（沙滩/足球/篮球/UFC）既无阳光也无室内方向光，
+     * 其余场景既无阳光也无室内方向光，
      * shadowMap 保持关闭 —— 不产生任何额外开销。
      */
     if (this.renderer) {
@@ -966,7 +966,7 @@ export class View {
        * 球像哑光塑料珠。environmentIntensity 0.55 是「能映出吊灯长条
        * 高光、又不至于把台呢色洗掉」的实测定值。
        *
-       * 户外场景（雪山/沙滩/球场）保持 null —— 它们的明暗全部烘焙在
+       * 户外场景（雪山）保持 null —— 它们的明暗全部烘焙在
        * 顶点色里（bakeSun 假想太阳），挂室内反射会穿帮。
        * renderer 惰性重建后本方法会再跑一次，WeakMap 缓存保证不重复烘焙。
        */

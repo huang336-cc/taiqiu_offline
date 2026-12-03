@@ -1,13 +1,13 @@
 {
   "app": "billiards-cn",
-  "version": "1.20.10",
-  "build": "261203.0118",
-  "generated": "2026-12-02T17:18:43.093Z",
+  "version": "1.20.11",
+  "build": "261203.0947",
+  "generated": "2026-12-03T01:47:10.640Z",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "1.18.4",
   "notes": "",
-  "totalBytes": 31589198,
+  "totalBytes": 31549333,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -50,8 +50,8 @@
       "h": "f36f54e55ab42ec5eb9e2f751fc7bb293b2bdcef"
     },
     "changelog-data.js": {
-      "s": 589977,
-      "h": "a68b490714cdda7349b6256b266c41d69373c905"
+      "s": 590583,
+      "h": "9dcf7b1cb182a803e860f43513d384e89bfdb814"
     },
     "css/aiminputs.css": {
       "s": 9814,
@@ -162,24 +162,24 @@
       "h": "f253d528a76a71de7b0e47fe5febcdd86ce3085d"
     },
     "index.html": {
-      "s": 106697,
-      "h": "6d7871b1d407f14527f704237c36424e9bf5f29b"
+      "s": 107330,
+      "h": "a13f0929406f5010a10271d6d7ff94609787fd92"
     },
     "index.js": {
-      "s": 687063,
-      "h": "0166557bb5195b542105511982e2688c2fd12564"
+      "s": 672012,
+      "h": "e652d53394efacf2279317f562dbe71feb7920ba"
     },
     "js/home-v2.js": {
       "s": 15328,
       "h": "13577c9d4ad6ba46a09de38f15adef919bdbfa44"
     },
     "menu-cn.js": {
-      "s": 151039,
-      "h": "748035fa4931b82e01dfdb302a2c5daa1fae5897"
+      "s": 150776,
+      "h": "e463aeaacecb2b6c011e991969bc6cd82c51f063"
     },
     "menu.html": {
-      "s": 55658,
-      "h": "ecbb8ce4c26ad14dd0fef693bd74dba1faa7c05b"
+      "s": 55436,
+      "h": "3ea6ead3a2943920182d196cc9dc5e46e7c0f75c"
     },
     "models/background.bin": {
       "s": 992,
@@ -413,10 +413,6 @@
       "s": 2801,
       "h": "db4cb97a410893633d54495cb2d0b5b1ff740720"
     },
-    "previews/scene-beach.jpg": {
-      "s": 4973,
-      "h": "b2749724731765b0ae8b3af5d59a582509b33a4b"
-    },
     "previews/scene-room.jpg": {
       "s": 4484,
       "h": "750195db806caee19c9822fc4a772410622f376e"
@@ -590,12 +586,12 @@
       "h": "6638b4e12b76c656e44ab976ee61d30ef51da1c8"
     },
     "skin-factory.js": {
-      "s": 117375,
-      "h": "d145d68a6983eaf58ee2ffd115d6a459b3b67f7d"
+      "s": 97644,
+      "h": "34f147bdfbd0b2159c9d4cf02239c3aa5c7beb1d"
     },
     "skin-preview-3d.js": {
-      "s": 29616,
-      "h": "690bdf7ba187978ed44237846a9dc0a82b365bd3"
+      "s": 28752,
+      "h": "2c719ef4dd9a337df51a4f10e1df1822ef044da6"
     },
     "sounds/ballcollision.ogg": {
       "s": 24942,
@@ -646,5 +642,7 @@
       "h": "bf551046eac6a9ef50d83ff3b6d0b3f5332d86fa"
     }
   },
-  "deleted": []
+  "deleted": [
+    "previews/scene-beach.jpg"
+  ]
 }

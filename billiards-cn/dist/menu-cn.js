@@ -141,7 +141,6 @@
     "查看回放": "Replays",
     "游戏设置": "Settings",
     "室内": "Room",
-    "沙滩": "Beach",
     "原始森林": "Forest",
     "雪山": "Snow Mountain",
     "足球场": "Soccer",
@@ -496,8 +495,8 @@
   var QUALITY_HINTS = I18N.zh.qualityHint
   var TLINE_LABELS = I18N.zh.tline
 
-  /* v1.8.3：受支持的环境场景（足球场 / 篮球场 / UFC八角笼已下线） */
-  var SCENE_IDS = ["room", "beach", "snow", "tea", "cell", "seed", "min"]
+  /* 受支持的环境场景（足球场 / 篮球场 / UFC八角笼 / 沙滩已下线） */
+  var SCENE_IDS = ["room", "snow", "tea", "cell", "seed", "min"]
 
   var DEFAULTS = {
     lod: 3,
@@ -1615,13 +1614,6 @@ $("setKeepViews").checked = settings.keepAllViews !== false
 
   function drawScenePattern(ctx, W, H, kind, c1, c2, horizonY) {
     switch (kind) {
-      case "beach":
-        ctx.globalAlpha = 0.12
-        ctx.fillStyle = "#000"
-        for (var y = 0; y < horizonY; y += 22)
-          ctx.fillRect(0, y + ((y / 22) % 2 ? 5 : 0), W, 5)
-        ctx.globalAlpha = 1
-        break
       case "snow":
         ctx.fillStyle = "rgba(255,255,255,0.55)"
         for (var s = 0; s < 140; s++) {

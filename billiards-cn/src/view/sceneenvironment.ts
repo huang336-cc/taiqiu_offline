@@ -26,7 +26,6 @@ import {
   RingGeometry,
   CircleGeometry,
   CylinderGeometry,
-  IcosahedronGeometry,
   SphereGeometry,
   BackSide,
   BufferGeometry,
@@ -37,10 +36,9 @@ import {
   Texture,
   SRGBColorSpace,
 } from "three"
-import { makeValueNoise2D, fbm2D, makeSeededRng } from "../utils/noise"
+import { makeValueNoise2D, fbm2D } from "../utils/noise"
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
 import { loadPoolRoom, loadPoolEnvironment } from "./poolassets"
-import { getBeachTexture } from "./beachtexturefactory"
 
 /**
  * 台球桌底沿真实世界 z 坐标（Z-up 世界），用于雪山场景：
@@ -125,11 +123,11 @@ export function getEnvSpec(id: string): EnvSpec {
 export const SNOW_SKY_RADIUS = 145
 
 /**
- * 8 个场景的环境规格（v1.3.63 表驱动，见上方 EnvSpec 注释）。
+ * 环境规格表（v1.3.63 表驱动，见上方 EnvSpec 注释）。
  *
- * `geometric` 目前 snow / beach / room / tea / cell / seed 均为 true —— 早期
+ * `geometric` 目前 snow / room / tea / cell / seed / min 均为 true —— 早期
  * 场景的几何环境在步 3~6 逐个补上后改为 true（view 仍以 buildSceneEnvironment
- * 是否返回 null 为准，表的字段超前不会出错）。
+ * 是否返回 null 为准，表的字段超前不会出错）。沙滩场景已于 v1.20.11 删除。
  */
 export const ENV_SPECS: Record<string, EnvSpec> = {
   // ── 室内场景：墙 + 顶棚，不需要天穹 ──
@@ -149,10 +147,6 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
   // 平行光 + 0.55 半球光，与 ambient 叠加后过曝。所有明暗照旧烘焙进
   // 顶点色（TerrainStyle.bakeSun 是假想太阳，与场景真实光源无关），
   // 环境物体与球桌各走各的着色路径、互不干扰。
-  beach: {
-    far: 140, skyRadius: 110, outdoor: false, fog: null,
-    realShadow: false, indoor: false, geometric: true,
-  },
   // ── 雪山（golden 基准，参数与 v1.3.62 完全一致）──
   snow: {
     far: SNOW_SKY_RADIUS + 20,
@@ -297,8 +291,6 @@ export function buildSceneEnvironment(sceneId: string): Group | null {
   switch (sceneId) {
     case "snow":
       return buildSnowMountainV3()
-    case "beach":
-      return buildBeach()
     case "room":
       return buildIndoorScene(sceneId)
     case "tea":
@@ -571,12 +563,10 @@ interface TerrainStyle {
    * 会把整片地形倒进同一显示色（如雪山：纯白、几乎无明暗），贴图必须返回
    * null —— 因为 `envMaterial` 是 `finalColor = 顶点色 × 贴图色`，纯色地形上
    * 挂一张细节贴图，等于把细节**直接画在**白面上，纹理对比度会加倍暴露、
-   * 呈现为噪点。沙滩有从湿沙到干沙的连续明暗过渡，贴图只做 ±5% 的微调，
-   * 才安全。
+   * 呈现为噪点。
    *
-   * 两张不同 repeat 的贴图**各自预建**（见 beachtexturefactory），禁用 clone()：
-   * `disposeEnvGroup()` 不 dispose map，clone 出来的贴图的 image 是同一份，
-   * 一旦某处释放就会连坐另一处。
+   * 贴图须各自预建，禁用 clone()：`disposeEnvGroup()` 不 dispose map，clone
+   * 出来的贴图的 image 是同一份，一旦某处释放就会连坐另一处。
    */
   map?: () => Texture | null
 }
@@ -707,7 +697,7 @@ function buildTerrainBand(band: TerrainBand, style: TerrainStyle): Mesh {
    *
    * RingGeometry 自带 uv（归一化到 [0,1] 的方形），整块环带只用一张贴图的
    * 一小块，靠 `repeat` 铺开。顶点色的光照与雾都已烘好，贴图只提供
-   * ±5% 明度扰动（见 beachtexturefactory 的「明度 ≥0.8」铁律），
+   * ±5% 明度扰动（贴图须接近白，「明度 ≥0.8」铁律），
    * `finalColor = 顶点色 × 贴图色` 因此只微调明暗、不改色调。
    */
   const mapTex = style.map ? style.map() : null
@@ -745,9 +735,9 @@ function buildTerrainBand(band: TerrainBand, style: TerrainStyle): Mesh {
  * 要求所有输入几何体都有 position / normal / color 属性且非索引。
  *
  * v1.3.84j：新增 `opts.uv` —— 合并时一并搬运 uv 属性。
- * 沙滩近景绿植要挂 `foliage` 贴图，而 `map` 必须有 uv 才能采样；
- * 原来这个函数只搬 position/normal/color，合并后 uv 就丢了，贴图会失效。
- * 默认 false，现有调用（球场/UFС/室内等）行为完全不变。
+ * 环境物体挂细节贴图时，`map` 必须有 uv 才能采样；原来这个函数只搬
+ * position/normal/color，合并后 uv 就丢了，贴图会失效。默认 false，
+ * 现有调用行为完全不变。
  * 注意：开启时**每个**输入几何体都必须带 uv，否则跳过该属性并保持不合并 uv。
  */
 function mergeColored(
@@ -873,7 +863,7 @@ export function bakeVertices(
  * —— 这正是「画面像色块平涂、没有立体感」的根因。
  *
  * ⚠️ 为什么必须传参分流、不能全局换：
- * 本函数同时服务 beach / snow 等户外场景。这些场景
+ * 本函数同时服务 snow 等户外场景。这些场景
  * `outdoor` 为 false（snow 除外），太阳光与半球光都隐藏，环境物体**只吃**
  * view.ts 里那盏 `AmbientLight(0x009922, 0.3)`（绿、强度 0.3）。全局换 PBR
  * 会让它们整体变暗约九成并染绿。所以默认行为保持 basic 不变，只有显式
@@ -1085,855 +1075,6 @@ export function buildSnowMountainV3(): Group {
 }
 
 // ══════════════════════════════════════════════════════════════════════
-// 沙滩（v1.3.63 步 3）
-//
-// 参考雪山的「程序化地形 + 显示空间着色」，但地貌换成沙丘 + 海面。
-//
-// 与雪山最关键的差别是**海面外缘可见**：雪山地形外缘 r=120 处的视角在
-// 画面顶边之外（被裁掉），所以 haze 只需 0.35；而水平海面延伸到无穷远
-// 时视角趋近 0°（水平线），恒在画面内 —— 外缘必须靠 haze 淡到 1.0，
-// 且雾色要等于天穹下半球色，否则会露出一条「世界尽头」的硬边。
-// ══════════════════════════════════════════════════════════════════════
-
-const BEACH_TERRAIN = {
-  /** 球桌所在的沙滩平台半径（与雪山一致，留出约 2m 沙地裙边） */
-  R0: 4.0,
-  /** 岸线半径：沙丘地形到这里结束，之外交给海面 */
-  SHORE: 14,
-  /**
-   * 海平面高度。低于球桌底沿 0.35m —— 由 aim 可见窗口
-   * z ∈ [0.295 − 0.087·d, …] 反推：水面要 d > 9.7m 才露出台边。
-   */
-  SEA_Z: -0.55,
-  /** 海面外缘（须 < 天穹半径 110） */
-  OUTER: 60,
-  SKIN: 0.012,
-  /** 沙丘最大高度 */
-  DUNE_H: 0.5,
-  DUNE_RAMP0: 4.5,
-  DUNE_RAMP1: 9,
-}
-
-const BEACH_NOISE = {
-  /** 沙丘特征尺度约 7m —— 比雪山的 17m 密，沙丘才够碎 */
-  K: 0.14,
-  OCT: 4,
-  DET_F: 3.2,
-  DET_OCT: 3,
-  /** 风纹：高频细密沙纹，只影响明暗不改轮廓 */
-  RIPPLE_F: 7.5,
-  RIPPLE_OCT: 3,
-  RIPPLE_AMP: 0.05,
-  AZ_SCALE: 1.5,
-  AZ_OCT: 3,
-  AZ_LO: 0.3,
-  AZ_HI: 0.7,
-  AZ_MIN: 0.4,
-  AZ_SPAN: 1.0,
-  AZ_DRIFT: 0.01,
-}
-
-/**
- * 沙滩着色。沙子反照率比雪低得多（0.85 → 0.62），且沙地互反射强，
- * 所以环境光抬到 0.42（雪山 0.29）、太阳压到 0.78（雪山 1.15）——
- * 否则同一套参数下沙滩会像曝过度的雪。
- */
-const BEACH_SHADE = {
-  AMB: [0.42, 0.44, 0.47],
-  SUN: [0.78, 0.75, 0.68],
-  /** 沙丘很平缓，GAMMA 取 1.2（雪山 1.35）避免暗部糊成一片 */
-  GAMMA: 1.2,
-}
-
-/**
- * 假想太阳：方位与场景真实平行光 (9,-6,26) 一致，仰角压到 35°。
- * 高仰角下近乎水平的沙地 N·L 恒定（≈sin θ），明暗全被抹平。
- */
-const BEACH_BAKE_SUN = [0.681, -0.454, 0.574]
-
-/** 天穹地平线色 / 下半球色，同时也是 haze 的目标色（海天一色） */
-const BEACH_HORIZON_HEX = 0xe8f4fa
-/** 0xe8f4fa 的显示空间分量 —— haze 在显示空间混合，直接用 sRGB 值 */
-const BEACH_HAZE_COLOR = [0.9098, 0.9569, 0.9804]
-
-/**
- * 大气透视：MAX 必须到 1.0。
- * START/END 取 26/58 —— 沙丘带（r<14）完全不受雾影响，海面从 26m
- * 起淡出，到 58m 已是纯雾色，与天穹下半球无缝衔接。
- */
-const BEACH_HAZE = {
-  START: 26,
-  END: 58,
-  MAX: 1.0,
-  COLOR: BEACH_HAZE_COLOR,
-}
-
-/** 沙滩地形高度场：R0 平台 → smoothstep 降入海面 → SHORE 之外保持水下 */
-function beachFloorZ(r: number): number {
-  const base = GROUND_Z - BEACH_TERRAIN.SKIN
-  const seaBed = BEACH_TERRAIN.SEA_Z - 0.06
-  if (r <= BEACH_TERRAIN.R0) return base
-  if (r >= BEACH_TERRAIN.SHORE) return seaBed
-  const t = (r - BEACH_TERRAIN.R0) / (BEACH_TERRAIN.SHORE - BEACH_TERRAIN.R0)
-  return base + (seaBed - base) * (t * t * (3 - 2 * t))
-}
-
-/** 沙丘振幅：从 RAMP0 长起，接近岸线时归零（沙丘不长在水里） */
-function beachAmpAt(r: number, ang: number, nC: Noise2D): number {
-  const grow = smoothstep(BEACH_TERRAIN.DUNE_RAMP0, BEACH_TERRAIN.DUNE_RAMP1, r)
-  const fade = 1 - smoothstep(BEACH_TERRAIN.SHORE - 4, BEACH_TERRAIN.SHORE, r)
-  const u =
-    Math.cos(ang) * BEACH_NOISE.AZ_SCALE + r * BEACH_NOISE.AZ_DRIFT + 8.4
-  const v =
-    Math.sin(ang) * BEACH_NOISE.AZ_SCALE - r * BEACH_NOISE.AZ_DRIFT * 0.7 + 23.6
-  const n = fbm2D(nC, u, v, BEACH_NOISE.AZ_OCT)
-  const mask =
-    BEACH_NOISE.AZ_MIN +
-    BEACH_NOISE.AZ_SPAN *
-      smoothstep(BEACH_NOISE.AZ_LO, BEACH_NOISE.AZ_HI, n)
-  return BEACH_TERRAIN.DUNE_H * grow * fade * mask
-}
-
-/** 沙丘高度：fbm 取原值（沙丘是圆润的，不用雪山的 ridged 变换） */
-function beachTerrainZ(
-  r: number,
-  ang: number,
-  nA: Noise2D,
-  nB: Noise2D,
-  nC: Noise2D
-): number {
-  const k = BEACH_NOISE.K
-  const u = Math.cos(ang) * r * k + 3.7
-  const v = Math.sin(ang) * r * k + 19.1
-  const f = fbm2D(nA, u, v, BEACH_NOISE.OCT)
-  const det = fbm2D(nB, u * BEACH_NOISE.DET_F, v * BEACH_NOISE.DET_F, BEACH_NOISE.DET_OCT)
-  const h = Math.min(1, Math.max(0, f * 0.75 + det * 0.25))
-  // 风纹：乘以 h 让谷底保持平整，避免把地形压出空洞
-  const ripple =
-    (fbm2D(nB, u * BEACH_NOISE.RIPPLE_F + 2.3, v * BEACH_NOISE.RIPPLE_F + 5.1, BEACH_NOISE.RIPPLE_OCT) -
-      0.5) *
-    BEACH_NOISE.RIPPLE_AMP *
-    h
-  return beachFloorZ(r) + beachAmpAt(r, ang, nC) * h + ripple
-}
-
-// 沙滩调色板
-const BEACH_C_WET = new Color(0xb89a66) // 湿沙/谷底：暖深
-const BEACH_C_DRY = new Color(0xead2a0) // 干沙/丘顶：亮金
-const BEACH_C_FOAM = new Color(0xf2f6f4) // 浪花泡沫
-
-const BEACH_STYLE: TerrainStyle = {
-  floorZ: beachFloorZ,
-  ampAt: beachAmpAt,
-  heightZ: beachTerrainZ,
-  shade: BEACH_SHADE,
-  bakeSun: BEACH_BAKE_SUN,
-  haze: BEACH_HAZE,
-  // 海面外缘可见，雾必须在光照之后施加才能与天穹同色（见 TerrainStyle 注释）
-  hazeAfterShade: true,
-  ampFloor: 0.02,
-  hTFallback: 0.55,
-  name: "BeachTerrain",
-  albedo(out, ctx) {
-    const { hT, r } = ctx
-    // 湿沙（谷底/近水）→ 干沙（丘顶）
-    out.copy(BEACH_C_WET).lerp(BEACH_C_DRY, smoothstep(0.06, 0.94, hT))
-    // 岸线泡沫：SHORE 附近一条白带，柔化沙与水的分界
-    const foam =
-      1 - smoothstep(0.15, 1.5, Math.abs(r - BEACH_TERRAIN.SHORE + 0.25))
-    if (foam > 0) out.lerp(BEACH_C_FOAM, foam * 0.55)
-  },
-}
-
-/**
- * 海面：一块从 SHORE−2 铺到 OUTER 的环，顶点色直接算最终显示色。
- *
- * 不用 TerrainStyle —— 它是平的，只有波纹与远近色变，走专用逻辑更清楚。
- * 关键同样是 haze：r→OUTER 必须淡到 1.0，且与天穹下半球同色。
- */
-function buildBeachSea(): Mesh {
-  const geo = new RingGeometry(
-    BEACH_TERRAIN.SHORE - 2,
-    BEACH_TERRAIN.OUTER,
-    224,
-    24
-  )
-  const pos = geo.attributes.position
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i)
-    const y = pos.getY(i)
-    const r = Math.hypot(x, y)
-    // 极轻微的涌浪：振幅 1.2cm，只为让高光有一点起伏
-    const w = Math.sin(r * 0.9 + Math.atan2(y, x) * 3) * 0.012
-    pos.setZ(i, BEACH_TERRAIN.SEA_Z + w)
-  }
-  geo.computeVertexNormals()
-
-  const nrm = geo.attributes.normal
-  const colors = new Float32Array(pos.count * 3)
-  const cNear = new Color(0x35c9c0) // 近岸青绿松石（更通透）
-  const cFar = new Color(0x0a5a9e) // 远海钴蓝（更深邃）
-  const cFoam = new Color(0xe8f6f2)
-  const tmp = new Color()
-  const { AMB, SUN, GAMMA } = BEACH_SHADE
-  const [sx, sy, sz] = BEACH_BAKE_SUN
-  for (let i = 0; i < pos.count; i++) {
-    const px = pos.getX(i)
-    const py = pos.getY(i)
-    const r = Math.hypot(px, py)
-    const ang = Math.atan2(py, px)
-    const nx = nrm.getX(i)
-    const ny = nrm.getY(i)
-    const nz = nrm.getZ(i)
-    // 近岸 → 远海的色变：前 25m 完成
-    tmp.copy(cNear).lerp(cFar, smoothstep(0, 25, r))
-    // 海面反光：涌浪造成的法线扰动 → 明暗
-    const nd = Math.max(0, nx * sx + ny * sy + nz * sz)
-    const ndc = Math.pow(nd, GAMMA)
-    // 波纹：让海面在 aim 下不是一块死板渐变
-    const ripple =
-      1 +
-      0.09 * Math.sin(r * 1.7 + ang * 2.3) +
-      0.055 * Math.sin(r * 4.1 - ang * 5)
-    let dr = SRGBToDisplay(tmp.r) * (AMB[0] + SUN[0] * ndc) * ripple
-    let dg = SRGBToDisplay(tmp.g) * (AMB[1] + SUN[1] * ndc) * ripple
-    let db = SRGBToDisplay(tmp.b) * (AMB[2] + SUN[2] * ndc) * ripple
-    /**
-     * v1.3.84j：海面横向碎光。
-     *
-     * 原来的 `ripple` 是两条正弦叠加，在极坐标下是**同心圆 + 螺旋**——
-     * 静态时看不太出来，一旦相机随球路晃动，整片海面会像唱片一样整体
-     * 转，非常假。真实海面的闪烁是「横向的、破碎的、互不相干的」短亮
-     * 线，由不同角度、不同波长的毛细波干涉而成。
-     *
-     * 这里叠两组交叉行波（相位一个随 +ang、一个随 −ang），再**取两者
-     * 乘积的正部**：只在两组波峰同时经过的位置出亮点，于是自动得到
-     * 「短横线」而不是连续条纹。波段限制在 r ∈ [6, 58]（岸线泡沫到
-     * 地平线之间），刚好避开岸边白线与 haze 饱和区。
-     *
-     * 幅度 0.40 是刻意偏大的：它作用在已经乘完光照的颜色上，属于
-     * 「镜面高光」语义，稍亮一点才读得出「波光」而不是「水色不匀」。
-     */
-    const glintBand = smoothstep(6, 30, r) * (1 - smoothstep(48, 58, r))
-    if (glintBand > 0) {
-      const g1 = Math.sin(r * 2.7 + ang * 11.0)
-      const g2 = Math.sin(r * 5.3 - ang * 19.0)
-      const glint = Math.max(0, g1 * g2) * 0.4 * glintBand
-      dr += glint
-      dg += glint * 0.98
-      db += glint * 0.92
-    }
-    // 岸边碎浪白线
-    const surf = 1 - smoothstep(0, 1.8, r - (BEACH_TERRAIN.SHORE - 2))
-    if (surf > 0) {
-      const s = surf * 0.5
-      dr += (SRGBToDisplay(cFoam.r) - dr) * s
-      dg += (SRGBToDisplay(cFoam.g) - dg) * s
-      db += (SRGBToDisplay(cFoam.b) - db) * s
-    }
-    /**
-     * v1.3.84i：远海「日光带」。
-     *
-     * 真实海景里海天交界处总有一条比两侧都亮的横带（阳光在海面的高反射
-     * 散射）。原实现只有一条 hover 渐变压过去，海平线是「深蓝撞浅蓝」，
-     * 分界读起来发闷。这里在 haze 之前先往地平线色提一档亮度，峰值落在
-     * r≈42m（正好是海面中远段），形成一条柔和的亮带。
-     */
-    const sunGlint = smoothstep(18, 42, r) * (1 - smoothstep(44, 58, r))
-    if (sunGlint > 0) {
-      const g0 = sunGlint * 0.5
-      dr += (BEACH_HAZE.COLOR[0] * 1.06 - dr) * g0
-      dg += (BEACH_HAZE.COLOR[1] * 1.06 - dg) * g0
-      db += (BEACH_HAZE.COLOR[2] * 1.06 - db) * g0
-    }
-    // 大气透视：到 OUTER 处必须到满值（否则露出世界尽头硬边）
-    const haze =
-      BEACH_HAZE.MAX * smoothstep(BEACH_HAZE.START, BEACH_HAZE.END, r)
-    dr += (BEACH_HAZE.COLOR[0] - dr) * haze
-    dg += (BEACH_HAZE.COLOR[1] - dg) * haze
-    db += (BEACH_HAZE.COLOR[2] - db) * haze
-    tmp.setRGB(
-      Math.min(1, Math.max(0, dr)),
-      Math.min(1, Math.max(0, dg)),
-      Math.min(1, Math.max(0, db)),
-      SRGBColorSpace
-    )
-    colors[i * 3] = tmp.r
-    colors[i * 3 + 1] = tmp.g
-    colors[i * 3 + 2] = tmp.b
-  }
-  geo.setAttribute("color", new BufferAttribute(colors, 3))
-  const mesh = new Mesh(
-    geo,
-    new MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: envFogEnabled })
-  )
-  mesh.name = "BeachSea"
-  mesh.castShadow = false
-  mesh.receiveShadow = false
-  return mesh
-}
-
-/**
- * 礁石：给 aim 视角中景补细节。
- *
- * 禁区：俯视相机视野半径只有 0.94m（横屏短边）~1.68m（竖屏）—— 俯视时
- * 球桌之外几乎什么都看不见。礁石放在 r ≥ 2.6 之外，俯视完全不入画；
- * aim 视角水平半角 18.37°，d > 7.8m 起才看得见，正好落在中景。
- *
- * ══════════════════════════════════════════════════════════════════════
- * v1.3.84j 重建：修掉「一堆黑色三棱锥纸板」
- * ══════════════════════════════════════════════════════════════════════
- *
- * 真机截图显示礁石是一堆**纯黑的三棱锥纸板**：平面、锐角、全黑、朝同一侧倒。
- * 三个叠加的成因：
- *
- *   1. **面数太少** —— `IcosahedronGeometry(s, 0)` 只有 20 个面，顶点抖动又把
- *      z 压到 0.5~1.1 倍 → 变成扁平的尖锥。20 面在掠射光下就是「纸板三角」。
- *
- *   2. **光照项没有下限** —— 原式 `nd = max(0, 法线·光向)`，背光面 `nd = 0` →
- *      颜色 = `albedo × AMB`，而 `BEACH_SHADE.AMB = [0.42, 0.44, 0.47]`。
- *      深色岩石 `0x5c5347`（≈0.36,0.33,0.28）乘完只剩 **0.15 左右 → 几乎纯黑**。
- *      这是「黑纸板」的主因，不是颜色选错了。
- *
- *   3. **球面 UV 不可用** —— `IcosahedronGeometry` 继承 `PolyhedronGeometry`
- *      的球面 UV，极点畸变严重，直接贴岩石纹理会被拉花成放射状。
- *
- * 对应三条修复：
- *   · 细分 0 → 2（20 面 → 320 面），并**压扁成石块**（`z × 0.62~0.82`）、
- *     法线向天顶混合，得到圆润的鹅卵石／礁石轮廓，而不是尖锥。
- *   · 光照加**半球补光**（`+0.20 × hemi`，hemi = 朝上程度）：背光面不再掉到 0，
- *     同时提亮岩石底色（cLo/cHi 由 0x5c5347/0x8d8375 → 0x7a7062/0x9a9084）。
- *   · **自算三平面 UV**：按顶点法线主轴选投影平面，避免极点畸变。
- *
- * 另挂 `rock` 贴图（明度 ≥0.8 的细节层，见 beachtexturefactory.ts 的铁律）。
- */
-function buildBeachRocks(): Group {
-  const g = new Group()
-  g.name = "BeachRocks"
-  const rng = makeSeededRng(4211)
-  // v1.3.84j：提亮岩石底色。原来 0x5c5347 太深，在 0.42 的环境光下直接发黑。
-  const cLo = new Color(0x7a7062)
-  const cHi = new Color(0x9a9084)
-  const tmp = new Color()
-  const { AMB, SUN, GAMMA } = BEACH_SHADE
-  // 礁石用固定的斜上方光照，配合多面体产生块面感
-  const L = [0.681, -0.454, 0.574]
-  // v1.3.84j：半球补光强度。0.20 让背光面从「纯黑」提到「深灰」，是修复发黑的关键。
-  const HEMI = 0.2
-  const rockTex = getBeachTexture("rock")
-  const rockGeos: BufferGeometry[] = []
-  /**
-   * v1.3.84i：礁石 14 → 24 块，半径 2.6~9.0m → 2.6~14m。
-   * v1.3.84k：**上限从 14m 收到 11.5m** —— 修「石头泡在海里」。
-   *
-   * 原上限 14m 正好是沙地带的尽头，那里沙地基准已降到 −0.610、低于
-   * 海面 −0.55，沙丘振幅也衰减到 0 —— 最外圈礁石会直接泡在水中。
-   * 海水浮力/折射都没做，泡水必然穿帮。
-   *
-   * 出水沙地的实际范围是 r ≈ 7.5~12.8（沙地基准整条带都在海面之下，
-   * 全靠沙丘起伏顶出来；且海面环带从 r=12 起铺开、会盖住更外的沙地），
-   * 但礁石**可以**放在更近处：它沉 s×0.42、半径也小（r=2.6 处 s 仅
-   * 0.18），沙地平台（r<4）够高，近景礁石一直是正常的。所以只收上限、
-   * 不动下限 —— 近处保持「半埋在沙里」的既有观感。
-   */
-  for (let i = 0; i < 24; i++) {
-    const ang = rng() * Math.PI * 2
-    const r = 2.6 + rng() * 8.9
-    const s = 0.18 + rng() * 0.3 + (r - 2.6) * 0.022
-    // 细分 2 = 320 面：足够圆润，又不至于顶点爆炸（24 块 × 320 面 ≈ 7.7k 面）
-    const geo = new IcosahedronGeometry(s, 2)
-    const pos = geo.attributes.position
-    // 压扁系数：把球压成「半埋在沙里的石块」（z 轴压到 62%~82%）
-    const flattenZ = 0.62 + rng() * 0.2
-    for (let v = 0; v < pos.count; v++) {
-      // 圆润抖动：0.86~1.08，刻意**不下压 z**（旧版 z×(0.5+rng×0.6) 是尖锥元凶）
-      pos.setXYZ(
-        v,
-        pos.getX(v) * (0.86 + rng() * 0.22),
-        pos.getY(v) * (0.86 + rng() * 0.22),
-        pos.getZ(v) * (0.86 + rng() * 0.22)
-      )
-    }
-    // 压扁（在 computeVertexNormals 之前做，法线才正确）
-    for (let v = 0; v < pos.count; v++) {
-      pos.setZ(v, pos.getZ(v) * flattenZ)
-    }
-    geo.computeVertexNormals()
-
-    // ── 自算三平面 UV（避开 Icosahedron 球面 UV 的极点畸变）──
-    const uv = new Float32Array(pos.count * 2)
-    const denom = Math.max(1e-6, s * 2)
-    for (let v = 0; v < pos.count; v++) {
-      const x = pos.getX(v)
-      const y = pos.getY(v)
-      const z = pos.getZ(v)
-      const ax = Math.abs(x)
-      const ay = Math.abs(y)
-      const az = Math.abs(z)
-      let u: number
-      let vv: number
-      if (az >= ax && az >= ay) {
-        // 法线偏 Z（顶/底面）→ 投影到 XY 平面
-        u = (x / denom) * 0.5 + 0.5
-        vv = (y / denom) * 0.5 + 0.5
-      } else if (ax >= ay) {
-        // 法线偏 X（侧面）→ 投影到 YZ 平面
-        u = (z / denom) * 0.5 + 0.5
-        vv = (y / denom) * 0.5 + 0.5
-      } else {
-        // 法线偏 Y（侧面）→ 投影到 XZ 平面
-        u = (x / denom) * 0.5 + 0.5
-        vv = (z / denom) * 0.5 + 0.5
-      }
-      uv[v * 2] = u
-      uv[v * 2 + 1] = vv
-    }
-    geo.setAttribute("uv", new BufferAttribute(uv, 2))
-
-    const nrm = geo.attributes.normal
-    const colors = new Float32Array(pos.count * 3)
-    for (let v = 0; v < pos.count; v++) {
-      const nx = nrm.getX(v)
-      const ny = nrm.getY(v)
-      const nz = nrm.getZ(v)
-      // 朝上的面用亮色、侧面用深色：配合半球补光形成体积感
-      tmp.copy(cLo).lerp(cHi, smoothstep(-0.4, 0.9, nz))
-      const nd = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2])
-      const ndc = Math.pow(nd, GAMMA)
-      /**
-       * 半球补光：hemi = 0.5 + 0.5·nz（朝上 1、朝下 0）。
-       * 这是修复「背光面纯黑」的核心 —— 原式只有 AMB + SUN·ndc，
-       * nd=0 时只剩 AMB=0.42，深色岩石直接黑掉。
-       */
-      const hemi = 0.5 + 0.5 * nz
-      let dr = SRGBToDisplay(tmp.r)
-      let dg = SRGBToDisplay(tmp.g)
-      let db = SRGBToDisplay(tmp.b)
-      const haze =
-        BEACH_HAZE.MAX * smoothstep(BEACH_HAZE.START, BEACH_HAZE.END, r)
-      dr += (BEACH_HAZE.COLOR[0] - dr) * haze
-      dg += (BEACH_HAZE.COLOR[1] - dg) * haze
-      db += (BEACH_HAZE.COLOR[2] - db) * haze
-      const litR = AMB[0] + SUN[0] * ndc + HEMI * hemi
-      const litG = AMB[1] + SUN[1] * ndc + HEMI * hemi
-      const litB = AMB[2] + SUN[2] * ndc + HEMI * hemi
-      tmp.setRGB(
-        Math.min(1, dr * litR),
-        Math.min(1, dg * litG),
-        Math.min(1, db * litB),
-        SRGBColorSpace
-      )
-      colors[v * 3] = tmp.r
-      colors[v * 3 + 1] = tmp.g
-      colors[v * 3 + 2] = tmp.b
-    }
-    geo.setAttribute("color", new BufferAttribute(colors, 3))
-    // v1.3.94：把自转与落位烘进几何（mergeColored 只搬属性、不应用矩阵），
-    // 24 块礁石合并为单个 Mesh，省下 23 个 draw call。
-    geo.rotateZ(rng() * Math.PI * 2)
-    geo.translate(
-      Math.cos(ang) * r,
-      Math.sin(ang) * r,
-      // 半埋在沙里：下沉多一点，露出的部分才像「礁石」而不是「摆件」
-      beachFloorZ(r) - s * 0.42
-    )
-    rockGeos.push(geo)
-  }
-  const rockMesh = new Mesh(
-    mergeColored(rockGeos, { uv: true }),
-    new MeshBasicMaterial({
-      vertexColors: true,
-      toneMapped: false,
-      fog: envFogEnabled,
-      map: rockTex,
-    })
-  )
-  rockMesh.name = "BeachRockMesh"
-  rockMesh.castShadow = false
-  rockMesh.receiveShadow = false
-  g.add(rockMesh)
-  return g
-}
-
-/**
- * ⚠️ v1.3.84l：**椰树（`buildBeachPalms`）已彻底删除，不要再加回来。**
- *
- * 它存在过两版（84i~84k），两次都被真机截图否定：
- *
- *   84i —— 外沿扩到 40m，**忘了岸线只有 14m**，26 根里 20 根种进海里；
- *          加上不做树冠，用户看到的就是「海里插了一排光杆柱子」。
- *   84k —— 半径收进 8~11.5m 的出水沙地带，位置对了，但**问题不在位置**。
- *
- * 根本矛盾：`aim` 可见窗口 z ∈ [0.295 − 0.087·d, 0.295 + 0.0354·d]，
- * d=20m 处只能看到 1.0m 高 —— <strong>椰树的树干必然被画面顶边截断</strong>，
- * 永远只能看到一个没有顶的圆柱。树冠要到 d≈282m 才进画（那时树干已细到
- * 看不见），所以「树干入画、树冠不入画」是相机几何决定的死结：
- * 只要画树干，就一定是「柱子」；要画得像树，就得做树冠，而树冠永远不可见。
- *
- * 用户最终决定：**整个删掉，不留任何树**。沙滩的高度层改由礁石（r 2.6~11.5）
- * 与矮灌木丛（r 8~11.5，高 ≤0.45m）承担 —— 它们的尺度在可见窗口内是
- * 完整的，不会被截断，也就不会产生「这是个什么东西」的疑问。
- */
-
-/**
- * 近景绿植：沙滩上成丛的矮灌木／海草。
- *
- * ══════════════════════════════════════════════════════════════════════
- * 为什么是「扁平叶簇」而不是「锥体／球体」
- * ══════════════════════════════════════════════════════════════════════
- *
- * 前几个版本的教训很直接：在掠射视角下，**低多边形的锥体会变成尖刺、
- * 低多边形的球体会变成黑色圆盘**。它们都有共同的毛病 —— 轮廓上没有
- * 「叶片」这种细碎、带缺口的结构，一旦法线朝向不利（背光面 nd=0），
- * 整块就是一个纯色多边形，看起来像摆件。
- *
- * 叶片不同：单个叶片是压扁的多面体（z 压到 35%），轮廓本身就是扁的，
- * 掠射时呈现一条斜向的细长面 —— 哪怕单个叶片颜色有偏差，一堆叶片
- * 交错叠在一起也会自动形成「蓬松的团」。这是「形状正确」压过
- * 「光照正确」的少数情况。
- *
- * 位置策略（与礁石同理，见 buildBeachRocks）：
- *   · r ∈ [8, 11.5] —— **必须落在真正能露出水面的沙地上**。这一点踩过坑：
- *     沙地基准 `beachFloorZ(r)` 在整条沙丘带上都低于海面（−0.55），沙子
- *     全靠 `DUNE_H = 0.5` 的沙丘起伏顶出来，而沙丘振幅 `grow × fade` 只在
- *     **r ≈ 7.5~12.8** 之间才够高，且海面环带从 **r = 12** 起铺开。取到
- *     区间外的丛会整丛泡在水里 —— 真机截图里就是「海里插的柱子」那类穿帮。
- *   · 俯视相机视野半径只有 0.94~1.68m，这个半径完全不入画，不会挡球桌。
- *   · 高 ≤ 0.45m —— 必须压在画面下缘附近。aim 可见窗口在 d=8m 处
- *     只有 z ∈ [0.295−0.70, 0.295+0.28] 里可见，太高会顶到画面外。
- *
- * 光照：与礁石同一套（半球补光 HEMI = 0.20），否则背光叶片会掉到
- * `albedo × AMB` ≈ 0.25 亮度，近景一片黑。叶片两面都有，法线方向
- * 分布极散，没有半球补光几乎必然出现黑块。
- */
-function buildBeachShrubs(): Group {
-  const g = new Group()
-  g.name = "BeachShrubs"
-  const rng = makeSeededRng(7723)
-  // 叶绿：背面深、朝天面亮 —— 插值轴用「法线朝上程度」，与叶片的
-  // 双面观感一致（朝上的叶面受光、朝下的叶背在阴影里）
-  const cLo = new Color(0x3f6b3a)
-  const cHi = new Color(0x6f9f52)
-  const tmp = new Color()
-  const { AMB, SUN, GAMMA } = BEACH_SHADE
-  const L = [0.681, -0.454, 0.574]
-  const HEMI = 0.2
-  const foliageTex = getBeachTexture("foliage")
-  const geos: BufferGeometry[] = []
-  /**
-   * 18 丛。每丛 6~10 片叶 —— 片数少了不成团，多了顶点数上升但视觉收益
-   * 递减（叶片互相遮挡）。18 丛 × 平均 8 片 = 约 144 片，片均
-   * `IcosahedronGeometry(_, 1)` = 80 面，合计约 11.5k 面，可接受。
-   */
-  for (let i = 0; i < 18; i++) {
-    const ang = rng() * Math.PI * 2
-    // 与椰树/礁石同一段出水沙地：8~11.5m
-    const r = 8 + rng() * 3.5
-    const cx = Math.cos(ang) * r
-    const cy = Math.sin(ang) * r
-    // 直接复用地形带的种子，保证灌木丛**贴着**它脚下那块沙丘的高度，
-    // 不会悬空或陷进沙里（种子一致 → 高度函数取值一致）。
-    // 只用 bands[0] 一组即可：两条带本来就是同一组种子（见 bands 定义），
-    // 高度函数在任何半径上取值都相同。
-    const cz = beachTerrainZ(
-      r,
-      ang,
-      noise2D(211),
-      noise2D(733),
-      noise2D(419)
-    )
-    const blades = 6 + Math.floor(rng() * 5)
-    for (let b = 0; b < blades; b++) {
-      // 叶片尺寸随机、位置在丛内散开：同一丛的叶片不能太像
-      const leaf = 0.1 + rng() * 0.14
-      const geo = new IcosahedronGeometry(leaf, 1)
-      const pos = geo.attributes.position
-      // 每片叶子的主朝向（丛内偏移）：水平半径 0~0.16m、高度 0~0.13m
-      const lx = (rng() - 0.5) * 0.32
-      const ly = (rng() - 0.5) * 0.32
-      const lz = rng() * 0.13
-      // 叶片倾角：0.2~0.9 rad 朝上，让叶片呈「张开」的姿态而不是平摊
-      const tilt = 0.2 + rng() * 0.7
-      const roll = rng() * Math.PI * 2
-      const ct = Math.cos(tilt)
-      const st = Math.sin(tilt)
-      const cr = Math.cos(roll)
-      const sr = Math.sin(roll)
-      for (let v = 0; v < pos.count; v++) {
-        let vx = pos.getX(v)
-        let vy = pos.getY(v)
-        let vz = pos.getZ(v)
-        // 1) 压扁成叶片（z 方向 35%）—— 双面扁体，掠射下呈细长面
-        vz *= 0.35
-        // 2) 沿叶片长轴拉伸一点，让形状更「叶」而不是「饼」
-        vx *= 1.35
-        // 3) 绕 X 轴倾斜（叶片立起来）
-        const ty = vy * ct - vz * st
-        const tz = vy * st + vz * ct
-        vy = ty
-        vz = tz
-        // 4) 绕 Z 轴滚转（每片方向不同，丛内才不呆板）
-        const rx = vx * cr - vy * sr
-        const ry = vx * sr + vy * cr
-        // 5) 在叶尖处加一点下弯（顶端回收），轮廓更像草叶
-        const tip = Math.max(0, vx / (leaf * 1.35))
-        pos.setXYZ(v, rx + lx, ry + ly, vz + lz - tip * tip * leaf * 0.5)
-      }
-      geo.computeVertexNormals()
-      // 用叶片贴图采样 —— 需要 uv，IcosahedronGeometry 自带（球面 UV）。
-      // 球面 UV 在极点有畸变，但叶片贴图本身只是「杂乱叶脉」，
-      // 各向异性畸变反而增加了随机感，这里可以接受（不像礁石那样会被
-      // 拉成放射状规则的条纹）。
-      const nrm = geo.attributes.normal
-      const colors = new Float32Array(pos.count * 3)
-      for (let v = 0; v < pos.count; v++) {
-        const nx = nrm.getX(v)
-        const ny = nrm.getY(v)
-        const nz = nrm.getZ(v)
-        // 朝上的叶面亮、朝下暗
-        tmp.copy(cLo).lerp(cHi, smoothstep(-0.5, 0.9, nz))
-        const nd = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2])
-        const ndc = Math.pow(nd, GAMMA)
-        const hemi = 0.5 + 0.5 * nz
-        let dr = SRGBToDisplay(tmp.r)
-        let dg = SRGBToDisplay(tmp.g)
-        let db = SRGBToDisplay(tmp.b)
-        const haze =
-          BEACH_HAZE.MAX * smoothstep(BEACH_HAZE.START, BEACH_HAZE.END, r)
-        dr += (BEACH_HAZE.COLOR[0] - dr) * haze
-        dg += (BEACH_HAZE.COLOR[1] - dg) * haze
-        db += (BEACH_HAZE.COLOR[2] - db) * haze
-        tmp.setRGB(
-          Math.min(1, dr * (AMB[0] + SUN[0] * ndc + HEMI * hemi)),
-          Math.min(1, dg * (AMB[1] + SUN[1] * ndc + HEMI * hemi)),
-          Math.min(1, db * (AMB[2] + SUN[2] * ndc + HEMI * hemi)),
-          SRGBColorSpace
-        )
-        colors[v * 3] = tmp.r
-        colors[v * 3 + 1] = tmp.g
-        colors[v * 3 + 2] = tmp.b
-      }
-      geo.setAttribute("color", new BufferAttribute(colors, 3))
-      // 搬到丛中心（几何体自带世界坐标偏移后合并，省掉逐 Mesh 的 transform）
-      geo.translate(cx, cy, cz)
-      geos.push(geo)
-    }
-  }
-  /**
-   * 合并成单个 Mesh：144 个 Mesh 就是 144 个 draw call，移动端帧率会崩。
-   *
-   * `{ uv: true }` 是必需的 —— `mergeColored` 默认只搬 position/normal/color，
-   * 合并后 uv 会丢，`map` 直接失效（贴图采样到全 0 → 叶子变成贴图左上角
-   * 一个像素的纯色）。
-   */
-  const merged = mergeColored(geos, { uv: true })
-  const mesh = new Mesh(
-    merged,
-    new MeshBasicMaterial({
-      vertexColors: true,
-      toneMapped: false,
-      fog: envFogEnabled,
-      map: foliageTex,
-    })
-  )
-  mesh.name = "BeachShrubsMesh"
-  g.add(mesh)
-  return g
-}
-
-/**
- * v1.3.88：沙滩签名物 —— 木栈道 + 冲浪板。
- *
- * ## 为什么要加
- *
- * 八场景审计的结论：beach 只有「沙 + 海 + 天」三个元素，没有一件
- * 「人造物」，跟雪山的区分只靠色温 —— 辨识度缺口最大的户外场景。
- *
- * ## 为什么不是椰树 / 遮阳伞（都是踩过的坑）
- *
- * 椰树：树干入画、树冠永远不入画（见上方 v1.3.84l 的死结分析），已删。
- * 遮阳伞：伞面 1.8~2.2m，d=5m 处画面顶边只有 1.10m —— 必然截顶，与
- * 椰树同一类死结。**栈道贴地、冲浪板 ≤1.4m**，都压在可见窗口内，
- * 不会被截断成「悬空的一截」。
- *
- * ## 落位（probe-occlusion.js 的可见带）
- *
- * 相机在 (-1.51, 0, 0.295) 朝 +X。落位经过两层约束（遮挡检测的球桌
- * AABB 有模型空间 bug，第二轮用视线中点手算修正）：
- *   ① 可见性：d 4~6m 处 0.9m 高 → 板顶仰角 < 画面上缘 9.45°；
- *   ② 遮挡：视线中点必须脱离球桌 xy（x±1.65/y±0.93）—— |y|≥1.9
- *     且 d≥4.2 才不被桌角挡。三板位 (3.6,±2.0)/(4.8,-2.0)/(5.6,1.9)
- *     的视线中点 y ∈ ±0.95~1.0，全部擦着桌角外通过。
- */
-function buildBeachProps(): Group {
-  const g = new Group()
-  g.name = "BeachProps"
-  const { AMB, SUN, GAMMA } = BEACH_SHADE
-  const L = BEACH_BAKE_SUN
-  const nA = noise2D(211)
-  const nB = noise2D(733)
-  const nC = noise2D(419)
-  const tmp = new Color()
-
-  // ── 冲浪板 ×3：压扁椭球 + 斜插沙中，橙白条纹按局部高度分段 ──
-  // （栈道已删：贴地平铺物在 ±0.5m 振幅的沙丘上必然半埋半悬，
-  //   掠射视角下只剩一条黑侧棱 —— 成本收益太差，不做。）
-
-  // ── 冲浪板 ×3：压扁椭球 + 斜插沙中，橙白条纹按局部高度分段 ──
-  const surfColors = [0xc4571f, 0x1f7fc4, 0xd69a26]
-  const surfSpots: Array<[number, number, number]> = [
-    [3.6, 2.0, 0.5],
-    [4.8, -2.0, 0.86],
-    [5.6, 1.9, 0.24],
-  ]
-  surfSpots.forEach(([sx, sy, roll], idx) => {
-    const r = Math.hypot(sx, sy)
-    const ang = Math.atan2(sy, sx)
-    const z = beachTerrainZ(r, ang, nA, nB, nC)
-    // 椭球压扁成板：1.44 长 × 0.35 宽 × 0.12 厚（长轴 = 局部 x）
-    const geo = new SphereGeometry(0.72, 14, 10)
-    const pos = geo.attributes.position
-    for (let v = 0; v < pos.count; v++) {
-      pos.setXYZ(v, pos.getX(v), pos.getY(v) * 0.24, pos.getZ(v) * 0.085)
-    }
-    /**
-     * 斜插姿态（第一版连错两次的教训）：
-     *   ① rotateX 转不动 x 长轴 → 板躺平；
-     *   ② rotateY(roll) 会把已立起的板掀翻（roll 大时近乎横躺），
-     *      视觉上「板飞在天上」。
-     * 正确次序：rotateZ 立起（板面正好朝 ±x = 面向相机）→
-     * rotateX 只做板内条纹角（不改变板的立姿）→ 上移 0.42 让下端沉沙。
-     * d 4.4~5.8 处板顶 1.14m，仰角 8.8° < 画面上缘 9.45°，完整入画。
-     */
-    geo.rotateZ(Math.PI / 2 - 0.32)
-    geo.rotateX(roll * 0.4)
-    geo.translate(0, 0, 0.3)
-    geo.computeVertexNormals()
-    const nrm = geo.attributes.normal
-    const cols = new Float32Array(pos.count * 3)
-    const cBody = new Color(surfColors[idx % surfColors.length])
-    const cStripe = new Color(0xf4f0e6)
-    const hz = new Color()
-    for (let v = 0; v < pos.count; v++) {
-      // 条纹：沿板长轴（局部 y）按 sin 分段
-      const t = Math.sin(pos.getY(v) * 11 + idx * 1.7)
-      hz.copy(cBody).lerp(cStripe, t > 0.45 ? 0.85 : 0)
-      const nd = Math.max(
-        0,
-        nrm.getX(v) * L[0] + nrm.getY(v) * L[1] + nrm.getZ(v) * L[2]
-      )
-      const ndc = Math.pow(nd, GAMMA)
-      const hemi = 0.5 + 0.5 * nrm.getZ(v)
-      // 背光面兜底 0.55：板面朝 -x 时 nd=0，无兜底就是黑色剪影
-      const lit = Math.max(
-        Math.max(AMB[0] + SUN[0] * ndc + 0.2 * hemi, 0.55),
-        Math.max(AMB[1] + SUN[1] * ndc + 0.2 * hemi, 0.55)
-      )
-      tmp.setRGB(
-        Math.min(1, SRGBToDisplay(hz.r) * lit),
-        Math.min(1, SRGBToDisplay(hz.g) * lit),
-        Math.min(1, SRGBToDisplay(hz.b) * lit),
-        SRGBColorSpace
-      )
-      cols[v * 3] = tmp.r
-      cols[v * 3 + 1] = tmp.g
-      cols[v * 3 + 2] = tmp.b
-    }
-    geo.setAttribute("color", new BufferAttribute(cols, 3))
-    const m = new Mesh(
-      geo,
-      new MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: envFogEnabled })
-    )
-    // 几何已在局部坐标立起（中心 z+0.42、下端 -0.3 沉沙），落位即贴沙面
-    m.position.set(sx, sy, z)
-    m.name = `Surfboard${idx}`
-    g.add(m)
-  })
-
-  return g
-}
-
-export function buildBeach(): Group {
-  const g = new Group()
-  g.name = "Beach"
-  g.add(
-    buildSkyDome(
-      /**
-       * v1.3.84i：地平线改暖金 —— 晴日海景的「霞光带」。
-       *
-       * 原来三点全是蓝白（0xe8f4fa / 0x7cc4e8 / 0x2f8fd0），海天之间只有
-       * 一条同色硬渐变，画面顶部很平。改成「地平线暖白 → 中段浅青 → 天顶
-       * 湛蓝」后，可见的 2° 天空里能读出一条暖冷过渡 —— 这正是真实海景
-       * 最抓眼的一笔（低空阳光散射偏暖、高空偏冷）。
-       */
-      0xfdf3dc, // 地平线：暖白（日光散射）
-      0x9fd6ea, // 中段浅青
-      0x2f8fd0, // 天顶湛蓝
-      110,
-      /**
-       * 下半球色必须 = haze 目标色（0.9098,0.9569,0.9804 ≈ 0xe8f4fa）。
-       * 海面 r→60 淡到满值 haze 后与下半球严丝合缝，换成暖金会在海平线
-       * 外缘露出一圈色差，所以这里保持冷白不动。
-       */
-      BEACH_HORIZON_HEX,
-      false, // toneMapped=false：跳过 ACES，保住饱和度
-      /**
-       * stops 从 [0.012, 0.05] 收到 [0.008, 0.034]。
-       * aim 顶边只有 +2.07°，可见天空的 z/radius 上限约 0.036 —— 原停靠点
-       * 让「暖白→浅青」的过渡只走到一半就被截断，暖色带几乎看不见。
-       * 收窄后暖白→浅青→湛蓝三段全部落在可见区间内。
-       */
-      [0.008, 0.034]
-    )
-  )
-  // 沙丘地形分 2 环：近景密、远景疏
-  const bands: TerrainBand[] = [
-    {
-      innerR: 0.3, outerR: 5, thetaSegs: 224, phiSegs: 18,
-      seedA: 211, seedB: 733, seedC: 419,
-    },
-    {
-      innerR: 5, outerR: BEACH_TERRAIN.SHORE, thetaSegs: 224, phiSegs: 22,
-      seedA: 211, seedB: 733, seedC: 419,
-    },
-  ]
-  /**
-   * v1.3.84j：给两条地形带挂沙地细节贴图。
-   *
-   * 顶点色已经带有完整的沙丘明暗，这里只是补「沙粒感」这一层高频细节 ——
-   * 没有它，近距离的沙面是大片平滑渐变，一眼能看出是程序化平面。
-   *
-   * 两条环带用的贴图不同（近环是单粒沙、外环是风纹），因此必须**各自
-   * 预建一张**（`sand` / `sandFar`），不能在同一个 Texture 上改 repeat ——
-   * repeat 是贴图自身的属性，共用会让后设的覆盖先设的；也不能 clone()，
-   * 因为 `disposeEnvGroup()` 不 dispose map，clone 之间共享 image，
-   * 一旦释放就是连坐。
-   *
-   * RingGeometry 自带 uv，且整条环带的 uv 只覆盖 [0,1] 方形的四条边 → uv 域
-   * 利用率很低，所以贴图必须靠 repeat 铺开：多次平铺后采样点会散布到整张
-   * 贴图上，细节密度才够。重复次数按「视觉上沙粒约 2~4cm」估：近环
-   * （外径 5m）取 6、外环（外径 20m）取 4，两块屏幕上的纹理尺度才接近。
-   */
-  const beachBand = (
-    kind: "sand" | "sandFar",
-    repeat: number
-  ): TerrainStyle => {
-    const tex = getBeachTexture(kind)
-    // repeat 是共享 Texture 的属性，同 kind 只能设一次；两条带用不同 kind
-    tex.repeat.set(repeat, repeat)
-    return { ...BEACH_STYLE, map: () => tex }
-  }
-  g.add(buildTerrainBand(bands[0], beachBand("sand", 6)))
-  g.add(buildTerrainBand(bands[1], beachBand("sandFar", 4)))
-  g.add(buildBeachSea())
-  g.add(buildBeachRocks())
-  g.add(buildBeachShrubs())
-  g.add(buildBeachProps())
-  return g
-}
-
-
-// ══════════════════════════════════════════════════════════════════════
 //                室内场景（room / office / cybercafe）
 // ══════════════════════════════════════════════════════════════════════
 
@@ -1979,7 +1120,7 @@ const ROOM_FLOOR_Z = GROUND_Z - 0.004
  * 家具/吊灯等比放大、比例不变；物件位置也向外散开，房间显得更宽敞。
  *
  * 只作用于封闭室内场景（buildPoolEnvScene 的 5 个 + room 回退路径）；
- * 户外雪山/沙滩完全不走这里，零回归。
+ * 户外雪山完全不走这里，零回归。
  */
 export const INDOOR_ENLARGE = 1.4
 
@@ -1999,7 +1140,7 @@ export function enlargeIndoorEnv(env: Group): void {
  *   - room：`pool_scene_room.glb` Ceiling z[2.32,2.42]、Crown 2.16 → 2.32
  *   - tea ：`pool_scene_tea.glb`  Ceiling z[2.30,2.40]、横梁 1.93 → 2.30
  *   - cell/seed：顶部结构在 3.3~5.3，远高于任何机位上限(≤2.45)，不约束 → null
- *   - snow/beach：户外无天花板 → null
+ *   - snow：户外无天花板 → null
  *
  * v1.15.1：封闭场景整体放大 INDOOR_ENLARGE(1.4) 后顶棚底抬到约 3.55，
  * 这些值按 `z×S + GROUND_Z×(1−S)` 同步换算（见 enlargeIndoorEnv）。
@@ -2428,7 +1569,7 @@ function buildIndoorFloor(
   /**
    * v1.3.84l：可选细节贴图。
    *
-   * 与沙滩地形带同一套机制（见 `TerrainStyle.map`）：顶点色已是烘焙好的
+   * 与地形带同一套机制（见 `TerrainStyle.map`）：顶点色已是烘焙好的
    * 最终显示色，贴图只当细节层，**必须接近白**（明度 ≥0.8，见
    * `interiortexturefactory.ts` 的铁律）。
    *

@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.20.10-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.20.11-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.20.10** (2026-12-03)
+- Current version: **v1.20.11** (2026-12-03)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -63,8 +63,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.20.10.apk` | Android installer, ~16 MB, Android 5.0+ |
-| `release-v1.20.10.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
+| `billiards-cn-v1.20.11.apk` | Android installer, ~16 MB, Android 5.0+ |
+| `release-v1.20.11.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -84,7 +84,7 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 | **Adjustable quality** | Six-tier LOD system plus a frame-rate cap (30 / 60 / 90 / 120 / unlimited), with automatic device detection so low-end phones stay smooth |
 | **Three UI themes** | Paper / Felt / Midnight, switched instantly, applied globally and remembered, from the home screen to the in-game HUD |
 | **20+ cue themes** | Dragon Slayer, Azure Dragon, Fire Qilin, Ultraman, Ink Cloud Dragon, Star Core and more, plus an "auto match the table" option |
-| **Seven 3D scenes** | Indoor pool hall, beach, snowy mountain, Chinese tea room, cell culture pod, seed embryo, and minimal — indoor and tea room are realistic PBR models, the rest are procedural environments |
+| **Six 3D scenes** | Indoor pool hall, snowy mountain, Chinese tea room, cell culture pod, seed embryo, and minimal — indoor and tea room are realistic PBR models, the rest are procedural environments |
 | **Multi-view and replay** | Aim / top-down / far view, the far view supports orbit and zoom; every match can be replayed with a free camera |
 | **Delta auto-update** | The APK pulls a SHA-1 delta on launch, typically 1–2 MB, applied on the next start; can be disabled in settings |
 
@@ -124,6 +124,7 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Recent versions (v1.9 – v1.20)**
 
+- **Beach scene removed (v1.20.11)**: the beach environment is fully removed, cutting the scene list from seven to six; the procedural terrain, texture factory and preview image are cleaned up as well, and the frontend bundle shrinks from 687 KB to 656 KB. Saves still pointing at the beach fall back to the snowy mountain.
 - **Minimal-room floor (v1.20.10)**: the plank grain is rotated 90° to run parallel to the table's long edge,
   and the texture period drops from 1.2 m to 0.9 m. Individual boards are now about 0.63 m long and 0.16 m wide,
   with visible staggered end joints in the default view.
@@ -161,8 +162,8 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 - **Rules (v1.19.0)**: pocketing the black 8 on the break in Chinese 8-ball now respots it on the foot spot and keeps the breaker at the table.
 - **Performance and feel (v1.18.x)**: frame-rate cap (30/60/90/120/unlimited); shadows update on demand instead of every frame;
   adjustable opacity for the cue-ball popup so it stops covering the table.
-- **Appearance (v1.9 – v1.18)**: 20+ cue themes and seven 3D scenes (indoor, beach, snow, tea room, cell pod, seed embryo, minimal);
-  three UI themes covering every secondary page and the in-game HUD.
+- **Appearance (v1.9 – v1.18)**: 20+ cue themes and multiple 3D scenes (indoor, snow, tea room, cell pod, seed embryo, minimal;
+  the beach scene was removed in v1.20.11); three UI themes covering every secondary page and the in-game HUD.
 - **Distribution (since v1.15.0)**: delta auto-update, downloading only changed files (usually 1–2 MB) with no reinstall
   while the native shell version is unchanged; the toggle lives in settings.
 
