@@ -57,6 +57,8 @@
   }
   function sceneOf(id) {
     for (var i = 0; i < SCENES.length; i++) if (SCENES[i].id === id) return SCENES[i]
+    // v1.21.2：默认场景改为极简，脏 id 也回落到极简
+    for (var j = 0; j < SCENES.length; j++) if (SCENES[j].id === "min") return SCENES[j]
     return SCENES[0]
   }
   function cueOf(id) {

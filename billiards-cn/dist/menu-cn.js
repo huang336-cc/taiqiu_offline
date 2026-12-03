@@ -525,8 +525,9 @@
     cueTheme: "auto",
     // v1.8.6：球桌外观只剩经典原木，默认值同步（旧存档由 settings.ts 归一）
     tableSkin: "classic",
-    // v1.21.1：雪山场景下线后，默认场景改为「室内」
-    scene: "room",
+    // v1.21.2：默认场景改为「极简」（与 settings.ts 对齐）。
+    // 用户在首页选过的场景写入同一 localStorage 键，下次启动继续沿用。
+    scene: "min",
     // v1.3.19：界面语言默认中文
     language: "zh",
     // v1.16.0：界面主题（felt 墨绿绒 / ivory 象牙纸 / midnight 霓虹夜）
@@ -560,8 +561,8 @@
     merged.lod = Math.min(5, Math.max(0, Math.round(merged.lod)))
     // v1.8.3：场景选择改为真正持久化。现改为白名单校验：
     // 只拦已下线（football / basketball / ufc / beach / snow）或脏数据的旧存档，
-    // 回落到室内。
-    if (SCENE_IDS.indexOf(merged.scene) < 0) merged.scene = "room"
+    // 回落到当前默认场景「极简」（v1.21.2 起，此前为室内）。
+    if (SCENE_IDS.indexOf(merged.scene) < 0) merged.scene = "min"
     // v1.16.0：旧存档迁移 paper→ivory、arcade→midnight，脏数据回落 ivory
     if (merged.uiTheme === "paper") merged.uiTheme = "ivory"
     else if (merged.uiTheme === "arcade") merged.uiTheme = "midnight"
@@ -2148,7 +2149,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
   var NAME_OF = {
     scene: function (id) {
       var c = document.querySelector('#sceneCards .skin-card[data-scene="' + id + '"]')
-      return c ? c.querySelector(".skin-name").textContent : "室内"
+      return c ? c.querySelector(".skin-name").textContent : "极简"
     },
     cuetheme: function (id) {
       var c = document.querySelector('#cueThemeCards .skin-card[data-cuetheme="' + id + '"]')
@@ -2306,7 +2307,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
           jobs.push({ kind: "cue", id: c.getAttribute("data-cuetheme") })
         }
       )
-      var curScene = settings.scene || "room"
+      var curScene = settings.scene || "min"
       var sceneCard = document.querySelector('#sceneCards .skin-card[data-scene="' + curScene + '"]')
       // 有实拍照片的场景首页缩略图也用照片，不必预热 3D
       if (!(sceneCard && sceneCard.getAttribute("data-photo"))) {
@@ -2341,7 +2342,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
   function refreshHomeThumbs() {
     var ts = $("thumbScene")
     if (ts) {
-      var sc = document.querySelector('#sceneCards .skin-card[data-scene="' + (settings.scene || "room") + '"]')
+      var sc = document.querySelector('#sceneCards .skin-card[data-scene="' + (settings.scene || "min") + '"]')
       if (sc) {
         var photo = sc.getAttribute("data-photo")
         if (photo) {
@@ -3051,7 +3052,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
       Array.prototype.forEach.call(cards, function (c) {
         c.classList.toggle(
           "active",
-          c.getAttribute("data-scene") === (settings.scene || "room")
+          c.getAttribute("data-scene") === (settings.scene || "min")
         )
       })
       // v1.3.59：游戏设置里的 #setScene 已移除，无需再回写

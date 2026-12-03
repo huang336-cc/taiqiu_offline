@@ -513,6 +513,12 @@ export interface EnvSceneDef {
   photo?: string
 }
 
+/**
+ * 默认环境场景（v1.21.2 起为「极简」）。
+ * 首次启动、以及存档里场景 id 非法/已下线时的统一回落值。
+ */
+export const DEFAULT_SCENE_ID = "min"
+
 export const ENV_SCENES: EnvSceneDef[] = [
   { id: "room", name: "室内", wallA: 0x3a3f4b, wallB: 0x2a2e38, amb: 0xbfcad6, ambI: 0.55, kind: "room", swatch: "linear-gradient(135deg,#3a3f4b,#2a2e38)" },
   // v1.8.3：下线「足球场 / 篮球场 / UFC 八角笼」三个场景。
@@ -527,5 +533,9 @@ export const ENV_SCENES: EnvSceneDef[] = [
 ]
 
 export function getEnvScene(id: string): EnvSceneDef {
-  return ENV_SCENES.find((s) => s.id === id) ?? ENV_SCENES[0]
+  return (
+    ENV_SCENES.find((s) => s.id === id) ??
+    ENV_SCENES.find((s) => s.id === DEFAULT_SCENE_ID) ??
+    ENV_SCENES[0]
+  )
 }

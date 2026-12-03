@@ -81,8 +81,9 @@ const DEFAULTS: GameSettings = {
   cueTheme: "auto",
   // v1.3.21：台球桌外观默认经典原木（原「台球桌颜色」首款，已合入统一外观设置）
   tableSkin: "classic",
-  // v1.21.1：雪山场景下线后，默认场景改为「室内」
-  scene: "room",
+  // v1.21.2：默认场景改为「极简」——米色墙 + 木地板，视线干净、突出球桌。
+  // 用户一旦在首页选过场景就写入存档，之后每次启动都沿用（见下方白名单校验）。
+  scene: "min",
   // v1.1.8：默认保留三个视角（跟随 / 俯视 / 母球视角）
   keepAllViews: true,
   // v1.3.19：界面语言默认中文
@@ -99,7 +100,7 @@ const DEFAULTS: GameSettings = {
 }
 
 
-import { ENV_SCENES, SKINS, TABLE_SKINS, CUE_THEMES, getSkin, getTableSkin, getCueTheme, getEnvScene } from "./skin-catalog"
+import { ENV_SCENES, SKINS, TABLE_SKINS, CUE_THEMES, DEFAULT_SCENE_ID, getSkin, getTableSkin, getCueTheme, getEnvScene } from "./skin-catalog"
 import type { BreakRule } from "./breakorder"
 export { SKINS, TABLE_SKINS, CUE_THEMES, ENV_SCENES, getSkin, getTableSkin, getCueTheme, getEnvScene }
 export type { SkinDef, TableSkinDef, CueThemeDef, EnvSceneDef } from "./skin-catalog"
@@ -179,9 +180,9 @@ export class Settings {
      *
      * 旧存档里可能存着已下线场景（football / basketball / ufc / beach / snow），
      * 或被人为改坏的 id —— 这些 id 在 ENV_SPECS 里没有对应项，
-     * applyScene 会拿到 undefined 而抛错。统一回落到室内。
+     * applyScene 会拿到 undefined 而抛错。统一回落到当前默认场景（极简）。
      */
-    if (!ENV_SCENES.some((s) => s.id === merged.scene)) merged.scene = "room"
+    if (!ENV_SCENES.some((s) => s.id === merged.scene)) merged.scene = DEFAULT_SCENE_ID
     /**
      * v1.8.6：球桌外观只剩「经典原木」，旧存档里存的 emerald / obsidian /
      * lava 等 id 一律归一。渲染层本来就有 `getTableSkin()` 回退兜底，

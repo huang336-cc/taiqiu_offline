@@ -9,37 +9,49 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.21.1-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.21.2-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.21.1** (2026-12-03)
+- Current version: **v1.21.2** (2026-12-03)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
 <p align="center">
-  <img src="docs/screenshots/menu.jpg" alt="Main Menu · Quick Match" width="49%" />
+  <img src="docs/screenshots/menu.jpg" alt="Main Menu · Minimal Scene by Default" width="49%" />
   <img src="docs/screenshots/eightball-aim.jpg" alt="Eight Ball · Cue View" width="49%" />
 </p>
-<p align="center"><em>Main menu: game mode, opponent skill, table looks; Eight Ball: low cue view</em></p>
+<p align="center"><em>Main menu: mode, opponent, scene and cue; Eight Ball: low cue view in the Minimal scene</em></p>
 
 <p align="center">
   <img src="docs/screenshots/eightball-plan.jpg" alt="Eight Ball · Top View" width="49%" />
-  <img src="docs/screenshots/nineball.jpg" alt="Nine Ball · Chinese Tea Room" width="49%" />
+  <img src="docs/screenshots/nineball.jpg" alt="Nine Ball · Minimal Scene" width="49%" />
 </p>
-<p align="center"><em>Eight Ball top view for reading the table; Nine Ball in the Chinese tea room scene</em></p>
+<p align="center"><em>Eight Ball top view for reading the table; Nine Ball: the rack before the break</em></p>
 
 <p align="center">
-  <img src="docs/screenshots/snooker.jpg" alt="Snooker · Red Pack" width="49%" />
-  <img src="docs/screenshots/threecushion.jpg" alt="Three Cushion · Beach Table" width="49%" />
-</p>
-<p align="center"><em>Snooker: 22 balls with the red pack; Three Cushion: pocketless three-ball table</em></p>
-
-<p align="center">
-  <img src="docs/screenshots/cuetheme.jpg" alt="Cue Themes" width="49%" />
+  <img src="docs/screenshots/threecushion.jpg" alt="Three Cushion · Pocketless Table" width="49%" />
   <img src="docs/screenshots/settings.jpg" alt="Settings · Break Order and Frame Cap" width="49%" />
 </p>
-<p align="center"><em>20+ interchangeable cue themes; break order and frame-rate cap in settings</em></p>
+<p align="center"><em>Three Cushion: pocketless three-ball table; break order and frame-rate cap in settings</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/cuetheme.jpg" alt="Cue Skins · 20+ Themes" width="74%" />
+</p>
+<p align="center"><em>Cue skins: automatic matching or 20 standalone themes; tap to switch, tap again for a full-screen 3D preview</em></p>
+
+### Five 3D Scenes
+
+<p align="center">
+  <img src="docs/screenshots/scene-min.jpg" alt="Minimal" width="32%" />
+  <img src="docs/screenshots/scene-room.jpg" alt="Indoor Pool Hall" width="32%" />
+  <img src="docs/screenshots/scene-tea.jpg" alt="Chinese Tea Room" width="32%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/scene-cell.jpg" alt="Cell Culture Pod" width="32%" />
+  <img src="docs/screenshots/scene-seed.jpg" alt="Seed Embryo" width="32%" />
+</p>
+<p align="center"><em>Minimal (default) · Indoor pool hall · Chinese tea room · Cell culture pod · Seed embryo. Switch under “Table Looks → Scene”; your choice is remembered</em></p>
 
 > **Derivative Work Notice**
 > This project is a **derivative work** of the open-source project [tailuge/billiards](https://github.com/tailuge/billiards),
@@ -63,8 +75,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.21.1.apk` | Android installer, ~16 MB, Android 5.0+ |
-| `release-v1.21.1.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
+| `billiards-cn-v1.21.2.apk` | Android installer, ~16 MB, Android 5.0+ |
+| `release-v1.21.2.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -78,13 +90,13 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 | **Minimal Permissions** | `AndroidManifest.xml` declares only one `INTERNET` (LAN play plus optional content update), and no storage/location/phone/camera permissions; verify yourself with `aapt2 dump badging` |
 | **All Chinese** | Menus, gameplay, settings, foul prompts, and results text fully localized |
 | **Realistic Physics** | Inherits the original project's ball collision, spin (English), cushion rebound, and friction models |
-| **Five game modes** | 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, and Practice, with foul and win conditions implemented to standard rules |
+| **Five game modes** | 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, and Practice, with foul and win conditions implemented to standard rules; the Snooker entry is temporarily in maintenance while its table model is rebuilt |
 | **Three AI tiers** | Steady, Aggressive, Professional. The professional tier plays combination shots, one-cushion banks, and cluster breakouts; the lower tiers run a first-contact self-check to avoid fouls. Everything runs locally |
 | **Selectable break order** | "Winner breaks" (default) or "Alternate breaks", effective in 8-Ball and 9-Ball; snooker always starts with the player. The AI breaks automatically when it is its turn |
 | **Adjustable quality** | Six-tier LOD system plus a frame-rate cap (30 / 60 / 90 / 120 / unlimited), with automatic device detection so low-end phones stay smooth |
 | **Three UI themes** | Paper / Felt / Midnight, switched instantly, applied globally and remembered, from the home screen to the in-game HUD |
 | **20+ cue themes** | Dragon Slayer, Azure Dragon, Fire Qilin, Ultraman, Ink Cloud Dragon, Star Core and more, plus an "auto match the table" option |
-| **Five 3D scenes** | Indoor pool hall, Chinese tea room, cell culture pod, seed embryo, and minimal — indoor and tea room are realistic PBR models, the rest are procedural environments |
+| **Five 3D scenes** | Minimal (default, beige walls and wood floor), indoor pool hall, Chinese tea room, cell culture pod, and seed embryo — indoor and tea room are realistic PBR models, the rest are procedural environments. Your pick is saved and restored on the next launch |
 | **Multi-view and replay** | Aim / top-down / far view, the far view supports orbit and zoom; every match can be replayed with a free camera |
 | **Delta auto-update** | The APK pulls a SHA-1 delta on launch, typically 1–2 MB, applied on the next start; can be disabled in settings |
 
@@ -124,7 +136,8 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Recent versions (v1.9 – v1.21)**
 
-- **Snow scene removed (v1.21.1)**: the snow mountain was the only procedural outdoor terrain scene in the project. Its terrain generator, sky dome, dedicated tone mapping and ball-shadow branch are all gone, cutting the scene list from six to five. The default scene and the save-file fallback are now "indoor", and old saves that picked snow migrate automatically. Main bundle drops from 673 KB to 653 KB.
+- **Minimal scene is now the default (v1.21.2)**: a fresh install or cleared save starts in the Minimal room (beige walls, wood floor) instead of the indoor pool hall. Scene picks are written to the local save and restored on the next launch; retired or invalid scene ids in old saves fall back to Minimal automatically, with no need to clear data. The GitHub README now shows all five scenes and the cue-skin screen, and gameplay shots were retaken in the Minimal scene.
+- **Snow scene removed (v1.21.1)**: the snow mountain was the only procedural outdoor terrain scene in the project. Its terrain generator, sky dome, dedicated tone mapping and ball-shadow branch are all gone, cutting the scene list from six to five. The default scene and the save-file fallback became "indoor" at that point (changed to Minimal in v1.21.2), and old saves that picked snow migrate automatically. Main bundle drops from 673 KB to 653 KB.
 - **Beach leftovers removed (v1.21.0)**: the scene picker lost the beach long ago, but the cue-texture factory and the home-screen scene palette each carried their own embedded copy of the old scene list, still holding a beach entry. Both are cleaned up, so no beach entry or colour remains anywhere in code or build output.
 - **Physics calibration (v1.20.14)**: a full audit of power, hit-point and jump shots. Fixes a jump shot that lost gravity and flew straight up after hitting a ball, landing friction that ignored spin, spin amplified 10x at steep cue elevation, and an occasional deadlock when two balls rested exactly tangent. Cloth rolling resistance is corrected from 1/3 of the real value (1 m/s now rolls 1.76 m instead of 5.12 m). AI scratch rate drops from 3.3% to 1.1%.
 - **Spurious topspin fix (v1.20.13)**: aiming near a cushion made the ray test think the cue would pass through the table, pushing a centred hit point up into strong topspin so the cue ball rolled forward. Cushions no longer count as obstacles, and neither centre nor draw hits get flipped into topspin.
