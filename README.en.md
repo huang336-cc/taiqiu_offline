@@ -75,7 +75,7 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.22.0.apk` | Android installer, ~16 MB, Android 5.0+ |
+| `billiards-cn-v1.22.0.apk` | Android installer, ~17 MB, Android 5.0+ |
 | `release-v1.22.0.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
