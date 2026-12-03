@@ -4432,3 +4432,47 @@ html body #screen-home #opponentSeg .seg-btn.active .skill i.on {
   opacity: 1;
   transition: opacity 0.25s ease;
 }
+
+/* ==========================================================================
+   v1.20.12：竖屏首页 dock 溢出，「开始游戏」被挤出视口
+   --------------------------------------------------------------------------
+   ≤899px 的窄屏规则让「回放（文字版）+ 开始游戏」并排铺满一行：
+     .dock-summary 隐藏、.dock-actions 占满宽度、回放保留文字、开始游戏 flex:1。
+   横屏矮视口另有紧凑规则（回放收成 46px 图标）覆盖，但**竖屏没有**：
+   390px 宽度下两者合计 404px > 可用 366px，开始游戏被推到 x≈386~416，
+   几乎完全落到视口右侧之外，用户看不到也点不到。
+   这里仅对竖屏手机把回放收成 46px 图标按钮、开始游戏占满剩余宽度。
+   用 orientation:portrait 限定，横屏（含 844×390 等）布局完全不受影响。
+   ========================================================================== */
+@media (max-width: 899px) and (orientation: portrait) {
+  #screen-home .dock-actions {
+    width: 100% !important;
+    gap: 8px !important;
+  }
+  #screen-home .dock-actions .btn-replay {
+    flex: 0 0 46px !important;
+    width: 46px !important;
+    min-width: 46px !important;
+    height: 46px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    border-radius: 13px !important;
+  }
+  #screen-home .dock-actions .btn-replay .rp-copy {
+    display: none !important;
+  }
+  #screen-home .dock-actions .btn-replay .rp-key {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  #screen-home .dock-actions .btn-primary {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    /* 竖屏平板（如 768 宽）下不无限拉伸，手机窄宽仍占满剩余空间 */
+    max-width: 420px !important;
+    margin-left: auto !important;
+    height: 46px !important;
+    padding: 0 14px 0 18px !important;
+    justify-content: space-between !important;
+  }
+}
