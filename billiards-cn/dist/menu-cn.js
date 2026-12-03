@@ -282,6 +282,37 @@
     "语言": "Language",
     "界面语言": "Interface language",
     "中文": "Chinese",
+    "切换后整个应用（首页、对局界面与设置）立即生效，选择会被记住。":
+      "Applies immediately across the whole app (menu, in-game UI and settings); your choice is remembered.",
+    // v1.21.3：设置页此前缺译的分组与标签（英文模式下仍显示中文）
+    "界面主题": "Interface theme",
+    "象牙纸": "Ivory",
+    "墨绿绒": "Felt green",
+    "霓虹夜": "Neon night",
+    "切换大厅与对局界面的整体配色（象牙纸 / 墨绿绒 / 霓虹夜），选择会自动保存。":
+      "Sets the overall palette of the lobby and in-game UI (Ivory / Felt green / Neon night); your choice is saved automatically.",
+    "面板透明度": "Panel opacity",
+    "白球击球面板整体的透明度，调低后整块面板（含击球点圆点）淡化、不遮挡球台；局内设置也可调。":
+      "Opacity of the whole shot panel. Lower it to fade the panel (including the contact dot) so it does not block the table; also adjustable in-game.",
+    "简体中文": "Chinese (Simplified)",
+    "游戏更新": "Game updates",
+    "自动检查更新": "Auto-check for updates",
+    "当前版本": "Current version",
+    "每回合时间限制": "Turn time limit",
+    "无限制": "No limit",
+    "手动重看引导": "Replay tutorial",
+    // v1.21.3：开球权分组补英文（含新增的「首局开球」）
+    "开球权": "Break order",
+    "首局开球": "First break",
+    "下一局开球": "Next frame break",
+    "玩家开球": "You break",
+    "电脑开球": "CPU breaks",
+    "胜方开球": "Winner breaks",
+    "轮流开球": "Alternate breaks",
+    "首局开球只管新对局的第一局（练习模式除外）；之后各局按「下一局开球」规则。斯诺克固定玩家先开。":
+      "First break applies only to the opening frame of a new match (Practice excluded); later frames follow “Next frame break”. Snooker always has you break first.",
+    "8 球 / 9 球生效：胜方开球 = 上一局赢的人下一局先开；轮流开球 = 双方交替。斯诺克固定为你先开球。":
+      "For 8-Ball / 9-Ball: Winner breaks = the previous winner breaks next; Alternate breaks = players take turns. Snooker always has you break first.",
     "本应用自 v1.0.4（2026-08-03）起的全部版本变更记录，新版本置顶。详细条目可在每个版本下展开。":
       "All version changes since v1.0.4 (2026-08-03), newest first. Expand each version for details.",
 
@@ -387,6 +418,114 @@
       "本程序不提供任何担保。在适用法律允许的最大范围内，\n              版权持有者以「原样」提供本程序，不作任何明示或默示的担保，\n              使用风险由你自行承担。": "This program comes with no warranty. To the maximum extent permitted by law, the copyright holders provide it “as is” with no express or implied warranty; use it at your own risk.",
       "还没有保存的回放。": "No saved replays yet.",
       "在每局结束后点击「保存回放」即可在此回看。": "After each match, tap “Save Replay” to review it here.",
+    // v1.21.3：首页 v2 主屏 / 外观 / 局域网 / 回放等此前缺英文的词条
+    // （v1.3.19 的语言机制只覆盖旧首页，v2 首页从未补过）
+    "奥特曼的台球":
+      "Ultraman Billiards",
+    "本局玩法":
+      "This match",
+    "清完己方色球，再打进 8 号。":
+      "Clear your group, then pot the 8.",
+    "玩法规则":
+      "Rules",
+    "开局设置":
+      "Match setup",
+    "全部设置":
+      "All settings",
+    "选择玩法":
+      "Game mode",
+    "3 种可玩":
+      "3 playable",
+    "维护中":
+      "In maintenance",
+    "选择对手":
+      "Opponent",
+    "4 级 AI · 联机":
+      "4 AI levels · Online",
+    "练习":
+      "Practice",
+    "稳健":
+      "Steady",
+    "激进":
+      "Aggressive",
+    "专业":
+      "Pro",
+    "自由练球，不设胜负，随时重摆。":
+      "Free practice — no win or loss, re-rack anytime.",
+    "局域网对战":
+      "LAN match",
+    "同一 Wi-Fi · 两台设备":
+      "Same Wi-Fi · two devices",
+    "球台外观":
+      "Table look",
+    "场景 · 球杆":
+      "Scenes · Cues",
+    "极简":
+      "Minimal",
+    "准备开球":
+      "Ready to break",
+    "外观":
+      "Appearance",
+    "回放":
+      "Replay",
+    "历史记录":
+      "History",
+    "建房（你先开球）":
+      "Host (you break first)",
+    "创建房间":
+      "Create room",
+    "点这里后会给出一串本机地址，把它念给对方或让对方手抄。":
+      "Tap to get a local address, then read it out or let the other side copy it.",
+    "或":
+      "or",
+    "加入对方的房间":
+      "Join a room",
+    "加入":
+      "Join",
+    "填写对方建房时显示的那串地址（含冒号后的端口）。":
+      "Enter the address shown on the host screen (including the port).",
+    "● 两台手机需连在同一个 Wi-Fi（个人热点也可以）。":
+      "● Both phones must be on the same Wi-Fi (a hotspot works too).",
+    "中式茶室":
+      "Chinese tea room",
+    "细胞培养舱":
+      "Cell culture pod",
+    "种子胚囊":
+      "Seed embryo",
+    "「随台面」时球杆颜色跟随台球桌颜色；也可单独换成主题贴图。":
+      "With “Match table”, the cue colour follows the table; you can also apply a themed texture.",
+    "点一下选中主题，再点一下已选中的卡片（右上角带 3D 角标）即可全屏预览：单指拖动旋转，双指捏合缩放":
+      "Tap to select; tap the selected card again (3D badge) for a full-screen preview — drag to rotate, pinch to zoom.",
+    "调整镜头":
+      "Adjust camera",
+    "：单指上下拖动，抬高 / 降低机位":
+      ": drag up/down to raise or lower the camera",
+    "：切到「远台」视角后双指捏合缩放":
+      ": pinch to zoom in Far view",
+    "：点底部操作栏的「击球点」按钮展开母球面板，在盘上点选或拖出落点——偏上为高杆（跟进）、偏下为低杆（缩杆）、左右为左右塞（加塞走位）":
+      ": tap “Contact point” on the bottom bar to open the cue-ball panel, then tap or drag on the ball — top = follow, bottom = draw, left/right = side spin",
+    "检查更新":
+      "Check for updates",
+    "当前为浏览器版：打开即是线上最新版本，无需下载或安装。":
+      "Browser build: you are always on the latest version — nothing to download or install.",
+    "取消":
+      "Cancel",
+    "确认删除":
+      "Delete",
+    "删除这条回放？":
+      "Delete this replay?",
+    "删除后无法恢复。":
+      "This cannot be undone.",
+    "单指拖动旋转 · 双指捏合缩放":
+      "Drag to rotate · Pinch to zoom",
+    "正在加载变更履历…":
+      "Loading changelog…",
+    "开启后，启动时会检查新版本；发现新版本":
+      "When enabled, the app checks for updates at launch; when a new version is found",
+    "会先询问你是否更新":
+      "it asks before updating",
+    "如需完整安装包（例如换手机重装），可前往 GitHub Release 页面下载：":
+      "For a full installer (e.g. when moving to a new phone), download it from GitHub Releases:",
   }
 
   function curLang() {
@@ -534,6 +673,9 @@
     uiTheme: "ivory",
     // v1.20.0：开球权，默认胜方开球（与 settings.ts / help-cn.js 对齐）
     breakRule: "winner",
+    // v1.21.3：首局开球方（player = 玩家先开，bot = 电脑先开）。
+    // 只影响新系列赛第一局，之后各局仍看 breakRule。
+    openingBreak: "player",
   }
   var UI_THEMES = { felt: 1, ivory: 1, midnight: 1 }
 
@@ -1216,6 +1358,22 @@
     var target = $("screen-" + name)
     if (target) target.classList.add("active")
     currentScreen = name
+    // v1.21.3：英文模式下切屏后再补一次翻译。首页 v2 的许多文案（当前玩法名、
+    // 玩法描述、场景名等）是在切屏时才动态渲染的，之前那次 localize 覆盖不到，
+    // 表现为「切成英文后一进外观页又变回中文」。只翻译新增的中文节点，已译节点跳过。
+    if (curLang() === "en") {
+      var reloc = function () {
+        try {
+          localize(document, "en")
+        } catch (e) {}
+      }
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(reloc)
+        })
+      }
+      setTimeout(reloc, 150)
+    }
   }
 
   function showScreen(name) {
@@ -1377,12 +1535,14 @@
       })
     }
 
-    $("setSound").addEventListener("change", function (e) {
-      settings.sound = e.target.checked
-      saveSettings(settings)
-    })
+    // v1.21.3：音效开关已删除，音效固定开启（音量跟随系统），不再写入 settings.sound
 
-    // v1.18.2：音量调节已移除，音效音量完全跟随系统；仅保留音效开关。
+    // v1.21.3：界面语言（与局内「设置 → 界面语言」同源）
+    if ($("setLanguage")) {
+      $("setLanguage").addEventListener("change", function (e) {
+        applyLang(e.target.value === "en" ? "en" : "zh")
+      })
+    }
 
     $("setAim").addEventListener("change", function (e) {
       settings.aimAssist = e.target.checked
@@ -1444,6 +1604,14 @@
         saveSettings(settings)
       })
     }
+    // v1.21.3：首局开球方。只在首页设置，局内不提供；由 utils/breakorder.ts
+    // 在没有上一局记录时读取，决定新系列赛第一局谁先开球。
+    if ($("setOpeningBreak")) {
+      $("setOpeningBreak").addEventListener("change", function (e) {
+        settings.openingBreak = e.target.value === "bot" ? "bot" : "player"
+        saveSettings(settings)
+      })
+    }
 
     // 主题按钮绑定（见 initThemeButtons）
 
@@ -1453,6 +1621,8 @@
       d.lod = detectLod()
       settings = d
       saveSettings(settings)
+      // v1.21.3：重置也会把语言恢复成中文，页面文案要立即跟着变
+      applyLang(settings.language)
       // v1.16.0：重置也要把主题应用回默认 ivory
       applyUiTheme(settings.uiTheme)
       syncSettingsUI()
@@ -1465,8 +1635,9 @@
     var qSel = $("setQuality")
     if (qSel) qSel.value = String(settings.lod)
     if ($("qualityHint")) $("qualityHint").textContent = QH(settings.lod)
-    $("setSound").checked = !!settings.sound
-    // v1.18.2：音量调节已移除（跟随系统），不再回显 setVolume / volumeVal。
+    // v1.21.3：界面语言回显
+    if ($("setLanguage")) $("setLanguage").value = settings.language === "en" ? "en" : "zh"
+    // 音效开关已删除（v1.21.3）：音效固定开启，音量跟随系统
     $("setAim").checked = !!settings.aimAssist
     $("setAimLine").checked = settings.aimLine !== false
     $("setTLine").value = String(settings.targetLineLength || 3)
@@ -1496,6 +1667,10 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     // v1.20.0：开球权回显（旧存档无该字段时按默认「胜方开球」显示）
     if ($("setBreakRule")) {
       $("setBreakRule").value = settings.breakRule === "alternate" ? "alternate" : "winner"
+    }
+    // v1.21.3：首局开球方回显（旧存档无该字段时默认玩家开球）
+    if ($("setOpeningBreak")) {
+      $("setOpeningBreak").value = settings.openingBreak === "bot" ? "bot" : "player"
     }
     // v1.8.8：同步全部主题入口的选中态（设置 / 局域网 / 游戏内）
     syncThemeButtons()
@@ -2479,6 +2654,9 @@ $("setKeepViews").checked = settings.keepAllViews !== false
   // v1.3.19：应用界面语言并刷新依赖语言的动态内容
   function applyLang(l) {
     setLang(l)
+    // v1.21.3：同步内存里的 settings，否则之后任意一次 saveSettings(settings)
+    // 都会把旧语言写回存档，刚切的语言被悄悄还原。
+    settings.language = l === "en" ? "en" : "zh"
     localize(document, l)
     renderQualityOptions()
     if ($("qualityHint")) $("qualityHint").textContent = QH(settings.lod)

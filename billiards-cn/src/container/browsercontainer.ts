@@ -24,6 +24,7 @@ import { Logger } from "../network/bot/logger"
 import { getUID } from "../utils/uid"
 import { applyPhysicsParams } from "../utils/physicsparams"
 import { Settings } from "../utils/settings"
+import { nextStarter } from "../utils/breakorder"
 import { ruleName } from "../utils/i18n"
 import { readReplayFromStorage } from "../utils/replay-nav"
 import { TurnTimer } from "../utils/turntimer"
@@ -271,11 +272,18 @@ this.botName === "TheFarJaw"
 : this.botName === "Professional"
 ? "电脑 · 专业"
 : "电脑 · 稳健"
+    // v1.21.3：开场提示按真实开球方显示。首页「首局开球」选电脑、或轮流开球
+    // 轮到电脑时，不能再说「你先开球」。
+    const starter = nextStarter(
+      this.ruletype,
+      Settings.get().breakRule,
+      Settings.get().openingBreak
+    )
     this.container.notify({
       type: "Info",
       title: ruleName(this.ruletype),
       subtext: `对战 ${botLabel}`,
-      extra: "你先开球",
+      extra: starter === 1 ? "电脑开球" : "你先开球",
     } as const)
   }
 

@@ -54,6 +54,12 @@ export interface GameSettings {
    * 仅 8 球 / 9 球生效，斯诺克固定玩家先开（见 utils/breakorder.ts）。
    */
   breakRule: BreakRule
+  /**
+   * v1.21.3：首局开球方。player = 本地玩家先开，bot = 电脑先开。
+   * 只在没有上一局记录（新系列赛第一局）时生效；之后各局仍看 breakRule。
+   * 仅首页「设置 → 开球权」可改，局内设置不提供。
+   */
+  openingBreak: "player" | "bot"
 }
 
 const STORAGE_KEY = "billiards_cn_settings_v1"
@@ -97,6 +103,8 @@ const DEFAULTS: GameSettings = {
   // v1.20.0：开球权默认「胜方开球」——上一局赢的人下一局继续开球。
   // 一旦用户在设置里改过就写进存档，之后每次启动都沿用，不再回到推荐值。
   breakRule: "winner",
+  // v1.21.3：首局默认玩家先开（与旧行为一致）
+  openingBreak: "player",
 }
 
 
@@ -224,6 +232,18 @@ export class Settings {
     if (merged.breakRule !== "winner" && merged.breakRule !== "alternate") {
       merged.breakRule = "winner"
     }
+    /**
+     * v1.21.3：首局开球方白名单。旧存档 merge 后为默认 "player"；
+     * 脏数据一律回落到玩家先开，避免 nextStarter 走错分支。
+     */
+    if (merged.openingBreak !== "player" && merged.openingBreak !== "bot") {
+      merged.openingBreak = "player"
+    }
+    /**
+     * v1.21.3：音效开关已从首页与局内设置删除，音效固定开启。
+     * 旧存档里可能留着 false，这里统一纠正，否则用户会「删了开关却仍然没声音」。
+     */
+    merged.sound = true
     // v1.2.11 #F10：横向瞄准滑动条不再可关闭，强制恒 true。
     // 旧存档可能存了 false，这里纠正；UI 开关已从 help.html 删除。
     merged.aimSlider = true

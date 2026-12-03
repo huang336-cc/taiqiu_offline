@@ -60,14 +60,24 @@ export function recordFrameWinner(rule: string, winner: BreakSide): void {
 /**
  * 本局应由谁开球。
  *
- * @param rule      当前玩法 rulename
- * @param breakRule 用户在设置里选的开球权规则
+ * @param rule         当前玩法 rulename
+ * @param breakRule    用户在设置里选的开球权规则
+ * @param openingBreak v1.21.3：没有上一局记录时（新系列赛第一局）由谁先开，
+ *                     player = 玩家，bot = 电脑。只影响第一局，之后看 breakRule。
  */
-export function nextStarter(rule: string, breakRule: BreakRule): BreakSide {
+export function nextStarter(
+  rule: string,
+  breakRule: BreakRule,
+  openingBreak: "player" | "bot" = "player"
+): BreakSide {
   // 斯诺克固定开球顺序：恒由本地玩家开球，不读记录、不受选项影响。
   if (rule === "snooker") return 0
   const record = read()
-  if (!record || record.rule !== rule) return 0
+  if (!record || record.rule !== rule) {
+    // v1.21.3：新系列赛第一局 —— 首页「首局开球」选电脑时让电脑先开，
+    // 电脑侧按 PlaceBallEvent(useStartPos) 落位后直接出杆，本地进观战。
+    return openingBreak === "bot" ? 1 : 0
+  }
   if (breakRule === "alternate") {
     // 轮流开球：上一局赢的人让出开球权
     return record.winner === 0 ? 1 : 0

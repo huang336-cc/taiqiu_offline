@@ -73,7 +73,8 @@ export class Init extends ControllerBase {
       if (
         nextStarter(
           this.container.rules.rulename,
-          Settings.get().breakRule
+          Settings.get().breakRule,
+          Settings.get().openingBreak
         ) === 1
       ) {
         const startPos = this.container.rules.placeBall()

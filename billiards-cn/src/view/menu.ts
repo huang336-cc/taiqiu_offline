@@ -145,7 +145,8 @@ export class Menu {
     if (overlay) {
       const isHidden = overlay.hasAttribute("hidden")
       if (isHidden) {
-        this.showOverlay("help.html")
+        // v1.21.3：齿轮是「设置」入口，直接打开设置标签页（此前会停在操作说明）
+        this.showOverlay("help.html?tab=settings")
       } else {
         overlay.setAttribute("hidden", "true")
       }

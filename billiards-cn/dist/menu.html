@@ -57,7 +57,7 @@
       })();
     </script>
     <link rel="icon" type="image/png" href="favicon.png" />
-    <link rel="stylesheet" href="css/menu-cn.css?v=1.21.2" />
+    <link rel="stylesheet" href="css/menu-cn.css?v=1.21.3" />
     <!-- v1.8.8 首页美学重构（设计准则：frontend-design + ui-ux-pro-max）：
          独立的表现层覆盖文件，不改动任何交互 id / class。 -->
     <!-- v1.8.7 统一主题：三套主题（felt 墨绿绒 / ivory 象牙纸 / midnight 霓虹夜）同时驱动首页与游戏内弹窗。
@@ -86,13 +86,13 @@
         root.setAttribute('data-home-theme', t);
       })();
     </script>
-    <link rel="stylesheet" href="css/home-redesign.css?v=1.21.2" />
+    <link rel="stylesheet" href="css/home-redesign.css?v=1.21.3" />
     <!-- 共用主题 token（在 home-redesign.css 之后引入以覆盖 --hr-* 别名） -->
-    <link rel="stylesheet" href="css/theme-tokens.css?v=1.21.2" />
+    <link rel="stylesheet" href="css/theme-tokens.css?v=1.21.3" />
     <!-- v1.8.8：二级屏 / 局域网面板的主题落地（纯覆盖层，变量来自 theme-tokens.css） -->
-    <link rel="stylesheet" href="css/ui-theme-pages.css?v=1.21.2" />
+    <link rel="stylesheet" href="css/ui-theme-pages.css?v=1.21.3" />
     <!-- v1.16.0 全新双栏大厅（1:1 复刻新 UI 设计，#screen-home 作用域隔离） -->
-    <link rel="stylesheet" href="css/home-v2.css?v=1.21.2" />
+    <link rel="stylesheet" href="css/home-v2.css?v=1.21.3" />
   </head>
   <body>
     <div class="app">
@@ -484,6 +484,22 @@
                「设置」面板重复，且会在这里抛 null（只删 DOM 不删 JS 启动即
                抛白屏），故一并清理。 -->
 
+          <!-- v1.21.3：界面语言切换恢复。v1.3.60 把局内「语言」整组删掉时
+               备注说「首页设置里有完整入口」，但首页其实也没有，导致整个应用
+               没有语言开关 —— APP 端尤其无解。现在首页与局内各留一个，
+               读写同一个 settings.language。 -->
+          <div class="setting-group">
+            <h3>界面语言</h3>
+            <div class="setting-row">
+              <label for="setLanguage">语言</label>
+              <select id="setLanguage" class="select-inline">
+                <option value="zh">简体中文</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+            <p class="setting-hint">切换后整个应用（首页、对局界面与设置）立即生效，选择会被记住。</p>
+          </div>
+
           <!-- v1.8.7：界面主题三选一，同时切换首页与游戏内弹窗配色 -->
           <div class="setting-group">
             <h3>界面主题</h3>
@@ -493,17 +509,6 @@
               <button type="button" class="seg-btn" data-theme-value="midnight" role="tab">霓虹夜</button>
             </div>
             <p class="setting-hint">切换大厅与对局界面的整体配色（象牙纸 / 墨绿绒 / 霓虹夜），选择会自动保存。</p>
-          </div>
-
-          <div class="setting-group">
-            <h3>声音</h3>
-            <div class="setting-row">
-              <label for="setSound">音效开关</label>
-              <label class="switch">
-                <input type="checkbox" id="setSound" />
-                <span class="slider-ui"></span>
-              </label>
-            </div>
           </div>
 
           <div class="setting-group">
@@ -572,13 +577,20 @@
           <div class="setting-group">
             <h3>开球权</h3>
             <div class="setting-row">
+              <label for="setOpeningBreak">首局开球</label>
+              <select id="setOpeningBreak" class="select-inline">
+                <option value="player">玩家开球</option>
+                <option value="bot">电脑开球</option>
+              </select>
+            </div>
+            <div class="setting-row">
               <label for="setBreakRule">下一局开球</label>
               <select id="setBreakRule" class="select-inline">
                 <option value="winner">胜方开球</option>
                 <option value="alternate">轮流开球</option>
               </select>
             </div>
-            <p class="setting-hint">8 球 / 9 球生效：胜方开球 = 上一局赢的人下一局先开；轮流开球 = 双方交替。斯诺克固定为你先开球。</p>
+            <p class="setting-hint">首局开球只管新对局的第一局（练习模式除外）；之后各局按「下一局开球」规则。斯诺克固定玩家先开。</p>
           </div>
 
           <!-- v1.18.22：新增「性能」分组，帧率上限与局内「设置 → 性能」共用同一
@@ -902,13 +914,13 @@
     </div>
 
     <script>
-      window.__BILLIARDS_VERSION__ = "1.21.2-26120309";
+      window.__BILLIARDS_VERSION__ = "1.21.3-26120310";
     </script>
-    <script src="menu-cn.js?v=1.21.2"></script>
+    <script src="menu-cn.js?v=1.21.3"></script>
     <!-- v1.16.0 全新首页：球台线稿/文案/dock 摘要/新按钮接线（依赖 menu-cn.js 的 __menuShowScreen） -->
-    <script src="js/home-v2.js?v=1.21.2"></script>
+    <script src="js/home-v2.js?v=1.21.3"></script>
     <!-- v1.15.0：设置页「游戏更新」交互（仅在安卓壳内生效，浏览器自动降级） -->
-    <script defer src="ota-ui.js?v=1.21.2"></script>
+    <script defer src="ota-ui.js?v=1.21.3"></script>
     <script>
       // v1.3.2：iOS Safari / WebView 与 Android Chrome 的底部工具栏/地址栏常以 overlay
       // 形式盖在页面内容之上，导致菜单页底部“开始游戏”等按钮被压住。这里通过

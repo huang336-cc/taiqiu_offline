@@ -100,6 +100,14 @@
     "语言": "Language",
     "界面语言": "Interface language",
     "中文": "Chinese",
+    "简体中文": "Chinese (Simplified)",
+    // v1.21.3：开球权分组（此前缺英文，切英文后这几行仍显示中文）
+    "开球权": "Break order",
+    "下一局开球": "Next frame break",
+    "胜方开球": "Winner breaks",
+    "轮流开球": "Alternate breaks",
+    "8 球 / 9 球生效：胜方开球 = 上一局赢的人下一局先开；轮流开球 = 双方交替。斯诺克固定为你先开球。":
+      "Applies to 8-Ball / 9-Ball: Winner breaks = the previous winner breaks next; Alternate breaks = players take turns. Snooker always has you break first.",
       "游戏菜单": "Game Menu",
       "（击球点外框左上角 ⟲）：一键把击球点恢复到正中心": "(Top-left of the contact-point frame ⟲): one tap recentres the contact point.",
       "瞄准时在台面上画两段线：实线 = 母球球心 →\n          目标球碰撞接触点，虚线 = 碰撞点 →\n          球袋中心。遇到其它球或台边自动截断，出杆瞬间立刻隐藏。": "When aiming, two lines are drawn on the table: the solid line = cue-ball center → object-ball contact point, the dashed line = contact point → pocket center. They are auto-clipped at other balls or rails and hidden the instant you shoot.",
@@ -309,12 +317,22 @@
     })
   })
 
+  // v1.21.3：齿轮进入时带 ?tab=settings，直接落在设置页而不是操作说明
+  try {
+    var tabParam = new URLSearchParams(location.search).get("tab")
+    if (tabParam) {
+      var tabBtn = document.querySelector('.tab[data-tab="' + tabParam + '"]')
+      if (tabBtn) tabBtn.click()
+    }
+  } catch (e) {}
+
   // v1.3.60：「画质档位」select 已从 settings pane DOM 中删除。
   // 这里的 renderQualityOptions / q / qh 全套跟着删除，避免保留死代码。
   // 玩家调画质仍可走电脑端首页「设置」面板（Home Settings）-> 画质档位。
 
   function sync() {
-    $("snd").checked = !!st.sound
+    // v1.21.3：局内恢复界面语言切换（音效开关同时删除）
+    if ($("langSelect")) $("langSelect").value = curLang()
     // v1.20.1：局内「音量」滑块删除（v1.18.2 首页已删，此处漏删），音量跟随系统
     $("aim").checked = !!st.aimAssist
     $("aimline").checked = st.aimLine !== false
@@ -353,10 +371,13 @@
   }
   sync()
 
-  $("snd").addEventListener("change", function (e) {
-    st.sound = e.target.checked
-    save(st)
-  })
+  // v1.21.3：局内界面语言切换。applyLang 会写入同一 settings.language，
+  // 再把新语言推给父页面（play.html 的 HUD 文案立即跟着变）。
+  if ($("langSelect")) {
+    $("langSelect").addEventListener("change", function (e) {
+      applyLang(e.target.value === "en" ? "en" : "zh")
+    })
+  }
   // v1.20.1：删除「音量」滑块的事件监听（控件与回显已移除，音量跟随系统）
   $("aim").addEventListener("change", function (e) {
     st.aimAssist = e.target.checked
@@ -406,6 +427,8 @@
   // v1.3.19：语言切换
   function applyLang(l) {
     setLang(l)
+    // v1.21.3：同步内存设置，避免之后 save(st) 把旧语言写回存档
+    st.language = l === "en" ? "en" : "zh"
     // v1.3.60：语言下拉段已从 settings pane DOM 移除，无 renderQualityOptions
     // 调用，也没有 langSeg 按钮可切换。这里保留 setLang + localize + postMessage，
     // 因为语言切换仍由电脑端首页「设置」面板触发，事件经由 window.parent.postMessage

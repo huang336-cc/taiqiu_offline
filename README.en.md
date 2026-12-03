@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.21.2-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.21.3-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.21.2** (2026-12-03)
+- Current version: **v1.21.3** (2026-12-03)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -75,8 +75,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.21.2.apk` | Android installer, ~16 MB, Android 5.0+ |
-| `release-v1.21.2.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
+| `billiards-cn-v1.21.3.apk` | Android installer, ~16 MB, Android 5.0+ |
+| `release-v1.21.3.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -136,6 +136,7 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Recent versions (v1.9 – v1.21)**
 
+- **Language switch restored, first break selectable (v1.21.3)**: the Interface Language option is back in both the home settings and the in-game settings, applies instantly and is remembered. The sound toggle is removed from both places — audio is always on and volume follows the system. A new "First break" setting under Break order lets you choose whether you or the CPU breaks in the opening frame of a new match; when the CPU breaks, the game watches automatically and the CPU places and strikes right away, while later frames still follow winner/alternate breaks. Settings labels got their missing English strings, and the in-game gear now opens the Settings tab directly.
 - **Minimal scene is now the default (v1.21.2)**: a fresh install or cleared save starts in the Minimal room (beige walls, wood floor) instead of the indoor pool hall. Scene picks are written to the local save and restored on the next launch; retired or invalid scene ids in old saves fall back to Minimal automatically, with no need to clear data. The GitHub README now shows all five scenes and the cue-skin screen, and gameplay shots were retaken in the Minimal scene.
 - **Snow scene removed (v1.21.1)**: the snow mountain was the only procedural outdoor terrain scene in the project. Its terrain generator, sky dome, dedicated tone mapping and ball-shadow branch are all gone, cutting the scene list from six to five. The default scene and the save-file fallback became "indoor" at that point (changed to Minimal in v1.21.2), and old saves that picked snow migrate automatically. Main bundle drops from 673 KB to 653 KB.
 - **Beach leftovers removed (v1.21.0)**: the scene picker lost the beach long ago, but the cue-texture factory and the home-screen scene palette each carried their own embedded copy of the old scene list, still holding a beach entry. Both are cleaned up, so no beach entry or colour remains anywhere in code or build output.
