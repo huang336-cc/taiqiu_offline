@@ -180,8 +180,8 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 - **Rules (v1.19.0)**: pocketing the black 8 on the break in Chinese 8-ball now respots it on the foot spot and keeps the breaker at the table.
 - **Performance and feel (v1.18.x)**: frame-rate cap (30/60/90/120/unlimited); shadows update on demand instead of every frame;
   adjustable opacity for the cue-ball popup so it stops covering the table.
-- **Appearance (v1.9 – v1.18)**: 20+ cue themes and multiple 3D scenes (indoor, snow, tea room, cell pod, seed embryo, minimal;
-  the beach scene was removed in v1.20.11); three UI themes covering every secondary page and the in-game HUD.
+- **Appearance (v1.9 – v1.18)**: 20+ cue themes; the 3D scene list was consolidated to five in v1.20 – v1.21
+  (minimal, indoor, tea room, cell pod, seed embryo; beach and snow are retired); three UI themes covering every secondary page and the in-game HUD.
 - **Distribution (since v1.15.0)**: delta auto-update, downloading only changed files (usually 1–2 MB) with no reinstall
   while the native shell version is unchanged; the toggle lives in settings.
 
