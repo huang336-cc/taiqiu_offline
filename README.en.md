@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.20.12-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.20.13-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.20.12** (2026-12-03)
+- Current version: **v1.20.13** (2026-12-03)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -63,8 +63,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.20.12.apk` | Android installer, ~16 MB, Android 5.0+ |
-| `release-v1.20.12.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
+| `billiards-cn-v1.20.13.apk` | Android installer, ~16 MB, Android 5.0+ |
+| `release-v1.20.13.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -124,6 +124,7 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Recent versions (v1.9 – v1.20)**
 
+- **Spurious topspin fix (v1.20.13)**: aiming near a cushion made the ray test think the cue would pass through the table, pushing a centred hit point up into strong topspin so the cue ball rolled forward. Cushions no longer count as obstacles, and neither centre nor draw hits get flipped into topspin.
 - **Portrait start-button fix (v1.20.12)**: on a portrait phone the replay button stretched across the whole dock and pushed "Start Game" off-screen; the replay button is now a compact icon and Start Game fills the remaining width. The fix only applies in portrait, leaving landscape untouched.
 - **Beach scene removed (v1.20.11)**: the beach environment is fully removed, cutting the scene list from seven to six; the procedural terrain, texture factory and preview image are cleaned up as well, and the frontend bundle shrinks from 687 KB to 656 KB. Saves still pointing at the beach fall back to the snowy mountain.
 - **Minimal-room floor (v1.20.10)**: the plank grain is rotated 90° to run parallel to the table's long edge,

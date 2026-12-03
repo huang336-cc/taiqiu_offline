@@ -149,42 +149,51 @@
       <div class="brand">
         <div class="logo"></div>
         <h1>台球大师 · 中文离线版</h1>
-        <div class="ver">v1.20.12 · 2026-12-03</div>
+        <div class="ver">v1.20.13 · 2026-12-03</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v1.20.12.apk" download
-           data-file="billiards-cn-v1.20.12.apk">
+        <a class="dl" href="billiards-cn-v1.20.13.apk" download
+           data-file="billiards-cn-v1.20.13.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v1.20.12.apk · 约 15.5 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v1.20.13.apk · 约 15.5 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v1.20.12.zip" download
-           data-file="release-v1.20.12.zip">
+        <a class="dl" href="release-v1.20.13.zip" download
+           data-file="release-v1.20.13.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v1.20.12.zip · 约 78.4 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v1.20.13.zip · 约 78.6 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v1.20.12.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v1.20.12.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v1.20.13.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v1.20.13.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
           请点上面的<b>「复制下载链接」</b>，粘贴到系统浏览器（Chrome / 夸克 / Safari）的地址栏打开即可。
         </div>
         <a class="play" href="menu.html">▶ 进入网页版游戏</a>
+      </div>
+
+      <div class="card">
+        <h2>v1.20.13 更新要点</h2>
+        <ul class="log">
+          <li><b>修复「没调击球点却打出高杆」</b>：瞄准时球杆若扫到库边，旧逻辑会把中杆击球点自动往上推、最多顶到上限，导致白球撞球后一路前滚。现在库边不再参与「球杆穿球」判定，中杆也不会被强行上推。</li>
+          <li><b>低杆不再被反转</b>：白球贴近其它球时，规避逻辑只会在原有方向上收小偏移，不会把低杆翻成正高杆。</li>
+          <li><b>转向更可控</b>：调整瞄准角度不再改动击球点，连续转向后打点仍保持中杆。</li>
+        </ul>
       </div>
 
       <div class="card">

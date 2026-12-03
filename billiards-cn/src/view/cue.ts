@@ -281,8 +281,11 @@ export class Cue {
       const o = this.aim.offset
       const len = o.length()
       if (len < 1e-4) {
-        // 球心仍相交（极罕见，白球与邻球几乎重叠）：轻微上移兜底，避免死循环
-        o.y += 0.05
+        // v1.20.13：球心（中杆）仍判定相交时，旧逻辑 o.y += 0.05 会在单帧内
+        // 循环 20 次把打点推到上限 —— 用户完全没碰击球点，却被强行变成强高杆，
+        // 击球后白球一路前滚。中杆相交是白球被遮挡的空间事实，不能靠改打点
+        // 规避；球杆尾部穿模只是视觉问题，不应改变物理。直接停止，保持中杆。
+        break
       } else {
         const newLen = Math.max(0, len - 0.1)
         o.multiplyScalar(newLen / len)
