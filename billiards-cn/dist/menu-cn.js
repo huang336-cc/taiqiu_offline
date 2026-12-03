@@ -142,7 +142,6 @@
     "游戏设置": "Settings",
     "室内": "Room",
     "原始森林": "Forest",
-    "雪山": "Snow Mountain",
     "足球场": "Soccer",
     "篮球场": "Basketball",
     "UFC八角笼": "UFC Octagon",
@@ -495,8 +494,8 @@
   var QUALITY_HINTS = I18N.zh.qualityHint
   var TLINE_LABELS = I18N.zh.tline
 
-  /* 受支持的环境场景（足球场 / 篮球场 / UFC八角笼 / 沙滩已下线） */
-  var SCENE_IDS = ["room", "snow", "tea", "cell", "seed", "min"]
+  /* 受支持的环境场景（仅保留以下 6 套） */
+  var SCENE_IDS = ["room", "tea", "cell", "seed", "min"]
 
   var DEFAULTS = {
     lod: 3,
@@ -526,8 +525,8 @@
     cueTheme: "auto",
     // v1.8.6：球桌外观只剩经典原木，默认值同步（旧存档由 settings.ts 归一）
     tableSkin: "classic",
-    // v1.1.6：默认且仅启用「雪山」场景
-    scene: "snow",
+    // v1.21.1：雪山场景下线后，默认场景改为「室内」
+    scene: "room",
     // v1.3.19：界面语言默认中文
     language: "zh",
     // v1.16.0：界面主题（felt 墨绿绒 / ivory 象牙纸 / midnight 霓虹夜）
@@ -559,10 +558,10 @@
     }
     if (isFirst) merged.lod = detectLod()
     merged.lod = Math.min(5, Math.max(0, Math.round(merged.lod)))
-    // v1.8.3：场景选择改为真正持久化。此前这里把任何非雪山场景强制改回
-    // 雪山，导致「退出游戏再进又变回默认雪山」。现改为白名单校验：
-    // 只拦已下线（football / basketball / ufc）或脏数据的旧存档，回落到雪山。
-    if (SCENE_IDS.indexOf(merged.scene) < 0) merged.scene = "snow"
+    // v1.8.3：场景选择改为真正持久化。现改为白名单校验：
+    // 只拦已下线（football / basketball / ufc / beach / snow）或脏数据的旧存档，
+    // 回落到室内。
+    if (SCENE_IDS.indexOf(merged.scene) < 0) merged.scene = "room"
     // v1.16.0：旧存档迁移 paper→ivory、arcade→midnight，脏数据回落 ivory
     if (merged.uiTheme === "paper") merged.uiTheme = "ivory"
     else if (merged.uiTheme === "arcade") merged.uiTheme = "midnight"
@@ -1582,7 +1581,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
 
   /**
    * 实景照片 cover 绘制（Request D）：把照片按 object-fit:cover 裁切填满画布，
-   * 并叠加轻微暗角提升文字可读性。用于「雪山/足球场/篮球场」等照片场景缩略图。
+   * 并叠加轻微暗角提升文字可读性。用于带实拍照片的场景缩略图。
    */
   function drawPhotoCover(cv, img) {
     var ctx = cv.getContext("2d")
@@ -1614,20 +1613,6 @@ $("setKeepViews").checked = settings.keepAllViews !== false
 
   function drawScenePattern(ctx, W, H, kind, c1, c2, horizonY) {
     switch (kind) {
-      case "snow":
-        ctx.fillStyle = "rgba(255,255,255,0.55)"
-        for (var s = 0; s < 140; s++) {
-          ctx.beginPath()
-          ctx.arc(
-            Math.random() * W,
-            Math.random() * horizonY,
-            Math.random() * 2 + 0.5,
-            0,
-            6.283
-          )
-          ctx.fill()
-        }
-        break
       case "football":
         ctx.fillStyle = "rgba(0,0,0,0.10)"
         for (var y4 = 0; y4 < horizonY; y4 += 26) ctx.fillRect(0, y4, W, 13)
@@ -3066,7 +3051,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
       Array.prototype.forEach.call(cards, function (c) {
         c.classList.toggle(
           "active",
-          c.getAttribute("data-scene") === (settings.scene || "snow")
+          c.getAttribute("data-scene") === (settings.scene || "room")
         )
       })
       // v1.3.59：游戏设置里的 #setScene 已移除，无需再回写

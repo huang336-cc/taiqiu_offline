@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.20.14-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.21.1-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.20.14** (2026-12-03)
+- Current version: **v1.21.1** (2026-12-03)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, 3-Cushion, Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -63,8 +63,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.20.14.apk` | Android installer, ~16 MB, Android 5.0+ |
-| `release-v1.20.14.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
+| `billiards-cn-v1.21.1.apk` | Android installer, ~16 MB, Android 5.0+ |
+| `release-v1.21.1.zip` | Full release bundle: APK + frontend source + build output + release notes, ~77 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -84,7 +84,7 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 | **Adjustable quality** | Six-tier LOD system plus a frame-rate cap (30 / 60 / 90 / 120 / unlimited), with automatic device detection so low-end phones stay smooth |
 | **Three UI themes** | Paper / Felt / Midnight, switched instantly, applied globally and remembered, from the home screen to the in-game HUD |
 | **20+ cue themes** | Dragon Slayer, Azure Dragon, Fire Qilin, Ultraman, Ink Cloud Dragon, Star Core and more, plus an "auto match the table" option |
-| **Six 3D scenes** | Indoor pool hall, snowy mountain, Chinese tea room, cell culture pod, seed embryo, and minimal — indoor and tea room are realistic PBR models, the rest are procedural environments |
+| **Five 3D scenes** | Indoor pool hall, Chinese tea room, cell culture pod, seed embryo, and minimal — indoor and tea room are realistic PBR models, the rest are procedural environments |
 | **Multi-view and replay** | Aim / top-down / far view, the far view supports orbit and zoom; every match can be replayed with a free camera |
 | **Delta auto-update** | The APK pulls a SHA-1 delta on launch, typically 1–2 MB, applied on the next start; can be disabled in settings |
 
@@ -122,8 +122,10 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN play: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server).
 
-**Recent versions (v1.9 – v1.20)**
+**Recent versions (v1.9 – v1.21)**
 
+- **Snow scene removed (v1.21.1)**: the snow mountain was the only procedural outdoor terrain scene in the project. Its terrain generator, sky dome, dedicated tone mapping and ball-shadow branch are all gone, cutting the scene list from six to five. The default scene and the save-file fallback are now "indoor", and old saves that picked snow migrate automatically. Main bundle drops from 673 KB to 653 KB.
+- **Beach leftovers removed (v1.21.0)**: the scene picker lost the beach long ago, but the cue-texture factory and the home-screen scene palette each carried their own embedded copy of the old scene list, still holding a beach entry. Both are cleaned up, so no beach entry or colour remains anywhere in code or build output.
 - **Physics calibration (v1.20.14)**: a full audit of power, hit-point and jump shots. Fixes a jump shot that lost gravity and flew straight up after hitting a ball, landing friction that ignored spin, spin amplified 10x at steep cue elevation, and an occasional deadlock when two balls rested exactly tangent. Cloth rolling resistance is corrected from 1/3 of the real value (1 m/s now rolls 1.76 m instead of 5.12 m). AI scratch rate drops from 3.3% to 1.1%.
 - **Spurious topspin fix (v1.20.13)**: aiming near a cushion made the ray test think the cue would pass through the table, pushing a centred hit point up into strong topspin so the cue ball rolled forward. Cushions no longer count as obstacles, and neither centre nor draw hits get flipped into topspin.
 - **Portrait start-button fix (v1.20.12)**: on a portrait phone the replay button stretched across the whole dock and pushed "Start Game" off-screen; the replay button is now a compact icon and Start Game fills the remaining width. The fix only applies in portrait, leaving landscape untouched.

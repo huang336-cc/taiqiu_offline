@@ -497,7 +497,6 @@ export interface EnvSceneDef {
   ambI: number
   kind:
     | "room"
-    | "snow"
     // v1.8.3：football / basketball / ufc 三个场景已下线
     // v1.20.11：beach（沙滩）场景已删除
     // v1.8.0：外部资源包新增的三个写实/奇幻环境场景
@@ -516,9 +515,8 @@ export interface EnvSceneDef {
 
 export const ENV_SCENES: EnvSceneDef[] = [
   { id: "room", name: "室内", wallA: 0x3a3f4b, wallB: 0x2a2e38, amb: 0xbfcad6, ambI: 0.55, kind: "room", swatch: "linear-gradient(135deg,#3a3f4b,#2a2e38)" },
-  { id: "snow", name: "雪山", wallA: 0xdbe7f0, wallB: 0xa6bace, amb: 0xeaf2ff, ambI: 0.82, kind: "snow", swatch: "linear-gradient(135deg,#dbe7f0,#a6bace)", photo: "assets/scenes/snow.jpg" },
   // v1.8.3：下线「足球场 / 篮球场 / UFC 八角笼」三个场景。
-  // 保留在存档里的旧 id 由 Settings.get() 的白名单校验回落到雪山。
+  // 保留在存档里的旧 id 由 Settings.get() 的白名单校验回落到室内。
   // v1.8.0：外部资源包 v2 的三个新环境（不含球桌，叠加在常驻球桌上）。
   // wallA 只作为几何壳外的兜底清屏色，这几个场景都是全封闭布景。
   { id: "tea", name: "中式茶室", wallA: 0x6b5138, wallB: 0x3b2b1c, amb: 0xffe6bd, ambI: 0.55, kind: "tea", swatch: "linear-gradient(135deg,#8a6a3e,#3b2b1c)" },

@@ -549,8 +549,7 @@ html body #cuePreviewOverlay .cue-preview-stage {
   pointer-events: none;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
-/* v1.3.64：8 个场景全开放（room/office/cybercafe/beach/forest v1.3.63 补全，
-   football/basketball 整段重做），不再有「暂不可用」状态。disabled 规则
+/* 场景卡片全部可用，不再有「暂不可用」状态。disabled 规则
    保留供未来真临时禁用，不主动套用。 */
 .skin-card:disabled {
   opacity: 0.38;

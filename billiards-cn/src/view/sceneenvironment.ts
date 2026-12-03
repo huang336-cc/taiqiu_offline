@@ -1,19 +1,11 @@
 /**
- * 3D 环境搭建（Request D-v3 / D-v4 / 雪山改造 v1.1.5）。
+ * 3D 环境搭建（Request D-v3 / D-v4）。
  *
- * 全部用 three.js 几何体（Plane/Box/Ring/Cone/Sphere/LOD）从零搭建真实 3D 场景，
+ * 全部用 three.js 几何体（Plane/Box/Cylinder 等）从零搭建真实 3D 场景，
  * 台球桌（AABB y∈[-0.93,+0.93]）坐在 y=-0.93 的地面上。
  *
- * 用户反馈（D-v4）：参考图要求背景高山占据视野上部 2/3、第一视角有
- * 强烈纵深感与包围感。v3 山体太小太远（俯视下基本不可见），现全面放大。
- *
- * v1.1.5 雪山改造（Req 2/3/4）：
- *  - Req 2：3D 雪山 + 冰川峡谷 + 平整雪原 + 晴天蓝天穹顶（程序化顶点色球形天穹，
- *           非静态 2D 贴图）；相机随瞄准绕台旋转，真实 3D 几何天然产生视差。
- *  - Req 3：雪山改用受光的 MeshLambertMaterial（原 MeshBasicMaterial 不受光、无阴影），
- *           由 view.ts 注入户外平行太阳光(DirectionalLight)+天空天光(HemisphereLight)，
- *           阴影自然投射在台呢与雪原上。
- *  - Req 4：远景雪山使用 THREE.LOD 分级模型，远距离自动降面数，移动端帧率与原版持平。
+ * v1.21.1：雪山场景已下线，本文件只保留室内系场景（room / tea / cell / seed / min）
+ * 与它们共用的几何、着色工具函数。
  */
 
 import {
@@ -23,11 +15,8 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
   BoxGeometry,
-  RingGeometry,
   CircleGeometry,
   CylinderGeometry,
-  SphereGeometry,
-  BackSide,
   BufferGeometry,
   BufferAttribute,
   Color,
@@ -36,12 +25,11 @@ import {
   Texture,
   SRGBColorSpace,
 } from "three"
-import { makeValueNoise2D, fbm2D } from "../utils/noise"
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
 import { loadPoolRoom, loadPoolEnvironment } from "./poolassets"
 
 /**
- * 台球桌底沿真实世界 z 坐标（Z-up 世界），用于雪山场景：
+ * 台球桌底沿真实世界 z 坐标（Z-up 世界）：
  * v1.3.95：球桌按**真实高度**摆放 —— 物理台面保持 z=0 完全不动，只让地面下沉。
  *
  * 真实中式八球 / 斯诺克球桌的台面离地约 0.76~0.81m，这里取 **0.80m**。
@@ -63,9 +51,9 @@ export const GROUND_Z = -0.8
 // ══════════════════════════════════════════════════════════════════════
 // v1.3.63：场景环境规格表（EnvSpec）
 //
-// 此前 camera.far / 雾 / 户外光照 / 环境光全部硬编码在 view.applyScene 的
-// `if (sceneId === "snow")` 分支里。7 个新场景各来一遍就得复制 7 份分支，
-// 而且 far 与天穹半径的一致性只能靠注释约定。改表驱动后：
+// 此前 camera.far / 雾 / 户外光照 / 环境光全部硬编码在 view.applyScene 里。
+// 新增场景各来一遍就得复制一份分支，而且 far 与其它参数的一致性只能靠注释
+// 约定。改表驱动后：
 //   - 每个场景只声明自己的参数，view 统一施加；
 //   - 新增场景时 far / skyRadius 的自洽性一眼可查。
 // ══════════════════════════════════════════════════════════════════════
@@ -113,21 +101,11 @@ export function getEnvSpec(id: string): EnvSpec {
 }
 
 /**
- * v1.1.6 雪山材质改为按调用 new（写在 buildSnowMountain 内），
- * 不再使用模块级单例——避免 assets.ts 切场景时的 dispose bug。
- * 旧的 SNOW/ROCK/ROCK_FAR/SNOW_FAR/ICE 模块单例已删除。
- */
-
-/** 雪山天空穹顶半径（必须小于 view.ts 为雪景放大的相机 far） */
-/** v1.3.62：天穹半径须大于地形外缘（120），否则地形会穿出天穹 */
-export const SNOW_SKY_RADIUS = 145
-
-/**
  * 环境规格表（v1.3.63 表驱动，见上方 EnvSpec 注释）。
  *
- * `geometric` 目前 snow / room / tea / cell / seed / min 均为 true —— 早期
+ * `geometric` 目前 room / tea / cell / seed / min 均为 true —— 早期
  * 场景的几何环境在步 3~6 逐个补上后改为 true（view 仍以 buildSceneEnvironment
- * 是否返回 null 为准，表的字段超前不会出错）。沙滩场景已于 v1.20.11 删除。
+ * 是否返回 null 为准，表的字段超前不会出错）。
  */
 export const ENV_SPECS: Record<string, EnvSpec> = {
   // ── 室内场景：墙 + 顶棚，不需要天穹 ──
@@ -140,29 +118,6 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
     far: 70, skyRadius: 0, outdoor: false, fog: null,
     amb: { color: 0xffffff, intensity: 0 },
     realShadow: false, indoor: true, geometric: true,
-  },
-  // ── 户外：地形外缘 60/70，天穹 110/100 ──
-  //
-  // outdoor 一律 false：开真实太阳光会让球桌与球（受光材质）吃 1.8 的
-  // 平行光 + 0.55 半球光，与 ambient 叠加后过曝。所有明暗照旧烘焙进
-  // 顶点色（TerrainStyle.bakeSun 是假想太阳，与场景真实光源无关），
-  // 环境物体与球桌各走各的着色路径、互不干扰。
-  // ── 雪山（golden 基准，参数与 v1.3.62 完全一致）──
-  snow: {
-    far: SNOW_SKY_RADIUS + 20,
-    skyRadius: SNOW_SKY_RADIUS,
-    outdoor: true,
-    // 压暗环境光让太阳主导，阴影更自然
-    amb: { color: 0xdfeaff, intensity: 0.32 },
-    /**
-     * v1.3.62d 从 (30,250) 推到 (70,320)：原参数下近景山脊（r=26~62）
-     * 就被雾化 0~13%，远山 21%~41% —— 明暗差被 (1-fogFactor) 压平，
-     * 山体亮度中位数被抬到 196、p90 只有 215，全挤在亮部发灰。
-     */
-    fog: { color: 0xd3e9f7, near: 70, far: 320 },
-    realShadow: true,
-    indoor: false,
-    geometric: true,
   },
   // v1.8.3：足球场 / 篮球场 / UFC 八角笼三个场景已下线，对应 EnvSpec 移除
   // v1.8.0：三个资源包 v2 环境。都是全封闭室内布景，复用 room 的
@@ -193,104 +148,10 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
 }
 
 /**
- * 程序化蓝天穹顶（Req 2）：用顶点色的大球（BackSide）做渐变天空，
- * 完全由几何生成，不存在静态 2D 背景贴图。
- * 地平线淡蓝 → 天顶深蓝，符合「晴天蓝天」。
- *
- * v1.1.6：旋转 sphere 让极点对齐 +Z（Z-up 世界），渐变沿 z 计算。
- */
-/**
- * 天空穹顶。v1.3.60 起支持自定义地平线 / 天顶配色，供足球场（室外）与
- * 篮球场（室内顶棚）复用 —— 原先只有雪山挂了天穹，球场场景背景是纯色，
- * 画面又平又空，这也是「视野差」的观感来源之一。
- *
- * v1.3.62：默认配色升级为「晴天湛蓝」三段渐变（近白→中蓝→深天顶），
- *          更接近真实雪山上空的天空色。地平线偏白，天顶饱和度更高。
- */
-function buildSkyDome(
-  horizonHex = 0xe6f2fc,   // 近白（地平线略偏蓝）
-  midHex = 0x6db1e6,        // 中段蓝
-  zenithHex = 0x1a56b0,    // 饱和湛蓝天顶
-  radius = SNOW_SKY_RADIUS,
-  /**
-   * v1.3.62：下半球填「云海」。相机在山顶（aim 视角俯角 16.3°），
-   * 球桌围栏上沿的视线斜率约 -0.087，比地面渐近线更陡 —— 于是围栏与
-   * 远处地形之间会露出一条「空白带」。把它画成云海，正好符合参考图
-   * 「雪山顶上一张台球桌、四周云海翻涌」的观感。
-   */
-  cloudHex = 0xf4f8fc,
-  /**
-   * v1.3.62c：是否参与 ACES 色调映射。
-   *
-   * 场景开了 ACESFilmicToneMapping + 曝光 0.95，实测灰阶响应为
-   * 「线性 0.45→188、0.70→211、0.95→223、1.50→236」—— 0.5 以上的输入全部
-   * 被压到 194+，天空本就只有不到 2° 的可见高度，再被压缩饱和度就成了灰白。
-   * 传 false 可让顶点色所见即所得（天穹是纯背景，不参与真实光照，跳过
-   * 色调映射不会与受光物体产生割裂）。默认 true 以保持其它场景原样。
-   */
-  toneMapped = true,
-  /**
-   * v1.3.62d：上半球渐变的两个停靠点（默认 0.22 / 0.55）。
-   *
-   * aim 视角画面顶边只有 +2.07°，可见天空全部落在 z/radius ∈ [0, 0.036]
-   * —— 默认停靠点意味着这段天空几乎全是地平线色，渐变等于没生效，
-   * 天空就是一条没有层次的浅蓝带。雪景传 [0.010, 0.040]，让这 2° 的
-   * 可见高度内呈现出「近地浅霾 → 天顶深蓝」的真实梯度（亮度 218 → 170）。
-   */
-  stops: [number, number] = [0.22, 0.55]
-): Mesh {
-  const geo = new SphereGeometry(radius, 48, 28)
-  geo.rotateX(Math.PI / 2) // Z-up: 把极点从 ±Y 转到 ±Z
-  const pos = geo.attributes.position
-  const colors = new Float32Array(pos.count * 3)
-  const horizon = new Color(horizonHex)
-  const mid = new Color(midHex)
-  const zenith = new Color(zenithHex)
-  const cloud = new Color(cloudHex)
-  const tmp = new Color()
-  for (let i = 0; i < pos.count; i++) {
-    const z = pos.getZ(i) / radius // -1..1
-    if (z < 0) {
-      // 下半球：地平线色 → 云海色，0.32 半径内过渡完
-      tmp.copy(horizon).lerp(cloud, Math.min(1, -z / 0.32))
-    } else {
-      const t = z
-      const [s0, s1] = stops
-      if (t < s0) {
-        tmp.copy(horizon).lerp(mid, t / s0)
-      } else if (t < s1) {
-        tmp.copy(mid).lerp(zenith, (t - s0) / (s1 - s0))
-      } else {
-        tmp.copy(zenith)
-      }
-    }
-    colors[i * 3] = tmp.r
-    colors[i * 3 + 1] = tmp.g
-    colors[i * 3 + 2] = tmp.b
-  }
-  geo.setAttribute("color", new BufferAttribute(colors, 3))
-  const mat = new MeshBasicMaterial({
-    vertexColors: true,
-    side: BackSide,
-    fog: false,
-    depthWrite: false,
-    toneMapped,
-  })
-  const sky = new Mesh(geo, mat)
-  sky.name = "SkyDome"
-  sky.renderOrder = -1
-  sky.castShadow = false
-  sky.receiveShadow = false
-  return sky
-}
-
-/**
  * 根据 sceneId 返回对应 3D 环境（Group）。返回 null 表示继续走立方体房间。
  */
 export function buildSceneEnvironment(sceneId: string): Group | null {
   switch (sceneId) {
-    case "snow":
-      return buildSnowMountainV3()
     case "room":
       return buildIndoorScene(sceneId)
     case "tea":
@@ -329,399 +190,12 @@ function buildPoolEnvScene(sceneId: string): Group {
   return g
 }
 
-/* ══════════════════════════════════════════════════════════════════════
- * v1.3.62 雪山 v3 —— 依据实测相机视锥反推的地形
- *
- * 实测数据（Playwright + SwiftShader，1280×720 横屏，八球练习模式）：
- *
- *   ┌ 俯视 topview：pos(0,0,5.363)、pitch -90°、fov 20°
- *   │   → 地面可见范围仅 3.361m × 1.890m；球桌外轮廓实测 3.292 × 1.85，
- *   │     已占 95.9%。桌边只剩约 2% 的窄边，环境在俯视下基本不可见。
- *   │
- *   └ 瞄准 aim：height R*9=0.2948、dist R*24=0.786、fov 36.725°、
- *      稳态 pitch -16.33° → 可见仰角区间 -34.7°…+2.03°。
- *
- * 所以 aim 是唯一能看到环境的档位，且可用纵向空间由两条边界夹出来：
- *   · 下边界 —— 球桌围栏上沿（实测 z≈+0.020，距相机 2.4~3.2m）形成的视线，
- *     斜率 -0.087（顺长边瞄）到 -0.162（顺短边瞄）；低于它会被球桌挡住。
- *   · 上边界 —— 画面顶边 +2.03°（斜率 +0.0354）。
- *   → 可用「窗宽」= 0.1224·d，最大张角约 7.0°，即画面高度的 19%。
- *
- * 地形据此反推（FLOOR_SLOPE 必须 < 0.087，否则远处整片「掉出画面」）：
- *   谷底  z(r) = GROUND_Z - 0.082·(r - R0)     渐近仰角 -4.69°
- *   峰顶  z(r) ≈ 谷底 + 0.087·r                仰角约 -0.3°…+0.2°
- *   → 山体张角约 5°，占画面高度 13.6%；其上 +0.2°…+2.03° 留给蓝天。
- *   围栏与地形之间露出的空隙，由天穹下半球的「云海」填补（见 buildSkyDome）。
- * ══════════════════════════════════════════════════════════════════════ */
-
-const SNOW_TERRAIN = {
-  /** 山顶平台半径：球桌外角 r≈1.89，留出约 2m 雪地裙边 */
-  R0: 4.0,
-  /** 谷底下降斜率 —— 必须 < 0.087，否则远处地形被球桌挡住 */
-  FLOOR_SLOPE: 0.082,
-  /**
-   * 山脊振幅系数（乘上方位掩码后决定峰顶仰角）。
-   * v1.3.62d：0.098 → 0.125。实测可见山脊带的坡度中位数只有 0.163
-   * （真实雪山在 0.5 以上），山体因此缺乏受光/背光的硬边。加大振幅后
-   * 峰顶仰角推到 -2.5°…+5.7° —— 高山方向的峰顶会被画面顶边裁切，
-   * 这正是「站在大山脚下」的观感，同时低矮方向仍留出蓝天。
-   */
-  AMP_K: 0.125,
-  /** 振幅渐入区间：避免桌边就长出高山 */
-  RAMP0: 4.5,
-  RAMP1: 22,
-  /** 地形外缘半径，须 < SNOW_SKY_RADIUS */
-  OUTER: 120,
-  /** 与球桌底面错开，避免共面 z-fighting */
-  SKIN: 0.012,
-}
-
-/**
- * v1.3.62c 地形噪声参数。
- *
- * 全部经离线分析器（复制本文件函数到 Node 跑，秒级迭代）实测校准，
- * 关键指标是「各环带坡度分布」与「天际线起伏跨度」：
- *   - k=0.03 时近景带 r=6~26 坡度 p50 仅 0.030，烘焙 N·L 被压缩在 0.54~0.84，
- *     渲染出来就是一块死白（实测像素标准差 0.4）。
- *   - k=0.06 后 p50 升到 0.050，中远景带 0.121 / 0.177，明暗才拉得开。
- */
-const SNOW_NOISE = {
-  /** 主噪声频率：1/0.06 ≈ 17m 特征尺度，一条视线上能穿7~8条山脊 */
-  K: 0.06,
-  OCT: 6,
-  DET_F: 4.6,
-  DET_OCT: 4,
-  POW: 0.9,
-  B0: 0.68,
-  B1: 0.44,
-  /** 高频微地形：只制造坡度/阴影，不显著改变轮廓 */
-  MICRO_F: 9.5,
-  MICRO_OCT: 4,
-  MICRO_AMP: 0.028,
-  MICRO_CAP: 2.4,
-  /**
-   * 方位角振幅掩码 —— 让天际线真正起伏的关键。
-   *
-   * 没有它时，沿任意方位角的视线都会穿过若干条山脊，f 的最大值恒在
-   * 0.9~1.0，于是所有方向的峰顶仰角都收敛到同一个渐近值 —— 实测天际线
-   * 起伏跨度只有 0.63°，轮廓是一条近乎水平的直线，完全不像雪山。
-   * 加一层纯方位角（叠加缓慢径向漂移）的掩码后起伏跨度达 5.83°：
-   * 高山方向峰顶被画面顶边裁切、低矮方向留出大片蓝天。
-   */
-  AZ_SCALE: 1.6,
-  AZ_OCT: 3,
-  AZ_LO: 0.28,
-  AZ_HI: 0.72,
-  AZ_MIN: 0.35,
-  AZ_SPAN: 1.1,
-  /** 径向漂移：打破完美放射对称，山脉走向随距离缓慢偏转 */
-  AZ_DRIFT: 0.006,
-}
-
-/**
- * v1.3.62c 显示空间着色模型。
- *
- * 地形改用 MeshBasicMaterial + toneMapped=false，顶点色即最终显示色：
- *   out = albedo × (环境光 + 太阳光 × max(0, N·L))
- *
- * 为什么必须这样：
- *  1. 原先地形用 MeshLambertMaterial，顶点色里已烘焙过一遍太阳，
- *     接着又要吃场景真实光照（sun1.8 + hemi0.55 + amb0.32 ≈ 2.53 辐照度），
- *     等于光照算了两遍 —— 任何 0.5 以上的反照率都被顶到过曝。
- *  2. ACES 在 0.5 以上几乎全压平（0.5→194、1.5→236），动态范围只剩
- *     「黑到中灰」这一小段可用。toneMapped=false 绕开它，
- *     0.28~1.0 的亮度线性映射成 71~255 灰阶，对比度提升一个量级。
- *
- * 环境光取偏蓝（雪山阴影由蓝天照明），太阳取偏暖，符合雪地实拍观感。
- */
-const SNOW_SHADE = {
-  /**
-   * 蓝天补光：雪山阴影由天空照明，偏冷蓝。最终定在 0.29。
-   *
-   * 权衡点很硬：抬高环境光会让暗部变灰（失去立体感），压低又让背光面
-   * 死黑。雪面之间有强烈的互反射，真实雪山的背光面也有 130~160 的亮度
-   * —— 压到 0.26 时高山方向的背光整片掉到 80~131，比天空（203）还暗
-   * 一大截，看起来像剪影而不是雪山。取 0.29 使 ndc 的 p10（0.24）落在
-   * 145、p50（0.50）落在 212、p90（0.72）削到纯白：亮部压过天空，
-   * 暗部仍是带蓝的阴影。
-   */
-  AMB: [0.29, 0.35, 0.45],
-  /** 直射太阳：偏暖。nd 接近 1 处超过 1.0，雪面高光自然削平为纯白 */
-  SUN: [1.15, 1.1, 1.02],
-  /**
-   * N·L 的对比曲线指数。
-   * 线性映射下 nd 的 p10~p90（0.34~0.78）只换来 0.37 的亮度跨度，
-   * 且中位落在 0.79 —— 整座山偏亮。取 1.35 次幂把中间调压暗，
-   * 跨度增到 0.44，同时把中位亮度从 200 拉到 184 左右。
-   */
-  GAMMA: 1.35,
-}
-
-/**
- * 烘焙的大气透视（替代 three 的线性雾）。
- *
- * 为什么不用 scene.fog：three 的 Fog 按视空间深度线性混合，而本地形从
- * r=26 一直铺到 r=120，可见山体几乎全落在雾化区间里 —— 明暗差被整体
- * 乘上 (1-factor)，相当于给整座山套了一层灰纱（实测把亮度中位数抬到
- * 200、标准差压到 21）。改成烘进顶点色后可以用 smoothstep 精确控制：
- * 近景山脊（<28m）完全不加雾，只有远山（>28m）才淡入天色。
- */
-const SNOW_HAZE = {
-  START: 28,
-  END: 118,
-  MAX: 0.35,
-  COLOR: [0.827, 0.914, 0.969], // 0xd3e9f7 的显示空间分量
-}
-
-/**
- * 烘焙用的假想太阳方向（单位向量）：方位与真实平行光 (9,-6,26) 一致，
- * 仰角压到 38°，让平缓雪坡也能拉开明暗。详见 buildTerrainBand。
- */
-const SNOW_BAKE_SUN = [0.6557, -0.4373, 0.6157]
 
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)))
   return t * t * (3 - 2 * t)
 }
 
-// ══════════════════════════════════════════════════════════════════════
-// v1.3.63：通用径向地形带
-//
-// buildSnowTerrainBand 里不可复用的只有上面那 5 个硬编码常量块。这里把
-// 「高度场 + 反照率 + 光照/雾参数」抽成 TerrainStyle 接口，几何与着色
-// 流程收敛到 buildTerrainBand 一处，7 个新场景只需各写一个 style。
-//
-// 抽取纪律：先复制、拿雪山 golden 截图验证逐像素零差异，再让其他场景
-// 接入 —— 否则会把已调好的雪山参数搞乱。
-// ══════════════════════════════════════════════════════════════════════
-
-type Noise2D = (x: number, y: number) => number
-
-/** 传给 albedo 回调的几何上下文 */
-interface ShadeCtx {
-  /** 到世界原点的水平距离 */
-  r: number
-  /** 方位角 */
-  ang: number
-  /** 该点高度（Z-up 世界的 z） */
-  z: number
-  /** 相对高度：0 = 谷底，1 = 峰顶 */
-  hT: number
-  /** 该点的振幅（平缓区可能为 0） */
-  amp: number
-  /** 法线分量 */
-  nx: number
-  ny: number
-  nz: number
-}
-
-interface TerrainHaze {
-  START: number
-  END: number
-  MAX: number
-  /** 显示空间的雾色分量 */
-  COLOR: number[]
-}
-
-interface TerrainStyle {
-  /** 谷底高度（不含起伏） */
-  floorZ(r: number): number
-  /** 该点的起伏振幅；着色阶段算 hT 需要它 */
-  ampAt(r: number, ang: number, nC: Noise2D): number
-  /** 最终高度 = floorZ + 起伏 */
-  heightZ(r: number, ang: number, nA: Noise2D, nB: Noise2D, nC: Noise2D): number
-  /**
-   * 反照率（线性工作空间），写进 out。
-   * 只管「材质本来的颜色」，光照与雾由 buildTerrainBand 统一施加。
-   */
-  albedo(out: Color, ctx: ShadeCtx): void
-  shade: { AMB: number[]; SUN: number[]; GAMMA: number }
-  /** 单位向量，烘焙用的假想太阳方向 */
-  bakeSun: number[]
-  haze: TerrainHaze | null
-  /**
-   * 大气透视在光照**之后**施加（默认 false = 光照之前，雪山的既有行为）。
-   *
-   * 差别在于雾色是否被光照压暗。海面/平原这类能看见「世界尽头」的场景
-   * 需要 true：雾色即最终显示色，才能与天穹严丝合缝（否则外缘会露出
-   * 一条色差的硬边）。雪山用 false —— 它 MAX 只有 0.35，且地形外缘
-   * 早被画面顶边裁掉，无需严格衔接。
-   */
-  hazeAfterShade?: boolean
-  /**
-   * amp 低于此值视为「无起伏」，hT 直接取 hTFallback。
-   * 平缓区没有「谷底」语义，若按公式算会得到 0/0 或噪声放大。
-   */
-  ampFloor?: number
-  hTFallback?: number
-  /** 生成网格的 name（默认 "Terrain"） */
-  name?: string
-  /**
-   * v1.3.84j：给地形挂细节贴图（可选）。
-   *
-   * 返回 null 表示该风格不用贴图（默认）。**规则由调用方保证**：如果 albedo
-   * 会把整片地形倒进同一显示色（如雪山：纯白、几乎无明暗），贴图必须返回
-   * null —— 因为 `envMaterial` 是 `finalColor = 顶点色 × 贴图色`，纯色地形上
-   * 挂一张细节贴图，等于把细节**直接画在**白面上，纹理对比度会加倍暴露、
-   * 呈现为噪点。
-   *
-   * 贴图须各自预建，禁用 clone()：`disposeEnvGroup()` 不 dispose map，clone
-   * 出来的贴图的 image 是同一份，一旦某处释放就会连坐另一处。
-   */
-  map?: () => Texture | null
-}
-
-interface TerrainBand {
-  innerR: number
-  outerR: number
-  thetaSegs: number
-  phiSegs: number
-  seedA: number
-  seedB: number
-  /** 方位角掩码的独立噪声种子 */
-  seedC: number
-}
-
-/**
- * 噪声表按 seed 缓存（v1.3.63）。
- *
- * makeValueNoise2D 会生成 256×256 的 Float32Array —— 8 个场景、每场景
- * 4~5 条环带、每带 3 张表，重复构造既慢又浪费内存。表内容只由 seed
- * 决定（LCG，确定性），跨场景共享完全安全。
- */
-const noiseCache = new Map<number, Noise2D>()
-function noise2D(seed: number): Noise2D {
-  let n = noiseCache.get(seed)
-  if (!n) {
-    n = makeValueNoise2D(seed)
-    noiseCache.set(seed, n)
-  }
-  return n
-}
-
-/**
- * 生成一圈环形地形。RingGeometry 建在 XY 平面，直接把 z 当高度，
- * 天然契合本项目的 Z-up 世界（up = (0,0,1)）。
- *
- * 所有环共用同一组噪声种子与同一个 thetaSegs —— 相邻环在共享半径上的
- * 顶点角度完全对齐、高度函数取值相同，因此接缝处严丝合缝、不会裂缝。
- *
- * 顶点色 = 反照率 × (天空环境光 + 低角度太阳 × max(0, N·L))，在「显示空间」
- * 直接算出最终颜色，配合 toneMapped=false 所见即所得。
- */
-function buildTerrainBand(band: TerrainBand, style: TerrainStyle): Mesh {
-  const { innerR, outerR, thetaSegs, phiSegs, seedA, seedB, seedC } = band
-  const nA = noise2D(seedA)
-  const nB = noise2D(seedB)
-  const nC = noise2D(seedC)
-  const geo = new RingGeometry(innerR, outerR, thetaSegs, phiSegs)
-  const pos = geo.attributes.position
-  // v1.3.63：把每点的振幅缓存下来，着色阶段复用（原先 ampAt 要算两遍）。
-  // 必须是 Float64Array —— 用 Float32 会把 amp 舍到单精度、hT 跟着漂，
-  // 最终顶点色差 1~2 个 ULP（实测 6e-8），golden 零差异验证就过不了。
-  const amps = new Float64Array(pos.count)
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i)
-    const y = pos.getY(i)
-    const r = Math.hypot(x, y)
-    const ang = Math.atan2(y, x)
-    amps[i] = style.ampAt(r, ang, nC)
-    pos.setZ(i, style.heightZ(r, ang, nA, nB, nC))
-  }
-  geo.computeVertexNormals()
-
-  const nrm = geo.attributes.normal
-  const colors = new Float32Array(pos.count * 3)
-  const tmp = new Color()
-  const ampFloor = style.ampFloor ?? 0.05
-  const hTFallback = style.hTFallback ?? 0.62
-  const { AMB, SUN, GAMMA } = style.shade
-  const [sx, sy, sz] = style.bakeSun
-  const haze = style.haze
-  for (let i = 0; i < pos.count; i++) {
-    const px = pos.getX(i)
-    const py = pos.getY(i)
-    const r = Math.hypot(px, py)
-    const ang = Math.atan2(py, px)
-    const z = pos.getZ(i)
-    const nx = nrm.getX(i)
-    const ny = nrm.getY(i)
-    const nz = nrm.getZ(i)
-    const amp = amps[i]
-    // 相对高度：0 = 谷底，1 = 峰顶。
-    // 平缓区（amp≈0，即山顶平台）没有「谷底」语义，取中值
-    // 让它呈现受光的雪白，而不是塌到最暗的阴影色。
-    const hT =
-      amp < ampFloor ? hTFallback : smoothstep(0, 1, (z - style.floorZ(r)) / amp)
-    style.albedo(tmp, { r, ang, z, hT, amp, nx, ny, nz })
-
-    // ── 烘焙太阳光（显示空间）──
-    const nd = Math.max(0, nx * sx + ny * sy + nz * sz)
-    const ndc = Math.pow(nd, GAMMA)
-    // tmp 的 r/g/b 是线性工作空间分量，先转回显示空间再乘光照系数，
-    // 这样写进去的色值就是屏幕上看到的色值（toneMapped=false）。
-    let dr = SRGBToDisplay(tmp.r)
-    let dg = SRGBToDisplay(tmp.g)
-    let db = SRGBToDisplay(tmp.b)
-    if (style.hazeAfterShade) {
-      dr = Math.min(1, dr * (AMB[0] + SUN[0] * ndc))
-      dg = Math.min(1, dg * (AMB[1] + SUN[1] * ndc))
-      db = Math.min(1, db * (AMB[2] + SUN[2] * ndc))
-    }
-    // 大气透视：按半径淡入天色（见 SNOW_HAZE 注释，替代 scene.fog）
-    if (haze) {
-      const h = haze.MAX * smoothstep(haze.START, haze.END, r)
-      if (h > 0) {
-        dr += (haze.COLOR[0] - dr) * h
-        dg += (haze.COLOR[1] - dg) * h
-        db += (haze.COLOR[2] - db) * h
-      }
-    }
-    if (style.hazeAfterShade) {
-      tmp.setRGB(dr, dg, db, SRGBColorSpace)
-    } else {
-      tmp.setRGB(
-        Math.min(1, dr * (AMB[0] + SUN[0] * ndc)),
-        Math.min(1, dg * (AMB[1] + SUN[1] * ndc)),
-        Math.min(1, db * (AMB[2] + SUN[2] * ndc)),
-        SRGBColorSpace
-      )
-    }
-    colors[i * 3] = tmp.r
-    colors[i * 3 + 1] = tmp.g
-    colors[i * 3 + 2] = tmp.b
-  }
-  geo.setAttribute("color", new BufferAttribute(colors, 3))
-  /**
-   * v1.3.84j：可选细节贴图。
-   *
-   * RingGeometry 自带 uv（归一化到 [0,1] 的方形），整块环带只用一张贴图的
-   * 一小块，靠 `repeat` 铺开。顶点色的光照与雾都已烘好，贴图只提供
-   * ±5% 明度扰动（贴图须接近白，「明度 ≥0.8」铁律），
-   * `finalColor = 顶点色 × 贴图色` 因此只微调明暗、不改色调。
-   */
-  const mapTex = style.map ? style.map() : null
-  // v1.3.62c：MeshLambertMaterial → MeshBasicMaterial + toneMapped=false。
-  // 顶点色已经算完了光照，不能再接受场景真实光照（否则 2.53 的辐照度
-  // 会把 0.5 以上的反照率全部顶到过曝），也不能再走 ACES（0.5 以上
-  // 全被压到 194+，动态范围尽失）。
-  // v1.3.62d：fog=false，大气透视改为烘进顶点色（见 SNOW_HAZE）。
-  const mesh = new Mesh(
-    geo,
-    new MeshBasicMaterial({
-      vertexColors: true,
-      toneMapped: false,
-      fog: envFogEnabled,
-      ...(mapTex ? { map: mapTex } : {}),
-    })
-  )
-  mesh.name = style.name ?? "Terrain"
-  mesh.castShadow = false
-  mesh.receiveShadow = false
-  return mesh
-}
-
-// ───────────────────────── 雪山地形的 style ─────────────────────────
 
 /**
  * 把一批带顶点色的几何体合并成一个（v1.3.63）。
@@ -783,13 +257,12 @@ function mergeColored(
 /**
  * 给一个几何体烘焙「显示空间」的顶点色。
  *
- * 与地形同一套模型（见 SNOW_SHADE 注释）：非雪景下 sun/hemi 都是
- * visible=false，环境物体必须自己算完光照写进顶点色，配
- * MeshBasicMaterial + toneMapped=false 所见即所得。
+ * 室内场景没有开启真实太阳/半球光，环境物体必须自己算完光照写进顶点色，
+ * 配 MeshBasicMaterial + toneMapped=false 所见即所得。
  *
  * @param base  基色回调：拿到法线 z 分量与顶点索引，写线性工作空间的反照率
  * @param post  可选：光照算完后的后处理，直接在**显示空间**改 rgb
- *              （大气透视必须在这里做 —— 见 TerrainStyle.hazeAfterShade）
+ *              （大气透视必须在这里做）
  */
 export function bakeVertices(
   geo: BufferGeometry,
@@ -863,28 +336,21 @@ export function bakeVertices(
  * —— 这正是「画面像色块平涂、没有立体感」的根因。
  *
  * ⚠️ 为什么必须传参分流、不能全局换：
- * 本函数同时服务 snow 等户外场景。这些场景
- * `outdoor` 为 false（snow 除外），太阳光与半球光都隐藏，环境物体**只吃**
- * view.ts 里那盏 `AmbientLight(0x009922, 0.3)`（绿、强度 0.3）。全局换 PBR
- * 会让它们整体变暗约九成并染绿。所以默认行为保持 basic 不变，只有显式
- * 传 `pbr` 的调用点（室内场景）才升级。
+ * 景内太阳光与半球光都隐藏，环境物体**只吃** view.ts 里那盏
+ * `AmbientLight(0x009922, 0.3)`（绿、强度 0.3）。全局换 PBR 会让它们整体
+ * 变暗约九成并染绿。所以默认行为保持 basic 不变，只有显式传 `pbr` 的调用点
+ * （室内场景）才升级。
  *
  * 「零变形」约束：PBR 的 `BRDF_Lambert` 带 1/π，要让改造后亮度与改造前
  * （直接输出顶点色）一致，需满足 `ambient + Σ dir·max(0,N·L) = π`。
  * 光照参数见 view.ts 的 indoorAmb / indoorDir。
  */
 /**
- * v1.3.94：环境材质是否参与 scene.fog（修复「雾只雾桌子不雾山」）。
+ * v1.3.94：环境材质是否参与 scene.fog。
  *
- * 背景：v1.3.62 给雪山加了 `Fog(0xd3e9f7, 70, 320)`，但本文件所有环境材质
- * 都硬编码 `fog:false`，于是这条雾**只作用于球桌/球/球杆**（它们的材质没关
- * 雾），反而把近景球桌洗淡发白；而最该有大气透视的远景雪山地形/天穹/岩石
- * 完全不受雾，靠顶点色 `SNOW_HAZE` 单独做 —— 两套机制并行且方向相反，
- * 表现为「远山贴脸、近桌后退」，纵深关系整体倒挂。
- *
- * 修法：让环境材质跟随场景的 `spec.fog` —— 有雾的场景（当前仅雪山）环境
- * 物体一起受雾，形成统一的大气透视；无雾场景（其余 7 个）保持 `fog:false`，
- * 行为与改前逐位一致（那些场景 scene.fog 为 null，开不开标志都无效果）。
+ * 让环境材质跟随场景的 `spec.fog`：有雾的场景环境物体一起受雾，形成统一的
+ * 大气透视；无雾场景保持 `fog:false`。当前所有在售场景的 `spec.fog` 都是
+ * null，因此该标志实际不产生视觉差异，保留是为了让场景表仍可声明雾。
  *
  * 由 View.applyScene() 在切场景时设置。默认 true 与 Three.js 语义一致。
  */
@@ -917,162 +383,12 @@ function envMaterial(pbr?: {
   })
 }
 
-/** 谷底高度：R0 以内是球桌所在的山顶平台，之外按 FLOOR_SLOPE 下降 */
-function snowFloorZ(r: number): number {
-  const base = GROUND_Z - SNOW_TERRAIN.SKIN
-  return r <= SNOW_TERRAIN.R0
-    ? base
-    : base - SNOW_TERRAIN.FLOOR_SLOPE * (r - SNOW_TERRAIN.R0)
-}
-
-/** 山脊振幅：随半径线性增长（保证峰顶张角与距离无关），近处渐入 */
-function snowAmpZ(r: number): number {
-  return SNOW_TERRAIN.AMP_K * r * smoothstep(SNOW_TERRAIN.RAMP0, SNOW_TERRAIN.RAMP1, r)
-}
-
-/**
- * 方位角振幅掩码（0.35 ~ 1.45）。
- *
- * 在「平移后的极坐标圆」上采样噪声：u = cos(θ)·s、v = sin(θ)·s。
- * θ=0 与 θ=2π 天然落在同一点，因此无接缝；再叠加一项随半径缓慢漂移的
- * 偏移，避免山体呈完美放射状（那看起来像伞骨，不像山脉）。
- */
-function snowAzMask(r: number, ang: number, nC: Noise2D): number {
-  const u = Math.cos(ang) * SNOW_NOISE.AZ_SCALE + r * SNOW_NOISE.AZ_DRIFT + 41.2
-  const v =
-    Math.sin(ang) * SNOW_NOISE.AZ_SCALE - r * SNOW_NOISE.AZ_DRIFT * 0.7 + 17.5
-  const n = fbm2D(nC, u, v, SNOW_NOISE.AZ_OCT)
-  return (
-    SNOW_NOISE.AZ_MIN +
-    SNOW_NOISE.AZ_SPAN * smoothstep(SNOW_NOISE.AZ_LO, SNOW_NOISE.AZ_HI, n)
-  )
-}
-
-/** 某点的实际山脊振幅（基础振幅 × 方位掩码） */
-function snowAmpAt(r: number, ang: number, nC: Noise2D): number {
-  return snowAmpZ(r) * snowAzMask(r, ang, nC)
-}
-
-/**
- * 径向地形高度场。
- *
- * 噪声在「极坐标拉伸后的笛卡尔域」上采样：u = cos(θ)·r·k、v = sin(θ)·r·k。
- * 这样 θ=0 与 θ=2π 天然重合（无接缝），山脉走向也能连续跨半径，
- * 而不是像角向 fbm 那样在 0/2π 处裂开。
- */
-function snowTerrainZ(
-  r: number,
-  ang: number,
-  nA: Noise2D,
-  nB: Noise2D,
-  nC: Noise2D
-): number {
-  const k = SNOW_NOISE.K
-  const u = Math.cos(ang) * r * k + 11.3
-  const v = Math.sin(ang) * r * k + 27.9
-  // ridged 变换：把 fbm 的 0/1 极值折成山脊，中间值成为谷地
-  const ridgeN = fbm2D(nA, u, v, SNOW_NOISE.OCT)
-  const ridged = 1 - Math.abs(2 * ridgeN - 1)
-  const det = fbm2D(nB, u * SNOW_NOISE.DET_F, v * SNOW_NOISE.DET_F, SNOW_NOISE.DET_OCT)
-  // 指数/系数经实测校准：幂次 1.3 会让典型值塌到 0.3，山脊几乎长不起来。
-  // 0.9 次幂 + 抬高基底后，典型 f≈0.5、峰顶可达 0.95。
-  const f = Math.pow(ridged, SNOW_NOISE.POW) * (SNOW_NOISE.B0 + SNOW_NOISE.B1 * det)
-  const fc = Math.min(1, Math.max(0, f))
-  // 高频微地形：只制造坡度/阴影变化，不显著改变山体轮廓。
-  // 乘以 f 让谷底保持不变，避免把地形压到围栏视线以下产生空洞。
-  const micro =
-    (fbm2D(nB, u * SNOW_NOISE.MICRO_F + 3.1, v * SNOW_NOISE.MICRO_F + 7.7, SNOW_NOISE.MICRO_OCT) -
-      0.5) *
-    Math.min(SNOW_NOISE.MICRO_CAP, r * SNOW_NOISE.MICRO_AMP) *
-    fc
-  return snowFloorZ(r) + snowAmpAt(r, ang, nC) * fc + micro
-}
-
-// 雪线调色板（模块级复用，避免每顶点 new Color）
-const SNOW_C_SHADE = new Color(0x9dbde0) // 谷底/背阴雪：偏冷蓝
-const SNOW_C_SNOW = new Color(0xffffff) // 雪线以上：纯白
-// v1.3.62d：整体提亮一档。原 0x39424d/0x66727e 在烘焙光照下最暗处
-// 只有 (23,30,42)，接近纯黑，在白雪里显得像破洞而不是岩石露头。
-const SNOW_C_ROCK_LO = new Color(0x4d5763)
-const SNOW_C_ROCK_HI = new Color(0x7b8794)
-const SNOW_TMP2 = new Color()
-
-/** 雪山的 TerrainStyle（数值与 v1.3.62d 完全一致，见 golden 截图验证） */
-const SNOW_STYLE: TerrainStyle = {
-  floorZ: snowFloorZ,
-  ampAt: snowAmpAt,
-  heightZ: snowTerrainZ,
-  shade: SNOW_SHADE,
-  bakeSun: SNOW_BAKE_SUN,
-  haze: SNOW_HAZE,
-  name: "SnowTerrain",
-  albedo(out, ctx) {
-    const { hT, nz } = ctx
-    out.copy(SNOW_C_SHADE).lerp(SNOW_C_SNOW, hT)
-    // 陡坡露出岩石（真实雪山：缓坡积雪、陡壁裸露）。
-    //
-    // v1.3.62d：改为「坡度 × 雪线」双重控制。只用坡度控制时，高山方向
-    // （方位掩码 1.45）的坡度能到 1.3（52° 崖壁），整片被判成岩石 ——
-    // 实测画面顶部 y=0~60 的地形亮度只有 80~105，比天空（201）还暗，
-    // 成了一堵黑石墙。真实雪山恰恰相反：雪线以上积雪、以下才是裸岩。
-    // 用 smoothstep(0.30, 0.62, hT) 让峰顶（hT>0.62）彻底无岩、保持雪白，
-    // 只有中下部陡坡才露岩。
-    const slopeRock = smoothstep(0.06, 0.2, 1 - nz)
-    const rock = slopeRock * (1 - smoothstep(0.3, 0.62, hT))
-    if (rock > 0) {
-      SNOW_TMP2.copy(SNOW_C_ROCK_LO).lerp(SNOW_C_ROCK_HI, hT)
-      out.lerp(SNOW_TMP2, rock)
-    }
-  },
-}
-
-/** 雪山专用薄封装：把 band 交给通用 buildTerrainBand */
-function buildSnowTerrainBand(band: TerrainBand): Mesh {
-  return buildTerrainBand(band, SNOW_STYLE)
-}
-
 /** 线性工作空间分量 → 显示空间（sRGB 传递函数的正变换） */
 function SRGBToDisplay(c: number): number {
   const v = Math.min(1, Math.max(0, c))
   return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055
 }
 
-export function buildSnowMountainV3(): Group {
-  const g = new Group()
-  g.name = "SnowMountain"
-
-  // 天穹：上半球三段渐变（地平线淡蓝 → 中段蓝 → 天顶湛蓝），
-  // 下半球云海（填补围栏与地形之间的空隙，呼应「云端的球桌」）
-  g.add(
-    buildSkyDome(
-      // 近地浅霾 → 中段蓝 → 天顶深蓝；停靠点压到 0.010/0.040（见 stops 注释）
-      0xc8e4f8,
-      0xa8d4f2,
-      0x74b4e6,
-      SNOW_SKY_RADIUS,
-      0xeef6fc,
-      false, // toneMapped=false：天空跳过 ACES，保住湛蓝饱和度
-      [0.01, 0.04]
-    )
-  )
-
-  // 地形分 4 环，越远径向分段越粗；thetaSegs 统一 → 接缝无裂缝
-  const bands: Array<{ innerR: number; outerR: number; thetaSegs: number; phiSegs: number }> = [
-    { innerR: 0.3, outerR: 6, thetaSegs: 224, phiSegs: 22 },
-    { innerR: 6, outerR: 26, thetaSegs: 224, phiSegs: 30 },
-    { innerR: 26, outerR: 62, thetaSegs: 224, phiSegs: 28 },
-    { innerR: 62, outerR: SNOW_TERRAIN.OUTER, thetaSegs: 224, phiSegs: 24 },
-  ]
-  for (const b of bands) {
-    g.add(
-      buildSnowTerrainBand({ ...b, seedA: 1337, seedB: 8821, seedC: 5177 })
-    )
-  }
-
-  // v1.5.5（#74）：删除球桌旁的 24 个锥形「露头岩石」装饰（buildSnowRocks）——
-  // 用户要求只保留远处的连绵雪山，桌面附近不要任何锥体小物件。
-  return g
-}
 
 // ══════════════════════════════════════════════════════════════════════
 //                室内场景（room / office / cybercafe）
@@ -1120,7 +436,7 @@ const ROOM_FLOOR_Z = GROUND_Z - 0.004
  * 家具/吊灯等比放大、比例不变；物件位置也向外散开，房间显得更宽敞。
  *
  * 只作用于封闭室内场景（buildPoolEnvScene 的 5 个 + room 回退路径）；
- * 户外雪山完全不走这里，零回归。
+ * 户外场景不走这里。
  */
 export const INDOOR_ENLARGE = 1.4
 
@@ -1140,7 +456,6 @@ export function enlargeIndoorEnv(env: Group): void {
  *   - room：`pool_scene_room.glb` Ceiling z[2.32,2.42]、Crown 2.16 → 2.32
  *   - tea ：`pool_scene_tea.glb`  Ceiling z[2.30,2.40]、横梁 1.93 → 2.30
  *   - cell/seed：顶部结构在 3.3~5.3，远高于任何机位上限(≤2.45)，不约束 → null
- *   - snow：户外无天花板 → null
  *
  * v1.15.1：封闭场景整体放大 INDOOR_ENLARGE(1.4) 后顶棚底抬到约 3.55，
  * 这些值按 `z×S + GROUND_Z×(1−S)` 同步换算（见 enlargeIndoorEnv）。

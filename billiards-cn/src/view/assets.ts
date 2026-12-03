@@ -102,7 +102,7 @@ export class Assets {
   realTable = false
 
   /**
-   * 当前 3D 场景环境（Request D-v3）：足球场/篮球场/雪山场景的真实几何环境。
+   * 当前 3D 场景环境（Request D-v3）：有程序化几何环境的场景在这里缓存的 Group。
    * 用几何体（不是照片）从零搭建，台球桌坐在真正的地面上，避免"照片贴面"造成的
    * 透视错乱（用户反馈 v1.0.14 足球场看起来像无限延伸的纯色平面）。
    */
@@ -211,8 +211,7 @@ export class Assets {
       // 从未被应用——这正是「首页换了皮肤，进游戏台布没变」的根因。
       this.customizeTableScene(m.scene)
       this.table = m.scene
-      // Req 3：让台呢/库边等网格可接收户外太阳光阴影（雪景中台呢上自然出现阴影）。
-      // 同时整桌可投影到雪原，形成自然的接地阴影。非雪景无 castShadow 灯光，零额外开销。
+      // Req 3：让台呢/库边等网格可接收方向光阴影（室内/户外通用）。
       m.scene.traverse((child: any) => {
         if (!child.isMesh) return
         child.receiveShadow = true
@@ -331,7 +330,7 @@ export class Assets {
   }
 
   /**
-   * 各场景均已有了程序化几何环境（房间 / 雪山 / 茶室 / 培养舱 / 胚囊 /
+   * 各场景均已有了程序化几何环境（房间 / 茶室 / 培养舱 / 胚囊 /
    * 极简等），立方体房间这条兜底路径已经没人走。这里
    * 保留空实现，是为了让 view.applyScene 的 else 分支不必改动 —— 万一某个
    * 场景的 buildSceneEnvironment 返回 null，也只是没有背景，不会崩。
@@ -341,7 +340,7 @@ export class Assets {
   }
 
   /**
-   * 取场景 3D 环境（Request D-v3）：足球场/篮球场/雪山返回**真正搭建的几何
+   * 取场景 3D 环境（Request D-v3）：有几何环境的场景返回**真正搭建的几何
    * 环境**（草地+白线+球门 / 木地板+球场线+篮筐 / 雪地+山体），其他场景返回
    * null（继续走立方体房间路径）。
    */

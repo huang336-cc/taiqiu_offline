@@ -81,8 +81,8 @@ const DEFAULTS: GameSettings = {
   cueTheme: "auto",
   // v1.3.21：台球桌外观默认经典原木（原「台球桌颜色」首款，已合入统一外观设置）
   tableSkin: "classic",
-  // v1.1.6：默认且仅启用「雪山」场景（其余场景 UI 禁用，避免黑屏）
-  scene: "snow",
+  // v1.21.1：雪山场景下线后，默认场景改为「室内」
+  scene: "room",
   // v1.1.8：默认保留三个视角（跟随 / 俯视 / 母球视角）
   keepAllViews: true,
   // v1.3.19：界面语言默认中文
@@ -177,11 +177,11 @@ export class Settings {
     /**
      * v1.8.3：场景持久化的同时做白名单校验。
      *
-     * 旧存档里可能存着已下线场景（football / basketball / ufc），
+     * 旧存档里可能存着已下线场景（football / basketball / ufc / beach / snow），
      * 或被人为改坏的 id —— 这些 id 在 ENV_SPECS 里没有对应项，
-     * applyScene 会拿到 undefined 而抛错。统一回落到雪山。
+     * applyScene 会拿到 undefined 而抛错。统一回落到室内。
      */
-    if (!ENV_SCENES.some((s) => s.id === merged.scene)) merged.scene = "snow"
+    if (!ENV_SCENES.some((s) => s.id === merged.scene)) merged.scene = "room"
     /**
      * v1.8.6：球桌外观只剩「经典原木」，旧存档里存的 emerald / obsidian /
      * lava 等 id 一律归一。渲染层本来就有 `getTableSkin()` 回退兜底，

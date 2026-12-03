@@ -197,7 +197,7 @@ export class BallMesh {
       return
     }
     if (!this.mesh.visible) this.mesh.visible = true
-    if (!this.shadow.visible && Settings.get().scene !== "snow") {
+    if (!this.shadow.visible) {
       this.shadow.visible = true
     }
 
@@ -271,7 +271,7 @@ export class BallMesh {
         BallMesh.getShadowGeometry(),
         BallMesh.getShadowMaterial()
       )
-      this.shadow.visible = Settings.get().scene !== "snow"
+      this.shadow.visible = true
       this.spinAxisArrow = new ArrowHelper(up, zero, 2, 0x000000, 0.01, 0.01)
       this.spinAxisArrow.visible = false
       this.trace = new Trace(500, color)
@@ -308,8 +308,7 @@ export class BallMesh {
     }
     this.mesh = new Mesh(geometry, material)
     this.mesh.name = "ball"
-    // Req 3：球体投射真实阴影（雪景中由户外太阳光投到台呢/雪原）。
-    // 非雪景无 castShadow 灯光，零额外开销。
+    // Req 3：球体投射真实阴影（室内方向光/户外太阳光均可投影）。
     this.mesh.castShadow = true
     this.updateRotation(new Vector3().random(), 100)
 
@@ -317,8 +316,8 @@ export class BallMesh {
       BallMesh.getShadowGeometry(),
       BallMesh.getShadowMaterial()
     )
-    // 雪景改用真实太阳光阴影，隐藏程序化接触阴影，避免双重阴影
-    this.shadow.visible = Settings.get().scene !== "snow"
+    // 程序化接触阴影默认显示（户外场景才需要让位给真实太阳光阴影）
+    this.shadow.visible = true
     this.spinAxisArrow = new ArrowHelper(up, zero, 2, 0x000000, 0.01, 0.01)
     this.spinAxisArrow.visible = false
     this.trace = new Trace(500, color)

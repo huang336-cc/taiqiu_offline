@@ -55,7 +55,7 @@ export class ReplaySettingsRestore {
    * 退出回放：恢复观看者设置（内存 + 磁盘 + 3D 场景）。
    * v1.17.8：skipSceneApply=true 时只恢复设置值、不把场景 apply 到 3D。
    * 用于「退出回放立即跳首页」路径——跳转前若把场景从录像场景切回观看者
-   * 场景（如雪山），在页面销毁前的几帧里可见，表现为「闪一下雪山再回首页」。
+   * 场景，在页面销毁前的几帧里可见，表现为「闪一下别的场景再回首页」。
    * 换局 / abort / retry 仍在同页继续对局，需保持默认（会 apply 场景）。
    */
   restore(skipSceneApply = false) {

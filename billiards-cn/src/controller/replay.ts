@@ -593,7 +593,7 @@ export class Replay extends ControllerBase {
   /** 退出回放：清理所有接线、恢复设置与视图，回到主菜单。 */
   private leaveReplay() {
     // v1.17.8：退出即整页跳首页，跳过 3D 场景重设——否则跳转前的几帧里
-    // 场景被从录像场景切回观看者场景（如雪山），肉眼看到「闪一下雪山」。
+    // 场景被从录像场景切回观看者场景，肉眼看到「闪一下」。
     // 观看者设置值仍照常写回内存/磁盘，首页加载时读取的是正确场景。
     this.cleanup(true)
     globalThis.location.href = LOBBY_URL

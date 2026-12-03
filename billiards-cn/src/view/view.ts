@@ -185,9 +185,9 @@ export class View {
   assets: Assets
   drawing: Drawing
   private ambient?: AmbientLight
-  /** Req 3：户外平行太阳光（雪景注入，投影到台呢/雪原） */
+  /** Req 3：平行太阳光（仅 spec.outdoor 场景启用；v1.21.1 起已无户外场景，恒隐藏） */
   private sun?: DirectionalLight
-  /** Req 3：天空天光（半球光，天空蓝/地面雪白） */
+  /** Req 3：天空天光（半球光，仅 spec.outdoor 场景启用） */
   private hemi?: HemisphereLight
   /**
    * v1.3.85：室内三件套专用环境光（v1.3.86 起降为辅助角色）。
@@ -251,9 +251,9 @@ export class View {
   /**
    * 各场景的色调映射（v1.3.63：表驱动，每次显式赋值）。
    *
-   * 旧实现是「进雪景存下旧值 → 出雪景还原」。但 renderer 惰性重建后
+   * 旧实现是「进场景存下旧值 → 出场景还原」。但 renderer 惰性重建后
    * （renderCamera 里的 ensureWebRenderer）会以当前场景再次调 applyScene，
-   * 此时 prevToneMapping 被记成 ACES，退出雪景后 ACES 就永久残留了。
+   * 此时 prevToneMapping 被记成已修改值，切走后就会永久残留。
    * 表驱动与调用时序无关。未列出的场景一律 NoToneMapping
    * （全局默认，见 utils/webgl.ts）。
    */
@@ -261,8 +261,6 @@ export class View {
     string,
     { mapping: ToneMapping; exposure: number }
   > = {
-    // 雪景：ACES 防雪面高光裁到纯白
-    snow: { mapping: ACESFilmicToneMapping, exposure: 0.95 },
     // v1.6.0（3D 美化 P1）：室内场景启用 ACES。
     //
     // 原因：接入台球厅环境贴图后，球的 clearcoat / 桌框金属件开始出现
@@ -277,7 +275,7 @@ export class View {
     cell: { mapping: ACESFilmicToneMapping, exposure: 1.0 },
     seed: { mapping: ACESFilmicToneMapping, exposure: 1.0 },
   }
-  /** 当前 3D 场景环境（足球场/篮球场/雪山）；null 表示用立方体房间 */
+  /** 当前 3D 场景环境；null 表示用立方体房间 */
   sceneEnv: Group | null = null
   /** 室内场景的顶棚分组（无室内环境时为 null），按相机高度逐帧显隐 */
   private ceiling: Object3D | null = null
@@ -528,14 +526,13 @@ export class View {
     this.ambient = new AmbientLight(0x009922, 0.3)
     this.scene.add(this.ambient)
 
-    // Req 3：户外平行太阳光 + 天空天光。默认隐藏，仅雪景启用。
-    // v1.1.6：太阳光改 Z-up（z=26 高位仰角，xy=±9 略偏东南）；
-    //       强度 2.4→1.8，配合雪景 ACES 色调映射避免过曝；
-    //       阴影锥缩到 ±4，仅覆盖台呢与母球区域（山体在锥外，省 shadow pass）。
+    // Req 3：户外平行太阳光 + 天空天光。默认隐藏，仅 spec.outdoor 场景启用
+    // （v1.21.1 起已无户外场景，二者恒隐藏，保留以便重新引入）。
+    // 太阳光 Z-up（z=26 高位仰角，xy=±9 略偏东南），阴影锥只覆盖台呢与母球区域。
     this.sun = new DirectionalLight(0xfff4e0, 1.8)
     this.sun.position.set(9, -6, 26)
     this.sun.castShadow = true
-    // 阴影贴图 2048²→1024²：雪景 + 多球阴影下，2048² 会显著增加显存与
+    // 阴影贴图 2048²→1024²：多球阴影下，2048² 会显著增加显存与
     // 填充率压力，在中低端 GPU 上易触发 WebGL 上下文丢失（表现为黑屏）。
     // 1024² 对台球桌尺度已足够清晰，显存占用降为 1/4。
     this.sun.shadow.mapSize.set(1024, 1024)
@@ -843,8 +840,8 @@ export class View {
     // 重新构建才会取到新值；由于每个场景的雾设定是固定的，切回同一场景
     // 时命中的缓存本身就是正确标志，无需失效。
     setEnvFogEnabled(!!getEnvSpec(sceneId).fog)
-    // Request D-v3：足球场/篮球场/雪山用真正搭建的几何 3D 环境，
-    // 其他场景继续用立方体房间（贴图天空盒）。
+    // Request D-v3：有程序化几何环境的场景用它，其他场景继续用立方体房间
+    // （贴图天空盒）。
     if (this.sceneEnv) {
       this.scene.remove(this.sceneEnv)
       this.sceneEnv = null
@@ -864,17 +861,15 @@ export class View {
       if (this.assets.background) this.assets.background.visible = true
     }
     // 不再 scene.background = null —— 这会让 canvas 透出 body 背景色，
-    // 表现为桌面外一片漆黑。改为设一个与 wallA 一致的纯色背景，雪山的
-    // skyDome 会渲染在它之上。
+    // 表现为桌面外一片漆黑。改为设一个与 wallA 一致的纯色背景。
     const def = getEnvScene(sceneId)
     this.scene.background = new Color(def.wallA)
 
     /**
      * v1.3.63：光照 / 雾 / 远裁剪面改由 ENV_SPECS 表驱动。
      *
-     * 原先是 `if (sceneId === "snow")` 一个分支 —— 7 个新场景各来一遍
-     * 就得复制 7 份，且 far 与天穹半径的自洽性只能靠注释约定。
-     * 数值与 v1.3.62 完全一致（雪山 golden 验证通过）。
+     * 原先是按场景硬编码的 if 分支，每加一个场景就要复制一份，且参数
+     * 之间的一致性只能靠注释约定。
      */
     const spec = getEnvSpec(sceneId)
 
@@ -883,7 +878,7 @@ export class View {
     // 其余场景（户外 / 高顶棚）为 null → 相机保持原有行为。
     this.camera.setCeilingZ(CAMERA_CEILING_Z[sceneId] ?? null)
     // v1.15.1：封闭室内场景（spec.indoor 为 true 的 room/tea/cell/seed/min）
-    // 才给回放自由视角施加水平防穿墙约束；雪景/沙滩保持开阔机位不受限。
+    // 才给回放自由视角施加水平防穿墙约束；户外场景保持开阔机位不受限。
     this.camera.setIndoorRoom(spec.indoor)
 
     if (this.sun) this.sun.visible = spec.outdoor
@@ -910,7 +905,7 @@ export class View {
     /**
      * v1.3.86：阴影总开关。
      *
-     * 户外（雪山）本来就有 sun.castShadow，靠 spec.outdoor 打开；
+     * 户外场景本来就有 sun.castShadow，靠 spec.outdoor 打开；
      * 室内现在也投阴影（indoorDir.castShadow），因此两者取「或」。
      * 其余场景既无阳光也无室内方向光，
      * shadowMap 保持关闭 —— 不产生任何额外开销。
@@ -966,8 +961,8 @@ export class View {
        * 球像哑光塑料珠。environmentIntensity 0.55 是「能映出吊灯长条
        * 高光、又不至于把台呢色洗掉」的实测定值。
        *
-       * 户外场景（雪山）保持 null —— 它们的明暗全部烘焙在
-       * 顶点色里（bakeSun 假想太阳），挂室内反射会穿帮。
+       * 户外场景的明暗全部烘焙在顶点色里，挂室内反射会穿帮，
+       * 因此走 else 分支使用极简天空环境。
        * renderer 惰性重建后本方法会再跑一次，WeakMap 缓存保证不重复烘焙。
        */
       if (spec.indoor) {
@@ -990,7 +985,7 @@ export class View {
     this.rebuildTableLegs()
   }
 
-  /** 切换所有球的程序化接触阴影显隐（雪景隐藏，改用真实太阳光阴影） */
+  /** 切换所有球的程序化接触阴影显隐（户外场景隐藏，改用真实太阳光阴影） */
   private setBallsFakeShadow(visible: boolean): void {
     const balls = this.table?.balls
     if (!balls) return
