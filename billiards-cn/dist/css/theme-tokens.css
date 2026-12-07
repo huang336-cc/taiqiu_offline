@@ -55,6 +55,7 @@
   --ui-field-bg: rgba(25, 29, 26, 0.05);
   --ui-field-border: rgba(140, 104, 34, 0.42);
   --ui-overlay: rgba(40, 32, 16, 0.46);
+  --on-brass: #3a2814;
 
   /* 力度条渐变 token（v1.18.6）：从主题强调色派生，低力度柔和→高力度浓烈。
      四段式：起始（浅）→ 中段 → 高段 → 末端（深），与主题强调色同源。 */
@@ -137,6 +138,7 @@ html[data-ui-theme="felt"] {
   --ui-field-bg: rgba(0, 0, 0, 0.28);
   --ui-field-border: rgba(217, 178, 100, 0.45);
   --ui-overlay: rgba(3, 8, 6, 0.66);
+  --on-brass: #211806;
 
   /* 力度条：墨绿绒——黄铜金渐变（浅金→主金→深金） */
   --power-fill-1: #f0d99a;
@@ -216,6 +218,7 @@ html[data-ui-theme="midnight"] {
   --ui-field-bg: rgba(0, 0, 0, 0.42);
   --ui-field-border: rgba(139, 114, 255, 0.45);
   --ui-overlay: rgba(3, 3, 10, 0.70);
+  --on-brass: #0c0618;
 
   /* 力度条：霓虹夜——电光紫渐变（亮紫→主紫→深紫） */
   --power-fill-1: #c3b4ff;
@@ -262,6 +265,166 @@ html[data-ui-theme="midnight"] {
   --notification-btn-bg: #8b72ff;
   --notification-btn-ink: #0c0618;
   --notification-btn-border: #cfc2ff;
+}
+
+/* ===== mist｜雾霭青灰（v1.23.1）=====
+   清晨薄雾 + 青石绿。低饱和、无金属色，与 ivory 同为亮色但去掉全部暖黄与金边。 */
+html[data-ui-theme="mist"] {
+  --ui-page: #e6ebe7;
+  --ui-page-2: #eff3ef;
+  --ui-surface: #fafcfa;
+  --ui-surface-2: #f1f4f1;
+  --ui-ink: #1a2320;
+  --ui-ink-2: #46524e;
+  --ui-ink-3: #6d7a76;
+  --ui-accent: #4a7568;
+  --ui-accent-ink: #f8fbf9;
+  --ui-accent-soft: rgba(74, 117, 104, 0.12);
+  --ui-line: rgba(26, 35, 32, 0.18);
+  --ui-line-soft: rgba(26, 35, 32, 0.10);
+  --ui-panel-top: #fafcfa;
+  --ui-panel-bottom: #eff3ef;
+  --ui-panel-border: #4a7568;
+  --ui-panel-text: #1a2320;
+  --ui-panel-sub: #46524e;
+  --ui-panel-ink: #f8fbf9;
+  --ui-title: #31554b;
+  --ui-btn-bg: #4a7568;
+  --ui-btn-ink: #f8fbf9;
+  --ui-btn-border: #4a7568;
+  --ui-danger-top: #b5483a;
+  --ui-danger-bottom: #8c3226;
+  --ui-danger-ink: #fff5f2;
+  --ui-danger-border: #d1806f;
+  --ui-field-bg: rgba(26, 35, 32, 0.05);
+  --ui-field-border: rgba(74, 117, 104, 0.42);
+  --ui-overlay: rgba(18, 30, 26, 0.44);
+  --on-brass: #12201b;
+
+  --power-fill-1: #a9c4ba;
+  --power-fill-2: #7ba396;
+  --power-fill-3: #4a7568;
+  --power-fill-4: #2f5249;
+  --power-glow: rgba(74, 117, 104, 0.5);
+  --power-track-1: #f6faf7;
+  --power-track-2: #e4ebe6;
+  --power-ball-ring: #f8fbf9;
+
+  --hr-page: var(--ui-page, #e6ebe7);
+  --hr-page-2: var(--ui-page-2, #eff3ef);
+  --hr-surface: var(--ui-surface, #fafcfa);
+  --hr-surface-2: var(--ui-surface-2, #f1f4f1);
+  --hr-ink: var(--ui-ink, #1a2320);
+  --hr-ink-2: var(--ui-ink-2, #46524e);
+  --hr-ink-3: var(--ui-ink-3, #6d7a76);
+  --hr-accent: var(--ui-accent, #4a7568);
+  --hr-accent-ink: var(--ui-accent-ink, #f8fbf9);
+  --hr-accent-soft: var(--ui-accent-soft, rgba(74, 117, 104, 0.12));
+  --hr-line: var(--ui-line, rgba(26, 35, 32, 0.18));
+  --hr-line-soft: var(--ui-line-soft, rgba(26, 35, 32, 0.10));
+  --hr-btn-bg: var(--ui-btn-bg, #4a7568);
+  --hr-btn-ink: var(--ui-btn-ink, #f8fbf9);
+  --hr-btn-border: var(--ui-btn-border, #4a7568);
+  --hr-card-border: var(--ui-line, rgba(26, 35, 32, 0.16));
+  --hr-card-bg: var(--ui-surface, #fafcfa);
+  --hr-seg-bg: var(--ui-surface, #f1f4f1);
+  --hr-seg-active-bg: var(--ui-accent, #4a7568);
+  --hr-seg-active-ink: var(--ui-accent-ink, #f8fbf9);
+  --hr-focus: var(--ui-accent, #4a7568);
+
+  --notification-bg: #fafcfa;
+  --notification-bg-gradient: linear-gradient(180deg, #fafcfa 0%, #eff3ef 100%);
+  --notification-border-clr: #4a7568;
+  --notification-text-clr-main: #1a2320;
+  --notification-text-clr-sub: #46524e;
+  --notification-text-clr-inv: #f8fbf9;
+  --notification-score-bg: rgba(26, 35, 32, 0.05);
+  --notification-score-border: rgba(74, 117, 104, 0.28);
+  --notification-score-label-clr: #31554b;
+  --notification-score-value-clr: #1a2320;
+  --notification-btn-bg: #4a7568;
+  --notification-btn-ink: #f8fbf9;
+  --notification-btn-border: #7ea196;
+}
+
+/* ===== abyss｜深海靛蓝（v1.23.1）=====
+   深海与水下线。冷蓝钢青，克制、偏赛事转播；不与墨绿、霓虹紫共享任何色相。 */
+html[data-ui-theme="abyss"] {
+  --ui-page: #070d16;
+  --ui-page-2: #0b1420;
+  --ui-surface: rgba(255, 255, 255, 0.05);
+  --ui-surface-2: rgba(255, 255, 255, 0.085);
+  --ui-ink: #e9eef6;
+  --ui-ink-2: #b9c6d8;
+  --ui-ink-3: #7f8fa6;
+  --ui-accent: #4f8fd0;
+  --ui-accent-ink: #07121f;
+  --ui-accent-soft: rgba(79, 143, 208, 0.14);
+  --ui-line: rgba(79, 143, 208, 0.30);
+  --ui-line-soft: rgba(255, 255, 255, 0.08);
+  --ui-panel-top: #0d1724;
+  --ui-panel-bottom: #0a121d;
+  --ui-panel-border: #4f8fd0;
+  --ui-panel-text: #e9eef6;
+  --ui-panel-sub: #b9c6d8;
+  --ui-panel-ink: #07121f;
+  --ui-title: #9cc3e6;
+  --ui-btn-bg: #4f8fd0;
+  --ui-btn-ink: #07121f;
+  --ui-btn-border: #a8cbea;
+  --ui-danger-top: #e0604f;
+  --ui-danger-bottom: #a83c2c;
+  --ui-danger-ink: #07121f;
+  --ui-danger-border: #f0a090;
+  --ui-field-bg: rgba(0, 0, 0, 0.34);
+  --ui-field-border: rgba(79, 143, 208, 0.42);
+  --ui-overlay: rgba(2, 6, 12, 0.66);
+  --on-brass: #07121f;
+
+  --power-fill-1: #a8cbea;
+  --power-fill-2: #7aaede;
+  --power-fill-3: #4f8fd0;
+  --power-fill-4: #2c6296;
+  --power-glow: rgba(79, 143, 208, 0.55);
+  --power-track-1: #16283d;
+  --power-track-2: #0b1626;
+  --power-ball-ring: #e9eef6;
+
+  --hr-page: var(--ui-page, #070d16);
+  --hr-page-2: var(--ui-page-2, #0b1420);
+  --hr-surface: var(--ui-surface, rgba(255, 255, 255, 0.05));
+  --hr-surface-2: var(--ui-surface-2, rgba(255, 255, 255, 0.085));
+  --hr-ink: var(--ui-ink, #e9eef6);
+  --hr-ink-2: var(--ui-ink-2, #b9c6d8);
+  --hr-ink-3: var(--ui-ink-3, #7f8fa6);
+  --hr-accent: var(--ui-accent, #4f8fd0);
+  --hr-accent-ink: var(--ui-accent-ink, #07121f);
+  --hr-accent-soft: var(--ui-accent-soft, rgba(79, 143, 208, 0.14));
+  --hr-line: var(--ui-line, rgba(79, 143, 208, 0.30));
+  --hr-line-soft: var(--ui-line-soft, rgba(255, 255, 255, 0.08));
+  --hr-btn-bg: var(--ui-btn-bg, #4f8fd0);
+  --hr-btn-ink: var(--ui-btn-ink, #07121f);
+  --hr-btn-border: var(--ui-btn-border, #a8cbea);
+  --hr-card-border: var(--ui-line, rgba(79, 143, 208, 0.24));
+  --hr-card-bg: var(--ui-surface, rgba(255, 255, 255, 0.05));
+  --hr-seg-bg: var(--ui-surface, rgba(255, 255, 255, 0.05));
+  --hr-seg-active-bg: var(--ui-accent, #4f8fd0);
+  --hr-seg-active-ink: var(--ui-accent-ink, #07121f);
+  --hr-focus: var(--ui-accent, #4f8fd0);
+
+  --notification-bg: #0d1724;
+  --notification-bg-gradient: linear-gradient(180deg, #0d1724 0%, #0a121d 100%);
+  --notification-border-clr: #4f8fd0;
+  --notification-text-clr-main: #e9eef6;
+  --notification-text-clr-sub: #b9c6d8;
+  --notification-text-clr-inv: #07121f;
+  --notification-score-bg: rgba(0, 0, 0, 0.34);
+  --notification-score-border: rgba(79, 143, 208, 0.30);
+  --notification-score-label-clr: #9cc3e6;
+  --notification-score-value-clr: #e9eef6;
+  --notification-btn-bg: #4f8fd0;
+  --notification-btn-ink: #07121f;
+  --notification-btn-border: #a8cbea;
 }
 
 /* ==========================================================================
@@ -383,6 +546,78 @@ html[data-ui-theme="midnight"] {
   --hud-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
 }
 
+/* ---- mist｜雾霭青灰 ---- */
+html[data-ui-theme="mist"] {
+  --bg-deep: #e6ebe7;
+  --bg-panel: #fafcfa;
+  --bg-panel-strong: #f1f4f1;
+  --gold: #4a7568;
+  --gold-dim: #7ba396;
+  --text: #1a2320;
+  --text-dim: #46524e;
+  --border: rgba(26, 35, 32, 0.18);
+  --felt: #2f6b58;
+  --felt-light: #4a9a79;
+  --danger: #b5483a;
+
+  --hud-panel: #fafcfa;
+  --hud-panel-2: #eff3ef;
+  --hud-panel-solid: #fafcfa;
+  --hud-border: #4a7568;
+  --hud-ink: #1a2320;
+  --hud-ink-dim: #46524e;
+  --hud-accent: #31554b;
+  --hud-accent-ink: #f8fbf9;
+  --hud-track: rgba(26, 35, 32, 0.12);
+  --hud-thumb: #4a7568;
+  --hud-shadow: 0 8px 20px rgba(26, 35, 32, 0.18);
+
+  --power-fill-1: #a9c4ba;
+  --power-fill-2: #7ba396;
+  --power-fill-3: #4a7568;
+  --power-fill-4: #2f5249;
+  --power-glow: rgba(74, 117, 104, 0.5);
+  --power-track-1: #f6faf7;
+  --power-track-2: #e4ebe6;
+  --power-ball-ring: #f8fbf9;
+}
+
+/* ---- abyss｜深海靛蓝 ---- */
+html[data-ui-theme="abyss"] {
+  --bg-deep: #070d16;
+  --bg-panel: rgba(255, 255, 255, 0.05);
+  --bg-panel-strong: rgba(255, 255, 255, 0.085);
+  --gold: #4f8fd0;
+  --gold-dim: #2c6296;
+  --text: #e9eef6;
+  --text-dim: #b9c6d8;
+  --border: rgba(79, 143, 208, 0.28);
+  --felt: #123a5c;
+  --felt-light: #4f8fd0;
+  --danger: #e0604f;
+
+  --hud-panel: #0d1724;
+  --hud-panel-2: #0a121d;
+  --hud-panel-solid: #0a121d;
+  --hud-border: #4f8fd0;
+  --hud-ink: #e9eef6;
+  --hud-ink-dim: #b9c6d8;
+  --hud-accent: #4f8fd0;
+  --hud-accent-ink: #07121f;
+  --hud-track: rgba(0, 0, 0, 0.40);
+  --hud-thumb: #4f8fd0;
+  --hud-shadow: 0 10px 24px rgba(0, 0, 0, 0.50);
+
+  --power-fill-1: #a8cbea;
+  --power-fill-2: #7aaede;
+  --power-fill-3: #4f8fd0;
+  --power-fill-4: #2c6296;
+  --power-glow: rgba(79, 143, 208, 0.55);
+  --power-track-1: #16283d;
+  --power-track-2: #0b1626;
+  --power-ball-ring: #e9eef6;
+}
+
 /* ==========================================================================
    v1.16.0：字体 token（衬线标题 + 无衬线正文，取自新 UI 设计）
    ========================================================================== */
@@ -426,6 +661,23 @@ html[data-ui-theme="midnight"] {
   --ui-ok: #46e6c4;
   --ui-card: rgba(255, 255, 255, 0.05);
   --ui-card-2: rgba(255, 255, 255, 0.085);
+}
+
+html[data-ui-theme="mist"] {
+  --ui-track: rgba(26, 35, 32, 0.12);
+  --ui-thumb: #4a7568;
+  --ui-warn: #8a5a00;
+  --ui-ok: #2f7d5c;
+  --ui-card: #fafcfa;
+  --ui-card-2: #f1f4f1;
+}
+html[data-ui-theme="abyss"] {
+  --ui-track: rgba(0, 0, 0, 0.40);
+  --ui-thumb: #4f8fd0;
+  --ui-warn: #e0a850;
+  --ui-ok: #46e6c4;
+  --ui-card: rgba(255, 255, 255, 0.05);
+  --ui-card-2: rgba(255, 255, 255, 0.09);
 }
 
 /* ==========================================================================

@@ -28,12 +28,13 @@ html body .app .screen.active:not(#screen-home) {
   box-shadow:
     0 18px 46px rgba(0, 0, 0, 0.42),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
+}/* paper 主题的纸卡要带一点纸纹，和首页是同一张纸 */
 
+html[data-ui-theme="ivory"] body .app .screen.active:not(#screen-home),
 /* paper 主题的纸卡要带一点纸纹，和首页是同一张纸 */
-html[data-ui-theme="ivory"] body .app .screen.active:not(#screen-home) {
+html[data-ui-theme="mist"] body .app .screen.active:not(#screen-home) {
   background-image:
-    repeating-linear-gradient(0deg, rgba(28, 26, 22, 0.016) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(26, 35, 32, 0.016) 0 1px, transparent 1px 4px),
     radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, 0.7), transparent 62%);
 }
 
@@ -339,12 +340,15 @@ html body #cuePreviewOverlay .preview-close,
 html body #replayListOverlay .replay-close {
   color: var(--ui-panel-text);
   border-color: var(--ui-panel-border);
-}
+}/* paper 主题下，二级屏里的图片式缩略图边缘统一加一圈纸色描边 */
 
-/* paper 主题下，二级屏里的图片式缩略图边缘统一加一圈纸色描边 */
 html[data-ui-theme="ivory"] body .app .skin-card,
+/* paper 主题下，二级屏里的图片式缩略图边缘统一加一圈纸色描边 */
+html[data-ui-theme="mist"] body .app .skin-card,
 html[data-ui-theme="ivory"] body .app .scene-card,
-html[data-ui-theme="ivory"] body .app .replay-item {
+html[data-ui-theme="mist"] body .app .scene-card,
+html[data-ui-theme="ivory"] body .app .replay-item,
+html[data-ui-theme="mist"] body .app .replay-item {
   border-color: var(--border);
   background: var(--ui-card);
 }
@@ -444,14 +448,41 @@ html body .app .changelog-list code {
 
 html body .app .changelog-list b {
   color: var(--gold);
-}
+}/* --------------------------------------------------------------------------
+   9. paper 首页的两处三级小字（分区右侧说明 / 主视觉题字）
+   原 0.40 黑在米白上的对比只有 2.44:1，低于 WCAG AA（小字 4.5:1）。
+   这类字虽属装饰，但玩家确实要读（"4 种规则""场景 / 球杆"），提到 0.66。
+   -------------------------------------------------------------------------- */
 
+html[data-ui-theme="ivory"] #screen-home .section-meta,
 /* --------------------------------------------------------------------------
    9. paper 首页的两处三级小字（分区右侧说明 / 主视觉题字）
    原 0.40 黑在米白上的对比只有 2.44:1，低于 WCAG AA（小字 4.5:1）。
    这类字虽属装饰，但玩家确实要读（"4 种规则""场景 / 球杆"），提到 0.66。
    -------------------------------------------------------------------------- */
-html[data-ui-theme="ivory"] #screen-home .section-meta,
-html[data-ui-theme="ivory"] #screen-home .signature-text {
-  color: rgba(28, 26, 22, 0.66);
+html[data-ui-theme="mist"] #screen-home .section-meta,
+html[data-ui-theme="ivory"] #screen-home .signature-text,
+html[data-ui-theme="mist"] #screen-home .signature-text {
+  color: var(--text-dim);
+}
+
+/* ==========================================================================
+   v1.23.1：界面主题增至五套（象牙纸 / 雾霭青灰 / 墨绿绒 / 深海靛蓝 / 霓虹夜）
+   --------------------------------------------------------------------------
+   四个字的主题名在窄屏（手机横屏设置面板约 330px）里等分五栏只剩 ~62px，
+   字会被压扁。窄屏改为 3 + 2 两行，每行按钮仍有整段宽度，点击区不小于 40px。
+   ========================================================================== */
+#uiThemeSeg.seg-wrap .seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+}
+/* 只有真·窄屏（手机竖屏 / 小屏横屏的设置面板）才折成两列，宽屏保持五等分一行 */
+@media (max-width: 520px) {
+  #uiThemeSeg.seg-wrap {
+    flex-wrap: wrap;
+  }
+  #uiThemeSeg.seg-wrap .seg-btn {
+    flex: 1 1 calc(50% - 6px);
+  }
 }

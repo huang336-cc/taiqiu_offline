@@ -288,10 +288,12 @@
     // v1.21.3：设置页此前缺译的分组与标签（英文模式下仍显示中文）
     "界面主题": "Interface theme",
     "象牙纸": "Ivory",
+    "雾霭青灰": "Mist",
     "墨绿绒": "Felt green",
+    "深海靛蓝": "Abyss",
     "霓虹夜": "Neon night",
-    "切换大厅与对局界面的整体配色（象牙纸 / 墨绿绒 / 霓虹夜），选择会自动保存。":
-      "Sets the overall palette of the lobby and in-game UI (Ivory / Felt green / Neon night); your choice is saved automatically.",
+    "切换大厅与对局界面的整体配色（象牙纸 / 雾霭青灰 / 墨绿绒 / 深海靛蓝 / 霓虹夜），选择会自动保存。":
+      "Sets the overall palette of the lobby and in-game UI (Ivory / Mist / Felt green / Abyss / Neon night); your choice is saved automatically.",
     "面板透明度": "Panel opacity",
     "白球击球面板整体的透明度，调低后整块面板（含击球点圆点）淡化、不遮挡球台；局内设置也可调。":
       "Opacity of the whole shot panel. Lower it to fade the panel (including the contact dot) so it does not block the table; also adjustable in-game.",
@@ -670,7 +672,7 @@
     scene: "min",
     // v1.3.19：界面语言默认中文
     language: "zh",
-    // v1.16.0：界面主题（felt 墨绿绒 / ivory 象牙纸 / midnight 霓虹夜）
+    // v1.23.1：界面主题（ivory 象牙纸 / mist 雾霭青灰 / felt 墨绿绒 / abyss 深海靛蓝 / midnight 霓虹夜）
     uiTheme: "ivory",
     // v1.20.0：开球权，默认胜方开球（与 settings.ts / help-cn.js 对齐）
     breakRule: "winner",
@@ -678,7 +680,7 @@
     // 只影响新系列赛第一局，之后各局仍看 breakRule。
     openingBreak: "player",
   }
-  var UI_THEMES = { felt: 1, ivory: 1, midnight: 1 }
+  var UI_THEMES = { felt: 1, ivory: 1, midnight: 1, mist: 1, abyss: 1 }
 
   /* ---------------- 设置存取 ---------------- */
 

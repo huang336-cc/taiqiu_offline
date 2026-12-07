@@ -57,16 +57,16 @@
       })();
     </script>
     <link rel="icon" type="image/png" href="favicon.png" />
-    <link rel="stylesheet" href="css/menu-cn.css?v=1.23.0" />
+    <link rel="stylesheet" href="css/menu-cn.css?v=1.23.1" />
     <!-- v1.8.8 首页美学重构（设计准则：frontend-design + ui-ux-pro-max）：
          独立的表现层覆盖文件，不改动任何交互 id / class。 -->
-    <!-- v1.8.7 统一主题：三套主题（felt 墨绿绒 / ivory 象牙纸 / midnight 霓虹夜）同时驱动首页与游戏内弹窗。
+    <!-- v1.23.1 统一主题：五套主题（ivory 象牙纸 / mist 雾霭青灰 / felt 墨绿绒 / abyss 深海靛蓝 / midnight 霓虹夜）同时驱动首页与游戏内弹窗。
          优先级：URL ?theme=（选稿用，不写回存档）> localStorage uiTheme > ivory。
          data-home-theme 供首页 --hr-art-* 等专属 token 使用，data-ui-theme 供共用 token 使用，
          两者始终写同一个值，保证首页与弹窗同步。此脚本必须在样式表之前执行，避免闪默认色。 -->
     <script>
       (function () {
-        var OK = { felt: 1, ivory: 1, midnight: 1 };
+        var OK = { felt: 1, ivory: 1, midnight: 1, mist: 1, abyss: 1 };
         var t = new URLSearchParams(location.search).get('theme');
         if (!OK[t]) {
           try {
@@ -86,13 +86,13 @@
         root.setAttribute('data-home-theme', t);
       })();
     </script>
-    <link rel="stylesheet" href="css/home-redesign.css?v=1.23.0" />
+    <link rel="stylesheet" href="css/home-redesign.css?v=1.23.1" />
     <!-- 共用主题 token（在 home-redesign.css 之后引入以覆盖 --hr-* 别名） -->
-    <link rel="stylesheet" href="css/theme-tokens.css?v=1.23.0" />
+    <link rel="stylesheet" href="css/theme-tokens.css?v=1.23.1" />
     <!-- v1.8.8：二级屏 / 局域网面板的主题落地（纯覆盖层，变量来自 theme-tokens.css） -->
-    <link rel="stylesheet" href="css/ui-theme-pages.css?v=1.23.0" />
+    <link rel="stylesheet" href="css/ui-theme-pages.css?v=1.23.1" />
     <!-- v1.16.0 全新双栏大厅（1:1 复刻新 UI 设计，#screen-home 作用域隔离） -->
-    <link rel="stylesheet" href="css/home-v2.css?v=1.23.0" />
+    <link rel="stylesheet" href="css/home-v2.css?v=1.23.1" />
   </head>
   <body>
     <div class="app">
@@ -121,8 +121,10 @@
           </div>
           <div class="top-actions">
             <div class="theme-dots" role="group" aria-label="界面主题">
-              <button type="button" class="theme-dot" data-theme-value="felt" data-set-theme="felt" data-label="墨绿绒" aria-label="墨绿绒主题" title="墨绿绒"></button>
               <button type="button" class="theme-dot" data-theme-value="ivory" data-set-theme="ivory" data-label="象牙纸" aria-label="象牙纸主题" title="象牙纸"></button>
+              <button type="button" class="theme-dot" data-theme-value="mist" data-set-theme="mist" data-label="雾霭青灰" aria-label="雾霭青灰主题" title="雾霭青灰"></button>
+              <button type="button" class="theme-dot" data-theme-value="felt" data-set-theme="felt" data-label="墨绿绒" aria-label="墨绿绒主题" title="墨绿绒"></button>
+              <button type="button" class="theme-dot" data-theme-value="abyss" data-set-theme="abyss" data-label="深海靛蓝" aria-label="深海靛蓝主题" title="深海靛蓝"></button>
               <button type="button" class="theme-dot" data-theme-value="midnight" data-set-theme="midnight" data-label="霓虹夜" aria-label="霓虹夜主题" title="霓虹夜"></button>
             </div>
             <button type="button" class="icon-btn" id="btnSettings" aria-label="游戏设置" title="游戏设置">
@@ -500,15 +502,17 @@
             <p class="setting-hint">切换后整个应用（首页、对局界面与设置）立即生效，选择会被记住。</p>
           </div>
 
-          <!-- v1.8.7：界面主题三选一，同时切换首页与游戏内弹窗配色 -->
+          <!-- v1.23.1：界面主题五选一，同时切换首页与游戏内弹窗配色 -->
           <div class="setting-group">
             <h3>界面主题</h3>
-            <div class="seg" id="uiThemeSeg" role="tablist" aria-label="界面主题">
+            <div class="seg seg-wrap" id="uiThemeSeg" role="tablist" aria-label="界面主题">
               <button type="button" class="seg-btn" data-theme-value="ivory" role="tab">象牙纸</button>
+              <button type="button" class="seg-btn" data-theme-value="mist" role="tab">雾霭青灰</button>
               <button type="button" class="seg-btn" data-theme-value="felt" role="tab">墨绿绒</button>
+              <button type="button" class="seg-btn" data-theme-value="abyss" role="tab">深海靛蓝</button>
               <button type="button" class="seg-btn" data-theme-value="midnight" role="tab">霓虹夜</button>
             </div>
-            <p class="setting-hint">切换大厅与对局界面的整体配色（象牙纸 / 墨绿绒 / 霓虹夜），选择会自动保存。</p>
+            <p class="setting-hint">切换大厅与对局界面的整体配色（象牙纸 / 雾霭青灰 / 墨绿绒 / 深海靛蓝 / 霓虹夜），选择会自动保存。</p>
           </div>
 
           <div class="setting-group">
@@ -914,13 +918,13 @@
     </div>
 
     <script>
-      window.__BILLIARDS_VERSION__ = "1.23.0-26120701";
+      window.__BILLIARDS_VERSION__ = "1.23.1-26120702";
     </script>
-    <script src="menu-cn.js?v=1.23.0"></script>
+    <script src="menu-cn.js?v=1.23.1"></script>
     <!-- v1.16.0 全新首页：球台线稿/文案/dock 摘要/新按钮接线（依赖 menu-cn.js 的 __menuShowScreen） -->
-    <script src="js/home-v2.js?v=1.23.0"></script>
+    <script src="js/home-v2.js?v=1.23.1"></script>
     <!-- v1.15.0：设置页「游戏更新」交互（仅在安卓壳内生效，浏览器自动降级） -->
-    <script defer src="ota-ui.js?v=1.23.0"></script>
+    <script defer src="ota-ui.js?v=1.23.1"></script>
     <script>
       // v1.3.2：iOS Safari / WebView 与 Android Chrome 的底部工具栏/地址栏常以 overlay
       // 形式盖在页面内容之上，导致菜单页底部“开始游戏”等按钮被压住。这里通过

@@ -361,9 +361,9 @@ angle-input .butt {
   height: 32px;
   padding: 0;
   margin: 0;
-  border: 1.5px solid #c89534;
-  background: linear-gradient(180deg, #f3cb88 0%, #c89534 100%);
-  color: #3a2814;
+  border: 1.5px solid var(--ui-accent, #c89534);
+  background: linear-gradient(180deg, var(--power-fill-1, #f3cb88) 0%, var(--power-fill-3, #c89534) 100%);
+  color: var(--on-brass, #3a2814);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -401,10 +401,10 @@ angle-input .butt {
   min-width: 0;
   height: 30px;
   padding: 0;
-  border: 1.5px solid #c89534;
+  border: 1.5px solid var(--ui-accent, #c89534);
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.28);
-  color: #f3d79a;
+  background: var(--ui-field-bg, rgba(0, 0, 0, 0.28));
+  color: var(--ui-accent, #f3d79a);
   font-size: 12px;
   font-weight: 700;
   font-family: var(--font-family-primary, sans-serif);
@@ -416,9 +416,9 @@ angle-input .butt {
     color 0.12s ease;
 }
 .cueball-popup .spinPreset.is-active {
-  background: linear-gradient(180deg, #f3cb88 0%, #c89534 100%);
-  color: #3a2814;
-  border-color: #f3cb88;
+  background: linear-gradient(180deg, var(--power-fill-1, #f3cb88) 0%, var(--power-fill-3, #c89534) 100%);
+  color: var(--on-brass, #3a2814);
+  border-color: var(--power-fill-1, #f3cb88);
 }
 .cueball-popup .spinPreset:active {
   transform: scale(0.96);

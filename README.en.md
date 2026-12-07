@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.23.0-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.23.1-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.23.0** (2026-12-07)
+- Current version: **v1.23.1** (2026-12-07)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Duya (Chinese 9-ball with match scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -75,8 +75,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.23.0.apk` | Android installer, ~17 MB, Android 5.0+ |
-| `release-v1.23.0.zip` | Full release bundle: APK + frontend source + build output + release notes, ~84 MB |
+| `billiards-cn-v1.23.1.apk` | Android installer, ~17 MB, Android 5.0+ |
+| `release-v1.23.1.zip` | Full release bundle: APK + frontend source + build output + release notes, ~87 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -95,7 +95,7 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 | **Three AI tiers** | Steady, Aggressive, Professional. The professional tier plays combination shots, one-cushion banks, and cluster breakouts; the lower tiers run a first-contact self-check to avoid fouls. Everything runs locally |
 | **Selectable break order** | "Winner breaks" (default) or "Alternate breaks", effective in 8-Ball and 9-Ball; snooker always starts with the player. The AI breaks automatically when it is its turn |
 | **Adjustable quality** | Six-tier LOD system plus a frame-rate cap (30 / 60 / 90 / 120 / unlimited), with automatic device detection so low-end phones stay smooth |
-| **Three UI themes** | Paper / Felt / Midnight, switched instantly, applied globally and remembered, from the home screen to the in-game HUD |
+| **Five UI themes** | Ivory (light, brass), Mist (light, stone green), Felt green (dark green, gold), Abyss (deep blue, steel cyan) and Neon night (violet-black, electric violet), switched instantly, applied globally and remembered, from the home screen to the in-game HUD |
 | **20+ cue themes** | Dragon Slayer, Azure Dragon, Fire Qilin, Ultraman, Ink Cloud Dragon, Star Core, Green Bamboo (sculpted nodes) and more, plus an "auto match the table" option |
 | **Five 3D scenes** | Minimal (default, beige walls and wood floor), indoor pool hall, Chinese tea room, cell culture pod, and seed embryo — indoor and tea room are realistic PBR models, the rest are procedural environments. Your pick is saved and restored on the next launch |
 | **Multi-view and replay** | Aim / top-down / far view, the far view supports orbit and zoom; every match can be replayed with a free camera |
@@ -137,6 +137,7 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Recent versions (v1.9 – v1.23)**
 
+- **Five UI themes (v1.23.1)**: added **Mist** (cool light palette on stone green, no metallic accents) and **Abyss** (near-black blue with steel cyan, a restrained broadcast feel). The home screen now shows five theme dots, and Settings offers five options that wrap to two columns on narrow screens; Ivory, Felt green and Neon night keep their exact colours. The high / centre / low spin presets and the reset button in the cue-ball popup now follow the theme instead of hard-coded gold.
 - **Duya added (v1.23.0)**: the fourth home card switches from 3-Cushion to **Duya**, a Chinese 9-ball mode with match scoring. 1–9 are racked in a diamond, you must hit the lowest ball first, and potting the 9 legally wins the rack. Scoring happens once per rack: Big Gold +10, Small Gold +7, normal win +4, each foul gives the opponent +1, and a third foul in the same rack gives +2 more and ends the rack. Saves with `lastRule=threecushion` migrate automatically; the carom rules and old replays are kept, so old links still open.
 - **In-game language switch removed (v1.22.10)**: the gear → Settings page no longer lists Interface Language, so the first group is now Controls. The language is still read from the save, so players who picked English stay in English. The language entry in the home settings remains.
 - **Cue-ball popup no longer covers the controls (v1.22.9)**: on short landscape screens the hit-point and cue-elevation cards now sit side by side, cutting the popup from 377 px to 190 px, and its bottom edge is pinned 10 px above the bottom bar — it scrolls internally instead of covering the rack / cue-ball / camera buttons. The same build strips the stray crown, chair-rail and skirting strips that used to float on the Minimal scene's walls.
@@ -149,7 +150,7 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 - **Physics calibration (v1.20.13 – v1.20.14)**: fixed jump shots losing gravity and flying straight up, landing friction ignoring spin, spin amplified 10x at steep cue elevation, and an occasional deadlock when balls rest tangent. Cloth rolling resistance is corrected from 1/3 of the real value (1 m/s now rolls 1.76 m instead of 5.12 m) and the AI scratch rate drops from 3.3% to 1.1%. Cushions no longer trigger the pass-through check, so centre and draw hits are not flipped into strong topspin.
 - **AI and breaks (v1.19 – v1.20.2)**: all three tiers rewritten; the professional tier gained combination shots, one-cushion banks and cluster breakouts, while Steady and Aggressive moved to a shared shot planner with a first-contact self-check. Over 80 racked 8-ball games Steady went from 25.3 to 21.0 shots and 14.0% → 5.8% fouls; Aggressive from 20.8 to 15.7 shots and 13.4% → 3.6%. Winner/alternate breaks added, and the AI no longer scratches on the break or fails to spread a 9-ball rack.
 - **Ball-return tray and replay (v1.20.3 – v1.20.6)**: potted balls fill the tray from its lowest point upward, 5 → 4 → 3 → 2 → 1, so the earliest ball always stays at the bottom; the replay strip lost its dark backdrop and the default camera moved from 128R to 165R so the whole table and both return rails fit on screen.
-- **Appearance and distribution (v1.9 – v1.18)**: 20+ cue themes, three UI themes, six LOD tiers with a frame-rate cap; delta auto-update downloads only the changed files (usually 1–2 MB).
+- **Appearance and distribution (v1.9 – v1.18)**: 20+ cue themes, five UI themes, six LOD tiers with a frame-rate cap; delta auto-update downloads only the changed files (usually 1–2 MB).
 
 ---
 

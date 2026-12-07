@@ -19,7 +19,7 @@
          必须在样式表之前执行，避免弹窗闪默认色。 -->
     <script>
       (function () {
-        var OK = { felt: 1, ivory: 1, midnight: 1 };
+        var OK = { felt: 1, ivory: 1, midnight: 1, mist: 1, abyss: 1 };
         var t = null;
         try {
           var raw = localStorage.getItem('billiards_cn_settings_v1');
@@ -472,7 +472,7 @@
     <script>
       (function () {
         var KEY = "billiards_cn_settings_v1"
-        var OK = { felt: 1, ivory: 1, midnight: 1 }
+        var OK = { felt: 1, ivory: 1, midnight: 1, mist: 1, abyss: 1 }
         function read() {
           try {
             return JSON.parse(localStorage.getItem(KEY) || "{}") || {}

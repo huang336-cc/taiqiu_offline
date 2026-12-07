@@ -93,11 +93,12 @@ input[type="range"] {
 
 .menu-link {
   color: var(--ui-accent, #e8c37a);
-}
+}/* paper 主题下给卡片一层极淡的纸纹阴影，与主界面同一张纸 */
 
+html[data-ui-theme="ivory"] .block,
 /* paper 主题下给卡片一层极淡的纸纹阴影，与主界面同一张纸 */
-html[data-ui-theme="ivory"] .block {
-  box-shadow: 0 1px 0 rgba(28, 26, 22, 0.04);
+html[data-ui-theme="mist"] .block {
+  box-shadow: 0 1px 0 rgba(26, 35, 32, 0.04);
 }
 
 /* v1.8.8：本页装在 play.html 的浮层里，横屏手机可用高度只有 ~220px。

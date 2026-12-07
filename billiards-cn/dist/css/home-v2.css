@@ -71,10 +71,11 @@ html[data-ui-theme="felt"] {
   --halo-1: rgba(36, 122, 94, 0.28);
   --halo-2: rgba(201, 156, 74, 0.14);
   --grain: 0.04;
-}
+}/* ---------------- 主题 · 象牙纸 ---------------- */
 
+html[data-ui-theme="ivory"],
 /* ---------------- 主题 · 象牙纸 ---------------- */
-html[data-ui-theme="ivory"] {
+html[data-ui-theme="mist"] {
   color-scheme: light;
   --bg: #ece4d5;
   --bg-2: #f4eee2;
@@ -147,6 +148,88 @@ html[data-ui-theme="midnight"] {
   --grain: 0.045;
 }
 
+/* ---------------- 主题 · 雾霭青灰 ---------------- */
+html[data-ui-theme="mist"] {
+  color-scheme: light;
+  --bg: #e6ebe7;
+  --bg-2: #eff3ef;
+  --bg-3: #f7faf8;
+  --panel: #fafcfa;
+  --panel-2: #f1f4f1;
+  --panel-solid: #fafcfa;
+  --ink: #1a2320;
+  --ink-2: #46524e;
+  --dim: #6d7a76;
+  --faint: rgba(26, 35, 32, 0.42);
+  --line: rgba(26, 35, 32, 0.18);
+  --line-soft: rgba(26, 35, 32, 0.10);
+  --gold: #4a7568;
+  --gold-2: #31554b;
+  --gold-deep: #7ba396;
+  --brass-hi: #cfe3d9;
+  --brass: #8fb3a6;
+  --brass-lo: #527e6f;
+  --on-brass: #12201b;
+  --felt-1: #2f6b58;
+  --felt-2: #1d4a3c;
+  --felt-3: #12332a;
+  --rail-1: #3a4a44;
+  --rail-2: #1d2623;
+  --danger: #b5483a;
+  --ok: #2f7d5c;
+  --scrim: rgba(18, 30, 26, 0.40);
+  --shadow: 0 30px 64px -38px rgba(26, 35, 32, 0.45);
+  --glass: rgba(250, 252, 250, 0.82);
+  --halo-1: rgba(74, 117, 104, 0.16);
+  --halo-2: rgba(169, 196, 186, 0.18);
+  --grain: 0.05;
+}
+
+/* 深色默认规则的底色末端写死了 felt 的墨绿黑（#030806），abyss 需要一条自己的渐变 */
+html[data-ui-theme="abyss"] #screen-home{
+  background:
+    radial-gradient(120% 90% at 15% -10%, var(--halo-1), transparent 55%),
+    radial-gradient(90% 80% at 100% 105%, var(--halo-2), transparent 60%),
+    linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 60%, #04080e 100%);
+}
+
+/* ---------------- 主题 · 深海靛蓝 ---------------- */
+html[data-ui-theme="abyss"] {
+  color-scheme: dark;
+  --bg: #070d16;
+  --bg-2: #0b1420;
+  --bg-3: #0d1724;
+  --panel: rgba(255, 255, 255, 0.045);
+  --panel-2: rgba(255, 255, 255, 0.075);
+  --panel-solid: #0a121d;
+  --ink: #e9eef6;
+  --ink-2: #b9c6d8;
+  --dim: #7f8fa6;
+  --faint: rgba(233, 238, 246, 0.36);
+  --line: rgba(79, 143, 208, 0.26);
+  --line-soft: rgba(255, 255, 255, 0.075);
+  --gold: #4f8fd0;
+  --gold-2: #9cc3e6;
+  --gold-deep: #2c6296;
+  --brass-hi: #cfe2f3;
+  --brass: #7aaede;
+  --brass-lo: #2c5f8f;
+  --on-brass: #07121f;
+  --felt-1: #123a5c;
+  --felt-2: #0b2440;
+  --felt-3: #061729;
+  --rail-1: #10202f;
+  --rail-2: #060d14;
+  --danger: #e0604f;
+  --ok: #46e6c4;
+  --scrim: rgba(2, 6, 12, 0.62);
+  --shadow: 0 44px 90px -46px rgba(0, 0, 0, 0.95);
+  --glass: rgba(9, 18, 30, 0.70);
+  --halo-1: rgba(52, 110, 170, 0.26);
+  --halo-2: rgba(120, 190, 240, 0.10);
+  --grain: 0.045;
+}
+
 
 /* ===== 首页组件（#screen-home 作用域） ===== */
 #screen-home *{
@@ -172,11 +255,12 @@ html, #screen-home{
   transition: background-color 0.5s var(--ease-out), color 0.35s var(--ease-out);
   -webkit-font-smoothing: antialiased;
 }
-html[data-ui-theme="ivory"] #screen-home{
+html[data-ui-theme="ivory"] #screen-home,
+html[data-ui-theme="mist"] #screen-home {
   background:
     radial-gradient(100% 80% at 10% -10%, var(--halo-1), transparent 58%),
     radial-gradient(80% 70% at 100% 100%, var(--halo-2), transparent 62%),
-    linear-gradient(180deg, #f7f2e7 0%, #f3ecdf 48%, #ece4d5 100%);
+    linear-gradient(180deg, var(--bg-3) 0%, var(--bg-2) 48%, var(--bg) 100%);
 }
 #screen-home .sprite{
   position: absolute;
@@ -300,6 +384,12 @@ html[data-ui-theme="ivory"] #screen-home{
 #screen-home .theme-dot[data-set-theme="ivory"]{
   background: radial-gradient(circle at 32% 28%, #fffdf6, #cdbfa4 78%);
 }
+#screen-home .theme-dot[data-set-theme="mist"]{
+  background: radial-gradient(circle at 32% 28%, #fafcfa, #8fa89b 78%);
+}
+#screen-home .theme-dot[data-set-theme="abyss"]{
+  background: radial-gradient(circle at 32% 28%, #7aaede, #07121f 76%);
+}
 #screen-home .theme-dot[data-set-theme="midnight"]{
   background: radial-gradient(circle at 32% 28%, #8b72ff, #12102e 76%);
 }
@@ -373,12 +463,13 @@ html[data-ui-theme="ivory"] #screen-home{
   box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   isolation: isolate;
 }
-html[data-ui-theme="ivory"] #screen-home .hero{
+html[data-ui-theme="ivory"] #screen-home .hero,
+html[data-ui-theme="mist"] #screen-home .hero {
   background:
-    radial-gradient(120% 100% at 15% 0%, #fffdf6, transparent 60%),
-    linear-gradient(172deg, #fffdf7 0%, #fcf8ee 36%, #f7f0e2 66%, #f0e8d8 85%, #eae1cf 100%);
+    radial-gradient(120% 100% at 15% 0%, var(--bg-3), transparent 60%),
+    linear-gradient(172deg, var(--panel-solid) 0%, var(--bg-3) 36%, var(--bg-2) 66%, var(--bg-2) 85%, var(--bg) 100%);
   box-shadow:
-    0 18px 40px -36px rgba(56, 42, 20, 0.16),
+    0 18px 40px -36px rgba(26, 35, 32, 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 #screen-home .hero::before{
@@ -399,8 +490,9 @@ html[data-ui-theme="ivory"] #screen-home .hero{
   pointer-events: none;
   z-index: 1;
 }
-html[data-ui-theme="ivory"] #screen-home .hero::after{
-  background: linear-gradient(180deg, transparent 78%, rgba(90, 70, 35, 0.028));
+html[data-ui-theme="ivory"] #screen-home .hero::after,
+html[data-ui-theme="mist"] #screen-home .hero::after {
+  background: linear-gradient(180deg, transparent 78%, rgba(26, 35, 32, 0.025));
 }
 #screen-home .hero-head{
   position: relative;
@@ -466,8 +558,9 @@ html[data-ui-theme="ivory"] #screen-home .hero::after{
   justify-content: center;
   filter: drop-shadow(0 26px 30px rgba(0, 0, 0, 0.45));
 }
-html[data-ui-theme="ivory"] #screen-home .hero-art{
-  filter: drop-shadow(0 12px 16px rgba(70, 50, 20, 0.12));
+html[data-ui-theme="ivory"] #screen-home .hero-art,
+html[data-ui-theme="mist"] #screen-home .hero-art {
+  filter: drop-shadow(0 12px 16px rgba(26, 35, 32, 0.10));
 }
 #screen-home .hero-art svg{
   width: 100%;
@@ -500,8 +593,9 @@ html[data-ui-theme="ivory"] #screen-home .hero-art{
   background: rgba(255, 255, 255, 0.04);
   white-space: nowrap;
 }
-html[data-ui-theme="ivory"] #screen-home .chip{
-  background: rgba(255, 255, 255, 0.55);
+html[data-ui-theme="ivory"] #screen-home .chip,
+html[data-ui-theme="mist"] #screen-home .chip {
+  background: color-mix(in srgb, var(--panel-solid) 78%, transparent);
 }
 #screen-home .chip-ghost{
   color: var(--dim);
@@ -644,8 +738,9 @@ html[data-ui-theme="ivory"] #screen-home .chip{
   padding: 16px 20px 18px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 50px -34px rgba(0, 0, 0, 0.8);
 }
-html[data-ui-theme="ivory"] #screen-home .console{
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 20px 40px -30px rgba(70, 52, 24, 0.4);
+html[data-ui-theme="ivory"] #screen-home .console,
+html[data-ui-theme="mist"] #screen-home .console {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 20px 40px -30px rgba(26, 35, 32, 0.28);
 }
 #screen-home .block + .block{
   margin-top: 14px;
@@ -785,24 +880,28 @@ html[data-ui-theme="ivory"] #screen-home .console{
   color: var(--dim);
 }
 #screen-home .mode-card.is-locked .mode-rule{ opacity: 0.6; }
-html[data-ui-theme="ivory"] #screen-home .mode-card.selected{
+html[data-ui-theme="ivory"] #screen-home .mode-card.selected,
+html[data-ui-theme="mist"] #screen-home .mode-card.selected {
   border-color: var(--gold);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 24%, #fffdf7), color-mix(in srgb, var(--gold) 9%, #fffdf7));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 24%, var(--panel-solid)), color-mix(in srgb, var(--gold) 9%, var(--panel-solid)));
   box-shadow: 0 12px 26px -16px color-mix(in srgb, var(--gold-deep) 55%, transparent),
     inset 0 0 0 1px color-mix(in srgb, var(--gold) 42%, transparent);
   transform: translateY(-2px);
 }
-html[data-ui-theme="ivory"] #screen-home .mode-card.selected .mode-ball{
+html[data-ui-theme="ivory"] #screen-home .mode-card.selected .mode-ball,
+html[data-ui-theme="mist"] #screen-home .mode-card.selected .mode-ball {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 55%, transparent), inset 0 -5px 8px rgba(0, 0, 0, 0.45),
     inset 0 2px 4px rgba(255, 255, 255, 0.35), 0 3px 6px rgba(0, 0, 0, 0.4);
 }
-html[data-ui-theme="ivory"] #screen-home .mode-card.selected::before{
+html[data-ui-theme="ivory"] #screen-home .mode-card.selected::before,
+html[data-ui-theme="mist"] #screen-home .mode-card.selected::before {
   height: 72%;
   width: 3px;
   background: var(--gold-deep);
   box-shadow: 0 0 8px color-mix(in srgb, var(--gold) 70%, transparent);
 }
-html[data-ui-theme="ivory"] #screen-home .mode-card.selected .mode-copy b{
+html[data-ui-theme="ivory"] #screen-home .mode-card.selected .mode-copy b,
+html[data-ui-theme="mist"] #screen-home .mode-card.selected .mode-copy b {
   color: var(--gold-2);
   font-weight: 700;
 }
@@ -933,14 +1032,16 @@ html[data-ui-theme="ivory"] #screen-home .mode-card.selected .mode-copy b{
   background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 17%, transparent), color-mix(in srgb, var(--gold) 4%, transparent));
   color: var(--ink);
 }
-html[data-ui-theme="ivory"] #screen-home .oppo.selected{
+html[data-ui-theme="ivory"] #screen-home .oppo.selected,
+html[data-ui-theme="mist"] #screen-home .oppo.selected {
   border-color: var(--gold);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 22%, #fffdf7), color-mix(in srgb, var(--gold) 7%, #fffdf7));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 22%, var(--panel-solid)), color-mix(in srgb, var(--gold) 7%, var(--panel-solid)));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent);
   color: var(--gold-2);
   font-weight: 700;
 }
-html[data-ui-theme="ivory"] #screen-home .oppo.selected .skill i.on{
+html[data-ui-theme="ivory"] #screen-home .oppo.selected .skill i.on,
+html[data-ui-theme="mist"] #screen-home .oppo.selected .skill i.on {
   background: var(--gold-deep);
 }
 #screen-home .oppo-desc{
@@ -1087,7 +1188,8 @@ html[data-ui-theme="ivory"] #screen-home .oppo.selected .skill i.on{
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
-html[data-ui-theme="ivory"] #screen-home .dock{
+html[data-ui-theme="ivory"] #screen-home .dock,
+html[data-ui-theme="mist"] #screen-home .dock {
   background: linear-gradient(to top, var(--bg) 28%, color-mix(in srgb, var(--bg) 86%, transparent) 70%, transparent);
 }
 #screen-home .dock::before{
@@ -1309,17 +1411,19 @@ html[data-ui-theme="ivory"] #screen-home .dock{
 #screen-home .btn-replay:hover .rp-key::before{
   border-color: color-mix(in srgb, var(--on-brass) 28%, transparent);
 }
-html[data-ui-theme="ivory"] #screen-home .btn-replay{
+html[data-ui-theme="ivory"] #screen-home .btn-replay,
+html[data-ui-theme="mist"] #screen-home .btn-replay {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--gold) 9%, transparent), transparent 72%),
-    #fffdf7;
+    var(--panel-solid);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--gold) 20%, transparent),
-    inset 0 1px 0 #fff,
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
     0 10px 22px -18px color-mix(in srgb, var(--gold-deep) 60%, transparent);
 }
-html[data-ui-theme="ivory"] #screen-home .btn-replay .rp-badge{
-  border-color: #fffdf7;
+html[data-ui-theme="ivory"] #screen-home .btn-replay .rp-badge,
+html[data-ui-theme="mist"] #screen-home .btn-replay .rp-badge {
+  border-color: var(--panel-solid);
 }
 #screen-home .sheet-wrap{
   position: fixed;
@@ -1354,9 +1458,10 @@ html[data-ui-theme="ivory"] #screen-home .btn-replay .rp-badge{
   animation: sheetUp 0.38s var(--ease-spring);
   overflow: hidden;
 }
-html[data-ui-theme="ivory"] #screen-home .sheet{
-  background: linear-gradient(180deg, #fffdf7, #f8f2e6 40%, #f1e9da);
-  box-shadow: 0 -30px 70px rgba(60, 44, 20, 0.3), inset 0 1px 0 #fff;
+html[data-ui-theme="ivory"] #screen-home .sheet,
+html[data-ui-theme="mist"] #screen-home .sheet {
+  background: linear-gradient(180deg, var(--panel-solid), var(--bg-3) 40%, var(--bg-2));
+  box-shadow: 0 -30px 70px rgba(26, 35, 32, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 @keyframes sheetUp{
   from {
@@ -2219,8 +2324,9 @@ html[data-ui-theme="ivory"] #screen-home .sheet{
   padding: 10px clamp(10px, 3vw, 28px) calc(14px + env(safe-area-inset-bottom));
   background: linear-gradient(to top, rgba(3, 7, 5, 0.85), rgba(3, 7, 5, 0.35) 55%, transparent);
 }
-html[data-ui-theme="ivory"] #screen-home .hud{
-  background: linear-gradient(to top, rgba(40, 30, 14, 0.22), transparent);
+html[data-ui-theme="ivory"] #screen-home .hud,
+html[data-ui-theme="mist"] #screen-home .hud {
+  background: linear-gradient(to top, rgba(26, 35, 32, 0.18), transparent);
 }
 #screen-home .hud-tools{
   display: flex;
@@ -2557,9 +2663,10 @@ html[data-ui-theme="ivory"] #screen-home .hud{
   box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   animation: resultIn 0.5s var(--ease-spring);
 }
-html[data-ui-theme="ivory"] #screen-home .result-card{
-  background: linear-gradient(180deg, #fffdf7, #f6efdf);
-  box-shadow: 0 30px 70px -30px rgba(60, 44, 20, 0.5);
+html[data-ui-theme="ivory"] #screen-home .result-card,
+html[data-ui-theme="mist"] #screen-home .result-card {
+  background: linear-gradient(180deg, var(--panel-solid), var(--bg-2));
+  box-shadow: 0 30px 70px -30px rgba(26, 35, 32, 0.42);
 }
 @keyframes resultIn{
   from {
@@ -4474,5 +4581,23 @@ html body #screen-home #opponentSeg .seg-btn.active .skill i.on {
     height: 46px !important;
     padding: 0 14px 0 18px !important;
     justify-content: space-between !important;
+  }
+}
+
+/* ==========================================================================
+   v1.23.1：竖屏窄屏（≤430px）主题圆点由 3 个增至 5 个，缩小间距与直径，
+   让品牌名与齿轮按钮仍能排在同一行、不互相挤压。
+   ========================================================================== */
+@media (max-width: 430px) and (orientation: portrait){
+  #screen-home .topbar{
+    gap: 8px;
+  }
+  #screen-home .theme-dots{
+    gap: 6px;
+    padding: 6px 7px;
+  }
+  #screen-home .theme-dot{
+    width: 18px;
+    height: 18px;
   }
 }
