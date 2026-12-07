@@ -32,7 +32,7 @@ export interface GameSettings {
   aimSlider: boolean
   /** 皮肤选择 */
   skin: string
-  /** 球杆主题（item 2）：auto=随台面，其余为独立主题贴图 */
+  /** 球杆主题（item 2）：natural=经典原木素杆（跟随球杆皮肤），其余为独立主题贴图 */
   cueTheme: string
   /** 台球桌皮肤（item 5）：仅影响台呢/桌框/装饰纹理与边缘特效，不改球杆与球 */
   tableSkin: string
@@ -84,7 +84,8 @@ const DEFAULTS: GameSettings = {
   aimLine: true,
   aimSlider: true,
   skin: "classic",
-  cueTheme: "auto",
+  // v1.22.1：删除「随台面」主题，默认改为经典原木素杆（无贴图、取球杆皮肤色）
+  cueTheme: "natural",
   // v1.3.21：台球桌外观默认经典原木（原「台球桌颜色」首款，已合入统一外观设置）
   tableSkin: "classic",
   // v1.21.2：默认场景改为「极简」——米色墙 + 木地板，视线干净、突出球桌。
@@ -243,6 +244,12 @@ export class Settings {
      * v1.21.3：音效开关已从首页与局内设置删除，音效固定开启。
      * 旧存档里可能留着 false，这里统一纠正，否则用户会「删了开关却仍然没声音」。
      */
+    /**
+     * v1.22.1：「随台面」主题已删除，默认改为经典原木素杆。
+     * 旧存档里存的 "auto" 以及任何已下线/被改坏的 id 一律归一到 "natural"，
+     * 否则 getCueTexture 拿到不存在的 id 会走 undefined 分支、球杆可能无材质。
+     */
+    if (!CUE_THEMES.some((t) => t.id === merged.cueTheme)) merged.cueTheme = "natural"
     merged.sound = true
     // v1.2.11 #F10：横向瞄准滑动条不再可关闭，强制恒 true。
     // 旧存档可能存了 false，这里纠正；UI 开关已从 help.html 删除。

@@ -920,3 +920,45 @@ body.replay-mode #menu {
     aspect-ratio: 2.6 / 1;       /* v1.1.34：横屏矮屏同步压低高度 */
   }
 }
+
+/* v1.22.9：横屏矮屏的「白球击球点」展开面板改成左右两栏。
+   旧版竖排两张卡片总高约 380px，480 高的横屏里弹窗顶到屏幕上沿、
+   底边还要贴着底部栏 —— 用户截图反馈「展开页遮挡重叠」：弹窗压住
+   摆球/白球/相机三颗按钮，抬杆卡片底部也被裁掉。
+   改横排后高度降到约 190px：完整露出抬杆卡片，并与底部栏彻底脱开。 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .cueball-popup {
+    width: auto;
+    max-width: calc(100vw - 24px);
+    padding: 8px;
+  }
+  .cueball-popup-body {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .cueball-popup .cb-disc-area {
+    flex: 0 0 auto;
+    width: 146px;
+    padding: 6px 6px 8px;
+    justify-content: flex-start;
+  }
+  .cueball-popup .cb-tilt-area {
+    flex: 1 1 auto;
+    width: 232px;
+    padding: 6px 6px 8px;
+    justify-content: flex-start;
+  }
+  .cueball-popup .ballContainerWrapper,
+  .cueball-popup .ballContainer {
+    width: 92px;
+    height: 92px;
+  }
+  .cueball-popup angle-input {
+    /* 横排后高度由卡片撑开：取消固定比例，让球杆区填满剩余高度 */
+    aspect-ratio: auto;
+    flex: 1 1 auto;
+    min-height: 84px;
+    height: auto;
+  }
+}

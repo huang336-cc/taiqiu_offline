@@ -98,7 +98,7 @@
 
   /**
    * 与 src/view/cuemesh.ts 的 shade() 完全一致：amount>0 提亮，<0 压暗。
-   * auto（随台面）主题用它从台呢色派生杆身 / 杆尾颜色。
+   * v1.22.1 起素杆（natural）改用球杆皮肤色，本函数保留作通用明暗工具。
    */
   function shade(hex, amount) {
     var r = (hex >> 16) & 0xff
@@ -124,7 +124,7 @@
   function buildCue(opts) {
     var G = gameCue()
     var GEO = G.CUE_GEOM
-    var themeId = opts.cueTheme || "auto"
+    var themeId = opts.cueTheme || "natural"
     var theme = G.getCueTheme(themeId)
     var skin = G.getSkin(opts.skin)
     var cloth = G.getTableSkin(opts.tableSkin).clothColor
@@ -137,7 +137,8 @@
     var shaftL = L * GEO.shaftLengthRatio
     var ferruleL = L * GEO.ferruleLengthRatio
     var tipH = GEO.tipHeight * S
-    var seg = GEO.segments
+    // v1.22.1 精细建模：周向分段提高，消除圆柱棱面
+    var seg = Math.max(GEO.segments, 24)
 
     // 杆身 / 杆尾两张分区贴图（auto 返回 null，走下面的颜色派生分支）
     var shaftTex = G.getCueTexture(themeId)
@@ -164,8 +165,9 @@
         mat.map = tex
         mat.color.setHex(0xffffff)
       } else {
+        // v1.22.1：素杆（natural）直接用球杆皮肤色，与游戏内 applyCueTheme 一致
         mat.map = null
-        mat.color.setHex(isButt ? shade(cloth, -0.28) : shade(cloth, 0.12))
+        mat.color.setHex(isButt ? skin.buttColor : skin.shaftColor)
       }
       if (theme.finish) {
         mat.shininess = isButt ? theme.finish.butt : theme.finish.shaft
@@ -182,18 +184,133 @@
     applyTheme(shaftMat, false)
     applyTheme(buttMat, true)
 
+    // ── v1.22.1 精细建模 ──────────────────────────────────────────────
+    // 旧版是 4 段直圆柱（前节一根均匀锥），棱面明显、没有真实前节的
+    // 「捷线」弧度，也没有接口/握把/先角/皮头的层次。改用 LatheGeometry
+    // 沿轴向轮廓旋转成型：
+    //   · 杆身半径按幂律从接口粗端渐变到杆头细端（真实前节锥度）；
+    //   · 杆尾握把轻微收腰，接口处加黄铜环，握把加缠线细环；
+    //   · 先角分象牙主体 + 底端金属边；皮头顶端做微凸圆顶。
+    // LatheGeometry 的 UV.v 沿 points 0→1（底→顶），与原 Cylinder 一致，
+    // 因此分区贴图不会错位；装饰件用独立名字，不参与换肤贴图的覆盖。
+    var V2 = THREE.Vector2
+    function lathe(pts, mat, name) {
+      var g = new THREE.LatheGeometry(pts, seg)
+      var m = new THREE.Mesh(g, mat)
+      m.name = name
+      group.add(m)
+      return m
+    }
+    function prof(y0, y1, rfn, n) {
+      var pts = []
+      for (var i = 0; i <= n; i++) {
+        var u = i / n
+        pts.push(new V2(Math.max(0.0001, rfn(u)), y0 + (y1 - y0) * u))
+      }
+      return pts
+    }
+
+    var jr = buttR * GEO.buttTopRatio // 接口处半径（杆身粗端）
     var buttY = -L / 2
-    add(new THREE.CylinderGeometry(buttR * GEO.buttTopRatio, buttR, buttL, seg),
-      buttMat, buttY + buttL / 2, "cueButt")
     var shaftY = buttY + buttL
-    add(new THREE.CylinderGeometry(tipR, buttR * GEO.buttTopRatio, shaftL, seg),
-      shaftMat, shaftY + shaftL / 2, "cueShaft")
     var ferruleY = shaftY + shaftL
-    add(new THREE.CylinderGeometry(tipR, tipR, ferruleL, seg),
-      phong(GEO.ferruleColor, GEO.ferruleShininess), ferruleY + ferruleL / 2, "cueFerrule")
     var tipY = ferruleY + ferruleL
-    add(new THREE.CylinderGeometry(tipR * GEO.tipTopRatio, tipR, tipH, seg),
-      phong(skin.tipColor, GEO.tipShininess), tipY + tipH / 2, "cueTip")
+
+    // 杆尾：buttR → jr，中部极轻微收腰（握把人体工学）
+    // v1.22.3：LatheGeometry 不自动封口，杆尾底部需补一个半径≈0 的收口点，
+    // Otherwise 旋转后是空心圆筒、从尾部能看穿内壁（用户反馈的「底部镂空」）。
+    var buttPts = prof(buttY, buttY + buttL, function (u) {
+      return buttR + (jr - buttR) * u - buttR * 0.035 * Math.sin(Math.PI * u)
+    }, 16)
+    buttPts.unshift(new V2(0.0001, buttY)) // 底部封盖
+    lathe(buttPts, buttMat, "cueButt")
+    // v1.22.4：杆尾端盖环 —— 在封盖上方加一道薄金属环，
+    // 让杆尾从"一截平木头"变成有收口工艺的端面（避免观感空）
+    var endCapMat = phong(0xb98a3a, 90)
+    lathe(prof(buttY + tipH * 0.2, buttY + tipH * 1.6, function () {
+      return buttR * 0.99
+    }, 1), endCapMat, "cueEndCap")
+
+    // 杆身：接口 jr → 杆头 tipR，幂律渐变（真实前节捷线，靠近杆头加速变细）
+    // v1.22.6 青竹听风：叠加 7 个写实竹节凸环（鼓形主峰 + 节下收腰），
+    // 轴向分段 20→200 才能表现起伏；贴图 UV.v 仍按点数归一化，不受影响。
+    // 竹节中心 u=0.1~0.88 与贴图（canvas y=0.12~0.9，flipY 后 v=0.1~0.88）对齐。
+    // v1.22.6：凸起幅度 13%→20%，收腰同步加深，近景立体感更强。
+    var isBamboo = themeId === "qingzhutingfeng"
+    var NODE_N = 7
+    var NODE_A = 0.1
+    var NODE_B = 0.88
+    function bambooFactor(u) {
+      var bump = 0
+      for (var i = 0; i < NODE_N; i++) {
+        var c = NODE_A + (NODE_B - NODE_A) * (i / (NODE_N - 1))
+        var d = (u - c) / 0.02 // 竹节半宽（u 单位）
+        if (Math.abs(d) < 1.8) {
+          var peak = Math.exp(-d * d * 2.0) // 鼓形主峰
+          // 节下（d<0，靠杆尾侧）收腰，形成"节"的立体层次（同步加深）
+          var waist = d < 0 ? -0.38 * Math.exp(-Math.pow((d + 0.95) / 0.45, 2)) : 0
+          bump += (peak + waist) * 0.20 // 凸起幅度 20%（v1.22.6 由 13% 提升）
+        }
+      }
+      return 1 + bump
+    }
+    lathe(prof(shaftY, ferruleY, function (u) {
+      var base = tipR + (jr - tipR) * Math.pow(1 - u, 0.78)
+      return isBamboo ? base * bambooFactor(u) : base
+    }, isBamboo ? 200 : 20), shaftMat, "cueShaft")
+
+    // 接口黄铜环：butt/shaft 接缝，半径比周边略大，形成明确分界
+    var brassMat = phong(0xc9a24a, 120)
+    var jrW = ferruleL * 0.9
+    lathe(prof(shaftY - jrW, shaftY + jrW, function () {
+      return jr * 1.045
+    }, 1), brassMat, "cueJointRing")
+    // 黄铜环上下各一道暗边，增加层次
+    var edgeMat = phong(0x6b4a12, 60)
+    lathe(prof(shaftY - jrW * 1.5, shaftY - jrW, function () {
+      return jr * 1.02
+    }, 1), edgeMat, "cueJointEdgeA")
+    lathe(prof(shaftY + jrW, shaftY + jrW * 1.5, function () {
+      return jr * 1.02
+    }, 1), edgeMat, "cueJointEdgeB")
+    // v1.22.4：亮金双线 —— 在主铜环上下各加一道更亮的细金线，
+    // 接口从"一圈黄铜"升级为"铜环 + 双子亮线"，近景层次更分明
+    var brightGold = phong(0xe8c878, 130)
+    lathe(prof(shaftY - jrW * 0.7, shaftY - jrW * 0.45, function () {
+      return jr * 1.05
+    }, 1), brightGold, "cueJointGoldA")
+    lathe(prof(shaftY + jrW * 0.45, shaftY + jrW * 0.7, function () {
+      return jr * 1.05
+    }, 1), brightGold, "cueJointGoldB")
+
+    // 握把缠线：v1.22.4 加密到 10 道 + 深浅交替，模拟真实线缠握把的
+    // 螺旋层次 —— 远景是细密纹理，近景能看出一圈圈缠绕的体积。
+    var wrapMat = phong(0x2a2018, 24)
+    var wrapHi = phong(0x4a3a28, 30)
+    for (var wi = 1; wi <= 10; wi++) {
+      var wy = buttY + buttL * (0.10 + wi * 0.038)
+      var wr = buttR + (jr - buttR) * ((wy - buttY) / buttL) + buttR * 0.012
+      lathe(prof(wy, wy + tipH * 0.42, function () { return wr }, 1),
+        wi % 2 ? wrapMat : wrapHi, "cueWrap" + wi)
+    }
+
+    // 先角：象牙主体 + 底端一圈细金属边
+    lathe(prof(ferruleY, ferruleY + ferruleL, function () {
+      return tipR
+    }, 1), phong(GEO.ferruleColor, GEO.ferruleShininess), "cueFerrule")
+    lathe(prof(ferruleY, ferruleY + ferruleL * 0.16, function () {
+      return tipR * 1.02
+    }, 1), brassMat, "cueFerruleEdge")
+
+    // 皮头：顶端微凸圆顶（收半径），不再是平顶圆柱
+    var tipPts = prof(tipY, tipY + tipH, function (u) {
+      var r = tipR + (tipR * GEO.tipTopRatio - tipR) * u
+      // 顶端 25% 额外收拢成圆顶
+      if (u > 0.75) r *= 1 - 0.28 * ((u - 0.75) / 0.25)
+      return r
+    }, 8)
+    tipPts.push(new V2(0.0001, tipY + tipH)) // 顶端封盖
+    lathe(tipPts, phong(skin.tipColor, GEO.tipShininess), "cueTip")
 
     return group
   }
@@ -280,10 +397,10 @@ var SAFE_CLEAR = 0.2
     // wood / dark / metal / tip 只剩一个用途：倒影的整体压暗色（dark）与兼容旧调用方。
     this.theme = {
       wood: "#d2b48c", dark: "#1a1a1a", metal: "#c9a24b", tip: "#2f7d4f",
-      pattern: "auto",
-      cueTheme: "auto", // 球杆主题 ID（CUE_THEMES[].id，与 kind 同名）
-      skin: "classic", // SKINS[].id：皮头色 / 杆身杆尾基色
-      tableSkin: "classic" // TABLE_SKINS[].id：auto 主题的颜色派生源
+      pattern: "natural",
+      cueTheme: "natural", // 球杆主题 ID（CUE_THEMES[].id，与 kind 同名）
+      skin: "classic", // SKINS[].id：皮头色 / 杆身杆尾基色（natural 素杆的杆身杆尾色）
+      tableSkin: "classic"
     }
     // v1.3.52：球坐标轨道相机（角度单位：度）。yaw 自由 360°；pitch 限位见下方
     // PITCH_MIN_H / PITCH_MAX_H / PITCH_LIMIT_V。zoom 是基准距离的倍数，由双指捏合控制。

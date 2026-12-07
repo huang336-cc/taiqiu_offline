@@ -934,7 +934,7 @@ html[data-home-theme="midnight"] .art-line { stroke-dasharray: 2 3; }
   html body .app #screen-home .sec-mode .mode-card[data-rule="nineball"] .mode-name::after { content: "9-BALL"; }
   html body .app #screen-home .sec-mode .mode-card[data-rule="eightball"] .mode-name::after { content: "8-BALL"; }
   html body .app #screen-home .sec-mode .mode-card[data-rule="snooker"] .mode-name::after { content: "SNOOKER"; }
-  html body .app #screen-home .sec-mode .mode-card[data-rule="threecushion"] .mode-name::after { content: "3-CUSHION"; }
+  html body .app #screen-home .sec-mode .mode-card[data-rule="duya"] .mode-name::after { content: "GOLDEN NINE"; }
 
   /* 规则入口不再绝对定位压在图标上，改为行尾的次级按钮。
      名称与按钮之间用点线接起来，把横屏的行宽变成「菜单目录」的排版，而不是留一片白。 */

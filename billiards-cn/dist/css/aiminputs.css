@@ -386,3 +386,45 @@ angle-input .butt {
 .ballContainerWrapper.is-disabled .resetSpin {
   display: none;
 }
+
+/* v1.22.8：击球点快捷档（高杆 / 中杆 / 低杆）。
+   圆盘下方一行三个按钮，直接落位标准击球点，解决手机端微低杆只有几像素、
+   手指拖不准的问题；配合较轻的默认力度可稳定做出「中低杆小斯登」。 */
+.cueball-popup .spinPresets {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  margin-top: 2px;
+}
+.cueball-popup .spinPreset {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  border: 1.5px solid #c89534;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #f3d79a;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--font-family-primary, sans-serif);
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+.cueball-popup .spinPreset.is-active {
+  background: linear-gradient(180deg, #f3cb88 0%, #c89534 100%);
+  color: #3a2814;
+  border-color: #f3cb88;
+}
+.cueball-popup .spinPreset:active {
+  transform: scale(0.96);
+}
+/* 回合禁用（不可操作）时整组变暗且不响应 */
+.ballContainerWrapper.is-disabled ~ .spinPresets {
+  opacity: 0.4;
+  pointer-events: none;
+}

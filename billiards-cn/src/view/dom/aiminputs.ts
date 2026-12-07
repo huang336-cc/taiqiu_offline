@@ -33,6 +33,8 @@ export class AimInputs {
   private readonly cuePopupOpacityElement: HTMLInputElement | null
   private readonly cuePopupOpacityValueElement: HTMLElement | null
   private readonly cuePopupElement: HTMLElement | null
+  /** v1.22.8：击球点快捷档按钮（高杆/中杆/低杆），解决手机上「微低杆」只有几像素难拖的问题 */
+  private readonly spinPresetElements: HTMLButtonElement[]
   readonly objectBallStyle: CSSStyleDeclaration | undefined
   readonly objectBallOverlap: HTMLElement | null
   readonly container: Container
@@ -68,6 +70,10 @@ export class AimInputs {
     this.cuePopupOpacityElement = id("cuePopupOpacity") as HTMLInputElement | null
     this.cuePopupOpacityValueElement = id("cuePopupOpacityValue")
     this.cuePopupElement = id("cueballPopup") as HTMLElement | null
+    // v1.22.8：击球点快捷档（高杆/中杆/低杆）—— 白球圆盘下方三个按钮
+    this.spinPresetElements = Array.from(
+      this.cuePopupElement?.querySelectorAll<HTMLButtonElement>(".spinPreset") ?? []
+    )
     // v1.18.14：透明度合为一项——整块白球弹窗一起淡化，圆点跟随，不再单独设 opacity。
     // 清空历史版本可能写入的 cueTip 单独透明度，避免与整块淡化叠加。
     if (this.cueTipElement) this.cueTipElement.style.opacity = ""
@@ -136,6 +142,10 @@ export class AimInputs {
       // 这里不再绑 click，防止「按一下被执行两次」。
     }
     this.resetSpinElement?.addEventListener("click", this.resetSpin)
+    // v1.22.8：击球点快捷档
+    this.spinPresetElements.forEach((btn) =>
+      btn.addEventListener("click", this.onSpinPresetClick)
+    )
     this.cueHitElement?.addEventListener("click", this.hit)
     // v1.1.41：力度条改为容器层自定义 pointer 事件
     // —— 原生 input[type=range] 在 Android WebView 上只在 thumb 附近 ±22px 响应触摸，
@@ -219,18 +229,20 @@ export class AimInputs {
     const margin = 8
     const gap = 10 // 弹窗底边与触发按钮顶边之间的间距
     const pw = popup.offsetWidth || 256
-    const ph = popup.offsetHeight || 320
 
     const tr = trigger.getBoundingClientRect()
     // 水平：以触发按钮中心为基准居中，再夹紧到 [margin, vw-pw-margin]
     let left = tr.left + tr.width / 2 - pw / 2
     left = Math.max(margin, Math.min(left, vw - pw - margin))
     // 垂直：弹窗底边贴触发按钮顶边上方 gap 处（fixed 的 bottom = 视口底到弹窗底距离）
-    let bottom = vh - tr.top + gap
-    // 顶部越界兜底：若上方空间不够，则改为贴顶（minimum 8px）
-    if (vh - bottom - ph < margin) {
-      bottom = vh - ph - margin
-    }
+    //
+    // v1.22.9：这里**不再**因为「上方放不下」而把弹窗整体下移。
+    // 旧逻辑 `bottom = vh - ph - margin` 会把底边压到底部栏上（横屏矮屏
+    // 480 高、竖排两张卡片时尤其明显），用户截图反馈「展开页遮挡重叠」——
+    // 弹窗盖住摆球/白球/相机三颗按钮，抬杆卡片还被裁掉一截。
+    // 正确做法：底边永远停在底部栏上方，空间不足时压缩弹窗高度
+    // （内部 overflow-y:auto 滚动），绝不侵占底部操作区。
+    const bottom = Math.max(margin, vh - tr.top + gap)
     popup.style.position = "fixed"
     popup.style.left = left + "px"
     popup.style.right = "auto"
@@ -238,6 +250,7 @@ export class AimInputs {
     popup.style.top = "auto"
     popup.style.transform = "none"
     popup.style.maxWidth = "calc(100vw - 16px)"
+    popup.style.maxHeight = Math.max(140, vh - bottom - margin) + "px"
     // 箭头指向触发按钮中心
     const arrow = popup.querySelector(".cueball-popup-arrow") as HTMLElement | null
     if (arrow) {
@@ -349,11 +362,12 @@ export class AimInputs {
     if (cue.aim.elevation !== 0) {
       cue.aim.elevation = 0
     }
-    // v1.5.4：力度复位。首杆（尚未有任何 AIM 记录）保留开局默认大力，否则
-    // 开球变成轻推；后续每个新回合都回到 35% 轻杆基准，杜绝上一杆的暴力
-    // 力度悄悄带到这一杆。
+    // v1.22.8：力度复位基准由 35% 降到 20%。
+    // 用户反馈「中低杆小斯登做不出来，母球一碰就跑太远收不住」——35%(≈1.83m/s)
+    // 对「轻推/小斯登」明显偏大。20%(≈1.05m/s) 更接近真实轻杆，配合低杆快捷档
+    // 就能做出母球撞后只平移一小段的效果。首杆（开球）仍用 HTML 的 65% 大力。
     if (!isFirstShot(this.container.recorder)) {
-      const resetPower = 0.35 * maxPower
+      const resetPower = 0.2 * maxPower
       if (Math.abs(cue.aim.power - resetPower) > 1e-9) {
         cue.aim.power = resetPower
       }
@@ -806,6 +820,39 @@ export class AimInputs {
   }
 
   /**
+   * v1.22.8：击球点快捷档。
+   *
+   * 手机上把白球圆盘拖到「中心下方 10%」只有约 5 像素，极难精确选中「中低杆」，
+   * 常见是拖成中杆（完全不动）或低杆过头（大幅回缩）。三个按钮直接落位到
+   * 标准档位：配合较轻的力度即可稳定做出「中低杆小斯登 / 母球平移走位」。
+   *
+   * 档位取 ±0.25（约满杆 55%）：低杆既不至于一碰就大幅回缩，又能明显区别于
+   * 中杆；中杆按钮等价于复位。
+   */
+  private onSpinPresetClick = (e: Event) => {
+    if (this.controlsDisabled) return
+    const kind = (e.currentTarget as HTMLElement).dataset.spin
+    const y = kind === "high" ? 0.25 : kind === "low" ? -0.25 : 0
+    this.container.table.cue.setSpin(
+      new Vector3(0, y, 0),
+      this.container.table,
+      false
+    )
+    this.updateVisualState(0, y)
+    this.container.lastEventTime = performance.now()
+  }
+
+  /** 依据当前 offset.y 高亮对应快捷档（拖拽圆盘 / 点按钮 / 复位都会同步） */
+  private syncSpinPresetActive(y: number) {
+    this.spinPresetElements.forEach((btn) => {
+      const k = btn.dataset.spin
+      const on =
+        k === "center" ? Math.abs(y) < 0.08 : k === "low" ? y <= -0.08 : y >= 0.08
+      btn.classList.toggle("is-active", on)
+    })
+  }
+
+  /**
    * v1.8.12：把击球点圆点透明度应用到 UI（#cueTip）并写回滑块/数值标签。
    * opacity 为 0~1；滑块是 10~100 的整数百分比。
    */
@@ -869,6 +916,8 @@ export class AimInputs {
       elt.top = py.toString() + "%"
       elt.transform = "translate(-50%, -50%)"
     }
+    // v1.22.8：快捷档高亮随击球点同步
+    this.syncSpinPresetActive(y)
     this.showOverlap()
   }
 

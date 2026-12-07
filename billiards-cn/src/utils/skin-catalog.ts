@@ -255,7 +255,7 @@ export interface CueThemeDef {
   id: string
   name: string
   kind:
-    | "auto"
+    | "natural"       // 经典原木素杆（无贴图，颜色跟随所选球杆皮肤）
     | "dragon"
     | "azure"
     | "minions"
@@ -300,10 +300,10 @@ export interface CueThemeDef {
 
 export const CUE_THEMES: CueThemeDef[] = [
   {
-    id: "auto",
-    name: "随台面",
-    kind: "auto",
-    swatch: "linear-gradient(135deg,#d2b48c 0%,#1a1a1a 100%)",
+    id: "natural",
+    name: "经典原木",
+    kind: "natural",
+    swatch: "linear-gradient(135deg,#e3c79a 0%,#6a4a1a 100%)",
     accent: 0xd2b48c,
   },
   {

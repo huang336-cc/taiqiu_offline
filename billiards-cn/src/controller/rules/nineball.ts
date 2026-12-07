@@ -94,7 +94,7 @@ export class NineBall implements Rules {
     return this.handleMiss()
   }
 
-  private handleFoul(outcome: Outcome[], reason: string): Controller {
+  protected handleFoul(outcome: Outcome[], reason: string): Controller {
     this.container.notify({
       type: "Foul",
       title: t("foul"),
@@ -112,8 +112,8 @@ export class NineBall implements Rules {
     const nineBall = this.container.table.balls[9]
     const foulScoredPots = pots.filter((b) => b !== cueball && b !== nineBall)
     if (foulScoredPots.length > 0) {
+      this.addFoulPotScore(foulScoredPots.length)
       const session = Session.getInstance()
-      session.addMyScore(foulScoredPots.length)
       const { p1: s1, p2: s2 } = session.orderedScoresForHud()
       this.container.sendScoreUpdate(s1, s2, this.currentBreak)
     }
@@ -137,11 +137,11 @@ export class NineBall implements Rules {
     return new WatchAim(this.container)
   }
 
-  private handlePot(outcome: Outcome[]): Controller {
+  protected handlePot(outcome: Outcome[]): Controller {
     const table = this.container.table
     const pots = Outcome.potCount(outcome)
     this.currentBreak += pots
-    Session.getInstance().addMyScore(pots)
+    this.addPotScore(pots)
 
     // v1.3.59：删除进球后的 success 特效提示音（与落袋音叠加显得多余吵闹）
     // v1.3.57 注：走到这里的必然是玩家自己出的杆（电脑出杆不经 rules.update，
@@ -168,7 +168,17 @@ export class NineBall implements Rules {
     )
   }
 
-  private handleMiss(): Controller {
+  /** v1.23.0：计分抽成可覆盖钩子，供「独牙」改成局末一次性结算得分。 */
+  protected addPotScore(pots: number): void {
+    Session.getInstance().addMyScore(pots)
+  }
+
+  /** v1.23.0：犯规杆顺带落袋的合法球是否计分（独牙不计）。 */
+  protected addFoulPotScore(pots: number): void {
+    Session.getInstance().addMyScore(pots)
+  }
+
+  protected handleMiss(): Controller {
     const table = this.container.table
     // if no pot and no foul switch to other player
     this.container.sendEvent(new StartAimEvent())

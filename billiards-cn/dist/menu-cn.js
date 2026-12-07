@@ -59,11 +59,12 @@
             '<div class="guide-block"><h3>清彩顺序</h3><p>红球清空后，剩下的彩球按以下顺序入袋：<b>黄 2 → 绿 3 → 棕 4 → 蓝 5 → 粉 6 → 黑 7</b>。中途任一颗失误（未先碰目标球）即犯规加换手；黑球是最后一颗——黑球落袋的那一刻，<b>分数高者获胜</b>。</p></div>' +
             '<div class="guide-block"><h3>胜负</h3><p>判定胜负的瞬间有以下三种：① 一方认输（concede）；② 任意球自然落袋导致「台面已清」（包括彩球阶段清台但还剩未打的彩球）；③ <b>「C&middot;B&middot;W」自然终局</b>——出杆者在执行最后一次击球时犯规（含母球摔袋、首碰错误、未碰库），比赛立即结束，分数高者胜。本离线版采用<u>比分判定 + 自然终局</u>相结合，进程控制台可随时查看当前双方分数。</p></div>',
         },
-        threecushion: {
-          title: "三库开伦规则",
+        duya: {
+          title: "独牙规则",
           body:
-            '<div class="guide-block"><h3>三库开伦</h3><p>无袋球台。母球需先碰到库边至少三次，再撞到另外两颗球，即得 1 分。得分后可继续击球，未得分则换手。</p></div>' +
-            '<div class="guide-block"><h3>犯规</h3><ul class="guide-list"><li>未先碰库边三次即撞到第二颗球</li><li>空杆（未击中任何球）</li></ul><p class="about-text dim">犯规后换手，由对手击球。</p></div>',
+            '<div class="guide-block"><h3>独牙 · 中式九球</h3><p>1~9 号球菱形摆放（1 号在前、9 号居中），每杆必须先碰到台面上号码最小的球。合法打进 9 号即赢下本局；也可以借力把 9 号「传」进袋，一击结束。</p></div>' +
+            '<div class="guide-block"><h3>计分（独牙赛事）</h3><ul class="guide-list"><li><b>大金 +10</b>：开球方开球后一杆未换手，直接清台</li><li><b>小金 +7</b>：开球杆有球落袋后不换手清台；开球杆直接把 9 号冲进袋</li><li><b>普胜 +4</b>：其它方式赢下本局</li></ul><p class="about-text dim">分数在每局结束时一次性结算，比分栏显示的就是这个总分。</p></div>' +
+            '<div class="guide-block"><h3>犯规</h3><ul class="guide-list"><li>母球落袋</li><li>空杆（未击中任何球）</li><li>首个击中的不是台面号码最小的球</li><li>击球后无任何球碰库且无球落袋</li></ul><p class="about-text dim">每次犯规对手 +1 分并获得自由球；同一局第 3 次犯规，对手再 +2 分且本局立即结束。</p></div>',
         },
       },
     },
@@ -111,11 +112,12 @@
             '<div class="guide-block"><h3>Colour Sequence</h3><p>Once the last red is potted, colours are cleared in this order: <b>yellow 2 → green 3 → brown 4 → blue 5 → pink 6 → black 7</b>. Any miss / wrong contact in this phase is a foul and loses the break. Black is the final ball — whoever legally pots the black on the right ball and at the right time wins.</p></div>' +
             '<div class="guide-block"><h3>End of Frame</h3><p>A frame ends on one of three events: ① a player concedes, ② a natural clearance finishes the table (all reds + all colours cleared), or ③ a <b>“C&amp;B&amp;W”</b> type natural end — the striker commits a foul on what would otherwise be the last shot of the match (miss / scratch / wrong contact / no rail after no pot). The higher-score player wins. This offline build uses score-led natural-end; the in-game HUD always shows both totals.</p></div>',
         },
-        threecushion: {
-          title: "3-Cushion Rules",
+        duya: {
+          title: "Duya Rules",
           body:
-            '<div class="guide-block"><h3>3-Cushion</h3><p>No pockets. The cue ball must hit a cushion at least three times before striking the other two balls to score 1 point. Continue after scoring; miss and the turn passes.</p></div>' +
-            '<div class="guide-block"><h3>Fouls</h3><ul class="guide-list"><li>Second ball struck before the cue ball has hit a cushion three times</li><li>No ball hit</li></ul><p class="about-text dim">After a foul the turn passes to the opponent.</p></div>',
+            '<div class="guide-block"><h3>Duya · Chinese 9-Ball</h3><p>Balls 1–9 are racked in a diamond (1 at the front, 9 in the middle). You must strike the lowest-numbered ball on the table first. Pot the 9 legally to win the rack — a lucky “pass” that knocks the 9 in also ends it on the spot.</p></div>' +
+            '<div class="guide-block"><h3>Scoring (Duya Tour)</h3><ul class="guide-list"><li><b>Big Gold +10</b>: the breaker runs the rack without ever losing the table</li><li><b>Small Gold +7</b>: breaker pots on the break and runs out; or the 9 goes in on the break</li><li><b>Standard win +4</b>: any other way of winning the rack</li></ul><p class="about-text dim">Points are settled once at the end of each rack, and the score bar shows that total.</p></div>' +
+            '<div class="guide-block"><h3>Fouls</h3><ul class="guide-list"><li>Cue ball pocketed</li><li>No ball hit</li><li>First contact is not the lowest-numbered ball</li><li>After the shot no ball hits a rail and none is potted</li></ul><p class="about-text dim">Each foul gives the opponent +1 and ball-in-hand. A third foul in the same rack gives the opponent another +2 and ends the rack immediately.</p></div>',
         },
       },
     },
@@ -127,7 +129,7 @@
     "九球": "9-Ball",
     "八球": "8-Ball",
     "斯诺克": "Snooker",
-    "三库开伦": "3-Cushion",
+    "独牙": "Duya",
     "规则": "Rules",
     "自己练习": "Practice",
     "电脑 · 稳健": "CPU · Steady",
@@ -148,7 +150,6 @@
     "办公室": "Office",
     "网吧": "Cybercafe",
     "暂不可用": "Unavailable",
-    "随台面": "Match Table",
     "屠龙斩": "Dragon Slayer",
     "青龙": "Azure Dragon",
     "小黄人": "Minions",
@@ -161,8 +162,8 @@
     "金辉": "Gold",
     "点击色块即可实时切换球桌周围的背景与氛围光":
       "Tap a swatch to switch the surroundings and ambient light in real time.",
-    "「随台面」时球杆颜色跟随台球桌颜色；也可单独换成主题贴图":
-      'With "Match Table" the cue colour follows the table; you can also pick a standalone themed texture.',
+    "「经典原木」是无贴图素杆，颜色跟随所选球杆皮肤；也可单独换成主题贴图":
+      'Classic Wood is an untextured cue whose colour follows the selected cue skin; you can also pick a standalone themed texture.',
     "点击色块即可实时更换球台台呢与球杆外观":
       "Tap a swatch to change the cloth and cue appearance in real time.",
     "基本操作": "Basics",
@@ -278,7 +279,7 @@
     "九球规则": "9-Ball Rules",
     "八球规则": "8-Ball Rules",
     "斯诺克规则": "Snooker Rules",
-    "三库开伦规则": "3-Cushion Rules",
+    "独牙规则": "Duya Rules",
     "语言": "Language",
     "界面语言": "Interface language",
     "中文": "Chinese",
@@ -397,7 +398,7 @@
       " — no network, storage or location — so it cannot auto-check for updates. To get the latest version, download it yourself from the GitHub Releases page:",
       "奥特曼的台球 · 离线版": "Ultraman Billiards · Offline Edition",
       "电脑 · 专业": "CPU · Pro",
-      "点击色块即可实时更换台呢、桌框、纹理与边缘发光特效（球杆随台面自动协调）": "Tap a swatch to change the cloth, frame, texture and edge glow in real time (the cue follows the table automatically).",
+      "点击色块即可实时更换台呢、桌框、纹理与边缘发光特效": "Tap a swatch to change the cloth, frame, texture and edge glow in real time.",
       "最长": "Longest",
       "选择后会立即在主菜单高亮，进入对局即生效；对局中经本页或设置页更换也会实时刷新。": "Your selection is highlighted on the home screen immediately and takes effect when you enter a match; changes made here or in Settings also refresh live during a match.",
       "安装后首次进入对局（训练或对战）会自动显示一次分步引导，引导你实做「摆白球→瞄准→击球」。\n              引导走完后不再自动弹出，可随时点击下方按钮重新观看。": "After installation, the first time you enter a match (practice or versus) a one-time step-by-step tutorial appears, guiding you through “place the cue ball → aim → shoot”. It will not pop up again afterward; tap the button below to replay it anytime.",
@@ -492,8 +493,8 @@
       "Cell culture pod",
     "种子胚囊":
       "Seed embryo",
-    "「随台面」时球杆颜色跟随台球桌颜色；也可单独换成主题贴图。":
-      "With “Match table”, the cue colour follows the table; you can also apply a themed texture.",
+    "「经典原木」是无贴图素杆，颜色跟随所选球杆皮肤；也可单独换成主题贴图。":
+      "Classic Wood is an untextured cue whose colour follows the selected cue skin; you can also apply a themed texture.",
     "点一下选中主题，再点一下已选中的卡片（右上角带 3D 角标）即可全屏预览：单指拖动旋转，双指捏合缩放":
       "Tap to select; tap the selected card again (3D badge) for a full-screen preview — drag to rotate, pinch to zoom.",
     "调整镜头":
@@ -661,7 +662,7 @@
     cuePopupOpacity: 1,
     keepAllViews: true,
     skin: "classic",
-    cueTheme: "auto",
+    cueTheme: "natural",
     // v1.8.6：球桌外观只剩经典原木，默认值同步（旧存档由 settings.ts 归一）
     tableSkin: "classic",
     // v1.21.2：默认场景改为「极简」（与 settings.ts 对齐）。
@@ -705,6 +706,9 @@
     // 只拦已下线（football / basketball / ufc / beach / snow）或脏数据的旧存档，
     // 回落到当前默认场景「极简」（v1.21.2 起，此前为室内）。
     if (SCENE_IDS.indexOf(merged.scene) < 0) merged.scene = "min"
+    // v1.22.1：「随台面（auto）」球杆主题已删除，旧存档统一迁移到经典原木素杆。
+    // 与 settings.ts 的白名单归一保持一致，避免首页写回 auto 覆盖游戏内修正值。
+    if (merged.cueTheme === "auto" || !merged.cueTheme) merged.cueTheme = "natural"
     // v1.16.0：旧存档迁移 paper→ivory、arcade→midnight，脏数据回落 ivory
     if (merged.uiTheme === "paper") merged.uiTheme = "ivory"
     else if (merged.uiTheme === "arcade") merged.uiTheme = "midnight"
@@ -879,6 +883,12 @@
   }
 
   var selectedRule = settings.lastRule || "eightball"
+  // v1.23.0：三库开伦下线，老存档里的 lastRule=threecushion 迁到「独牙」
+  if (selectedRule === "threecushion") {
+    selectedRule = "duya"
+    settings.lastRule = selectedRule
+    saveSettings(settings)
+  }
   // 存档里若还是被关闭的玩法（老版本选过斯诺克），启动时退回 8 球并落盘，
   // 避免首页出现「没有任何卡片高亮」或开局参数带着 snooker。
   if (isRuleLocked(selectedRule)) {
@@ -902,7 +912,7 @@
     nineball:     { tint: "#ffb648", icon: "assets/nineball.png",     name: "九球" },
     eightball:    { tint: "#3aa3ff", icon: "assets/eightball.png",    name: "八球" },
     snooker:      { tint: "#e85a5a", icon: "assets/snooker.png",      name: "斯诺克" },
-    threecushion: { tint: "#7e5ad6", icon: "assets/threecushion.png", name: "三库开伦" },
+    duya:         { tint: "#e0a92e", icon: "assets/nineball.png",     name: "独牙" },
   }
 
   function getModeMeta(rule) {
@@ -1056,22 +1066,14 @@
   }
 
   /**
-   * 三库开伦没有袋口，电脑策略仅针对落袋类玩法，
-   * 因此该玩法下只提供自己练习。
+   * v1.23.0：三库开伦下线后，四种玩法（八球 / 九球 / 斯诺克 / 独牙）都支持
+   * 四档电脑与局域网，不再需要按玩法隐藏对手按钮。
    */
   function updateOpponentAvailability() {
-    var isCarom = selectedRule === "threecushion"
     var btns = document.querySelectorAll("#opponentSeg .seg-btn")
     Array.prototype.forEach.call(btns, function (b) {
-      var op = b.getAttribute("data-opponent")
-      // v1.3.65：局域网对战双方都是真人，与袋口无关，三库开伦同样可用；
-      // 只有电脑档位（策略仅针对落袋类玩法）才需要在开伦下隐藏。
-      var hide = isCarom && op !== "solo" && op !== "lan"
-      b.style.display = hide ? "none" : ""
+      b.style.display = ""
     })
-    if (isCarom && selectedOpponent !== "solo" && selectedOpponent !== "lan") {
-      selectOpponent("solo")
-    }
   }
 
   function selectOpponent(op) {
@@ -1871,7 +1873,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     var x0 = -halfLen * 0.5,
       x1 = halfLen * 0.5
     ctx.save()
-    if (kind === "auto") {
+    if (kind === "natural") {
       ctx.globalAlpha = 0.25
       ctx.strokeStyle = "rgba(255,255,255,0.5)"
       ctx.lineWidth = 1.5
@@ -2327,7 +2329,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     },
     cuetheme: function (id) {
       var c = document.querySelector('#cueThemeCards .skin-card[data-cuetheme="' + id + '"]')
-      return c ? c.querySelector(".skin-name").textContent : "随台面"
+      return c ? c.querySelector(".skin-name").textContent : "经典原木"
     },
   }
 
@@ -2537,7 +2539,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     }
     var tc = $("thumbCue")
     if (tc) {
-      var cid = settings.cueTheme || "auto"
+      var cid = settings.cueTheme || "natural"
       if (!applyHomeThumb(tc, "cue", cid)) {
         var cc = document.querySelector('#cueThemeCards .skin-card[data-cuetheme="' + cid + '"]')
         if (cc) {
@@ -3096,7 +3098,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     var card = document.querySelector(
       '#cueThemeCards .skin-card[data-cuetheme="' + themeId + '"]'
     )
-    var kind = card ? card.getAttribute("data-pattern") : "auto"
+    var kind = card ? card.getAttribute("data-pattern") : "natural"
     var c1 = card ? card.getAttribute("data-c1") : "#d2b48c"
     var c2 = card ? card.getAttribute("data-c2") : "#1a1a1a"
     // 顶栏显示主题名：全屏预览要让用户一眼知道在看哪一款
@@ -3182,7 +3184,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
       Array.prototype.forEach.call(cards, function (c) {
         c.classList.toggle(
           "active",
-          c.getAttribute("data-cuetheme") === (settings.cueTheme || "auto")
+          c.getAttribute("data-cuetheme") === (settings.cueTheme || "natural")
         )
       })
       // v1.3.59：游戏设置里的 #setCueTheme 已移除，无需再回写

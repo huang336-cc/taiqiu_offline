@@ -13,6 +13,7 @@ export const RULE_NAMES: Record<string, string> = {
   eightball: "八球",
   snooker: "斯诺克",
   threecushion: "三库开伦",
+  duya: "独牙",
   sagu: "四球",
   "threecushion-drill": "开伦练习",
   drill: "练习模式",

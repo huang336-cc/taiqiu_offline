@@ -438,7 +438,8 @@ const ROOM_FLOOR_Z = GROUND_Z - 0.004
  * 只作用于封闭室内场景（buildPoolEnvScene 的 5 个 + room 回退路径）；
  * 户外场景不走这里。
  */
-export const INDOOR_ENLARGE = 1.4
+export { INDOOR_ENLARGE } from "./roomscale"
+import { INDOOR_ENLARGE } from "./roomscale"
 
 /** 对封闭室内环境施加放大（幂等由调用方保证：每个 env 只在挂载时调一次）。 */
 export function enlargeIndoorEnv(env: Group): void {

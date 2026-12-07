@@ -103,6 +103,7 @@ export const ruleTypeMap: Record<string, { emoji: string; title: string }> = {
   eightball: { emoji: "🎱", title: "eightball" },
   snooker: { emoji: "🔴", title: "snooker" },
   threecushion: { emoji: "③", title: "threecushion" },
+  duya: { emoji: "🎯", title: "duya" },
   sagu: { emoji: "④", title: "sagu" },
 }
 

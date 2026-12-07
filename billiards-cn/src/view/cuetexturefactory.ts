@@ -70,7 +70,8 @@ function rr(a: number, b: number) {
 
 /** 杆身贴图（cueShaft） */
 export function getCueTexture(themeId: string): Texture | null {
-  if (themeId === "auto") return null
+  // v1.22.1：无贴图主题由「随台面」改为「经典原木素杆」（natural）
+  if (themeId === "natural") return null
   if (cache.has(themeId)) return cache.get(themeId)!
   const raw = build(themeId)
   if (!raw) return null
@@ -83,7 +84,7 @@ export function getCueTexture(themeId: string): Texture | null {
 
 /** 杆尾贴图（cueButt）：握把 + 杆尾装饰 + 端盖 */
 export function getCueButtTexture(themeId: string): Texture | null {
-  if (themeId === "auto") return null
+  if (themeId === "natural") return null
   const key = "butt:" + themeId
   if (cache.has(key)) return cache.get(key)!
   const raw = buildButt(themeId)
@@ -331,6 +332,73 @@ function gripBambooRoot(
   }
   ctx.restore()
   speckle(ctx, y0, y1, 180, "rgba(255,255,255,0.06)", 1.3)
+}
+
+/** 单片竹叶：细长柳叶形 + 中脉 + 明暗，尖端指向 (ex,ey)，基部在 (bx,by) */
+function bambooLeaf(
+  ctx: CanvasRenderingContext2D,
+  bx: number, by: number,
+  ex: number, ey: number,
+  width: number,
+  fill: string,
+  vein: string
+) {
+  const dx = ex - bx
+  const dy = ey - by
+  const len = Math.hypot(dx, dy) || 1
+  // 单位法向（垂直叶轴）
+  const nx = -dy / len
+  const ny = dx / len
+  const mx = bx + dx * 0.5
+  const my = by + dy * 0.5
+  ctx.fillStyle = fill
+  ctx.beginPath()
+  ctx.moveTo(bx, by)
+  // 一侧叶缘（贝塞尔鼓出）
+  ctx.bezierCurveTo(
+    bx + dx * 0.28 + nx * width, by + dy * 0.28 + ny * width,
+    mx + nx * width * 0.92, my + ny * width * 0.92,
+    ex, ey
+  )
+  // 另一侧叶缘回到基部
+  ctx.bezierCurveTo(
+    mx - nx * width * 0.92, my - ny * width * 0.92,
+    bx + dx * 0.28 - nx * width, by + dy * 0.28 - ny * width,
+    bx, by
+  )
+  ctx.closePath()
+  ctx.fill()
+  // 中脉
+  ctx.strokeStyle = vein
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(bx, by)
+  ctx.quadraticCurveTo(mx + nx * width * 0.06, my + ny * width * 0.06, ex, ey)
+  ctx.stroke()
+}
+
+/** 一簇竹叶：从同一叶柄放射出 3~5 片，浓淡两色搭配 */
+function bambooLeafSprig(
+  ctx: CanvasRenderingContext2D,
+  bx: number, by: number,
+  scale: number,
+  flip = 1
+) {
+  // 叶簇由深到浅，模拟前后层次
+  const leaves = [
+    { a: -1.15, l: 34, w: 6.5, fill: "rgba(38,78,26,0.92)", vein: "rgba(150,190,110,0.5)" },
+    { a: -0.55, l: 46, w: 8, fill: "rgba(52,104,32,0.95)", vein: "rgba(180,214,130,0.55)" },
+    { a: 0.05, l: 40, w: 7, fill: "rgba(66,124,40,0.94)", vein: "rgba(198,228,150,0.6)" },
+    { a: 0.62, l: 33, w: 6, fill: "rgba(48,96,30,0.9)", vein: "rgba(170,205,120,0.5)" },
+    { a: 1.1, l: 24, w: 4.5, fill: "rgba(34,72,24,0.86)", vein: "rgba(140,180,100,0.45)" },
+  ]
+  for (const lf of leaves) {
+    const ang = lf.a * flip
+    const ex = bx + Math.cos(ang) * lf.l * scale
+    // 叶轴沿贴图纵向（杆长方向），y 向下为杆尾
+    const ey = by + Math.sin(ang) * lf.l * scale + lf.l * scale * 0.35
+    bambooLeaf(ctx, bx, by, ex, ey, lf.w * scale, lf.fill, lf.vein)
+  }
 }
 
 /** 编织缠线握把（深色） */
@@ -1365,10 +1433,10 @@ function buildMoyunlongqueShaft(): Texture {
   const { cv, ctx } = newCanvas()
   // 乌墨黑致密木质基底
   vBand(ctx, 0, H, [
-    [0, "#1c1811"],
-    [0.35, "#100d08"],
-    [0.7, "#161209"],
-    [1, "#0a0805"],
+    [0, "#2a2318"],
+    [0.35, "#1a1610"],
+    [0.7, "#221d13"],
+    [1, "#14110b"],
   ])
   woodGrain(ctx, 0, H, {
     dark: "rgba(0,0,0,0.55)",
@@ -1378,6 +1446,8 @@ function buildMoyunlongqueShaft(): Texture {
     width: 1,
   })
   // 表层浮刻细腻暗金龙鳞：小型菱形，中心暗、边缘微凸，整体压低对比度
+  // v1.22.4：每片鳞补「左上受光 / 右下背光」的斜向受光 + 内高光边，
+  // 浮雕从单色径向块升级为有体积的凸鳞，暗部仍压住保住黑金调。
   const rows = 44
   const cols = 16
   const sw = W / cols
@@ -1388,6 +1458,14 @@ function buildMoyunlongqueShaft(): Texture {
       const y = r * sh
       const cx = x + sw / 2
       const cy = y + sh / 2
+      const diamond = () => {
+        ctx.beginPath()
+        ctx.moveTo(cx, y)
+        ctx.lineTo(x + sw, cy)
+        ctx.lineTo(cx, y + sh)
+        ctx.lineTo(x, cy)
+        ctx.closePath()
+      }
       // 浮雕凸面：中心深、边缘微亮的径向渐变
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, sw * 0.55)
       g.addColorStop(0, "rgba(45,35,12,0.25)")
@@ -1395,27 +1473,43 @@ function buildMoyunlongqueShaft(): Texture {
       g.addColorStop(0.85, "rgba(145,120,55,0.22)")
       g.addColorStop(1, "rgba(0,0,0,0)")
       ctx.fillStyle = g
+      diamond()
+      ctx.fill()
+      // 斜向受光：左上微亮 + 右下压暗，裁在鳞形内形成凸起体积
+      ctx.save()
+      diamond()
+      ctx.clip()
+      const light = ctx.createLinearGradient(x, y, x + sw, y + sh)
+      light.addColorStop(0, "rgba(226,196,120,0.30)")
+      light.addColorStop(0.45, "rgba(160,132,64,0.06)")
+      light.addColorStop(1, "rgba(0,0,0,0.34)")
+      ctx.fillStyle = light
+      ctx.fillRect(x, y, sw, sh)
+      ctx.restore()
+      // 上缘内高光（受光侧描线），下缘暗金勾边
+      ctx.strokeStyle = "rgba(232,204,132,0.42)"
+      ctx.lineWidth = 1.1
       ctx.beginPath()
-      ctx.moveTo(cx, y)
+      ctx.moveTo(x, cy)
+      ctx.lineTo(cx, y)
       ctx.lineTo(x + sw, cy)
+      ctx.stroke()
+      ctx.strokeStyle = "rgba(120,92,38,0.35)"
+      ctx.beginPath()
+      ctx.moveTo(x + sw, cy)
       ctx.lineTo(cx, y + sh)
       ctx.lineTo(x, cy)
-      ctx.closePath()
-      ctx.fill()
-      // 边缘极细暗金描线
-      ctx.strokeStyle = "rgba(190,155,75,0.16)"
-      ctx.lineWidth = 1
       ctx.stroke()
     }
   }
   // 连绵云纹顺着杆身弧度环绕分布
   for (let i = 0; i < 7; i++) {
     const y = H * (0.06 + i * 0.135)
-    cloudRibbon(ctx, y, 13, "rgba(201,162,74,0.34)", 3.2, i * 0.8)
-    cloudRibbon(ctx, y + 7, 8, "rgba(201,162,74,0.18)", 1.6, i * 0.8 + 1)
+    cloudRibbon(ctx, y, 13, "rgba(220,182,94,0.46)", 3.2, i * 0.8)
+    cloudRibbon(ctx, y + 7, 8, "rgba(220,182,94,0.26)", 1.6, i * 0.8 + 1)
   }
-  // 低调厚重：整体轻微压暗
-  band(ctx, 0, H, "rgba(0,0,0,0.12)")
+  // 低调厚重：整体轻微压暗（v1.22.1 由 0.12 降到 0.04，保住龙鳞/云纹可辨度）
+  band(ctx, 0, H, "rgba(0,0,0,0.04)")
   return toTexture(cv)
 }
 
@@ -1423,51 +1517,68 @@ function buildMoyunlongqueShaft(): Texture {
 function buildQingzhutingfengShaft(): Texture {
   srand(202)
   const { cv, ctx } = newCanvas()
+  // v1.22.5：颜色层次增强 —— 竹青（黄绿）→ 中段鲜绿 → 竹梢（墨绿），
+  // 多段色阶模拟新鲜竹竿的自然渐变，比旧版四段更丰富。
   vBand(ctx, 0, H, [
-    [0, "#cfe8b4"],
-    [0.35, "#a8d487"],
-    [0.7, "#86bd63"],
-    [1, "#5f9a45"],
+    [0, "#e2f0b8"],
+    [0.16, "#cbe69a"],
+    [0.38, "#a6d576"],
+    [0.6, "#82bd58"],
+    [0.82, "#5c9d40"],
+    [1, "#3f7a2e"],
   ])
-  // 细微纵向竹丝纹理
+  // 纵向竹丝纹理：加密 + 双色（深绿纤维 + 浅黄高光丝），增强天然质感
   woodGrain(ctx, 0, H, {
-    dark: "rgba(60,95,40,0.35)",
-    light: "rgba(235,250,215,0.4)",
-    lines: 170,
-    wave: 1.5,
+    dark: "rgba(48,88,32,0.42)",
+    light: "rgba(245,252,210,0.5)",
+    lines: 240,
+    wave: 1.2,
     width: 1,
   })
-  // 清晰分段竹节轮廓（沿杆长排布）+ 细银线勾边
-  const seg = 7
-  for (let i = 0; i <= seg; i++) {
-    const y = (H / seg) * i
-    const gh = 16
-    // 竹节本体（略深的环）
-    const g = ctx.createLinearGradient(0, y - gh / 2, 0, y + gh / 2)
-    g.addColorStop(0, "rgba(70,110,45,0.15)")
-    g.addColorStop(0.45, "rgba(55,92,34,0.75)")
-    g.addColorStop(0.55, "rgba(70,110,45,0.6)")
-    g.addColorStop(1, "rgba(70,110,45,0.1)")
+  // 竹节对应几何凸起：7 节，沿杆身 u=0.12~0.9（与 cueGeometry 竹节位置一致）。
+  // 贴图上画「节下深轮毂 + 节环高光 + 节上亮边」，配合几何鼓包形成写实竹节。
+  const NODE_COUNT = 7
+  const NODE_START = 0.12
+  const NODE_END = 0.9
+  for (let i = 0; i < NODE_COUNT; i++) {
+    const u = NODE_START + (NODE_END - NODE_START) * (i / (NODE_COUNT - 1))
+    const y = H * u
+    const gh = H * 0.026 // 节间带宽
+    // 节环主体：中间深绿轮毂，两侧向外柔化（竹节"节"的暗部）
+    const g = ctx.createLinearGradient(0, y - gh, 0, y + gh)
+    g.addColorStop(0, "rgba(58,100,36,0)")
+    g.addColorStop(0.3, "rgba(52,92,30,0.5)")
+    g.addColorStop(0.46, "rgba(38,74,24,0.85)")
+    g.addColorStop(0.54, "rgba(44,82,28,0.8)")
+    g.addColorStop(0.72, "rgba(70,112,42,0.35)")
+    g.addColorStop(1, "rgba(70,112,42,0)")
     ctx.fillStyle = g
-    ctx.fillRect(0, y - gh / 2, W, gh)
-    // 细银线条勾勒竹节边缘
-    ctx.strokeStyle = "rgba(238,248,235,0.75)"
-    ctx.lineWidth = 1.8
+    ctx.fillRect(0, y - gh, W, gh * 2)
+    // 节环高光边（节凸起受光侧的浅黄绿细线）
+    ctx.strokeStyle = "rgba(232,246,180,0.85)"
+    ctx.lineWidth = 2.4
     ctx.beginPath()
-    ctx.moveTo(0, y - gh / 2)
-    ctx.lineTo(W, y - gh / 2)
+    ctx.moveTo(0, y - gh * 0.42)
+    ctx.lineTo(W, y - gh * 0.42)
     ctx.stroke()
-    ctx.strokeStyle = "rgba(210,230,205,0.4)"
+    ctx.strokeStyle = "rgba(206,232,150,0.55)"
+    ctx.lineWidth = 1.4
+    ctx.beginPath()
+    ctx.moveTo(0, y + gh * 0.5)
+    ctx.lineTo(W, y + gh * 0.5)
+    ctx.stroke()
+    // 节下极细暗线（节的收腰阴影）
+    ctx.strokeStyle = "rgba(30,64,20,0.5)"
     ctx.lineWidth = 1.2
     ctx.beginPath()
-    ctx.moveTo(0, y + gh / 2)
-    ctx.lineTo(W, y + gh / 2)
+    ctx.moveTo(0, y + gh * 0.78)
+    ctx.lineTo(W, y + gh * 0.78)
     ctx.stroke()
   }
   return toTexture(cv)
 }
 
-/** 凤羽鎏金：黑檀底 + 弧形幻彩鲍鱼贝羽片 + 鎏金勾边 */
+/** 凤羽鎏金：黑檀底 + 鲍鱼贝珍珠层羽片（随角干涉色 + 火焰纹）+ 鎏金双线勾边 */
 function buildFengyuliujinShaft(): Texture {
   srand(303)
   const { cv, ctx } = newCanvas()
@@ -1483,38 +1594,65 @@ function buildFengyuliujinShaft(): Texture {
     lines: 120,
     wave: 3,
   })
-  // 幻彩鲍鱼贝贴片：排布模拟凤凰羽翼形态（沿杆身呈羽列；wrap 安全）
+  // 鲍鱼贝羽片：每片带多层干涉色（青绿→蓝→紫→粉→暖金）、火焰状亮带
+  // 与放射羽枝，鎏金双线勾边。相比旧版"单条线性渐变彩条"，干涉色随
+  // 羽片位置错相、且被限制在羽形内，摆脱塑料彩条观感。wrap 安全。
   drawWrapped(ctx, () => {
     for (let r = 0; r < 11; r++) {
       for (let c = 0; c < 3; c++) {
         const x = 46 + c * 84 + (r % 2 ? 42 : 0)
         const y = 54 + r * 92
-      // 弧形羽片
         ctx.save()
         ctx.translate(x, y)
         ctx.rotate(-0.35 + (c - 1) * 0.22)
-        const g = ctx.createLinearGradient(-26, -34, 26, 34)
-        const hue = (r * 31 + c * 74) % 360
-        g.addColorStop(0, `hsla(${hue},72%,78%,0.92)`)
-        g.addColorStop(0.45, `hsla(${(hue + 55) % 360},68%,66%,0.88)`)
-        g.addColorStop(1, `hsla(${(hue + 130) % 360},62%,52%,0.8)`)
+        const hue0 = (r * 29 + c * 63) % 360
+        // 羽形路径复用：填色 / 裁剪 / 描边共用同一轮廓，保证三者严丝合缝
+        const featherPath = () => {
+          ctx.beginPath()
+          ctx.moveTo(0, -40)
+          ctx.bezierCurveTo(24, -22, 24, 22, 0, 40)
+          ctx.bezierCurveTo(-10, 22, -10, -22, 0, -40)
+          ctx.closePath()
+        }
+        // 珍珠层干涉色：低饱和偏冷的多段渐变
+        const g = ctx.createLinearGradient(-28, -36, 26, 36)
+        g.addColorStop(0.00, `hsla(${hue0}, 42%, 72%, 0.90)`)
+        g.addColorStop(0.24, `hsla(${(hue0 + 42) % 360}, 54%, 63%, 0.86)`)
+        g.addColorStop(0.50, `hsla(${(hue0 + 98) % 360}, 48%, 58%, 0.88)`)
+        g.addColorStop(0.76, `hsla(${(hue0 + 168) % 360}, 52%, 64%, 0.84)`)
+        g.addColorStop(1.00, `hsla(${(hue0 + 42) % 360}, 58%, 70%, 0.90)`)
         ctx.fillStyle = g
-        ctx.beginPath()
-        ctx.moveTo(0, -40)
-        ctx.bezierCurveTo(24, -22, 24, 22, 0, 40)
-        ctx.bezierCurveTo(-10, 22, -10, -22, 0, -40)
-        ctx.closePath()
+        featherPath()
         ctx.fill()
-        // 自然虹彩光泽（斜向高光）
-        ctx.strokeStyle = "rgba(255,255,255,0.4)"
-        ctx.lineWidth = 1.4
-        ctx.beginPath()
-        ctx.moveTo(-7, -26)
-        ctx.lineTo(7, 24)
+        // 贝母火焰纹 + 放射羽枝，裁在羽形内（贝母随角变色的关键层次）
+        ctx.save()
+        featherPath()
+        ctx.clip()
+        for (let k = 0; k < 3; k++) {
+          const off = -20 + k * 18
+          ctx.strokeStyle = `hsla(${(hue0 + k * 72) % 360}, 68%, 88%, 0.42)`
+          ctx.lineWidth = 2.4
+          ctx.beginPath()
+          ctx.moveTo(-14, -34)
+          ctx.bezierCurveTo(off, -12, -off, 14, 12, 34)
+          ctx.stroke()
+        }
+        ctx.strokeStyle = "rgba(255,255,255,0.20)"
+        ctx.lineWidth = 0.7
+        for (let b = -3; b <= 3; b++) {
+          ctx.beginPath()
+          ctx.moveTo(0, -38)
+          ctx.quadraticCurveTo(b * 4, 0, b * 2.5, 36)
+          ctx.stroke()
+        }
+        ctx.restore()
+        // 鎏金双线勾边：外粗哑金 + 内细亮金
+        featherPath()
+        ctx.strokeStyle = "rgba(178,142,66,0.92)"
+        ctx.lineWidth = 2.2
         ctx.stroke()
-        // 边缘细鎏金线勾边
-        ctx.strokeStyle = "rgba(232,200,120,0.9)"
-        ctx.lineWidth = 1.6
+        ctx.strokeStyle = "rgba(245,220,150,0.68)"
+        ctx.lineWidth = 0.7
         ctx.stroke()
         ctx.restore()
       }
@@ -1533,28 +1671,82 @@ function buildQianliyanshanShaft(): Texture {
     [0.7, "#5c6a71"],
     [1, "#454f56"],
   ])
-  // 哑光雾面：细密颗粒
-  speckle(ctx, 0, H, 2600, "rgba(255,255,255,0.1)", 1.7)
-  speckle(ctx, 0, H, 2000, "rgba(0,0,0,0.13)", 1.7)
-  // 浅浮雕淡墨山水暗纹（远山轮廓，朦胧含蓄）
-  const ridge = (baseY: number, amp: number, alpha: number, lw: number) => {
-    ctx.strokeStyle = `rgba(38,50,56,${alpha})`
-    ctx.lineWidth = lw
+  // 哑光雾面：细密颗粒（收细粒径、增加密度，去掉粗糙塑料感）
+  speckle(ctx, 0, H, 3600, "rgba(255,255,255,0.09)", 1.1)
+  speckle(ctx, 0, H, 2800, "rgba(0,0,0,0.12)", 1.1)
+  // 写意淡墨山水：三层远近山 + 皴法短笔 + 山间留白雾气，替代旧版
+  // 机械锯齿线。每层山脊用平滑正弦叠加，低频起伏 + 小峰，wrap 连续。
+  const ridge = (
+    baseY: number,
+    amp: number,
+    alpha: number,
+    lw: number,
+    phase: number
+  ) => {
+    // 山体填充：从山脊向下渐隐的淡墨
     ctx.beginPath()
     ctx.moveTo(0, baseY)
-    let up = true
-    for (let x = 0; x <= W; x += 16) {
-      const y = baseY - (up ? amp : 0) * (0.55 + 0.45 * Math.sin(x * 0.05))
+    for (let x = 0; x <= W; x += 4) {
+      const y =
+        baseY -
+        amp *
+          (0.6 + 0.4 * Math.sin(x * 0.021 + phase)) *
+          (0.75 + 0.25 * Math.sin(x * 0.067 + phase * 2))
       ctx.lineTo(x, y)
-      up = !up
+    }
+    ctx.lineTo(W, baseY + amp * 0.9)
+    ctx.lineTo(0, baseY + amp * 0.9)
+    ctx.closePath()
+    const fg = ctx.createLinearGradient(0, baseY - amp, 0, baseY + amp)
+    fg.addColorStop(0, `rgba(38,50,56,${alpha * 0.75})`)
+    fg.addColorStop(1, `rgba(38,50,56,0)`)
+    ctx.fillStyle = fg
+    ctx.fill()
+    // 山脊勾线
+    ctx.strokeStyle = `rgba(30,42,48,${alpha})`
+    ctx.lineWidth = lw
+    ctx.beginPath()
+    for (let x = 0; x <= W; x += 4) {
+      const y =
+        baseY -
+        amp *
+          (0.6 + 0.4 * Math.sin(x * 0.021 + phase)) *
+          (0.75 + 0.25 * Math.sin(x * 0.067 + phase * 2))
+      if (x === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
     }
     ctx.stroke()
   }
   ctx.save()
-  ctx.filter = "blur(1.2px)" // 朦胧含蓄
-  ridge(H * 0.3, 34, 0.3, 7)
-  ridge(H * 0.48, 46, 0.26, 6)
-  ridge(H * 0.68, 28, 0.2, 5)
+  ctx.filter = "blur(1px)"
+  ridge(H * 0.26, 40, 0.20, 5, 0.4) // 远山：淡
+  ridge(H * 0.46, 54, 0.26, 6, 2.1) // 中山
+  ridge(H * 0.68, 34, 0.22, 5, 4.3) // 近山
+  ctx.restore()
+  // 皴法短笔：沿山势的干笔擦痕，增添宣纸/砚石的手工质感
+  ctx.save()
+  ctx.strokeStyle = "rgba(28,40,46,0.10)"
+  ctx.lineWidth = 1.1
+  for (let i = 0; i < 160; i++) {
+    const x = rr(0, W)
+    const y = rr(H * 0.2, H * 0.8)
+    const len = rr(4, 14)
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(x + len * 0.4, y + len)
+    ctx.stroke()
+  }
+  ctx.restore()
+  // 山间雾气留白（横向柔光带）
+  ctx.save()
+  for (const fy of [H * 0.4, H * 0.6]) {
+    const g = ctx.createLinearGradient(0, fy - 26, 0, fy + 26)
+    g.addColorStop(0, "rgba(220,228,231,0)")
+    g.addColorStop(0.5, "rgba(220,228,231,0.16)")
+    g.addColorStop(1, "rgba(220,228,231,0)")
+    ctx.fillStyle = g
+    ctx.fillRect(0, fy - 26, W, 52)
+  }
   ctx.restore()
   // 淡墨水痕
   ctx.save()
@@ -2114,20 +2306,54 @@ function buildQingzhutingfengButt(): Texture {
     [1, "#7ab158"],
   ])
   gripBambooRoot(ctx, 46, GRIP_END)
-  vBand(ctx, GRIP_END, DECOR_END, [
-    [0, "#6d8f3c"],
-    [0.5, "#5a7a30"],
-    [1, "#486424"],
-  ])
-  // 竹节收束
-  ring(ctx, GRIP_END + (DECOR_END - GRIP_END) * 0.22, (DECOR_END - GRIP_END) * 0.07, "rgba(55,92,34,0.7)", {
-    edge: "rgba(238,248,235,0.6)",
+  // v1.22.6：握把区点缀竹叶簇（占杆尾面积大，3D 预览里清晰可见）
+  drawWrapped(ctx, () => {
+    const grip = GRIP_END - 46
+    const sprigs = [
+      { x: W * 0.22, y: 46 + grip * 0.3, s: 0.95, f: 1 },
+      { x: W * 0.58, y: 46 + grip * 0.46, s: 1.15, f: -1 },
+      { x: W * 0.86, y: 46 + grip * 0.24, s: 0.8, f: 1 },
+      { x: W * 0.38, y: 46 + grip * 0.62, s: 0.9, f: -1 },
+      { x: W * 0.72, y: 46 + grip * 0.68, s: 0.75, f: 1 },
+    ]
+    for (const sp of sprigs) bambooLeafSprig(ctx, sp.x, sp.y, sp.s, sp.f)
   })
+  // v1.22.5：杆尾装饰带色阶呼应杆身（竹青→竹黄→深绿），更丰富
+  vBand(ctx, GRIP_END, DECOR_END, [
+    [0, "#a9cf6a"],
+    [0.28, "#7dab48"],
+    [0.62, "#5c8a34"],
+    [1, "#3f6b26"],
+  ])
+  // 竹节收束（深轮毂 + 上下高光边，呼应杆身竹节）
+  const bnY = GRIP_END + (DECOR_END - GRIP_END) * 0.22
+  const bnH = (DECOR_END - GRIP_END) * 0.07
+  ring(ctx, bnY, bnH, "rgba(48,84,26,0.8)", {
+    edge: "rgba(238,248,235,0.7)",
+  })
+  ctx.strokeStyle = "rgba(232,246,180,0.7)"
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(0, bnY - bnH * 0.3)
+  ctx.lineTo(W, bnY - bnH * 0.3)
+  ctx.stroke()
   woodGrain(ctx, GRIP_END, DECOR_END, {
     dark: "rgba(40,70,22,0.45)",
     light: "rgba(215,240,190,0.3)",
     lines: 45,
     wave: 2,
+  })
+  // v1.22.6：杆尾竹叶簇 —— 装饰带下半段错落分布数簇竹叶，
+  // 浓淡双色 + 中脉，wrap 安全（drawWrapped 三份平移保证周向接缝连续）。
+  drawWrapped(ctx, () => {
+    const band = DECOR_END - GRIP_END
+    const sprigs = [
+      { x: W * 0.12, y: GRIP_END + band * 0.52, s: 0.92, f: 1 },
+      { x: W * 0.42, y: GRIP_END + band * 0.66, s: 1.1, f: -1 },
+      { x: W * 0.72, y: GRIP_END + band * 0.5, s: 0.85, f: 1 },
+      { x: W * 0.9, y: GRIP_END + band * 0.72, s: 0.7, f: -1 },
+    ]
+    for (const sp of sprigs) bambooLeafSprig(ctx, sp.x, sp.y, sp.s, sp.f)
   })
   capBambooRound(ctx, DECOR_END)
   return toTexture(cv)
@@ -2747,6 +2973,21 @@ function enhance(
   jointCollar(ctx, part, theme.accent)
   axialDepth(ctx, part)
   const v = meanLuma(ctx)
+  /**
+   * v1.22.1 精细建模：深色主题（底图明度 < 0.18）先做一次「暗部抬升」。
+   * 旧版深色主题（墨云龙阙 / 虚空裂隙等）底图近黑，multiply 暗面后
+   * 图案几乎不可见，看着像一根黑棍。这里用 screen 叠一层低饱和主题色底光，
+   * 把暗部抬到「能看清龙鳞/云纹」的区间，同时保留暗色基调；亮色主题不动。
+   */
+  if (v < 0.18) {
+    const ar = rgbOf(theme.accent).split(",").map(Number)
+    const lift = Math.round((0.18 - v) * 0.9 * 255) // 0~40 级，越暗抬得越多
+    ctx.save()
+    ctx.globalCompositeOperation = "screen"
+    ctx.fillStyle = `rgb(${Math.round(ar[0] * 0.16 + lift * 0.5)},${Math.round(ar[1] * 0.16 + lift * 0.5)},${Math.round(ar[2] * 0.16 + lift * 0.5)})`
+    ctx.fillRect(0, 0, W, H)
+    ctx.restore()
+  }
   cylinderRelief(ctx, {
     gain: theme.relief ?? 1,
     // 底图越暗 → 高光/轮廓越强（深色主题全靠明暗轮廓表达形体）

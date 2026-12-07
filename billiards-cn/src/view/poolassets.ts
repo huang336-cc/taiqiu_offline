@@ -47,6 +47,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { Settings, getTableSkin } from "../utils/settings"
 import { getClothNormalTexture } from "./tableskinfactory"
 import { R } from "../model/physics/constants"
+import { INDOOR_ENLARGE } from "./roomscale"
 
 const BASE = "models/pool/"
 
@@ -1207,6 +1208,23 @@ export function loadPoolEnvironment(id: string): Promise<Group> {
           return
         }
 
+        /**
+         * v1.22.9：极简场景剔除墙上三圈装饰横条（Crown 顶线 / Rail 腰线 / Skirt 踢脚线）。
+         *
+         * 这三组饰条在 pool_scene_min.glb 里是 5cm 厚的薄板条，名字既不含
+         * wall/wain 也不含 plank，于是被下面的「非结构件家具」规则按
+         * 1/INDOOR_ENLARGE 绕自身包围盒中心缩小 —— 但壳体是整体放大的，
+         * 两者叠在一起就错位了：
+         *   · Crown（z=2.22）跟着天花板抬到 3.2 左右，自己却停在 2.22 →
+         *     变成悬在墙面中上部、两头缩进、拐角处断开的一道黑条；
+         *   · Rail（护墙板上沿）被缩到护墙板中间，Skirt 被缩到地板之上。
+         * 用户截图里「墙上的 3 个横条」正是这三道错位的残条。
+         *
+         * 极简场景本身追求纯净背景（米色墙 + 木护墙板），这里直接整圈剔除，
+         * 不再保留任何贴墙饰条。
+         */
+        if (id === "min" && /^(Crown|Rail|Skirt)_/i.test(nodeName)) return
+
         const box = new Box3().setFromObject(m)
         // 地面 / 墙 / 护墙板 / 壳 / 格栅等基底不参与净空剔除
         const isStructure =
@@ -1224,6 +1242,35 @@ export function loadPoolEnvironment(id: string): Promise<Group> {
         if (!isStructure && inColumn && !overhead) return
 
         const g = normalizeGeo(m)
+        /**
+         * v1.22.1：家具比例对齐真实球桌。
+         *
+         * 房间外壳（墙/地/顶/护墙板）由 enlargeIndoorEnv 整体放大 INDOOR_ENLARGE
+         * 给相机全桌机位让出空间；但家具跟着放大后，相对真实尺寸的 12 尺斯诺克桌
+         * 偏大（用户反馈「室内椅子比斯诺克桌还大」）。这里把非结构件（家具/装饰/
+         * 吊灯）按 1/INDOOR_ENLARGE 围绕**自身包围盒中心**缩小：
+         *   - 壳体不动 → 相机净空、防穿墙、地板高度全部保持原行为；
+         *   - 家具尺寸回到资源包预览器的 1:1 真实比例，与真实球桌协调；
+         *   - 中心位置仍在放大后的坐标（贴着外扩的墙），房间显得更宽敞自然。
+         *
+         * 必须在合并（mergeByMaterial / mergeSolidToVertexColors）**之前**逐件做，
+         * 合并后的 batch 已无单件边界，无法再精确缩放。
+         */
+        const ENV_FURNITURE_FLOOR_Z = -0.8 // 环境 GLB 地板标高（= GROUND_Z）
+        if (!isStructure) {
+          g.computeBoundingBox()
+          const bb = g.boundingBox
+          if (bb) {
+            const cx = (bb.min.x + bb.max.x) * 0.5
+            const cy = (bb.min.y + bb.max.y) * 0.5
+            const k = 1 / INDOOR_ENLARGE
+            // X/Y 绕单件自身中心缩（保持贴墙位置），Z 绕地坪缩（保证家具不悬空）：
+            // 与外层 enlargeIndoorEnv 合成后，家具净尺寸 1:1、底面仍落在 -0.8。
+            g.translate(-cx, -cy, -ENV_FURNITURE_FLOOR_Z)
+            g.scale(k, k, k)
+            g.translate(cx, cy, ENV_FURNITURE_FLOOR_Z)
+          }
+        }
         // v1.15.4：地板按真实尺寸重铺贴图（详见 FLOOR_UV_PERIOD_M 注释）
         // v1.20.10：极简房间单独收紧周期并把板纹转 90°，见 MIN_FLOOR_PERIOD_M
         const isMinFloor = id === "min" && matName === "MAT_Floor"

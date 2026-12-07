@@ -331,8 +331,7 @@
   // 玩家调画质仍可走电脑端首页「设置」面板（Home Settings）-> 画质档位。
 
   function sync() {
-    // v1.21.3：局内恢复界面语言切换（音效开关同时删除）
-    if ($("langSelect")) $("langSelect").value = curLang()
+    // v1.22.10：局内「界面语言」select 已删除，不再回显 curLang()
     // v1.20.1：局内「音量」滑块删除（v1.18.2 首页已删，此处漏删），音量跟随系统
     $("aim").checked = !!st.aimAssist
     $("aimline").checked = st.aimLine !== false
@@ -371,13 +370,7 @@
   }
   sync()
 
-  // v1.21.3：局内界面语言切换。applyLang 会写入同一 settings.language，
-  // 再把新语言推给父页面（play.html 的 HUD 文案立即跟着变）。
-  if ($("langSelect")) {
-    $("langSelect").addEventListener("change", function (e) {
-      applyLang(e.target.value === "en" ? "en" : "zh")
-    })
-  }
+  // v1.22.10：局内界面语言切换已删除，不再绑定 langSelect change。
   // v1.20.1：删除「音量」滑块的事件监听（控件与回显已移除，音量跟随系统）
   $("aim").addEventListener("change", function (e) {
     st.aimAssist = e.target.checked
@@ -424,23 +417,9 @@
     })
   }
 
-  // v1.3.19：语言切换
-  function applyLang(l) {
-    setLang(l)
-    // v1.21.3：同步内存设置，避免之后 save(st) 把旧语言写回存档
-    st.language = l === "en" ? "en" : "zh"
-    // v1.3.60：语言下拉段已从 settings pane DOM 移除，无 renderQualityOptions
-    // 调用，也没有 langSeg 按钮可切换。这里保留 setLang + localize + postMessage，
-    // 因为语言切换仍由电脑端首页「设置」面板触发，事件经由 window.parent.postMessage
-    // 同步（与 v1.3.19 起一致）。
-    localize(document, l)
-    // 通知父页面（游戏）语言已变更
-    try {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: "billiards-language", language: l }, "*")
-      }
-    } catch (e) {}
-  }
+  // v1.22.10：applyLang 随「界面语言」select 一并删除。局内不再提供语言切换，
+  // setLang / localize 仍保留：进入设置页时按存档语言一次性套用文案
+  // （旧存档 language=en 的老玩家不会被强制改回中文）。
 
   localize(document, curLang())
   // v1.3.60：游戏内设置覆盖层不再有语言分段按钮，不再绑定 langSeg click。

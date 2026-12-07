@@ -272,6 +272,7 @@ export class MatchResultHelper {
       eightball: "八球",
       snooker: "斯诺克",
       threecushion: "三颗星",
+      duya: "独牙",
       sagu: "沙古",
     }
     return m[rule] || rule

@@ -21,7 +21,7 @@
     nineball:     { name: "九球",     en: "NINE BALL",     desc: "按序击球，先打进 9 号者胜。",   rack: "nineball",     no: "01" },
     eightball:    { name: "八球",     en: "EIGHT BALL",    desc: "清完己方色球，再打进 8 号。",   rack: "eightball",    no: "01" },
     snooker:      { name: "斯诺克",   en: "SNOOKER",       desc: "红球与彩球交替，比谁得分更高。", rack: "snooker",      no: "01" },
-    threecushion: { name: "三库开伦", en: "THREE CUSHION", desc: "母球至少碰三库，再撞两颗球得分。", rack: "threecushion", no: "01" },
+    duya:         { name: "独牙",   en: "DUYA 9-BALL", desc: "中式九球，清台拿大金。", rack: "nineball", no: "01" },
   }
   var OPP_LABEL = {
     solo: "自己练习", ClawBreak: "稳健 AI", TheFarJaw: "激进 AI", Professional: "专业 AI", lan: "局域网对战",
@@ -258,6 +258,7 @@
       var color = rule === "nineball" ? "#f2c230"
         : rule === "eightball" ? "#f7f4ea"
         : rule === "snooker" ? "#c0392b"
+        : rule === "duya" ? "#e0a92e"
         : "#9b7bff"
       card.style.setProperty("--ball", color)
     })

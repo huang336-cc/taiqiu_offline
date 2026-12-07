@@ -29,6 +29,7 @@ import {
 import { ClawBreak } from "./strategies/clawbreak"
 import { TheFarJaw } from "./strategies/thefarjaw"
 import { t, foulReason as translateFoul } from "../../utils/i18n"
+import { Duya } from "../../controller/rules/duya"
 
 class BotContainer {
   table
@@ -132,6 +133,15 @@ botName === "TheFarJaw"
   private handleStationary(): void {
     const outcome = this.container.table.outcome
     const botType = this.botType()
+    // v1.23.0：独牙 —— 先按「这一杆是否开球杆 / 是否进球」记账，再判犯规。
+    if (this.container.rules.rulename === "duya") {
+      const potted = Outcome.pots(outcome)
+      const nine = this.container.table.balls[9]
+      Duya.noteShot(
+        potted.length > 0,
+        nine ? potted.includes(nine) : false
+      )
+    }
     if (this.container.rules.isEndOfGame(outcome, botType)) {
       this.handleGameEnd()
       return
@@ -173,6 +183,8 @@ botName === "TheFarJaw"
       return
     }
     this.logs.hide()
+    // v1.23.0：独牙 —— 电脑未进球且未犯规，球权交回玩家，记一次换手
+    if (this.container.rules.rulename === "duya") Duya.noteTurnChange()
     this.publishSequenceToPlayer([new StartAimEvent()])
   }
 
@@ -188,6 +200,9 @@ botName === "TheFarJaw"
       case "eightball":
         return this.validEightBallTargets(this.botType())
       case "nineball":
+        return this.validNineBallTargets()
+      case "duya":
+        // 独牙 = 中式九球，目标球与九球完全一致（台面最小号）
         return this.validNineBallTargets()
       case "snooker":
         return this.validSnookerTargets()
@@ -289,7 +304,8 @@ botName === "TheFarJaw"
       amIWinner = forcedAmIWinner
     } else if (
       this.container.rules.rulename === "eightball" ||
-      this.container.rules.rulename === "nineball"
+      this.container.rules.rulename === "nineball" ||
+      this.container.rules.rulename === "duya"
     ) {
       // v1.3.57 修复「电脑赢了却显示玩家胜利」。
       // 旧判定 amIWinner = table.cueball.id === session.playerIndex 是从
@@ -440,12 +456,31 @@ botName === "TheFarJaw"
       session.addMyScore(this.snookerFoulPoints(outcome))
     }
 
+    // v1.23.0：独牙 —— 电脑犯规，玩家（对手）+1；同一局第 3 次犯规 +2 且本局结束
+    let duyaFouls = 0
+    if (ruleName === "duya") {
+      duyaFouls = Duya.noteBotFoul()
+      session.addMyScore(duyaFouls >= 3 ? 2 : 1)
+    }
+
     if (this.container.rules.rulename === "sagu") {
       session.setOpponentScore(Math.max(0, session.opponentScore() - 1))
     }
 
     const { p1: s1, p2: s2 } = session.orderedScoresForHud()
     this.container.sendScoreUpdate(s1, s2, 0, this.myActivePlayer())
+
+    // v1.23.0：独牙第 3 次犯规直接结束本局（玩家得分，不再摆球）
+    if (ruleName === "duya" && duyaFouls >= 3) {
+      Duya.markEndedByFouls()
+      this.container.notify({
+        type: "Foul",
+        title: "三次犯规",
+        subtext: "本局结束，对手 +2",
+      })
+      this.handleGameEnd(true)
+      return
+    }
 
     this.container.notify({
       type: "Foul",
@@ -565,7 +600,10 @@ botName === "TheFarJaw"
       `Bot handlePot: scored ${pots} points. Next cueball=${this.botRules.cueball?.id}`
     )
     const session = Session.getInstance()
-    session.addOpponentScore(pots)
+    // v1.23.0：独牙不在局中逐球加分，分数留到局末按大金/小金/普胜结算
+    if (this.container.rules.rulename !== "duya") {
+      session.addOpponentScore(pots)
+    }
     this.botRules.currentBreak += pots
     this.assignEightBallType(session, outcome)
 

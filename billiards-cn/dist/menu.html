@@ -57,7 +57,7 @@
       })();
     </script>
     <link rel="icon" type="image/png" href="favicon.png" />
-    <link rel="stylesheet" href="css/menu-cn.css?v=1.22.0" />
+    <link rel="stylesheet" href="css/menu-cn.css?v=1.23.0" />
     <!-- v1.8.8 首页美学重构（设计准则：frontend-design + ui-ux-pro-max）：
          独立的表现层覆盖文件，不改动任何交互 id / class。 -->
     <!-- v1.8.7 统一主题：三套主题（felt 墨绿绒 / ivory 象牙纸 / midnight 霓虹夜）同时驱动首页与游戏内弹窗。
@@ -86,13 +86,13 @@
         root.setAttribute('data-home-theme', t);
       })();
     </script>
-    <link rel="stylesheet" href="css/home-redesign.css?v=1.22.0" />
+    <link rel="stylesheet" href="css/home-redesign.css?v=1.23.0" />
     <!-- 共用主题 token（在 home-redesign.css 之后引入以覆盖 --hr-* 别名） -->
-    <link rel="stylesheet" href="css/theme-tokens.css?v=1.22.0" />
+    <link rel="stylesheet" href="css/theme-tokens.css?v=1.23.0" />
     <!-- v1.8.8：二级屏 / 局域网面板的主题落地（纯覆盖层，变量来自 theme-tokens.css） -->
-    <link rel="stylesheet" href="css/ui-theme-pages.css?v=1.22.0" />
+    <link rel="stylesheet" href="css/ui-theme-pages.css?v=1.23.0" />
     <!-- v1.16.0 全新双栏大厅（1:1 复刻新 UI 设计，#screen-home 作用域隔离） -->
-    <link rel="stylesheet" href="css/home-v2.css?v=1.22.0" />
+    <link rel="stylesheet" href="css/home-v2.css?v=1.23.0" />
   </head>
   <body>
     <div class="app">
@@ -168,7 +168,7 @@
                 <span class="step">01</span>
                 <h2>选择玩法</h2>
                 <span class="rule"></span>
-                <span class="meta">3 种可玩</span>
+                <span class="meta">4 种可玩</span>
               </div>
               <div class="mode-grid" id="modeGrid">
                 <!-- v1.20.3：8 球移到第一位并作为默认玩法（无存档时），存档里上次选的玩法仍优先 -->
@@ -188,10 +188,11 @@
                   <span class="mode-copy"><b>斯诺克</b><em>SNOOKER</em></span>
                   <button type="button" class="mode-rule" data-rule="snooker" aria-label="斯诺克规则">规则</button>
                 </div>
-                <div class="mode-card" data-rule="threecushion" role="button" tabindex="0">
-                  <span class="mode-ball"><i>3</i></span>
-                  <span class="mode-copy"><b>三库开伦</b><em>THREE CUSHION</em></span>
-                  <button type="button" class="mode-rule" data-rule="threecushion" aria-label="三库开伦规则">规则</button>
+                <!-- v1.23.0：三库开伦下线，换成「独牙」（中式九球 / 独牙赛事得分制） -->
+                <div class="mode-card" data-rule="duya" role="button" tabindex="0">
+                  <span class="mode-ball"><i>9</i></span>
+                  <span class="mode-copy"><b>独牙</b><em>DUYA 9-BALL</em></span>
+                  <button type="button" class="mode-rule" data-rule="duya" aria-label="独牙规则">规则</button>
                 </div>
               </div>
             </div>
@@ -237,7 +238,7 @@
                 </button>
                 <button type="button" class="skin-card" data-target="cuetheme">
                   <span class="skin-thumb skin-thumb-cue" id="thumbCue"></span>
-                  <span class="skin-copy"><em>球杆主题</em><b id="valCue">随台面</b></span>
+                  <span class="skin-copy"><em>球杆主题</em><b id="valCue">经典原木</b></span>
                   <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
                 </button>
               </div>
@@ -313,10 +314,10 @@
       <section id="screen-cuetheme" class="screen">
         <h2 class="screen-title">球杆主题</h2>
         <div class="scroll">
-          <p class="seg-hint">「随台面」时球杆颜色跟随台球桌颜色；也可单独换成主题贴图。<b>点一下选中主题，再点一下已选中的卡片（右上角带 3D 角标）即可全屏预览：单指拖动旋转，双指捏合缩放</b></p>
+          <p class="seg-hint">「经典原木」是无贴图素杆，颜色跟随所选球杆皮肤；也可单独换成主题贴图。<b>点一下选中主题，再点一下已选中的卡片（右上角带 3D 角标）即可全屏预览：单指拖动旋转，双指捏合缩放</b></p>
           <div class="skin-cards" id="cueThemeCards">
-            <button class="skin-card" data-cuetheme="auto" data-pattern="auto" data-c1="#d2b48c" data-c2="#1a1a1a">
-              <span class="skin-swatch"></span><span class="skin-name">随台面</span>
+            <button class="skin-card" data-cuetheme="natural" data-pattern="natural" data-c1="#e3c79a" data-c2="#6a4a1a">
+              <span class="skin-swatch"></span><span class="skin-name">经典原木</span>
             </button>
             <button class="skin-card" data-cuetheme="dragon" data-pattern="dragon" data-c1="#caa23a" data-c2="#3a0d0d">
               <span class="skin-swatch"></span><span class="skin-name">屠龙斩</span>
@@ -913,13 +914,13 @@
     </div>
 
     <script>
-      window.__BILLIARDS_VERSION__ = "1.22.0-26120401";
+      window.__BILLIARDS_VERSION__ = "1.23.0-26120701";
     </script>
-    <script src="menu-cn.js?v=1.22.0"></script>
+    <script src="menu-cn.js?v=1.23.0"></script>
     <!-- v1.16.0 全新首页：球台线稿/文案/dock 摘要/新按钮接线（依赖 menu-cn.js 的 __menuShowScreen） -->
-    <script src="js/home-v2.js?v=1.22.0"></script>
+    <script src="js/home-v2.js?v=1.23.0"></script>
     <!-- v1.15.0：设置页「游戏更新」交互（仅在安卓壳内生效，浏览器自动降级） -->
-    <script defer src="ota-ui.js?v=1.22.0"></script>
+    <script defer src="ota-ui.js?v=1.23.0"></script>
     <script>
       // v1.3.2：iOS Safari / WebView 与 Android Chrome 的底部工具栏/地址栏常以 overlay
       // 形式盖在页面内容之上，导致菜单页底部“开始游戏”等按钮被压住。这里通过
