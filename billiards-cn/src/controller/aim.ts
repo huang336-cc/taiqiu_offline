@@ -5,8 +5,11 @@ import { PlayShot } from "./playshot"
 import { Replay } from "./replay"
 import { gameOverButtons } from "../utils/gameover"
 import { Settings } from "../utils/settings"
+import { Session } from "../network/client/session"
 import { t } from "../utils/i18n"
 import { Tutorial } from "../view/tutorial"
+import { smartDefaultPower } from "../utils/smartpower"
+import { isFirstShot } from "../utils/utils"
 
 /**
  * Aim using input events.
@@ -22,6 +25,8 @@ export class Aim extends ControllerBase {
    * onFirst 里据此跳过控件启用时的复位。
    */
   private readonly preserveSpinOnFirst: boolean
+  /** v1.23.30：本回合目标球，供 onFirst 里设置智能力度用 */
+  private smartTarget: any = null
 
   constructor(container, preserveSpin = false) {
     super(container)
@@ -54,10 +59,10 @@ export class Aim extends ControllerBase {
     table.cue.aim.i = table.balls.indexOf(table.cueball)
     table.cue.moveTo(table.cueball.pos)
     if (!customShot) {
-      table.cue.aimAtNext(
-        table.cueball,
-        this.container.rules.nextCandidateBall()
-      )
+      const target = this.container.rules.nextCandidateBall()
+      this.smartTarget = target
+      table.cue.aimAtNext(table.cueball, target)
+
       // v1.3.46：每次进入瞄准状态时复位白球击球点（加塞/高低杆），
       // 包括玩家击球后、电脑击球后、自由球摆球后等所有非自定义初始球局场景。
       // v1.8.12：摆球确认路径（preserveSpin=true）保留击球点与抬杆角，
@@ -108,6 +113,24 @@ export class Aim extends ControllerBase {
     // 引导步骤 1 的 lockControls(true) 仍会负责在「重新打开新手引导」重新显示时锁定控件。
     // v1.8.12：摆球确认路径（preserveSpinOnFirst=true）跳过复位，保住击球点。
     this.container.table.cue.aimInputs.setDisabled(forceTutorial, this.preserveSpinOnFirst)
+    // v1.23.30：setDisabled(false) 会把力度复位到 20% 基准，故智能力度放在其后设置。
+    // 仅玩家可控瞄准路径、非首杆、非观战/回放时生效；首杆沿用 HTML 的 65% 开球力度。
+    if (
+      !isFirstShot(this.container.recorder) &&
+      !Session.isSpectator() &&
+      !this.container.replayMode &&
+      !forceTutorial &&
+      this.smartTarget
+    ) {
+      const suggested = smartDefaultPower(
+        this.container.table,
+        this.smartTarget.pos ?? null
+      )
+      if (Number.isFinite(suggested)) {
+        this.container.table.cue.aim.power = suggested
+        this.container.table.cue.updateAimInput()
+      }
+    }
     // v1.1.11：与 Tutorial.start 内部判断保持一致，用 hasSeenGuide()（含独立 key 兜底）。
     // 避免真机主 key 写入失败时，seenGuide 内存判定与 start 内部不一致导致每杆重显。
     // v1.5.1：forceTutorial 已蕴含「未看过引导」，此处不再用 forceTutorial 二次

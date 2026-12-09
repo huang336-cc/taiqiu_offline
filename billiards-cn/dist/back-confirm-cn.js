@@ -53,6 +53,11 @@
   var STYLE_ID = "back-confirm-cn-style"
   var BACKDROP_ID = "back-confirm-cn-backdrop"
   var SERIES_KEY = "billiards_cn_series_v1"
+  // v1.23.10：开球权记录必须和系列赛比分一起清。
+  // 旧版这里内联只清了 SERIES_KEY，绕开了 series.ts 的 resetSeries()，
+  // 于是上一轮的「上一局胜者」残留到下一轮：首页「首局开球」被旧记录盖掉，
+  // 玩法不匹配时「轮流开球」又退回玩家开球。
+  var BREAK_KEY = "billiards_cn_breakorder_v1"
   var state = null // null 表示无弹窗，{dialog:...} 表示正在显示
 
   /** 读出当前系列赛比分文案（读不到 / 全 0 时返回 null，弹窗里就不提这茬） */
@@ -316,6 +321,7 @@
       // 不清的话下次进同一玩法会接着上次的比分算，语义不对。
       try {
         window.localStorage && window.localStorage.removeItem(SERIES_KEY)
+        window.localStorage && window.localStorage.removeItem(BREAK_KEY)
       } catch (e) {}
 
       // v1.8.4：资源释放从「跳转前」改到「页面真的卸载时」。

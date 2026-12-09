@@ -719,12 +719,15 @@ html[data-ui-theme="mist"] #screen-home .chip {
   fill: #fbf7ea;
 }
 #screen-home .pv-hb.pv-re-rack{
-  animation: ballIn 0.55s var(--ease-spring) backwards;
+  /* v1.23.15：缩短时长 + 用 transform-box 限定 SVG 变换盒，减少入场时的布局抖动 */
+  animation: ballIn 0.38s var(--ease-spring) backwards;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 @keyframes ballIn{
   from {
     opacity: 0;
-    transform: translateY(-8px) scale(0.7);
+    transform: translateY(-6px) scale(0.82);
   }
 }
 #screen-home .console{

@@ -294,15 +294,16 @@ export class Notification {
   }
 
   private renderFooter(data: NotificationData): string {
-    const highBreaksHtml = this.renderHighBreaks(data.highBreaks)
+    // v1.23.31：移除结算面板里的「高杆 X 连」徽章。旧版把 ballTray 的
+    // topBreaks 渲染成一排奖牌，赢下对局后会挤占结算按钮区域；战绩本身
+    // 已由「查看回放 / 保存回放」承载，这里不再展示。
     const extraHtml = this.renderExtra(data.extra)
-    if (!highBreaksHtml && !extraHtml) {
+    if (!extraHtml) {
       return ""
     }
 
     return `
       <div class="notification-footer">
-        ${highBreaksHtml}
         ${extraHtml}
       </div>
     `
@@ -316,53 +317,11 @@ export class Notification {
     return `<div class="notification-badge">${extra}</div>`
   }
 
-  private renderHighBreaks(highBreaks?: NotificationHighBreak[]): string {
-    if (!highBreaks || highBreaks.length === 0) {
-      return ""
-    }
-
-    const items = highBreaks
-      .slice(0, 3)
-      .map((highBreak, index) => this.renderHighBreakButton(highBreak, index))
-      .join("")
-
-    return `<div class="notification-high-breaks">${items}</div>`
-  }
-
-  private renderHighBreakButton(
-    highBreak: NotificationHighBreak,
-    index: number
-  ): string {
-    const medals = "🎖️".repeat(Math.max(0, 3 - index))
-    // v1.2.5：原项目这里是一个「upload⇗」在线高分上传按钮（跳转外部 URL），
-    // 离线单机版无任何服务器，点了只会失效。改为纯信息徽章展示「高杆连击」战绩，
-    // 真正的回放功能由结算面板的「查看回放」按钮（经 sessionStorage 传完整数据）提供。
-    return `
-      <div class="notification-high-break" title="高杆连击 ${highBreak.score}">
-        <span class="notification-high-break-label">高杆 ${highBreak.score} 连</span>
-        <span class="notification-high-break-icon">${medals}</span>
-      </div>
-    `
-  }
-
-  updateHighBreaks(highBreaks?: NotificationHighBreak[]) {
-    const footer = this.element?.querySelector(".notification-footer")
-    if (footer) {
-      let container = footer.querySelector(
-        ".notification-high-breaks"
-      ) as HTMLElement | null
-      if (!container) {
-        container = document.createElement("div")
-        container.className = "notification-high-breaks"
-        footer.prepend(container)
-      }
-      container.innerHTML = highBreaks
-        ? highBreaks
-            .slice(0, 3)
-            .map((hb, index) => this.renderHighBreakButton(hb, index))
-            .join("")
-        : ""
-    }
+  /** v1.23.31：保留公开方法签名，调用方无需改动；不再渲染高杆连击徽章。 */
+  updateHighBreaks(_highBreaks?: NotificationHighBreak[]) {
+    this.element
+      ?.querySelector(".notification-high-breaks")
+      ?.remove()
   }
 
   private display(
@@ -562,7 +521,6 @@ export class Notification {
 
   /** 提示是否带可点击的操作 / 上传按钮（这类提示不应触碰即关） */
   private hasActionButtons(data: NotificationData): boolean {
-    if (data.highBreaks && data.highBreaks.length > 0) return true
     if (data.extra && data.extra.includes("data-notification-action")) {
       return true
     }

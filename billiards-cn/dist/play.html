@@ -35,6 +35,22 @@
         document.documentElement.setAttribute('data-ui-theme', t);
       })();
     </script>
+    <!-- v1.23.24 比分栏版式：与主菜单设置共用同一 localStorage 键。
+         classic（原版两列卡片）/ bar（贴顶转播积分条）/ rail（左右侧挂卷轴）。
+         在样式表之前执行，避免首帧先按原版排版再跳变。 -->
+    <script>
+      (function () {
+        var OKL = { classic: 1, bar: 1, rail: 1 };
+        var l = 'classic';
+        try {
+          var raw2 = localStorage.getItem('billiards_cn_settings_v1');
+          var saved2 = raw2 ? JSON.parse(raw2) : null;
+          if (saved2 && OKL[saved2.scoreboardLayout]) l = saved2.scoreboardLayout;
+        } catch (e) {}
+        if (!OKL[l]) l = 'classic';
+        document.documentElement.setAttribute('data-sc-layout', l);
+      })();
+    </script>
     <title>奥特曼的台球 · 离线版</title>
     <link rel="icon" type="image/png" href="favicon.png" />
     <meta charset="UTF-8" />
@@ -96,7 +112,7 @@
     <link rel="stylesheet" type="text/css" href="css/wood.css" />
     <link rel="stylesheet" type="text/css" href="css/ingame-cn.css" />
     <!-- v1.1.16: 底部栏改版 + 设置按钮右上角 -->
-    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=1.14.2" />
+    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=1.23.31" />
     <!-- v1.1.18: 顶部计分板卡片（参考图2） -->
     <link rel="stylesheet" type="text/css" href="css/scoreboard-v2.css?v=1.14.2" />
     <!-- v1.2.9 #F5：回放进度条（可滑动 + 进球吸附点） -->
@@ -106,6 +122,10 @@
     <link rel="stylesheet" type="text/css" href="css/theme-tokens.css" />
     <!-- v1.8.8：游戏内操作区（底部栏 / 比分卡 / 齿轮 / 回放条）主题落地 -->
     <link rel="stylesheet" type="text/css" href="css/ui-theme-play.css?v=1.20.3" />
+    <!-- v1.23.20：局内主题深层表达（签名母题 / 轮廓语言 / 装饰纹理） -->
+    <link rel="stylesheet" type="text/css" href="css/theme-play-deep.css?v=1.23.19" />
+    <!-- v1.23.23：比分栏结构深化（主题化顶栏 / 中央分隔 / 球槽轨道 / 系列赛缎带） -->
+    <link rel="stylesheet" type="text/css" href="css/theme-scoreboard.css?v=1.23.30" />
   </head>
 
   <body>
@@ -312,6 +332,8 @@
          玩家名 + 大号进球数 + 进球的整颗球颜色；时间统一放在最底下。
          玩家名固定为「玩家」（vs-bot 对方显示「电脑」，其他模式显示「对手」）。 -->
     <div id="scoreCard" class="score-card v2">
+      <!-- v1.23.23：主题化顶栏铭牌（纯装饰，不承载任何数据；紧凑/回放模式下隐藏） -->
+      <div class="sc-brand" aria-hidden="true"></div>
       <div class="sc-players">
         <div class="sc-player" data-player="1">
           <div class="sc-player-head">
@@ -320,6 +342,9 @@
           </div>
           <div class="sc-player-balls" id="p1Balls"></div>
         </div>
+        <!-- v1.23.24：转播积分条版式的中央对峙冒号（纯装饰，不承载数据；
+             仅 data-sc-layout="bar" 时显示，其余版式隐藏） -->
+        <span class="sc-vs" aria-hidden="true">:</span>
         <div class="sc-player" data-player="2">
           <div class="sc-player-head">
             <span class="sc-player-label" id="scP2Label">对手</span>

@@ -117,6 +117,17 @@ html.in-app .app {
   animation: fade 0.22s ease;
 }
 
+/* v1.23.22：从子屏「返回」时不重放 fade。
+   旧实现所有切屏都跑 fade（opacity 0→1 + translateY 6px→0），返回时旧屏
+   瞬间 display:none、新屏从全透明淡入，中间一瞬露出底层深色背景——从内容
+   345 节的变更履历退出时，巨大 DOM 隐藏重排叠加，肉眼就是明显「闪一下」。
+   返回路径给目标屏加 .no-fade，下一帧移除（只跳过这一次动画，不影响下次进入）。 */
+.screen.active.no-fade {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
 @keyframes fade {
   from {
     opacity: 0;
@@ -1727,6 +1738,96 @@ kbd {
   font-size: 10.5px;
   line-height: 1.5;
   color: var(--text-dim);
+}
+
+/* v1.23.32：建房后留在首页等待的弹窗。只用首页主题 token，五套主题通用。 */
+.lan-wait {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(3, 9, 7, 0.66);
+  backdrop-filter: blur(4px);
+}
+.lan-wait[hidden] {
+  display: none;
+}
+.lan-wait-card {
+  width: min(420px, 100%);
+  padding: 22px;
+  border: 1px solid var(--line, var(--border));
+  border-radius: var(--r-md, 16px);
+  background: var(--panel-solid, #0b1a15);
+  color: var(--ink, var(--text));
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+.lan-wait-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.lan-wait-mark {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--gold, #d9b264);
+  color: var(--gold, #d9b264);
+  font-size: 20px;
+}
+.lan-wait-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.lan-wait-heading b {
+  font-size: 17px;
+}
+.lan-wait-heading small {
+  font-size: 12px;
+  color: var(--dim, var(--text-dim));
+}
+.lan-wait-label {
+  margin-bottom: 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--dim, var(--text-dim));
+}
+.lan-wait-ip {
+  padding: 12px 14px;
+  border: 1px solid var(--line, var(--border));
+  border-radius: 10px;
+  background: var(--panel-2, rgba(255, 255, 255, 0.06));
+  color: var(--gold-2, var(--gold, #f2e0ae));
+  font-family: var(--font-num, ui-monospace, monospace);
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-align: center;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.lan-wait-status {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-2, var(--text-dim));
+}
+.lan-wait-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+.lan-wait-actions .btn {
+  flex: 1;
 }
 /* 极窄屏（小手机竖屏）下输入框会被按钮挤没，允许换行 */
 @media (max-width: 360px) {

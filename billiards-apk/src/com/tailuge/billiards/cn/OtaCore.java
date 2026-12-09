@@ -79,6 +79,10 @@ public final class OtaCore {
         public String base = "";
         public String sharecode = "";
         public String notes = "";
+        /** v1.23.21：版本发布日期（YYYY-MM-DD），更新弹窗展示用，空则回退 generated 前 10 位 */
+        public String releaseDate = "";
+        /** v1.23.21：清单生成时间（ISO），作为发布日期兜底 */
+        public String generated = "";
         public long totalBytes;
         public String minShell = "";      // 要求的最低壳版本（空 = 不限制）
         public String apkVersion = "";
@@ -338,6 +342,8 @@ public final class OtaCore {
         out.base = str(m.get("base"));
         out.sharecode = str(m.get("sharecode"));
         out.notes = str(m.get("notes"));
+        out.releaseDate = str(m.get("releaseDate"));
+        out.generated = str(m.get("generated"));
         out.minShell = str(m.get("minShell"));
         out.totalBytes = num(m.get("totalBytes"), 0);
 

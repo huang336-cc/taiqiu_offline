@@ -2,6 +2,7 @@ package com.tailuge.billiards.cn;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.os.Handler;
@@ -35,7 +36,7 @@ import java.util.Map;
  * 服务器地址与分享码是本类的两个常量 {@link #UPDATE_URL} / {@link #SHARECODE}，
  * 换域名只改这两处。
  */
-public class HotUpdater {
+public class HotUpdater implements ApkInstaller.Host {
 
     /** 服务端清单地址（含分享码参数） */
     static final String UPDATE_URL = "https://a7b9dc0cd0da80587.app.workbuddy.host/update.json";
@@ -47,6 +48,13 @@ public class HotUpdater {
     static final String K_LAST = "last_check_at";
     /** 用户点过「跳过此版本」的版本号：同版本不再在启动时追问（手动检查仍会问） */
     static final String K_SKIP = "skip_version";
+    /**
+     * v1.23.5：上次运行时看到的安装包版本。
+     * 覆盖安装不会清 files/ 目录，旧的热更新内容层还留在 files/ota 里，
+     * current 指针也停在旧版本号 —— 于是系统里应用版本是 1.23.4，
+     * App 内「当前版本」却还是 1.23.3。启动时比对这里，变了就清空内容层。
+     */
+    static final String K_SHELL = "shell_version_seen";
 
     /** 自动检查的最小间隔：10 分钟（避免反复重启时刷请求） */
     private static final long CHECK_INTERVAL_MS = 10L * 60L * 1000L;
@@ -55,6 +63,10 @@ public class HotUpdater {
     private final WebView webView;
     private final File otaRoot;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    /** v1.23.2：需要重装 APK 时的应用内下载 / 系统安装（不再跳浏览器） */
+    private final ApkInstaller apk;
+    /** 对局中发现的壳升级需求，回到主菜单再弹 */
+    private volatile OtaCore.Manifest pendingShell;
 
     private volatile boolean busy;
     private volatile String state = "idle";
@@ -90,6 +102,10 @@ public class HotUpdater {
         this.act = act;
         this.webView = webView;
         this.otaRoot = new File(act.getFilesDir(), "ota");
+        this.apk = new ApkInstaller(act);
+        this.apk.setHost(this);
+        // v1.23.5：换包后旧内容层作废，回到新安装包的内置基线
+        resetContentIfShellChanged(act);
     }
 
     // ---------------------------------------------------------------- 对外入口
@@ -221,8 +237,10 @@ public class HotUpdater {
     }
 
     /**
-     * v1.18.0：JS 侧在加载/切换主题时上报当前主题（felt/ivory/midnight），
-     * 供原生 AlertDialog 按同一套色板上色，避免系统默认白底弹窗与游戏主题割裂。
+     * v1.18.0：JS 侧在加载/切换主题时上报当前主题，供原生 AlertDialog 按同一套
+     * 色板上色，避免系统默认白底弹窗与游戏主题割裂。
+     * v1.23.11：主题扩到五套（ivory / mist / felt / abyss / midnight），
+     * 白名单在 ThemedDialog.saveTheme 里统一维护。
      */
     @JavascriptInterface
     public void setTheme(String theme) {
@@ -237,8 +255,55 @@ public class HotUpdater {
         sb.append("\"base\":\"").append(esc(baseVersion())).append("\",");
         sb.append("\"latest\":\"").append(esc(latest)).append("\",");
         sb.append("\"state\":\"").append(esc(state)).append("\",");
-        sb.append("\"message\":\"").append(esc(message)).append("\"}");
+        sb.append("\"message\":\"").append(esc(message)).append("\",");
+        sb.append("\"apkPending\":").append(apk.hasPending()).append(",");
+        sb.append("\"apkPendingVersion\":\"").append(esc(apk.pendingVersion())).append("\",");
+        sb.append("\"apkPendingName\":\"").append(esc(apk.pendingName())).append("\",");
+        sb.append("\"apkPendingSize\":").append(apk.pendingSize()).append("}");
         return sb.toString();
+    }
+
+    /**
+     * v1.23.2：安装已下载的新版安装包（设置页「立即安装」调用）。
+     * 校验通过后调起系统安装器；安装成功会自动删除 APK。
+     */
+    @JavascriptInterface
+    public boolean installPendingApk() {
+        return apk.installPending();
+    }
+
+    @Override
+    public void apkState(String s, String msg) {
+        state = s;
+        message = msg;
+    }
+
+    @Override
+    public void apkToast(String msg) {
+        toast(msg);
+    }
+
+    /** v1.23.2：Activity 回到前台时清理已装成功的包 / 继续被授权页打断的安装 */
+    public void onResume() {
+        try {
+            // v1.23.5：从系统安装器装完直接返回（进程没重启）时，同样要作废旧内容层，
+            // 并让 WebView 重新取页面，否则界面还停在旧版本的资源上。
+            if (resetContentIfShellChanged(act)) {
+                currentCache = null;
+                cachedVersion = "";
+                cachedManifest = null;
+                webView.reload();
+            }
+            apk.onResume();
+            // 从系统安装器返回（用户点了取消 / 安装失败）时，状态还停在
+            // apk-installing，会把设置页的「立即安装」按钮一直置灰。
+            // 只要包还在，就退回 apk-ready，允许随时重装。
+            if (apk.hasPending() && "apk-installing".equals(state)) {
+                state = "apk-ready";
+                message = "安装包已下载，可重新安装";
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     // ---------------------------------------------------------------- 资源加载
@@ -344,7 +409,6 @@ public class HotUpdater {
             promptShell(remote);
             return;
         }
-
         Map<String, OtaCore.Entry> local = localHashes();
         OtaCore.Plan plan = OtaCore.plan(remote, local);
 
@@ -400,7 +464,7 @@ public class HotUpdater {
                     try {
                         ThemedDialog.build(act)
                                 .title("游戏已更新")
-                                .message(tip + "。\n\n现在重启即可使用新版本（对局中不受影响）。")
+                                .message(tip)
                                 .positive("立即重启", new DialogInterface.OnClickListener() {
                                     @Override
                                     public void onClick(DialogInterface d, int w) {
@@ -455,11 +519,41 @@ public class HotUpdater {
         });
     }
 
+    /**
+     * v1.23.21：更新弹窗统一正文——只显示「版本号 / 发布时间 / 简要更新内容」，
+     * 不再堆技术细节（体积、文件数、后台下载机制等），让弹窗尽量小。
+     *
+     * @param remote 远端清单（提供版本、日期、简介）
+     * @param extra  可选补充行（如壳升级的操作提示），空则不加
+     */
+    private static String updateMessage(OtaCore.Manifest remote, String extra) {
+        String date = remote.releaseDate;
+        if (date == null || date.length() == 0) {
+            String g = remote.generated;
+            date = (g != null && g.length() >= 10) ? g.substring(0, 10) : "";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("新版本 v").append(remote.version);
+        if (date.length() > 0) sb.append("\n发布时间：").append(date);
+        String notes = remote.notes;
+        if (notes != null && notes.length() > 0) {
+            sb.append("\n\n更新内容：\n").append(notes);
+        }
+        if (extra != null && extra.length() > 0) sb.append("\n\n").append(extra);
+        return sb.toString();
+    }
+
     /** 回到主菜单时调用：把对局期间挂起的更新询问补上 */
     public void onMenuShown() {
         ui.post(new Runnable() {
             @Override
             public void run() {
+                OtaCore.Manifest shell = pendingShell;
+                if (shell != null) {
+                    pendingShell = null;
+                    showShellDialog(shell);
+                    return;
+                }
                 OtaCore.Manifest r = pendingRemote;
                 OtaCore.Plan p = pendingPlan;
                 Map<String, OtaCore.Entry> l = pendingLocal;
@@ -483,13 +577,11 @@ public class HotUpdater {
         state = "ask";
         message = "发现新版本 v" + remote.version + "（" + OtaCore.human(plan.bytes) + "）";
         try {
+            // v1.23.21：弹窗只保留版本号 / 发布时间 / 简要更新内容。
+            // 体积、文件数、后台下载机制等说明一律移除，正文短、弹窗小。
             ThemedDialog.build(act)
-                    .title("发现新版本 v" + remote.version)
-                    .message("本次更新 " + OtaCore.human(plan.bytes)
-                            + "（" + plan.need.size() + " 个文件），只下载有变化的文件，"
-                            + "不用重新安装安装包。\n\n"
-                            + "现在更新会在后台下载，完成后提示你重启生效；"
-                            + "对局中不会打断。")
+                    .title("发现新版本")
+                    .message(updateMessage(remote, null))
                     .positive("立即更新", new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface d, int w) {
@@ -557,40 +649,78 @@ public class HotUpdater {
         }
     }
 
-    /** 壳版本落后：引导去下载页（极少数情况，比如新增了原生能力） */
+    /**
+     * 壳版本落后：应用内下载新版 APK，直接调起系统安装器（v1.23.2）。
+     *
+     * 旧实现是「打开下载页」跳系统浏览器 —— 用户得自己等浏览器下完、再去通知栏
+     * 或文件管理器找安装包，很多人卡在这一步。现在下载、校验、安装全部在应用内完成。
+     *
+     * 若之前已经下过同一版安装包（例如上次安装被取消），直接给「立即安装」，
+     * 不再重复下载。
+     */
     private void promptShell(final OtaCore.Manifest remote) {
         ui.post(new Runnable() {
             @Override
             public void run() {
-                try {
-                    ThemedDialog.build(act)
-                            .title("需要安装新版安装包")
-                            .message("v" + remote.version + " 用到了新增的原生能力，"
-                                    + "本次必须安装新的安装包（以后的内容更新仍会自动完成）。")
-                            .positive("打开下载页", new DialogInterface.OnClickListener() {
-                                @Override
-                                public void onClick(DialogInterface d, int w) {
-                                    d.dismiss();
-                                    try {
-                                        // 壳升级无法靠热更新完成，交给系统浏览器下载安装；
-                                        // 这一步只会发生在「新增了原生能力」的少数版本上。
-                                        android.content.Intent it = new android.content.Intent(
-                                                android.content.Intent.ACTION_VIEW,
-                                                android.net.Uri.parse(
-                                                        "https://a7b9dc0cd0da80587.app.workbuddy.host/?sharecode="
-                                                                + SHARECODE));
-                                        it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                                        act.startActivity(it);
-                                    } catch (Throwable ignored) {
-                                    }
-                                }
-                            })
-                            .negative("稍后", null)
-                            .show();
-                } catch (Throwable ignored) {
+                if (!isInMenu()) {
+                    // 对局中不打断；回到主菜单由 onMenuShown 补弹
+                    pendingShell = remote;
+                    state = "pending";
+                    message = "需要安装新版安装包，回到主菜单后提示";
+                    return;
                 }
+                showShellDialog(remote);
             }
         });
+    }
+
+    private void showShellDialog(final OtaCore.Manifest remote) {
+        final String ver = remote.apkVersion != null && remote.apkVersion.length() > 0
+                ? remote.apkVersion : remote.version;
+        boolean ready = apk.hasPending()
+                && OtaCore.compareVersion(apk.pendingVersion(), ver) >= 0;
+        try {
+            ThemedDialog.Builder b = ThemedDialog.build(act);
+            if (ready) {
+                b.title("安装包已下载")
+                        .message(updateMessage(remote, "点「立即安装」完成更新（中断后可在设置里重装）。"))
+                        .positive("立即安装", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int w) {
+                                d.dismiss();
+                                apk.installPending();
+                            }
+                        })
+                        .negative("稍后", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int w) {
+                                d.dismiss();
+                                state = "apk-ready";
+                                message = "安装包已下载，可在设置里安装";
+                            }
+                        });
+            } else {
+                b.title("需要更新安装包")
+                        .message(updateMessage(remote, "本次需重装，之后更新会自动完成；点「下载并安装」即可。"))
+                        .positive("下载并安装", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int w) {
+                                d.dismiss();
+                                apk.downloadAndInstall(remote);
+                            }
+                        })
+                        .negative("稍后", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int w) {
+                                d.dismiss();
+                                state = "need-shell";
+                                message = "新版本需要安装新版安装包，可稍后在设置里更新";
+                            }
+                        });
+            }
+            b.show();
+        } catch (Throwable ignored) {
+        }
     }
 
     private String effectiveVersion() {
@@ -619,6 +749,54 @@ public class HotUpdater {
             return act.getPackageManager().getPackageInfo(act.getPackageName(), 0).versionName;
         } catch (Throwable t) {
             return "0.0.0";
+        }
+    }
+
+    /**
+     * v1.23.5：安装包被替换后，files/ota 里仍是上一版热更新的内容，
+     * current 指针也指着旧版本号 —— 系统里显示 1.23.5，App 内「当前版本」却还是 1.23.3。
+     *
+     * 覆盖安装不会清应用私有目录，所以必须在启动时主动比对：
+     * 壳版本变了就清空内容层，让新安装包自带的 assets 基线接管。
+     * 旧版（1.23.4 及更早）没写过 K_SHELL，seen 为空时同样清理一次，
+     * 这样从旧壳升上来的设备也能立刻对齐。
+     *
+     * @return true 表示这次确实清了内容层
+     */
+    static boolean resetContentIfShellChanged(Context c) {
+        try {
+            String cur = versionNameOf(c);
+            if (cur.length() == 0) return false;
+            SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            String seen = p.getString(K_SHELL, "");
+            if (cur.equals(seen)) return false;
+            p.edit().putString(K_SHELL, cur).apply();
+            File root = new File(c.getFilesDir(), "ota");
+            File[] kids = root.listFiles();
+            if (kids == null) return false;
+            for (File f : kids) deleteTree(f);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static String versionNameOf(Context c) {
+        try {
+            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static void deleteTree(File f) {
+        try {
+            File[] kids = f.isDirectory() ? f.listFiles() : null;
+            if (kids != null) {
+                for (File k : kids) deleteTree(k);
+            }
+            f.delete();
+        } catch (Throwable ignored) {
         }
     }
 

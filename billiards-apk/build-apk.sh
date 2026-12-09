@@ -263,12 +263,12 @@ echo "=== 签名校验 ==="
 apksigner verify --print-certs "$OUT_APK" | head -5
 
 echo
-echo "=== 权限检查（v1.3.65 起允许 INTERNET：局域网对战专用，其余一律禁止）==="
-if aapt2 dump badging "$OUT_APK" | grep -E "^uses-permission" | grep -vqE "android.permission.INTERNET"; then
-  echo "  错误：存在 INTERNET 之外的权限声明 ✗"
+echo "=== 权限检查（允许 INTERNET：局域网对战；REQUEST_INSTALL_PACKAGES：应用内安装更新包） ==="
+if aapt2 dump badging "$OUT_APK" | grep -E "^uses-permission" | grep -vqE "android.permission.(INTERNET|REQUEST_INSTALL_PACKAGES)"; then
+  echo "  错误：存在 INTERNET / REQUEST_INSTALL_PACKAGES 之外的权限声明 ✗"
   fail=1
 elif aapt2 dump badging "$OUT_APK" | grep -qE "^uses-permission"; then
-  echo "  仅 INTERNET ✓（局域网对战）"
+  echo "  仅 INTERNET + REQUEST_INSTALL_PACKAGES ✓"
 else
   echo "  零权限 ✓"
 fi

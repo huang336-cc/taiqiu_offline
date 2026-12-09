@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
+import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
@@ -16,6 +17,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -43,9 +45,9 @@ public final class ThemedDialog {
     private static final String KEY_THEME = "ui_theme";
 
     /**
-     * 三套主题色板。每一套的 bg 与 text/title/btnInk 是【成对设计】的：
-     * 浅底必配深字、深底必配浅字。自绘时全部取自同一对象，不可能错配。
-     * 色值取自 dist/css/theme-tokens.css 的 --ui-panel-* / --ui-btn-*。
+     * 五套主题色板（v1.23.11：补齐 mist / abyss）。每一套的 bg 与 text/title/btnInk
+     * 是【成对设计】的：浅底必配深字、深底必配浅字。自绘时全部取自同一对象，
+     * 不可能错配。色值取自 dist/css/theme-tokens.css 的 --ui-panel-* / --ui-btn-*。
      */
     private static final class Palette {
         final int bgTop, bgBottom, border, title, text, sub, btnBg, btnInk;
@@ -77,6 +79,24 @@ public final class ThemedDialog {
                     0xFFC9B8FF, 0xFFF0EEFF, 0xFFC8C3EA,
                     0xFF8B72FF, 0xFF0C0618);
         }
+        if ("mist".equals(theme)) {
+            // 雾霭青灰：青灰白底 + 青石边 + 深墨字（浅底深字）
+            // 取自 theme-tokens.css mist 段：panel #fafcfa/#eff3ef，border #4a7568，
+            // title #31554b，text #1a2320，sub #46524e，btn #4a7568/ink #f8fbf9
+            return new Palette(
+                    0xFFFAFCFA, 0xFFEFF3EF, 0xFF4A7568,
+                    0xFF31554B, 0xFF1A2320, 0xFF46524E,
+                    0xFF4A7568, 0xFFF8FBF9);
+        }
+        if ("abyss".equals(theme)) {
+            // 深海靛蓝：深蓝底 + 钢青边 + 冰蓝字（深底浅字）
+            // 取自 theme-tokens.css abyss 段：panel #0d1724/#0a121d，border #4f8fd0，
+            // title #9cc3e6，text #e9eef6，sub #b9c6d8，btn #4f8fd0/ink #07121f
+            return new Palette(
+                    0xFF0D1724, 0xFF0A121D, 0xFF4F8FD0,
+                    0xFF9CC3E6, 0xFFE9EEF6, 0xFFB9C6D8,
+                    0xFF4F8FD0, 0xFF07121F);
+        }
         // ivory 象牙纸（默认兜底）：象牙底 + 墨字 + 黄铜（浅底深字）
         return new Palette(
                 0xFFFFFDF7, 0xFFF4EEE2, 0xFF8C6822,
@@ -88,6 +108,7 @@ public final class ThemedDialog {
     public static void saveTheme(Context c, String theme) {
         if (theme == null) return;
         String t = "felt".equals(theme) || "midnight".equals(theme) || "ivory".equals(theme)
+                || "mist".equals(theme) || "abyss".equals(theme)
                 ? theme : "ivory";
         try {
             c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -108,6 +129,99 @@ public final class ThemedDialog {
 
     public static Builder build(Activity act) {
         return new Builder(act);
+    }
+
+    /**
+     * v1.23.2：带进度条的主题化弹窗（下载新版安装包用）。
+     *
+     * 为什么不用系统 ProgressDialog：本应用的主题是 Theme.NoTitleBar.Fullscreen，
+     * ProgressDialog 会继承该主题，在部分 ROM 上被撑成整屏；而且系统默认底色与
+     * 游戏主题割裂，违反「原生弹窗一律自绘」的约束。这里沿用同一套 Palette 自绘。
+     */
+    public static ProgressHandle progress(Activity act, String title, String message) {
+        final Palette p = paletteFor(currentTheme(act));
+
+        LinearLayout root = new LinearLayout(act);
+        root.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{p.bgTop, p.bgBottom});
+        bg.setCornerRadius(dp(act, 14));
+        bg.setStroke(Math.max(2, dp(act, 2)), p.border);
+        root.setBackgroundDrawable(bg);
+        int pad = dp(act, 20);
+        root.setPadding(pad, dp(act, 16), pad, dp(act, 18));
+
+        if (title != null && title.length() > 0) {
+            TextView tv = new TextView(act);
+            tv.setText(title);
+            tv.setTextColor(p.title);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19);
+            tv.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            tv.setGravity(Gravity.CENTER);
+            tv.setPadding(0, 0, 0, dp(act, 10));
+            root.addView(tv, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
+
+        final TextView msg = new TextView(act);
+        msg.setText(message == null ? "" : message);
+        msg.setTextColor(p.text);
+        msg.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        msg.setLineSpacing(dp(act, 4), 1f);
+        msg.setPadding(0, 0, 0, dp(act, 14));
+        root.addView(msg, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        ProgressBar bar = new ProgressBar(act, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgress(0);
+        try {
+            bar.getProgressDrawable().setColorFilter(p.btnBg, PorterDuff.Mode.SRC_IN);
+        } catch (Throwable ignored) {
+        }
+        root.addView(bar, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(act, 8)));
+
+        AlertDialog.Builder b = new AlertDialog.Builder(act);
+        b.setView(root);
+        b.setCancelable(false);
+        final AlertDialog d = b.create();
+        d.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(DialogInterface dialog) {
+                styleWindow(d, p, act, root);
+            }
+        });
+        d.show();
+        return new ProgressHandle(d, msg, bar);
+    }
+
+    /** 进度弹窗句柄：更新进度 / 文案 / 关闭，全部在主线程调用 */
+    public static final class ProgressHandle {
+        private final AlertDialog dialog;
+        private final TextView message;
+        private final ProgressBar bar;
+
+        ProgressHandle(AlertDialog d, TextView m, ProgressBar b) {
+            this.dialog = d;
+            this.message = m;
+            this.bar = b;
+        }
+
+        public void update(int pct, String text) {
+            try {
+                bar.setProgress(Math.max(0, Math.min(100, pct)));
+                if (text != null) message.setText(text);
+            } catch (Throwable ignored) {
+            }
+        }
+
+        public void dismiss() {
+            try {
+                dialog.dismiss();
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     /** 链式构造一个主题化弹窗（API 与旧版一致，调用点无需改动）。 */

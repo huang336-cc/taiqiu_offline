@@ -552,6 +552,10 @@ export class Cue {
     if (this.shadowMesh) this.shadowMesh.visible = true
     if (this.placerMesh) this.placerMesh.visible = false
     this.strokeRetracted = false
+    // v1.23.30：进入瞄准时立即把杆与阴影归位到白球当前位置。
+    // 上一杆的收杆可能停在送杆末端，若不在这一刻复位，阴影会残留一帧甚至更久
+    // （球停那一帧已 hideCue，这里 moveTo 把两者一起摆回新白球旁）。
+    this.moveTo(this.aim.pos)
     // v1.8.4：进入瞄准即终止上一杆的送杆动画。
     //
     // 回放里 seek 会调 table.hit() 重跑本杆，hit() 会置 hittingAnimation=true，

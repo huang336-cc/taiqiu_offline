@@ -216,13 +216,20 @@ export class Camera {
   )
   private static readonly FAR_PITCH_MIN = 0.18
   private static readonly FAR_PITCH_MAX = 1.45
-  private static readonly FAR_DIST_MIN = R * 14
+  /**
+   * v1.23.31：全桌视角的「最短距离」= 旧默认机位 dist≈4.201（FAR_DELTA
+   * 的长度）。这一档刚好框住整张球桌 + 桌腿，再近就会把长边裁掉，因此
+   * 把它定为默认与拉近下限：进全桌就是最短，长按滑杆只能从这里往外拉。
+   * 旧下限 R*14≈0.46 是球台内部，已废弃。
+   */
+  static readonly FAR_DIST_NEAREST = Camera.FAR_DIST
   /**
    * v1.8.2：上限必须大于初始 dist≈4.201。沿用回放自由视角的 R*95(=3.11)
    * 会让「第一次滚轮拉远」直接被夹回 3.11，画面反而突然拉近 —— 实机探针
-   * S3 抓到。取 R*200≈6.55，比默认远 56%，够看清整个房间。
+   * S3 抓到。取 R*200≈6.55，比默认远 56%，够看清整个房间；室内放大 1.4
+   * 倍后上限 ≈9.17m。
    */
-  private static readonly FAR_DIST_MAX = R * 200 * INDOOR_ENLARGE
+  static readonly FAR_DIST_MAX = R * 200 * INDOOR_ENLARGE
 
   /**
    * v1.15.2：全桌机位转到球桌 −x 端时的「集球盘注视锚点」。
@@ -428,10 +435,28 @@ export class Camera {
 
   /** 双指捏合 / 滚轮：factor > 1 拉远、< 1 拉近。 */
   zoomFarBy(factor: number) {
-    this.farCam.dist = Math.max(
-      Camera.FAR_DIST_MIN,
-      Math.min(Camera.FAR_DIST_MAX, this.farCam.dist * factor)
+    this.farCam.dist = this.clampFarDistance(this.farCam.dist * factor)
+  }
+
+  /** v1.23.31：滑杆 / 手势共用的距离夹限与区间读取。 */
+  private clampFarDistance(dist: number): number {
+    return Math.max(
+      Camera.FAR_DIST_NEAREST,
+      Math.min(Camera.FAR_DIST_MAX, dist)
     )
+  }
+
+  farDistanceRange(): { min: number; max: number } {
+    return { min: Camera.FAR_DIST_NEAREST, max: Camera.FAR_DIST_MAX }
+  }
+
+  getFarDistance(): number {
+    return this.farCam.dist
+  }
+
+  /** 供长按滑杆直接设定距离；越界自动夹到 [最短, 最远]。 */
+  setFarDistance(dist: number) {
+    this.farCam.dist = this.clampFarDistance(dist)
   }
 
   farView(_: AimEvent) {

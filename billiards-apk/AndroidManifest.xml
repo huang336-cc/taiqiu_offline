@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.tailuge.billiards.cn"
-    android:versionCode="261207231"
-    android:versionName="1.23.1">
+    android:versionCode="261210262"
+    android:versionName="1.23.32">
 
     <!-- 明确声明 SDK 版本，避免 aapt2 按旧版兼容规则隐式追加存储/电话权限 -->
     <!-- targetSdkVersion 提升到 35，适配 Android 15/16 安装器策略 -->
@@ -12,6 +12,12 @@
          INTERNET 权限仅用于进程内监听 TCP 端口与连接对方手机（纯局域网），
          不向任何外部服务器发起请求（在线功能已全部下线）。 -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- v1.23.2：需要重装 APK 时在应用内下载并调起系统安装器。
+         这是「安装应用」所需的普通权限（安装时自动授予），不是运行时权限；
+         真正能否安装还取决于用户在系统设置里为本应用打开的「安装未知应用」开关，
+         代码侧会检测并引导，见 ApkInstaller。 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
 
@@ -55,5 +61,23 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- v1.23.2：把私有目录里的安装包以 content:// 交给系统安装器。
+             targetSdk 24+ 禁止 file:// 跨应用传递文件，必须有这个 provider。
+             exported=false + 临时读授权，其它应用无法主动读取。 -->
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="com.tailuge.billiards.cn.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <!-- v1.23.2：覆盖安装成功后删除已下载的 APK（安装包十几 MB，不清理会一直占空间） -->
+        <receiver
+            android:name=".InstallResultReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

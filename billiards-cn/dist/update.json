@@ -1,13 +1,20 @@
 {
   "app": "billiards-cn",
-  "version": "1.23.1",
-  "build": "261207.1607",
-  "generated": "2026-12-07T08:07:23.325Z",
+  "version": "1.23.32",
+  "build": "261210.0135",
+  "generated": "2026-12-09T17:35:18.355Z",
+  "releaseDate": "2026-12-10 01:19:07",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
-  "minShell": "1.18.4",
-  "notes": "",
-  "totalBytes": 33158302,
+  "minShell": "1.23.21",
+  "apk": {
+    "version": "1.23.32",
+    "name": "billiards-cn-v1.23.32.apk",
+    "size": 17627613,
+    "sha1": "9007889f294d9c09884963f5d430b72fe314a2d1"
+  },
+  "notes": "· 局域网建房留在首页等待\n· 删掉局域网面板里「点这里后会给…",
+  "totalBytes": 33361672,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -42,12 +49,12 @@
       "h": "cd75c3f2a9b87d0962c5a3387e0eb943cf35b924"
     },
     "back-confirm-cn.js": {
-      "s": 20887,
-      "h": "f36f54e55ab42ec5eb9e2f751fc7bb293b2bdcef"
+      "s": 21339,
+      "h": "f4dfbc1e3f93795dd3770ad7ed66b5a644e9ad1d"
     },
     "changelog-data.js": {
-      "s": 607666,
-      "h": "3be1b1e2d7b558ab93dccb5cfa7797ff4fee3877"
+      "s": 630290,
+      "h": "9b8680f9e572d4f0e89faebdf4d557dfa8306f96"
     },
     "css/aiminputs.css": {
       "s": 11206,
@@ -58,8 +65,8 @@
       "h": "456107e345051468a8d5c7c8ee97f8babcf6d383"
     },
     "css/bottombar-v2.css": {
-      "s": 35309,
-      "h": "fa18c5f79eb715b7318b2b3c5e35a553ace75a5a"
+      "s": 36591,
+      "h": "b7aff5848803af16f1b3df4ed427acafbd541d4b"
     },
     "css/chat.css": {
       "s": 1342,
@@ -78,8 +85,8 @@
       "h": "c92ab60fd863f79293b48366e04fc1c8cce97ec4"
     },
     "css/home-v2.css": {
-      "s": 122183,
-      "h": "8445a86f84ddc0b03b8171494f345cff74bc679b"
+      "s": 122345,
+      "h": "e2cb42e10773ebe039ca8af801e9eae1182b32d4"
     },
     "css/index.css": {
       "s": 7785,
@@ -90,8 +97,8 @@
       "h": "820e5291f6d020b6bd4ec7bd18c7d160139f3c85"
     },
     "css/menu-cn.css": {
-      "s": 43406,
-      "h": "ecec7c646ba071eb63359fb5775a16a56247ef72"
+      "s": 45945,
+      "h": "6ac90831c34b000b3759819bba37b22cbf759d6b"
     },
     "css/menu.css": {
       "s": 1695,
@@ -112,6 +119,30 @@
     "css/scoreboard-v2.css": {
       "s": 12420,
       "h": "19a6ebb441755965001d7b126be915df347186d2"
+    },
+    "css/theme-deep.css": {
+      "s": 18508,
+      "h": "95c0ee8088177d11b479de458c177b6661984da1"
+    },
+    "css/theme-ornament.css": {
+      "s": 31137,
+      "h": "1c63b1c4add4de1181ec54a6d4db1f1cc426270a"
+    },
+    "css/theme-play-deep.css": {
+      "s": 10015,
+      "h": "40eb1161a1e0fc8b941fc6a72118338eb8e2fb13"
+    },
+    "css/theme-scoreboard.css": {
+      "s": 26149,
+      "h": "a342862694b83b323c2a34e19d9836c1bfa28068"
+    },
+    "css/theme-shape.css": {
+      "s": 26970,
+      "h": "5d1375fcd921f7679ae5295f15fd43bd5a7a4c7d"
+    },
+    "css/theme-texture.css": {
+      "s": 17037,
+      "h": "3a81c4fd89e184725c54cfd6eb72f35a2f3ef581"
     },
     "css/theme-tokens.css": {
       "s": 25525,
@@ -158,24 +189,24 @@
       "h": "ebd2b524491e43fcc0ad8fa27019f00c96a0cbca"
     },
     "index.html": {
-      "s": 124871,
-      "h": "d95547da407932840b14b1ef827d96418a4c904c"
+      "s": 146483,
+      "h": "fc423b480d4881047f9b51dd41980431cea4fff3"
     },
     "index.js": {
-      "s": 681121,
-      "h": "ca1f4319979ba811251c804d115439c7b7c22276"
+      "s": 685523,
+      "h": "b301a18a893b4289009a0af2273cdfaf9013f917"
     },
     "js/home-v2.js": {
-      "s": 15399,
-      "h": "8ff32d67f2efd8c40e3ba4916712373261da8f6c"
+      "s": 16405,
+      "h": "4a5b66faba7df0b4186801878427c2ab7e4520a4"
     },
     "menu-cn.js": {
-      "s": 160475,
-      "h": "fd079d1d5579128939dc37d2272cdb7c3f38dccf"
+      "s": 173394,
+      "h": "2bdd35a5a63830b877b5d7a753817732bd7eba77"
     },
     "menu.html": {
-      "s": 56647,
-      "h": "9793a880675b3f6a1201f5cd7ad43bf50e0255f3"
+      "s": 59002,
+      "h": "96c4943eb62a60cf3487bc61bd4d7d506dd0fa7a"
     },
     "models/background.bin": {
       "s": 992,
@@ -326,12 +357,12 @@
       "h": "942d4c8b5b35f0bc941caf4f4b0e50244e7b10a6"
     },
     "ota-ui.js": {
-      "s": 4887,
-      "h": "ede346cd6e13cd5f8b588f0b5a684e504ad537e4"
+      "s": 7532,
+      "h": "18b9f6bd30d8424b42c1d273c23cf54b8cc7e3b1"
     },
     "play.html": {
-      "s": 36333,
-      "h": "cb17e4c97e9074fbe97b9a981100f2f384134d1e"
+      "s": 37889,
+      "h": "2668ec076f1d8a2f461c30e48aba13f3515d9f99"
     },
     "preview-render.html": {
       "s": 1229,

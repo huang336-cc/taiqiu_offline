@@ -310,6 +310,17 @@ release-vX.Y.Z.zip
 - **Java 壳冻结**：壳代码只承担 WebView 容器、OTA 下载校验、原生弹窗、局域网原生通道这四类
   稳定基础设施。除非修复**壳级 bug**（如 OTA 崩溃、弹窗黑边、WebView 渲染失败），
   否则不得改动。任何 Java 改动都必须有明确的 bug 单号或问题描述，并在发布说明里写明。
+- **重装必须应用内完成（v1.23.2）**：`minShell` 上调后，客户端**禁止**再跳转浏览器下载页，
+  必须由 `ApkInstaller` 在应用内下载 `update.json` 里 `apk` 字段指定的安装包，
+  校验 SHA-1 后通过 `content://` 调起系统安装器。`update.json` 的 `apk`（version/name/size/sha1）
+  由 `make-ota.js` 自动从 `dist/billiards-cn-v<version>.apk` 生成，发布自检会校验一致性。
+  安装成功后 APK 必须删除（`MY_PACKAGE_REPLACED` + 启动版本比对双路径）；安装被取消 / 失败 /
+  进程被杀时 APK 保留，设置页「游戏更新」必须提供「立即安装」重新调起安装器。
+- **换包必须重置热更新内容层（v1.23.5）**：覆盖安装不会清应用私有目录，`files/ota`
+  里上一版的内容与 `current` 指针会继续生效，导致系统里应用版本已更新、App 内
+  「当前版本」仍显示旧版。`HotUpdater.resetContentIfShellChanged()` 必须在三条路径都执行：
+  `HotUpdater` 构造（冷启动）、`InstallResultReceiver`（安装成功广播）、`onResume`
+  （从安装器返回且进程存活，需同时 `webView.reload()`）。清理后以新包 `assets/dist/ota-base.json` 为准。
 - **minShell 上调是受控动作**：`update.json` 的 `minShell` 一旦上调，全体用户下次更新会被强制
   重装 APK。上调前必须同时满足：① Java 壳确有本次必需的改动；② `tools/OtaTest.java`
   全部用例通过；③ 已构建新 APK 并同步到下载目录；④ 发布说明明确告知用户需重装。

@@ -181,8 +181,8 @@
       '<svg viewBox="0 0 ' + HW + " " + HH + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + m.name + '球台示意">' +
       "<defs>" +
         '<linearGradient id="pv-heroFelt" x1="0" y1="0" x2="0.4" y2="1">' +
-          '<stop offset="0" style="stop-color:' + sc.c1 + '"/>' +
-          '<stop offset="1" style="stop-color:' + sc.c2 + '"/>' +
+          '<stop offset="0" style="stop-color:var(--felt-1)"/>' +
+          '<stop offset="1" style="stop-color:var(--felt-2)"/>' +
         "</linearGradient>" +
         '<radialGradient id="pv-feltLight" cx="32%" cy="18%" r="80%">' +
           '<stop offset="0" stop-color="#fff" stop-opacity=".16"/>' +
@@ -233,8 +233,16 @@
 
     var hero = $("hero")
     if (hero) {
-      hero.style.setProperty("--felt-1", sc.c1)
-      hero.style.setProperty("--felt-2", sc.c2)
+      // v1.23.15：默认极简(min)场景不再写死场景色，让球桌台呢跟随五套界面主题的
+      // --felt 色板（SVG 渐变已改用 var(--felt-1/--felt-2)），切主题时纯 CSS 变量
+      // 实时生效、无需重建 SVG。仅当用户显式选了具体场景时才用场景色覆盖。
+      if (settings.scene && settings.scene !== "min") {
+        hero.style.setProperty("--felt-1", sc.c1)
+        hero.style.setProperty("--felt-2", sc.c2)
+      } else {
+        hero.style.removeProperty("--felt-1")
+        hero.style.removeProperty("--felt-2")
+      }
     }
   }
 
@@ -301,11 +309,18 @@
     bindNewButtons()
     syncDots()
 
-    var lastSig = ""
+    // v1.23.15：球桌视觉的签名与文案的签名分离。
+    //  - 球桌 SVG 只在玩法/场景/球杆变化时重建（这些才改变几何或场景色）；
+    //  - 界面主题变化不再重建球桌——台呢/库边已走 CSS 变量，实时生效；
+    //  - 对手变化不影响球桌视觉，只更新文案。
+    // 这样切主题/换对手时，16 个球不再重播 ballIn 动画、不再触发布局风暴。
+    var lastArtSig = "", lastTextSig = ""
     function refresh() {
       var s = readSettings()
-      var sig = [s.lastRule, s.lastOpponent, s.scene, s.cue, document.documentElement.getAttribute("data-ui-theme")].join("|")
-      if (sig !== lastSig) { lastSig = sig; renderHero(); updateHeroText(); syncDots() }
+      var artSig = [s.lastRule, s.scene, s.cue].join("|")
+      var textSig = [s.lastRule, s.lastOpponent].join("|")
+      if (artSig !== lastArtSig) { lastArtSig = artSig; renderHero() }
+      if (textSig !== lastTextSig) { lastTextSig = textSig; updateHeroText() }
     }
     setInterval(refresh, 250)
 

@@ -1,0 +1,820 @@
+/* ==========================================================================
+   theme-shape.css — 主题「形态层」（v1.23.6）
+   --------------------------------------------------------------------------
+   背景：此前五套主题只换了颜色，卡片的圆角、边框、按钮形状、标题装饰
+   全部一模一样，切换后除了配色几乎没有辨识度。
+
+   本文件补的是「元素的形状语言」——同一套 DOM，不同主题看起来是不同时代 /
+   不同材质的产品：
+
+     · ivory   象牙纸   纸片直角 + 双线内框 + 细分隔线，像印刷品
+     · mist    雾霭青灰 大圆角 + 无边框 + 柔和投影，像软胶面板
+     · felt    墨绿绒   中等圆角 + 金线顶光 + 绒面细纹 + 菱形序号
+     · abyss   深海靛蓝 近直角 + 钢蓝发丝线 + 顶部亮条 + 内发光
+     · midnight 赛博霓虹 切角 + 发光描边 + 扫描线 + 等宽标题前缀
+
+   约束
+   1. 只改视觉（圆角 / 边框 / 伪元素 / 纹理），不改 padding 以外的布局，
+      按钮可点区域不变；
+   2. 选择器统一 `html[data-ui-theme] body .app`，只在 menu.html 引入，
+      绝不碰 3D 球台与对局 HUD；
+   3. 所有颜色走 --ui-* 变量并带字面量兜底；
+   4. clip-path 只用在独立块（卡片 / 按钮 / 圆点），不用在滚动容器上。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   0. 公共：伪元素定位上下文
+   -------------------------------------------------------------------------- */
+html body .app .setting-group {
+  position: relative;
+}
+
+/* 设置页下拉：此前 .select-inline 没有任何样式，各平台渲染成系统原生控件，
+   和主题完全不搭。这里统一外观，再由各主题改形状。 */
+html body .app .setting-row select {
+  max-width: 58%;
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ui-ink, #191d1a);
+  background-color: var(--ui-field-bg, rgba(25, 29, 26, 0.05));
+  border: 1px solid var(--ui-field-border, rgba(140, 104, 34, 0.42));
+  border-radius: 6px;
+  outline: none;
+}
+
+/* --------------------------------------------------------------------------
+   1. ivory｜象牙纸 —— 印刷品：直角、双线内框、细横纹
+   -------------------------------------------------------------------------- */
+html[data-ui-theme="ivory"] body .app .setting-group {
+  border-radius: 3px;
+  border-color: rgba(74, 58, 30, 0.26);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(74, 58, 30, 0.028) 0 1px, transparent 1px 5px);
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 253, 247, 0.92),
+    inset 0 0 0 4px rgba(74, 58, 30, 0.10);
+}
+
+html[data-ui-theme="ivory"] body .app .setting-group h3 {
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(74, 58, 30, 0.18);
+  letter-spacing: 0.16em;
+}
+
+html[data-ui-theme="ivory"] body .app .seg {
+  border-radius: 2px;
+  background: rgba(74, 58, 30, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(74, 58, 30, 0.08);
+}
+
+html[data-ui-theme="ivory"] body .app .seg-btn {
+  border-radius: 0;
+}
+
+html[data-ui-theme="ivory"] body .app .seg-btn.active {
+  background: rgba(140, 104, 34, 0.10);
+  color: #2a2118;
+  box-shadow: inset 0 -2px 0 var(--ui-accent, #8c6822);
+  font-weight: 700;
+}
+
+html[data-ui-theme="ivory"] body .app .setting-row select {
+  border-radius: 2px;
+  border-color: rgba(74, 58, 30, 0.30);
+  background-color: #fffdf7;
+}
+
+html[data-ui-theme="ivory"] body .app .btn-mini {
+  border-radius: 2px;
+  background: #fffdf7;
+  box-shadow: 0 1px 0 rgba(74, 58, 30, 0.10);
+}
+
+/* 二级屏标题两侧的短横线改成墨色发丝线 */
+html[data-ui-theme="ivory"] body .app .screen:not(#screen-home) .screen-title::before,
+html[data-ui-theme="ivory"] body .app .screen:not(#screen-home) .screen-title::after {
+  background: linear-gradient(90deg, transparent, rgba(74, 58, 30, 0.38), transparent);
+}
+
+html[data-ui-theme="ivory"] #screen-home .theme-dot {
+  border-radius: 1px;
+}
+
+html[data-ui-theme="ivory"] #screen-home .mode-card {
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 3px rgba(255, 253, 247, 0.5);
+}
+
+html[data-ui-theme="ivory"] #screen-home .mode-card.selected {
+  border-color: rgba(140, 104, 34, 0.62);
+  box-shadow:
+    inset 0 0 0 1px rgba(140, 104, 34, 0.32),
+    inset 0 0 0 4px rgba(255, 253, 247, 0.55);
+}
+
+/* --------------------------------------------------------------------------
+   2. mist｜雾霭青灰 —— 软胶面板：大圆角、无边框、柔和投影
+   -------------------------------------------------------------------------- */
+html[data-ui-theme="mist"] body .app .setting-group {
+  border-color: transparent;
+  border-radius: 17px;
+  background: var(--ui-card, #fafcfa);
+  box-shadow:
+    0 18px 40px -26px rgba(26, 35, 32, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html[data-ui-theme="mist"] body .app .setting-group h3 {
+  letter-spacing: 0.10em;
+  font-weight: 600;
+}
+
+html[data-ui-theme="mist"] body .app .seg {
+  border-color: transparent;
+  border-radius: 999px;
+  padding: 3px;
+  background: rgba(74, 117, 104, 0.10);
+  box-shadow: inset 0 1px 2px rgba(26, 35, 32, 0.06);
+}
+
+html[data-ui-theme="mist"] body .app .seg-btn {
+  border-radius: 999px;
+}
+
+html[data-ui-theme="mist"] body .app .seg-btn.active {
+  background: var(--ui-accent, #4a7568);
+  box-shadow: 0 4px 12px -6px rgba(74, 117, 104, 0.75);
+}
+
+html[data-ui-theme="mist"] body .app .setting-row select {
+  border-radius: 12px;
+  border-color: transparent;
+  background-color: rgba(74, 117, 104, 0.09);
+}
+
+html[data-ui-theme="mist"] body .app .btn-mini {
+  border-radius: 999px;
+  border-color: transparent;
+  background: rgba(74, 117, 104, 0.11);
+  box-shadow: none;
+}
+
+/* 标题两侧的线改成两枚圆点 */
+html[data-ui-theme="mist"] body .app .screen:not(#screen-home) .screen-title::before,
+html[data-ui-theme="mist"] body .app .screen:not(#screen-home) .screen-title::after {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(74, 117, 104, 0.45);
+}
+
+html[data-ui-theme="mist"] #screen-home .mode-card {
+  border-radius: 16px;
+}
+
+html[data-ui-theme="mist"] #screen-home .mode-card.selected {
+  box-shadow:
+    0 14px 30px -22px rgba(26, 35, 32, 0.7),
+    inset 0 0 0 1px rgba(74, 117, 104, 0.24);
+}
+
+/* --------------------------------------------------------------------------
+   3. felt｜墨绿绒 —— 绒布台面：金线顶光 + 绒面细纹 + 菱形序号
+   -------------------------------------------------------------------------- */
+html[data-ui-theme="felt"] body .app .setting-group {
+  border-radius: 11px;
+  border-color: rgba(217, 178, 100, 0.26);
+  background-image:
+    radial-gradient(120% 80% at 18% 0%, rgba(217, 178, 100, 0.08), transparent 62%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 4px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 12px 28px -24px #000;
+}
+
+html[data-ui-theme="felt"] body .app .setting-group::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(217, 178, 100, 0.62), transparent);
+}
+
+html[data-ui-theme="felt"] body .app .setting-group h3 {
+  letter-spacing: 0.2em;
+}
+
+html[data-ui-theme="felt"] body .app .setting-group h3::before {
+  content: "◆";
+  margin-right: 7px;
+  font-size: 8px;
+  vertical-align: 2px;
+  color: var(--ui-accent, #d9b264);
+}
+
+html[data-ui-theme="felt"] body .app .seg {
+  border-radius: 9px;
+  border-color: rgba(217, 178, 100, 0.22);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+html[data-ui-theme="felt"] body .app .seg-btn {
+  border-radius: 7px;
+}
+
+html[data-ui-theme="felt"] body .app .seg-btn.active {
+  background: linear-gradient(180deg, #e6c887, #c49b45);
+  color: #1c1405;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 4px 12px -6px rgba(217, 178, 100, 0.8);
+}
+
+html[data-ui-theme="felt"] body .app .seg-btn.active .seg-icon {
+  color: #1c1405;
+}
+
+html[data-ui-theme="felt"] body .app .setting-row select {
+  border-radius: 9px;
+  border-color: rgba(217, 178, 100, 0.30);
+  background-color: rgba(0, 0, 0, 0.24);
+}
+
+html[data-ui-theme="felt"] body .app .btn-mini {
+  border-radius: 9px;
+  border-color: rgba(217, 178, 100, 0.34);
+  background: rgba(217, 178, 100, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* 标题两侧：金色实线，稍长 */
+html[data-ui-theme="felt"] body .app .screen:not(#screen-home) .screen-title::before,
+html[data-ui-theme="felt"] body .app .screen:not(#screen-home) .screen-title::after {
+  width: 28px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(217, 178, 100, 0.75), transparent);
+}
+
+html[data-ui-theme="felt"] #screen-home .mode-card {
+  border-radius: 11px;
+}
+
+html[data-ui-theme="felt"] #screen-home .mode-card.selected {
+  border-color: rgba(217, 178, 100, 0.62);
+  box-shadow:
+    inset 0 0 0 1px rgba(217, 178, 100, 0.38),
+    0 14px 30px -24px rgba(0, 0, 0, 0.85);
+}
+
+/* --------------------------------------------------------------------------
+   4. midnight｜赛博霓虹 —— 切角 + 发光描边 + 扫描线
+   -------------------------------------------------------------------------- */
+html[data-ui-theme="midnight"] body .app .setting-group {
+  border-radius: 0;
+  border-color: rgba(139, 114, 255, 0.42);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 15px) 0,
+    100% 15px,
+    100% 100%,
+    15px 100%,
+    0 calc(100% - 15px)
+  );
+  background-image:
+    repeating-linear-gradient(0deg, rgba(139, 114, 255, 0.05) 0 1px, transparent 1px 22px),
+    linear-gradient(158deg, rgba(139, 114, 255, 0.12), transparent 58%);
+  box-shadow: inset 0 0 0 1px rgba(70, 230, 196, 0.16);
+}
+
+html[data-ui-theme="midnight"] body .app .setting-group h3 {
+  letter-spacing: 0.16em;
+  text-shadow: 0 0 10px rgba(139, 114, 255, 0.45);
+}
+
+html[data-ui-theme="midnight"] body .app .setting-group h3::before {
+  content: "//";
+  margin-right: 8px;
+  letter-spacing: -1px;
+  color: #46e6c4;
+  text-shadow: 0 0 9px rgba(70, 230, 196, 0.85);
+}
+
+html[data-ui-theme="midnight"] body .app .setting-row + .setting-row {
+  border-top: 1px dashed rgba(139, 114, 255, 0.16);
+}
+
+html[data-ui-theme="midnight"] body .app .seg {
+  border-radius: 0;
+  border-color: rgba(70, 230, 196, 0.34);
+  background: rgba(10, 12, 26, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(139, 114, 255, 0.16);
+}
+
+html[data-ui-theme="midnight"] body .app .seg-btn {
+  border-radius: 0;
+}
+
+html[data-ui-theme="midnight"] body .app .seg-btn.active {
+  background: linear-gradient(180deg, rgba(139, 114, 255, 0.32), rgba(70, 230, 196, 0.10));
+  color: #eafcff;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(70, 230, 196, 0.55),
+    0 0 16px rgba(139, 114, 255, 0.38);
+  text-shadow: 0 0 9px rgba(70, 230, 196, 0.7);
+}
+
+html[data-ui-theme="midnight"] body .app .seg-btn.active .seg-icon {
+  color: #46e6c4;
+}
+
+html[data-ui-theme="midnight"] body .app .setting-row select {
+  border-radius: 0;
+  border-color: rgba(70, 230, 196, 0.34);
+  background-color: rgba(139, 114, 255, 0.10);
+  color: #dff7ff;
+}
+
+html[data-ui-theme="midnight"] body .app .btn-mini {
+  border-radius: 0;
+  border-color: rgba(70, 230, 196, 0.45);
+  background: rgba(139, 114, 255, 0.14);
+  color: #d9f8ff;
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+}
+
+html[data-ui-theme="midnight"] body .app .btn-primary:not(.btn-start) {
+  border-radius: 0;
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+}
+
+/* 开关：圆滑改成硬边 */
+html[data-ui-theme="midnight"] body .app .slider-ui {
+  border-radius: 2px;
+}
+
+html[data-ui-theme="midnight"] body .app .slider-ui::before {
+  border-radius: 0;
+}
+
+/* 标题两侧：// 符号 */
+html[data-ui-theme="midnight"] body .app .screen:not(#screen-home) .screen-title::before,
+html[data-ui-theme="midnight"] body .app .screen:not(#screen-home) .screen-title::after {
+  content: "//";
+  width: auto;
+  height: auto;
+  background: none;
+  font-size: 12px;
+  letter-spacing: -1px;
+  color: #46e6c4;
+  text-shadow: 0 0 9px rgba(70, 230, 196, 0.85);
+}
+
+html[data-ui-theme="midnight"] #screen-home .theme-dot {
+  border-radius: 2px;
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 70% 100%, 0 100%);
+}
+
+html[data-ui-theme="midnight"] #screen-home .mode-card {
+  border-radius: 2px;
+  border-color: rgba(139, 114, 255, 0.34);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+html[data-ui-theme="midnight"] #screen-home .mode-card::before {
+  width: 3px;
+  background: linear-gradient(180deg, #46e6c4, #8b72ff);
+  box-shadow: 0 0 10px rgba(70, 230, 196, 0.8);
+  border-radius: 0;
+}
+
+html[data-ui-theme="midnight"] #screen-home .mode-card.selected {
+  background: linear-gradient(135deg, rgba(139, 114, 255, 0.22), rgba(70, 230, 196, 0.05));
+  box-shadow:
+    inset 0 0 0 1px rgba(70, 230, 196, 0.55),
+    0 0 22px -6px rgba(139, 114, 255, 0.6);
+}
+
+html[data-ui-theme="midnight"] #screen-home .btn-start {
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  box-shadow: 0 0 26px -8px rgba(139, 114, 255, 0.8);
+}
+
+html[data-ui-theme="midnight"] #screen-home .icon-btn {
+  border-radius: 2px;
+}
+
+html[data-ui-theme="midnight"] #screen-home .theme-dots {
+  border-radius: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   5. abyss｜深海靛蓝 —— 仪器面板：近直角 + 钢蓝发丝线 + 顶部亮条
+   -------------------------------------------------------------------------- */
+html[data-ui-theme="abyss"] body .app .setting-group {
+  border-radius: 3px;
+  border-color: rgba(79, 143, 208, 0.32);
+  background-image: linear-gradient(180deg, rgba(79, 143, 208, 0.07), transparent 62%);
+  box-shadow:
+    inset 0 0 24px rgba(16, 48, 88, 0.42),
+    inset 0 1px 0 rgba(79, 143, 208, 0.16);
+}
+
+html[data-ui-theme="abyss"] body .app .setting-group::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--ui-accent, #4f8fd0), transparent);
+}
+
+html[data-ui-theme="abyss"] body .app .setting-group h3 {
+  letter-spacing: 0.14em;
+}
+
+html[data-ui-theme="abyss"] body .app .seg {
+  border-radius: 2px;
+  border-color: rgba(79, 143, 208, 0.30);
+  background: rgba(8, 18, 32, 0.5);
+}
+
+html[data-ui-theme="abyss"] body .app .seg-btn {
+  border-radius: 0;
+}
+
+html[data-ui-theme="abyss"] body .app .seg-btn.active {
+  background: rgba(79, 143, 208, 0.18);
+  color: #eaf5ff;
+  box-shadow:
+    inset 0 2px 0 var(--ui-accent, #4f8fd0),
+    inset 0 0 12px rgba(79, 143, 208, 0.12);
+}
+
+html[data-ui-theme="abyss"] body .app .setting-row select {
+  border-radius: 2px;
+  border-color: rgba(79, 143, 208, 0.34);
+  background-color: rgba(8, 18, 32, 0.42);
+}
+
+html[data-ui-theme="abyss"] body .app .btn-mini {
+  border-radius: 2px;
+  border-color: rgba(79, 143, 208, 0.40);
+  background: rgba(79, 143, 208, 0.12);
+  box-shadow: inset 0 1px 0 rgba(79, 143, 208, 0.18);
+}
+
+html[data-ui-theme="abyss"] body .app .screen:not(#screen-home) .screen-title::before,
+html[data-ui-theme="abyss"] body .app .screen:not(#screen-home) .screen-title::after {
+  width: 20px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(79, 143, 208, 0.7), transparent);
+}
+
+html[data-ui-theme="abyss"] #screen-home .theme-dot {
+  border-radius: 2px;
+}
+
+html[data-ui-theme="abyss"] #screen-home .mode-card {
+  border-radius: 3px;
+}
+
+html[data-ui-theme="abyss"] #screen-home .mode-card.selected {
+  border-color: rgba(79, 143, 208, 0.58);
+  box-shadow:
+    inset 0 2px 0 var(--ui-accent, #4f8fd0),
+    0 14px 30px -22px rgba(0, 0, 0, 0.9);
+}
+
+html[data-ui-theme="abyss"] #screen-home .icon-btn {
+  border-radius: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   6. 首页次级控件：难度 / 对手分段、主题圆点容器、开始按钮
+   --------------------------------------------------------------------------
+   这些控件在 home-v2.css 里由 `#screen-home .seg button`（ID 选择器）定义，
+   普通类选择器压不过，必须显式带 #screen-home。 */
+
+/* ivory：纸片标签——方角 + 选中下划线 */
+html[data-ui-theme="ivory"] #screen-home .seg {
+  border-radius: 2px;
+  background: rgba(74, 58, 30, 0.05);
+}
+html[data-ui-theme="ivory"] #screen-home .seg button {
+  border-radius: 0;
+}
+html[data-ui-theme="ivory"] #screen-home .seg button.on {
+  background: rgba(140, 104, 34, 0.10);
+  color: var(--hr-ink, #191d1a);
+  box-shadow: inset 0 -2px 0 var(--hr-accent, #8c6822);
+}
+html[data-ui-theme="ivory"] #screen-home .theme-dots {
+  border-radius: 2px;
+}
+html[data-ui-theme="ivory"] #screen-home .btn-start {
+  border-radius: 2px;
+}
+
+/* mist：全胶囊 */
+html[data-ui-theme="mist"] #screen-home .seg {
+  border-radius: 999px;
+  border-color: transparent;
+  background: rgba(74, 117, 104, 0.08);
+}
+html[data-ui-theme="mist"] #screen-home .seg button {
+  border-radius: 999px;
+}
+html[data-ui-theme="mist"] #screen-home .theme-dots {
+  border-radius: 999px;
+}
+html[data-ui-theme="mist"] #screen-home .btn-start {
+  border-radius: 999px;
+}
+
+/* felt：金色台面——中等圆角 */
+html[data-ui-theme="felt"] #screen-home .seg {
+  border-radius: 10px;
+  border-color: rgba(217, 178, 100, 0.22);
+}
+html[data-ui-theme="felt"] #screen-home .seg button {
+  border-radius: 8px;
+}
+html[data-ui-theme="felt"] #screen-home .seg button.on {
+  background: linear-gradient(180deg, #e6c887, #c49b45);
+  color: #1c1405;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52);
+}
+html[data-ui-theme="felt"] #screen-home .btn-start {
+  border-radius: 10px;
+}
+
+/* abyss：仪器面板——直角 + 顶部亮条 */
+html[data-ui-theme="abyss"] #screen-home .seg {
+  border-radius: 2px;
+  border-color: rgba(79, 143, 208, 0.28);
+}
+html[data-ui-theme="abyss"] #screen-home .seg button {
+  border-radius: 0;
+}
+html[data-ui-theme="abyss"] #screen-home .seg button.on {
+  background: rgba(79, 143, 208, 0.16);
+  color: #eaf5ff;
+  box-shadow: inset 0 2px 0 var(--hr-accent, #4f8fd0);
+}
+html[data-ui-theme="abyss"] #screen-home .theme-dots {
+  border-radius: 3px;
+}
+html[data-ui-theme="abyss"] #screen-home .btn-start {
+  border-radius: 3px;
+}
+
+/* midnight：切角 + 发光 */
+html[data-ui-theme="midnight"] #screen-home .seg {
+  border-radius: 0;
+  border-color: rgba(70, 230, 196, 0.30);
+  background: rgba(10, 12, 26, 0.5);
+}
+html[data-ui-theme="midnight"] #screen-home .seg button {
+  border-radius: 0;
+}
+html[data-ui-theme="midnight"] #screen-home .seg button.on {
+  background: linear-gradient(180deg, rgba(139, 114, 255, 0.30), rgba(70, 230, 196, 0.08));
+  color: #eafcff;
+  box-shadow:
+    inset 0 0 0 1px rgba(70, 230, 196, 0.50),
+    0 0 14px rgba(139, 114, 255, 0.35);
+  text-shadow: 0 0 8px rgba(70, 230, 196, 0.7);
+}
+html[data-ui-theme="midnight"] #screen-home .seg button.on .seg-icon {
+  color: #46e6c4;
+}
+
+/* 对手 / 难度按钮（.oppo）：home-v2.css 的选中态带 !important，这里必须同样加重 */
+html[data-ui-theme="ivory"] #screen-home .oppo {
+  border-radius: 2px;
+}
+html[data-ui-theme="mist"] #screen-home .oppo {
+  border-radius: 14px;
+}
+html[data-ui-theme="felt"] #screen-home .oppo {
+  border-radius: 10px;
+}
+html[data-ui-theme="abyss"] #screen-home .oppo {
+  border-radius: 3px;
+}
+html[data-ui-theme="midnight"] #screen-home .oppo {
+  border-radius: 0;
+  border-color: rgba(139, 114, 255, 0.26);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+
+html[data-ui-theme="ivory"] #screen-home #opponentSeg .seg-btn.active {
+  border-color: var(--hr-line, #8c6822) !important;
+  background: rgba(140, 104, 34, 0.10) !important;
+  color: var(--hr-ink, #191d1a) !important;
+  box-shadow: inset 0 -2px 0 var(--hr-accent, #8c6822) !important;
+  transform: none !important;
+}
+html[data-ui-theme="ivory"] #screen-home #opponentSeg .seg-btn.active b {
+  color: var(--hr-ink, #191d1a) !important;
+}
+html[data-ui-theme="ivory"] #screen-home #opponentSeg .seg-btn.active .skill i.on {
+  background: var(--hr-accent, #8c6822) !important;
+}
+
+html[data-ui-theme="mist"] #screen-home #opponentSeg .seg-btn.active {
+  border-color: transparent !important;
+  background: var(--ui-accent, #4a7568) !important;
+  color: #f6fffb !important;
+  box-shadow: 0 6px 16px -8px rgba(74, 117, 104, 0.8) !important;
+}
+html[data-ui-theme="mist"] #screen-home #opponentSeg .seg-btn.active b {
+  color: #f6fffb !important;
+}
+html[data-ui-theme="mist"] #screen-home #opponentSeg .seg-btn.active .skill i.on {
+  background: #f6fffb !important;
+}
+
+html[data-ui-theme="felt"] #screen-home #opponentSeg .seg-btn.active {
+  border-color: rgba(217, 178, 100, 0.75) !important;
+  background: linear-gradient(135deg, #e6c887, #c49b45) !important;
+  color: #1c1405 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+html[data-ui-theme="felt"] #screen-home #opponentSeg .seg-btn.active b {
+  color: #1c1405 !important;
+}
+html[data-ui-theme="felt"] #screen-home #opponentSeg .seg-btn.active .skill i.on {
+  background: #1c1405 !important;
+}
+
+html[data-ui-theme="abyss"] #screen-home #opponentSeg .seg-btn.active {
+  border-color: rgba(79, 143, 208, 0.65) !important;
+  background: rgba(79, 143, 208, 0.16) !important;
+  color: #eaf5ff !important;
+  box-shadow:
+    inset 0 2px 0 var(--ui-accent, #4f8fd0),
+    0 8px 18px -14px rgba(0, 0, 0, 0.9) !important;
+}
+html[data-ui-theme="abyss"] #screen-home #opponentSeg .seg-btn.active b {
+  color: #eaf5ff !important;
+}
+html[data-ui-theme="abyss"] #screen-home #opponentSeg .seg-btn.active .skill i.on {
+  background: #9ec8ee !important;
+}
+
+html[data-ui-theme="midnight"] #screen-home #opponentSeg .seg-btn.active {
+  border-color: rgba(70, 230, 196, 0.55) !important;
+  background: linear-gradient(180deg, rgba(139, 114, 255, 0.30), rgba(70, 230, 196, 0.07)) !important;
+  color: #eafcff !important;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(70, 230, 196, 0.50),
+    0 0 16px rgba(139, 114, 255, 0.40) !important;
+  text-shadow: 0 0 8px rgba(70, 230, 196, 0.7) !important;
+  transform: none !important;
+}
+html[data-ui-theme="midnight"] #screen-home #opponentSeg .seg-btn.active b {
+  color: #eafcff !important;
+}
+html[data-ui-theme="midnight"] #screen-home #opponentSeg .seg-btn.active .skill i.on {
+  background: #46e6c4 !important;
+}
+
+/* 首页主按钮实际是 .btn.btn-primary#btnStart，不带 .btn-start，单独补形状 */
+html[data-ui-theme="ivory"] #screen-home #btnStart {
+  border-radius: 2px;
+}
+html[data-ui-theme="mist"] #screen-home #btnStart {
+  border-radius: 999px;
+}
+html[data-ui-theme="felt"] #screen-home #btnStart {
+  border-radius: 10px;
+}
+html[data-ui-theme="abyss"] #screen-home #btnStart {
+  border-radius: 3px;
+}
+html[data-ui-theme="midnight"] #screen-home #btnStart {
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+
+/* 开关选中色统一走强调色，不再借用 felt 的绿（象牙纸 / 深海靛蓝下绿开关很跳） */
+html body .app .switch input:checked + .slider-ui {
+  background: var(--ui-accent, #8c6822);
+}
+
+/* --------------------------------------------------------------------------
+   7. 弹出面板（局域网 / 回放）：同样给每套主题一个形状身份
+   --------------------------------------------------------------------------
+   注意：#lanPanel 的整屏遮罩是靠 box-shadow 的 0 0 0 100vmax 撑出来的，
+   任何一条覆盖 box-shadow 的规则都必须把这一项写回去，否则面板打开后
+   背景不会变暗（v1.23.6 首次实现踩过）。 */
+
+html[data-ui-theme="ivory"] body .replay-modal {
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 253, 247, 0.9),
+    inset 0 0 0 4px rgba(74, 58, 30, 0.10),
+    0 18px 44px rgba(0, 0, 0, 0.42);
+}
+html[data-ui-theme="ivory"] body #lanPanel {
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 100vmax var(--ui-overlay, rgba(40, 32, 16, 0.46)),
+    inset 0 0 0 3px rgba(255, 253, 247, 0.9),
+    inset 0 0 0 4px rgba(74, 58, 30, 0.10),
+    0 18px 44px rgba(0, 0, 0, 0.42);
+}
+
+html[data-ui-theme="mist"] body .replay-modal {
+  border-radius: 20px;
+  border-color: transparent;
+  box-shadow: 0 24px 56px -28px rgba(26, 35, 32, 0.65);
+}
+html[data-ui-theme="mist"] body #lanPanel {
+  border-radius: 20px;
+  border-color: transparent;
+  box-shadow:
+    0 0 0 100vmax var(--ui-overlay, rgba(40, 32, 16, 0.46)),
+    0 24px 56px -28px rgba(26, 35, 32, 0.65);
+}
+
+html[data-ui-theme="felt"] body .replay-modal {
+  border-radius: 12px;
+  border-color: rgba(217, 178, 100, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 48px rgba(0, 0, 0, 0.55);
+}
+html[data-ui-theme="felt"] body #lanPanel {
+  border-radius: 12px;
+  border-color: rgba(217, 178, 100, 0.32);
+  box-shadow:
+    0 0 0 100vmax var(--ui-overlay, rgba(40, 32, 16, 0.46)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 48px rgba(0, 0, 0, 0.55);
+}
+
+html[data-ui-theme="abyss"] body .replay-modal {
+  border-radius: 3px;
+  border-color: rgba(79, 143, 208, 0.36);
+  box-shadow:
+    inset 0 2px 0 var(--ui-accent, #4f8fd0),
+    0 20px 48px rgba(0, 0, 0, 0.6);
+}
+html[data-ui-theme="abyss"] body #lanPanel {
+  border-radius: 3px;
+  border-color: rgba(79, 143, 208, 0.36);
+  box-shadow:
+    0 0 0 100vmax var(--ui-overlay, rgba(40, 32, 16, 0.46)),
+    inset 0 2px 0 var(--ui-accent, #4f8fd0),
+    0 20px 48px rgba(0, 0, 0, 0.6);
+}
+
+/* 回放面板有独立 backdrop，可以放心用切角；局域网面板靠 100vmax 遮罩，不能用 clip */
+html[data-ui-theme="midnight"] body .replay-modal {
+  border-radius: 0;
+  border-color: rgba(70, 230, 196, 0.42);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 18px) 0,
+    100% 18px,
+    100% 100%,
+    18px 100%,
+    0 calc(100% - 18px)
+  );
+  box-shadow: 0 0 40px -8px rgba(139, 114, 255, 0.55);
+}
+html[data-ui-theme="midnight"] body #lanPanel {
+  border-radius: 0;
+  border-color: rgba(70, 230, 196, 0.42);
+  box-shadow:
+    0 0 0 100vmax var(--ui-overlay, rgba(2, 5, 9, 0.62)),
+    inset 0 0 0 1px rgba(70, 230, 196, 0.16),
+    0 0 42px -10px rgba(139, 114, 255, 0.55);
+}
+
+/* --------------------------------------------------------------------------
+   8. 窄屏兜底：切角尺寸缩一档，避免小卡片被切掉内容
+   -------------------------------------------------------------------------- */
+@media (max-width: 560px) {
+  html[data-ui-theme="midnight"] body .app .setting-group {
+    clip-path: polygon(
+      0 0,
+      calc(100% - 11px) 0,
+      100% 11px,
+      100% 100%,
+      11px 100%,
+      0 calc(100% - 11px)
+    );
+  }
+}

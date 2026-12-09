@@ -67,6 +67,8 @@ export class BrowserContainer {
   lanMode: string = ""
   /** v1.3.65：join 模式下对方的 IP（可带 :端口） */
   lanPeer: string = ""
+  /** v1.23.32：首页已建好房时带过来的实际端口（Java 复用服务端时会回 -1） */
+  lanPort: number = 0
   practiceMode: boolean = false
   drillMode: boolean = false
   analysisMode: boolean = false
@@ -118,6 +120,7 @@ export class BrowserContainer {
     // v1.3.65：局域网对战（?lan=host 建房 / ?lan=join&peer=<ip> 加入）
     this.lanMode = params.get("lan") ?? ""
     this.lanPeer = params.get("peer") ?? ""
+    this.lanPort = Number.parseInt(params.get("lanPort") ?? "0", 10) || 0
     const lanMode = this.lanMode === "host" || this.lanMode === "join"
     // 电脑对战每回合倒计时：参数 ?timer=N（N 秒），0 表示无限制
     const timerParam = Number.parseInt(params.get("timer") ?? "0", 10)
@@ -294,7 +297,8 @@ this.botName === "TheFarJaw"
       role,
       this.lanPeer,
       this.ruletype,
-      this.container
+      this.container,
+      this.lanPort
     )
     Session.getInstance().opponentName = "对手"
     // v1.3.73：**先**把 sticky 弹窗立起来，再 subscribe 建链。

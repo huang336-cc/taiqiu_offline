@@ -70,6 +70,64 @@ function readVersion() {
   return m[1].split("-")[0]
 }
 
+/**
+ * v1.23.21：从变更履历提取「当前版本」的简介与发布日期，写进清单供原生更新弹窗展示。
+ * 与 changelog-data.js 同源，避免两处文案不一致；找不到时留空，弹窗自动降级。
+ */
+function readReleaseInfo(version) {
+  const file = path.join(DIST, "changelog-data.js")
+  if (!fs.existsSync(file)) return { notes: "", releaseDate: "" }
+  try {
+    const src = fs.readFileSync(file, "utf8")
+    // 发布前语法自检：v1.23.25 曾把换行写成真实换行，整个文件语法出错，
+    // 客户端加载失败后履历页只剩「履历内容缺失」。这里编译一次，坏文件直接拦住。
+    try {
+      new Function(src)
+    } catch (e) {
+      console.error("✗ dist/changelog-data.js 语法错误，已阻止发布：" + e.message)
+      process.exit(1)
+    }
+    // 负向前瞻避免 1.23.2 误匹配 1.23.20
+    const re = new RegExp("<h3>v" + version.replace(/\./g, "\\.") + "(?![0-9])")
+    const m = re.exec(src)
+    if (!m) return { notes: "", releaseDate: "" }
+    let seg = src.slice(m.index, m.index + 4000)
+    // 只取「本版本这一个 block」：碰到下一个 setting-group 就截断，
+    // 否则会把上一版的条目也当成这次更新内容列进弹窗。
+    // 源码里 class 的引号是转义形态（class=\"setting-group\"），不能直接比字符串
+    const nextBlock = seg.indexOf('setting-group', 5)
+    if (nextBlock > 0) seg = seg.slice(0, nextBlock)
+    // 发布时间精确到时分秒：优先取履历标题里的「YYYY-MM-DD HH:MM:SS」，
+    // 旧条目只有日期时也兼容（可选分组），弹窗会原样把这段字符串显示出来。
+    const dm = seg.match(/·\s*(\d{4}-\d{2}-\d{2}(?:\s+\d{2}:\d{2}:\d{2})?)/)
+    // 更新弹窗只列「每条变更的标题」：优先取 <b>标题</b>，没有加粗的旧条目
+    // 退化为「第一个标点前的短语」，一条一行，最多 5 条 —— 不再把整段说明塞进弹窗。
+    const clean = (x) =>
+      x.replace(/<[^>]*>/g, "")
+        .replace(/\\"/g, '"')
+        .replace(/\\n/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+    const liRe = /<li[^>]*>([\s\S]*?)<\/li>/g
+    const titles = []
+    let lm
+    while ((lm = liRe.exec(seg)) && titles.length < 5) {
+      const raw = lm[1]
+      const bm = raw.match(/<b[^>]*>([\s\S]*?)<\/b>/)
+      let t = bm ? clean(bm[1]) : clean(raw).split(/[：:，,；;。]/)[0]
+      if (!t) continue
+      if (t.length > 16) t = t.slice(0, 15) + "…"
+      titles.push(t)
+    }
+    const notes = titles.length
+      ? titles.map((t) => "· " + t).join("\n")
+      : ""
+    return { releaseDate: dm ? dm[1] : "", notes }
+  } catch (e) {
+    return { notes: "", releaseDate: "" }
+  }
+}
+
 function human(n) {
   if (n < 1024) return `${n}B`
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)}KB`
@@ -84,7 +142,10 @@ function main() {
   }
   const base = String(arg("base", DEFAULT_BASE))
   const sharecode = String(arg("sharecode", DEFAULT_SHARECODE))
-  const notes = String(arg("notes", ""))
+  // v1.23.21：notes 未显式给定时，自动从变更履历提取本版简介；发布日期同理。
+  const releaseInfo = readReleaseInfo(version)
+  const notes = String(arg("notes", "")) || releaseInfo.notes
+  const releaseDate = String(arg("release-date", "")) || releaseInfo.releaseDate
   let prevPath = String(arg("prev", ""))
   const out = path.join(DIST, "update.json")
 
@@ -147,14 +208,31 @@ function main() {
   }
   const minShell = String(arg("min-shell", "")) || prevMinShell || inheritMinShell
 
+  // v1.23.2：需要重装壳时，旧客户端要在应用内直接拉新版 APK。
+  // 把安装包的名字 / 大小 / SHA-1 一并写进清单，客户端就不必猜文件名，
+  // 也能在下载后做完整性校验（见 ApkInstaller.java）。
+  // 注意：发布流程里 APK 是在 build-apk 之后才拷进 dist 的，所以第一次生成
+  // 清单（步骤 4）通常没有 apk 字段，投包后的第二次生成（步骤 7）才会带上。
+  let apk = null
+  const apkName = `billiards-cn-v${version}.apk`
+  const apkPath = path.join(DIST, apkName)
+  if (fs.existsSync(apkPath)) {
+    const st = fs.statSync(apkPath)
+    if (st.isFile() && st.size > 0) {
+      apk = { version, name: apkName, size: st.size, sha1: sha1(apkPath) }
+    }
+  }
+
   const manifest = {
     app: "billiards-cn",
     version,
     build: String(arg("build", "")) || buildStamp(),
     generated: new Date().toISOString(),
+    releaseDate,
     base,
     sharecode,
     ...(minShell ? { minShell } : {}),
+    ...(apk ? { apk } : {}),
     notes,
     totalBytes: total,
     files,
@@ -163,8 +241,11 @@ function main() {
 
   fs.writeFileSync(out, JSON.stringify(manifest, null, 2) + "\n")
 
-  // 内置基线不需要 base/sharecode（客户端只拿它做本地哈希比对），但保留同构便于复用同一套解析
+  // 内置基线不需要 base/sharecode（客户端只拿它做本地哈希比对），但保留同构便于复用同一套解析。
+  // apk 字段也去掉：基线描述的是「包内自带的内容」，不该指向外部安装包
+  // （重装壳升级只用服务端 update.json 里的 apk 信息）。
   const baseManifest = { ...manifest, base: "", sharecode: "" }
+  delete baseManifest.apk
   fs.writeFileSync(path.join(DIST, "ota-base.json"), JSON.stringify(baseManifest) + "\n")
 
   console.log(`✓ ${out}`)

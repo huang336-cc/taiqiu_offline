@@ -7,7 +7,7 @@ v1.18.3 弹窗重写 + 偶发不弹窗修复的静态回归测试。
 "对比色 bug / 偶发不弹窗"的根因约束固化下来，防止后续版本回退：
 
   1. ThemedDialog 必须用 setView 自绘，不得再用系统 setTitle/setMessage/setButton；
-  2. 背景与文字色必须来自同一个 Palette 对象（色对同源），三主题浅深配对正确；
+  2. 背景与文字色必须来自同一个 Palette 对象（色对同源），五主题浅深配对正确；
   3. 弹窗宽度必须有 dp 上限（小弹窗）；
   4. HotUpdater 不得再有 `if (busy) return;` 吞弹窗；
   5. busy 期间手动检查必须记 pendingManualCheck 并在 finally 补跑。
@@ -60,7 +60,7 @@ ok("标题色用 p.title", "tv.setTextColor(p.title)" in dlg)
 ok("正文色用 p.text", "tv.setTextColor(p.text)" in dlg)
 ok("主按钮文字用 p.btnInk", "btn.setTextColor(p.btnInk)" in dlg)
 ok("次按钮文字用 p.btnBg", "btn.setTextColor(p.btnBg)" in dlg)
-# 三主题浅深配对：ivory 浅底深字；felt/midnight 深底浅字
+# 五主题浅深配对：ivory/mist 浅底深字；felt/midnight/abyss 深底浅字
 def palette_pair(body):
     """返回 (bgTop, text) 两个 ARGB int。"""
     m = re.search(r"(?:new Palette\(\s*)?(0x[0-9A-Fa-f]+),\s*(0x[0-9A-Fa-f]+),\s*(0x[0-9A-Fa-f]+),\s*(0x[0-9A-Fa-f]+),\s*(0x[0-9A-Fa-f]+)", body)
@@ -76,7 +76,8 @@ def lum(argb):
     return 0.299 * r + 0.587 * g + 0.114 * b
 
 
-for theme, bg_light in (("felt", False), ("midnight", False), ("ivory", True)):
+for theme, bg_light in (("felt", False), ("midnight", False), ("abyss", False),
+                        ("mist", True), ("ivory", True)):
     if theme == "ivory":
         # ivory 是 paletteFor 末尾的默认 return，取最后一个 new Palette(...)
         blocks = re.findall(r"return new Palette\((.*?)\);", dlg, re.S)

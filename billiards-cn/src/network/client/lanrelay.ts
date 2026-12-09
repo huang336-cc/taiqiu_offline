@@ -214,8 +214,13 @@ export class LanRelay implements MessageRelay {
     private readonly role: "host" | "join",
     private readonly peerHost: string,
     private readonly ruletype: string,
-    private readonly container: Container
-  ) {}
+    private readonly container: Container,
+    /** v1.23.32：首页已建好房时带过来的实际端口。Java 复用已运行的服务端
+     *  会回 port=-1，此时用这个端口连 127.0.0.1，避免退回默认 24816。 */
+    private readonly portHint = 0
+  ) {
+    if (portHint > 0 && portHint <= 65535) this.roomPort = portHint
+  }
 
   public subscribe(
     _channel: string,
@@ -496,6 +501,14 @@ export class LanRelay implements MessageRelay {
       // 端口：非 -1 且落在 1..65535 才更新。
       const validPort = s.port > 0 && s.port <= 65535
       if (validPort) this.roomPort = s.port
+      // v1.23.32：首页建房后跳进来时，Java 只在「服务端已在跑」时回 -1；
+      // 这时用首页带过来的实际端口，否则 24816 被占用过就会连错端口。
+      const connectPort =
+        validPort || this.portHint <= 0 || this.portHint > 65535
+          ? validPort
+            ? s.port
+            : LAN_DEFAULT_PORT
+          : this.portHint
       // v1.3.69：started 事件由 Java 端在 bind 成功时**同步**带回 ip/iface/
       // hasWifiIface/error 字段（与 LanBridge.lanInfo() 同源算法）。我们把它
       // 一次性喂给 showRoomInfo，避免再异步调 JSBridge —— v1.3.67/68 实测
@@ -513,7 +526,7 @@ export class LanRelay implements MessageRelay {
         this.scheduleIpRetry(800)
         this.scheduleIpRetry(2000)
       }
-      this.connect("127.0.0.1", s.port)
+      this.connect("127.0.0.1", connectPort)
     } else if (s.k === "startfail") {
       this.dismissRoom()
       this.notify("局域网对战", `创建房间失败：${s.reason ?? "端口被占用"}`)

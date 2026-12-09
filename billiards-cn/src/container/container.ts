@@ -460,7 +460,13 @@ try {
       // v1.11.0 录像式回放：本杆球停，抓末帧并封存这一杆的真实帧序列。
       this.frameRecorder.end(this.table)
       this.eventQueue.push(new StationaryEvent())
+      // v1.23.30：回合结束（球全停）即收起球杆与它在台呢上的投影。
+      // 旧代码只把 hittingAnimation 置 false，而真正的收杆（含阴影）要等
+      // cue.update() 里 t>=STROKE_END_T 才触发；轻杆 / 短距离球在 t<3 前就停，
+      // 收杆永远轮不到，一根杆影就留在台面中间（用户截图所报）。这里在球停的
+      // 同一帧显式收起，下一回合 aimMode() 会重新亮出并复位位置。
       this.table.cue.hittingAnimation = false
+      this.table.cue.hideCue()
     }
     // v1.3.20：每帧把监听者同步到相机，实现 3D 空间音频随视角变化
     this.sound.updateListener(this.view.camera?.camera)

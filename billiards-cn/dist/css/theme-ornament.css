@@ -1,0 +1,933 @@
+/* ==========================================================================
+   theme-ornament.css — 主题「装饰层」（v1.23.7）
+   --------------------------------------------------------------------------
+   theme-shape.css 解决的是「轮廓」：圆角 / 切角 / 边框 / 双线。
+   本文件再往上一层，补「装饰与细节」——让同一套界面在不同主题下连
+   排版语言都不同：
+
+     · ivory    分组编号 P.01、四角裁切标、点线分隔、书页折角、印刷下划线
+     · mist     圆形徽章编号、卡片左侧色条、柔和长分隔线、胶囊刻度尺
+     · felt     N°01 金编号、四角金线、金点虚线、菱形眉标、金色下划线
+     · abyss    [01] 等宽编号、右侧刻度尺、四角十字、蓝色发丝线
+     · midnight //01 青编号、角标 + 竖向网格、切角编号牌、青色下划线
+
+   约束
+   1. 只画装饰（伪元素 / 背景 / 描边），不改 padding 与盒模型尺寸，
+      可点区域与换行行为保持不变（range 除外，见 §9 说明）；
+   2. 伪元素占用先查：.setting-group::before 被 felt/abyss 用于顶线，
+      .hero::before/::after、.mode-card::before、.btn-primary::after 已被占用，
+      本文件只用仍空闲的 ::after / 独立元素；
+   3. 分区编号依赖 CSS counter，纯视觉，不影响 DOM 与无障碍朗读；
+   4. 颜色一律「主题变量 + 字面量兜底」，深色主题不借用浅色主题的色值。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   0. 公共：设置页分区自动编号
+   --------------------------------------------------------------------------
+   通过 counter 给 9 个设置分组自动编号，各主题在 §1~§5 里决定编号长什么样。
+   编号绝对定位在标题右端，不参与文本流，不挤压标题。 */
+#screen-settings .scroll {
+  counter-reset: sg;
+}
+
+#screen-settings .setting-group {
+  counter-increment: sg;
+}
+
+#screen-settings .setting-group h3 {
+  position: relative;
+  padding-right: 56px;
+}
+
+#screen-settings .setting-group h3::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.10em;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   1. ivory｜象牙纸 —— 印刷品细节
+   -------------------------------------------------------------------------- */
+
+/* 页码式编号：P.01，前缀一条细竖线，像书页页脚 */
+html[data-ui-theme="ivory"] #screen-settings .setting-group h3::after {
+  content: "P." counter(sg, decimal-leading-zero);
+  padding-left: 8px;
+  border-left: 1px solid rgba(74, 58, 30, 0.20);
+  color: rgba(74, 58, 30, 0.44);
+}
+
+/* 四角裁切标：印刷厂切纸用的 L 形角线，贴在卡片内侧 */
+html[data-ui-theme="ivory"] body .app .setting-group::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(74, 58, 30, 0.22), rgba(74, 58, 30, 0.22)),
+    linear-gradient(rgba(74, 58, 30, 0.22), rgba(74, 58, 30, 0.22)),
+    linear-gradient(rgba(74, 58, 30, 0.22), rgba(74, 58, 30, 0.22)),
+    linear-gradient(rgba(74, 58, 30, 0.22), rgba(74, 58, 30, 0.22)),
+    linear-gradient(rgba(74, 58, 30, 0.22), rgba(74, 58, 30, 0.22)),
+    linear-gradient(rgba(74, 58, 30, 0.22), rgba(74, 58, 30, 0.22)),
+    linear-gradient(rgba(74, 58, 30, 0.22), rgba(74, 58, 30, 0.22)),
+    linear-gradient(rgba(74, 58, 30, 0.22), rgba(74, 58, 30, 0.22));
+  background-size:
+    7px 1px, 1px 7px,
+    7px 1px, 1px 7px,
+    7px 1px, 1px 7px,
+    7px 1px, 1px 7px;
+  background-position:
+    left top, left top,
+    right top, right top,
+    left bottom, left bottom,
+    right bottom, right bottom;
+  background-repeat: no-repeat;
+}
+
+/* 行与行之间用点线，像表格的引导线 */
+html[data-ui-theme="ivory"] body .app .setting-row + .setting-row {
+  border-top: 1px dotted rgba(74, 58, 30, 0.16);
+}
+
+/* 首页分区线改成印刷点线 */
+html[data-ui-theme="ivory"] #screen-home .block-head .rule {
+  height: 1px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(74, 58, 30, 0.30) 0 3px,
+    transparent 3px 7px
+  );
+}
+
+/* 编号牌：方框 + 墨线，像杂志栏目号 */
+html[data-ui-theme="ivory"] #screen-home .step {
+  padding: 1px 5px 2px;
+  border: 1px solid rgba(74, 58, 30, 0.34);
+  border-radius: 1px;
+  background: rgba(255, 253, 247, 0.55);
+  font-size: 10px;
+  letter-spacing: 0.10em;
+}
+
+/* 眉标小点改方块 */
+html[data-ui-theme="ivory"] #screen-home .eyebrow i {
+  width: 4px;
+  height: 4px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 玩法卡右下角折角：书页翻起的角 */
+html[data-ui-theme="ivory"] #screen-home .mode-card::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border-width: 0 0 11px 11px;
+  border-style: solid;
+  border-color: transparent transparent rgba(74, 58, 30, 0.24) transparent;
+  pointer-events: none;
+}
+
+/* 大标题：印刷下划线（双线，靠背景绘制，不占高度） */
+html[data-ui-theme="ivory"] body #screen-home .hero-title span {
+  padding-bottom: 5px !important;
+  background-image:
+    linear-gradient(90deg, rgba(74, 58, 30, 0.62), rgba(74, 58, 30, 0.62)),
+    linear-gradient(90deg, rgba(74, 58, 30, 0.24), rgba(74, 58, 30, 0.24)) !important;
+  background-size: 100% 1px, 100% 1px !important;
+  background-position: 0 calc(100% - 3px), 0 100% !important;
+  background-repeat: no-repeat !important;
+}
+
+/* 品牌章：双线方印 */
+html[data-ui-theme="ivory"] #screen-home .brand-mark {
+  border-radius: 2px;
+  border-color: rgba(74, 58, 30, 0.30);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 253, 247, 0.85),
+    inset 0 0 0 3px rgba(74, 58, 30, 0.14);
+}
+
+/* 开始按钮：内圈双线，像钢印 */
+html[data-ui-theme="ivory"] #screen-home #btnStart {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 253, 247, 0.35),
+    inset 0 0 0 3px rgba(74, 58, 30, 0.16),
+    0 16px 32px -18px rgba(74, 58, 30, 0.45);
+}
+
+html[data-ui-theme="ivory"] #screen-home .theme-dots {
+  box-shadow: inset 0 0 0 1px rgba(74, 58, 30, 0.18);
+}
+
+/* --------------------------------------------------------------------------
+   2. mist｜雾霭青灰 —— 软胶面板细节
+   -------------------------------------------------------------------------- */
+
+/* 圆形徽章编号 */
+html[data-ui-theme="mist"] #screen-settings .setting-group h3::after {
+  content: counter(sg, decimal-leading-zero);
+  top: -1px;
+  width: 21px;
+  height: 21px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(74, 117, 104, 0.10);
+  color: rgba(74, 117, 104, 0.82);
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+}
+
+/* 卡片左侧色条：软胶面板的状态灯带 */
+html[data-ui-theme="mist"] body .app .setting-group::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 16px;
+  bottom: 16px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(
+    180deg,
+    rgba(74, 117, 104, 0.0),
+    rgba(74, 117, 104, 0.42) 18%,
+    rgba(74, 117, 104, 0.42) 82%,
+    rgba(74, 117, 104, 0.0)
+  );
+  pointer-events: none;
+}
+
+/* 首页分区线：柔和长渐隐，末端不到边 */
+html[data-ui-theme="mist"] #screen-home .block-head .rule {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(74, 117, 104, 0.22),
+    rgba(74, 117, 104, 0.06) 70%,
+    transparent
+  );
+}
+
+/* 分区号：淡色大号数字，弱化层级 */
+html[data-ui-theme="mist"] #screen-home .step {
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(74, 117, 104, 0.55);
+  letter-spacing: 0.02em;
+}
+
+/* 眉标小点：改成细长胶囊 */
+html[data-ui-theme="mist"] #screen-home .eyebrow i {
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+/* 玩法卡：选中态加一圈内描边，像软胶按键被按下 */
+html[data-ui-theme="mist"] #screen-home .mode-card.selected {
+  box-shadow:
+    0 14px 30px -22px rgba(26, 35, 32, 0.7),
+    inset 0 0 0 1px rgba(74, 117, 104, 0.24),
+    inset 0 2px 6px rgba(74, 117, 104, 0.10);
+}
+
+html[data-ui-theme="mist"] #screen-home .brand-mark {
+  border-radius: 16px;
+  border-color: transparent;
+  background: linear-gradient(155deg, rgba(74, 117, 104, 0.16), rgba(74, 117, 104, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* 开始按钮：顶部柔光弧 */
+html[data-ui-theme="mist"] #screen-home #btnStart {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 10px 18px -12px rgba(255, 255, 255, 0.55),
+    0 14px 30px -16px rgba(74, 117, 104, 0.55);
+}
+
+/* --------------------------------------------------------------------------
+   3. felt｜墨绿绒 —— 绒布与金属细节
+   -------------------------------------------------------------------------- */
+
+/* N°01 编号 */
+html[data-ui-theme="felt"] #screen-settings .setting-group h3::after {
+  content: "N°" counter(sg, decimal-leading-zero);
+  color: rgba(217, 178, 100, 0.72);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+}
+
+/* 四角金线角标 */
+html[data-ui-theme="felt"] body .app .setting-group::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(217, 178, 100, 0.42), rgba(217, 178, 100, 0.42)),
+    linear-gradient(rgba(217, 178, 100, 0.42), rgba(217, 178, 100, 0.42)),
+    linear-gradient(rgba(217, 178, 100, 0.42), rgba(217, 178, 100, 0.42)),
+    linear-gradient(rgba(217, 178, 100, 0.42), rgba(217, 178, 100, 0.42)),
+    linear-gradient(rgba(217, 178, 100, 0.42), rgba(217, 178, 100, 0.42)),
+    linear-gradient(rgba(217, 178, 100, 0.42), rgba(217, 178, 100, 0.42)),
+    linear-gradient(rgba(217, 178, 100, 0.42), rgba(217, 178, 100, 0.42)),
+    linear-gradient(rgba(217, 178, 100, 0.42), rgba(217, 178, 100, 0.42));
+  background-size:
+    9px 1px, 1px 9px,
+    9px 1px, 1px 9px,
+    9px 1px, 1px 9px,
+    9px 1px, 1px 9px;
+  background-position:
+    left top, left top,
+    right top, right top,
+    left bottom, left bottom,
+    right bottom, right bottom;
+  background-repeat: no-repeat;
+}
+
+/* 行之间：金点虚线 */
+html[data-ui-theme="felt"] body .app .setting-row + .setting-row {
+  border-top: 1px dashed rgba(217, 178, 100, 0.20);
+}
+
+/* 首页分区线：金色渐隐 */
+html[data-ui-theme="felt"] #screen-home .block-head .rule {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(217, 178, 100, 0.55),
+    rgba(217, 178, 100, 0.10) 72%,
+    transparent
+  );
+}
+
+/* 分区号：金色描边小牌 */
+html[data-ui-theme="felt"] #screen-home .step {
+  padding: 1px 5px 2px;
+  border: 1px solid rgba(217, 178, 100, 0.40);
+  border-radius: 3px;
+  background: rgba(217, 178, 100, 0.07);
+  font-size: 10px;
+}
+
+/* 眉标小点：菱形 */
+html[data-ui-theme="felt"] #screen-home .eyebrow i {
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
+/* 玩法卡：右上角金点 + 选中时更亮 */
+html[data-ui-theme="felt"] #screen-home .mode-card::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(217, 178, 100, 0.45);
+  box-shadow: 0 0 6px rgba(217, 178, 100, 0.5);
+  pointer-events: none;
+}
+
+html[data-ui-theme="felt"] #screen-home .mode-card.selected::after {
+  background: #e6c887;
+  box-shadow: 0 0 10px rgba(230, 200, 135, 0.9);
+}
+
+/* 大标题：金色下划线，两端渐隐 */
+html[data-ui-theme="felt"] body #screen-home .hero-title span {
+  padding-bottom: 5px !important;
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    rgba(217, 178, 100, 0.9) 12%,
+    rgba(217, 178, 100, 0.9) 88%,
+    transparent
+  ) !important;
+  background-size: 100% 2px !important;
+  background-position: 0 100% !important;
+  background-repeat: no-repeat !important;
+}
+
+/* 品牌章：金边 + 顶部高光 */
+html[data-ui-theme="felt"] #screen-home .brand-mark {
+  border-color: rgba(217, 178, 100, 0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 14px -6px rgba(217, 178, 100, 0.55);
+}
+
+/* 开始按钮：金色外描边，像奖杯铭牌 */
+html[data-ui-theme="felt"] #screen-home #btnStart {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 0 0 1px rgba(28, 20, 5, 0.18),
+    0 0 0 1px rgba(217, 178, 100, 0.45),
+    0 16px 34px -16px rgba(217, 178, 100, 0.55);
+}
+
+html[data-ui-theme="felt"] #screen-home .theme-dots {
+  border-color: rgba(217, 178, 100, 0.30);
+}
+
+/* --------------------------------------------------------------------------
+   4. abyss｜深海靛蓝 —— 仪器面板细节
+   -------------------------------------------------------------------------- */
+
+/* [01] 等宽编号 */
+html[data-ui-theme="abyss"] #screen-settings .setting-group h3::after {
+  content: "[" counter(sg, decimal-leading-zero) "]";
+  color: rgba(79, 143, 208, 0.78);
+  letter-spacing: 0.06em;
+}
+
+/* 四角十字准星 */
+html[data-ui-theme="abyss"] body .app .setting-group::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(79, 143, 208, 0.42), rgba(79, 143, 208, 0.42)),
+    linear-gradient(rgba(79, 143, 208, 0.42), rgba(79, 143, 208, 0.42)),
+    linear-gradient(rgba(79, 143, 208, 0.42), rgba(79, 143, 208, 0.42)),
+    linear-gradient(rgba(79, 143, 208, 0.42), rgba(79, 143, 208, 0.42)),
+    linear-gradient(rgba(79, 143, 208, 0.42), rgba(79, 143, 208, 0.42)),
+    linear-gradient(rgba(79, 143, 208, 0.42), rgba(79, 143, 208, 0.42)),
+    linear-gradient(rgba(79, 143, 208, 0.42), rgba(79, 143, 208, 0.42)),
+    linear-gradient(rgba(79, 143, 208, 0.42), rgba(79, 143, 208, 0.42));
+  background-size:
+    7px 1px, 1px 7px,
+    7px 1px, 1px 7px,
+    7px 1px, 1px 7px,
+    7px 1px, 1px 7px;
+  background-position:
+    left top, left top,
+    right top, right top,
+    left bottom, left bottom,
+    right bottom, right bottom;
+  background-repeat: no-repeat;
+}
+
+/* 行之间：极淡的发丝线，不打断仪表读数感 */
+html[data-ui-theme="abyss"] body .app .setting-row + .setting-row {
+  border-top: 1px solid rgba(79, 143, 208, 0.10);
+}
+
+/* 首页分区线：蓝色发丝线，右端一小段加亮 */
+html[data-ui-theme="abyss"] #screen-home .block-head .rule {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(79, 143, 208, 0.48),
+    rgba(79, 143, 208, 0.10) 66%,
+    transparent
+  );
+}
+
+/* 分区号：左侧竖读数条 */
+html[data-ui-theme="abyss"] #screen-home .step {
+  padding-left: 6px;
+  border-left: 2px solid rgba(79, 143, 208, 0.62);
+  font-size: 10px;
+  letter-spacing: 0.10em;
+}
+
+/* 眉标小点：竖向刻度 */
+html[data-ui-theme="abyss"] #screen-home .eyebrow i {
+  width: 2px;
+  height: 9px;
+  border-radius: 1px;
+  box-shadow: 0 0 6px rgba(79, 143, 208, 0.7);
+}
+
+/* 玩法卡：左上角双刻度 */
+html[data-ui-theme="abyss"] #screen-home .mode-card::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 7px;
+  width: 8px;
+  height: 3px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(79, 143, 208, 0.55), rgba(79, 143, 208, 0.55)),
+    linear-gradient(rgba(79, 143, 208, 0.30), rgba(79, 143, 208, 0.30));
+  background-size: 8px 1px, 5px 1px;
+  background-position: 0 0, 0 2px;
+  background-repeat: no-repeat;
+}
+
+/* 大标题：蓝色细线 + 右端一小段加亮（像仪表刻度） */
+html[data-ui-theme="abyss"] body #screen-home .hero-title span {
+  padding-bottom: 5px !important;
+  background-image: linear-gradient(
+    90deg,
+    rgba(79, 143, 208, 0.78),
+    rgba(79, 143, 208, 0.78) 28%,
+    rgba(79, 143, 208, 0.16) 28%,
+    rgba(79, 143, 208, 0.16)
+  ) !important;
+  background-size: 100% 2px !important;
+  background-position: 0 100% !important;
+  background-repeat: no-repeat !important;
+}
+
+html[data-ui-theme="abyss"] #screen-home .brand-mark {
+  border-radius: 3px;
+  border-color: rgba(79, 143, 208, 0.40);
+  box-shadow: inset 0 1px 0 rgba(79, 143, 208, 0.22);
+}
+
+/* 开始按钮：顶部亮条 + 内扫光 */
+html[data-ui-theme="abyss"] #screen-home #btnStart {
+  box-shadow:
+    inset 0 2px 0 rgba(79, 143, 208, 0.85),
+    inset 0 0 22px rgba(16, 48, 88, 0.35),
+    0 16px 32px -18px rgba(8, 18, 32, 0.85);
+}
+
+html[data-ui-theme="abyss"] #screen-home .theme-dots {
+  box-shadow: inset 0 1px 0 rgba(79, 143, 208, 0.28);
+}
+
+/* --------------------------------------------------------------------------
+   5. midnight｜赛博霓虹 —— 切角 + 网格 + 角标
+   -------------------------------------------------------------------------- */
+
+/* //01 青色编号 */
+html[data-ui-theme="midnight"] #screen-settings .setting-group h3::after {
+  content: "//" counter(sg, decimal-leading-zero);
+  color: #46e6c4;
+  font-size: 9px;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 8px rgba(70, 230, 196, 0.75);
+}
+
+/* 四角角标 + 竖向网格：角标列在前面，网格铺满整块 */
+html[data-ui-theme="midnight"] body .app .setting-group::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(70, 230, 196, 0.55), rgba(70, 230, 196, 0.55)),
+    linear-gradient(rgba(70, 230, 196, 0.55), rgba(70, 230, 196, 0.55)),
+    linear-gradient(rgba(70, 230, 196, 0.55), rgba(70, 230, 196, 0.55)),
+    linear-gradient(rgba(70, 230, 196, 0.55), rgba(70, 230, 196, 0.55)),
+    linear-gradient(rgba(70, 230, 196, 0.55), rgba(70, 230, 196, 0.55)),
+    linear-gradient(rgba(70, 230, 196, 0.55), rgba(70, 230, 196, 0.55)),
+    linear-gradient(rgba(70, 230, 196, 0.55), rgba(70, 230, 196, 0.55)),
+    linear-gradient(rgba(70, 230, 196, 0.55), rgba(70, 230, 196, 0.55)),
+    repeating-linear-gradient(
+      90deg,
+      rgba(139, 114, 255, 0.055) 0 1px,
+      transparent 1px 22px
+    );
+  background-size:
+    12px 1px, 1px 12px,
+    12px 1px, 1px 12px,
+    12px 1px, 1px 12px,
+    12px 1px, 1px 12px,
+    auto;
+  background-position:
+    left top, left top,
+    right top, right top,
+    left bottom, left bottom,
+    right bottom, right bottom,
+    0 0;
+  background-repeat: no-repeat;
+}
+
+/* 首页分区线：青紫渐变，右端断开，像数据流 */
+html[data-ui-theme="midnight"] #screen-home .block-head .rule {
+  height: 1px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(70, 230, 196, 0.55) 0 14px,
+    transparent 14px 18px
+  ),
+  linear-gradient(90deg, rgba(139, 114, 255, 0.42), transparent);
+}
+
+/* 分区号：切角编号牌 + 发光 */
+html[data-ui-theme="midnight"] #screen-home .step {
+  padding: 1px 6px 2px;
+  color: #eafcff;
+  background: rgba(139, 114, 255, 0.20);
+  border: 1px solid rgba(70, 230, 196, 0.50);
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 70% 100%, 0 100%);
+  box-shadow: 0 0 10px -2px rgba(70, 230, 196, 0.55);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+/* 眉标小点：硬边小方块 */
+html[data-ui-theme="midnight"] #screen-home .eyebrow i {
+  width: 4px;
+  height: 4px;
+  border-radius: 0;
+  box-shadow: 0 0 10px rgba(70, 230, 196, 0.95);
+}
+
+/* 玩法卡：右上角取景框角标 */
+html[data-ui-theme="midnight"] #screen-home .mode-card::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(70, 230, 196, 0.42), rgba(70, 230, 196, 0.42)),
+    linear-gradient(rgba(70, 230, 196, 0.42), rgba(70, 230, 196, 0.42)),
+    linear-gradient(rgba(139, 114, 255, 0.34), rgba(139, 114, 255, 0.34)),
+    linear-gradient(rgba(139, 114, 255, 0.34), rgba(139, 114, 255, 0.34));
+  background-size: 8px 1px, 1px 8px, 8px 1px, 1px 8px;
+  background-position: right top, right top, left bottom, left bottom;
+  background-repeat: no-repeat;
+}
+
+/* 大标题：青色发光下划线 + 未端短块 */
+html[data-ui-theme="midnight"] body #screen-home .hero-title span {
+  padding-bottom: 6px !important;
+  background-image:
+    linear-gradient(90deg, #46e6c4, rgba(70, 230, 196, 0.15)),
+    linear-gradient(90deg, rgba(139, 114, 255, 0.75), rgba(139, 114, 255, 0)) !important;
+  background-size: 100% 2px, 100% 1px !important;
+  background-position: 0 100%, 0 calc(100% - 3px) !important;
+  background-repeat: no-repeat !important;
+  text-shadow: 0 0 22px rgba(70, 230, 196, 0.35);
+}
+
+html[data-ui-theme="midnight"] #screen-home .brand-mark {
+  border-radius: 0;
+  border-color: rgba(70, 230, 196, 0.45);
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 70% 100%, 0 100%);
+  box-shadow: 0 0 16px -4px rgba(70, 230, 196, 0.65);
+}
+
+/* 开始按钮：斜向扫描纹 + 外发光 */
+html[data-ui-theme="midnight"] #screen-home #btnStart {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(10, 12, 26, 0.22) 0 4px,
+      transparent 4px 11px
+    ),
+    linear-gradient(180deg, var(--brass-hi) 0%, var(--brass) 52%, var(--brass-lo) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(70, 230, 196, 0.55),
+    0 0 28px -6px rgba(70, 230, 196, 0.55);
+}
+
+html[data-ui-theme="midnight"] #screen-home .icon-btn {
+  border-color: rgba(70, 230, 196, 0.30);
+  box-shadow: 0 0 14px -6px rgba(139, 114, 255, 0.75);
+}
+
+/* --------------------------------------------------------------------------
+   6. 设置页下拉：统一自绘箭头
+   --------------------------------------------------------------------------
+   此前只改了边框与底色，箭头仍是系统原生，深色主题下尤其突兀。
+   用 CSS 三角画 V 形，appearance:none 去掉原生箭头；点击行为不变。 */
+html body .app .setting-row select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 26px;
+  background-repeat: no-repeat;
+}
+
+html[data-ui-theme="ivory"] body .app .setting-row select {
+  background-image:
+    linear-gradient(45deg, transparent 50%, rgba(74, 58, 30, 0.65) 50%),
+    linear-gradient(135deg, rgba(74, 58, 30, 0.65) 50%, transparent 50%);
+  background-position: calc(100% - 14px) calc(50% + 1px), calc(100% - 9px) calc(50% + 1px);
+  background-size: 5px 5px, 5px 5px;
+}
+
+html[data-ui-theme="mist"] body .app .setting-row select {
+  background-image:
+    linear-gradient(45deg, transparent 50%, rgba(74, 117, 104, 0.85) 50%),
+    linear-gradient(135deg, rgba(74, 117, 104, 0.85) 50%, transparent 50%);
+  background-position: calc(100% - 14px) calc(50% + 1px), calc(100% - 9px) calc(50% + 1px);
+  background-size: 5px 5px, 5px 5px;
+}
+
+html[data-ui-theme="felt"] body .app .setting-row select {
+  background-image:
+    linear-gradient(45deg, transparent 50%, rgba(217, 178, 100, 0.85) 50%),
+    linear-gradient(135deg, rgba(217, 178, 100, 0.85) 50%, transparent 50%);
+  background-position: calc(100% - 14px) calc(50% + 1px), calc(100% - 9px) calc(50% + 1px);
+  background-size: 5px 5px, 5px 5px;
+}
+
+html[data-ui-theme="abyss"] body .app .setting-row select {
+  background-image:
+    linear-gradient(45deg, transparent 50%, rgba(79, 143, 208, 0.90) 50%),
+    linear-gradient(135deg, rgba(79, 143, 208, 0.90) 50%, transparent 50%);
+  background-position: calc(100% - 14px) calc(50% + 1px), calc(100% - 9px) calc(50% + 1px);
+  background-size: 5px 5px, 5px 5px;
+}
+
+html[data-ui-theme="midnight"] body .app .setting-row select {
+  background-image:
+    linear-gradient(45deg, transparent 50%, #46e6c4 50%),
+    linear-gradient(135deg, #46e6c4 50%, transparent 50%);
+  background-position: calc(100% - 14px) calc(50% + 1px), calc(100% - 9px) calc(50% + 1px);
+  background-size: 5px 5px, 5px 5px;
+}
+
+/* 聚焦态：统一用强调色描边，键盘操作可见 */
+html body .app .setting-row select:focus-visible {
+  border-color: var(--ui-accent, #8c6822);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent, #8c6822) 22%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   7. 滑块：轨刻度 + 主题化把手
+   --------------------------------------------------------------------------
+   原样式只设了 accent-color，轨道在深色主题下几乎不可见，也留不住主题性格。
+   改为自绘轨道与把手：input 自身高度不变（22px），只把可绘制的轨道压细，
+   因此不影响行高与布局。 */
+html body .app input.range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+html body .app input.range::-webkit-slider-runnable-track {
+  height: 4px;
+  border: none;
+  border-radius: 2px;
+  background-color: var(--ui-field-bg, rgba(25, 29, 26, 0.10));
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.22) 0 1px,
+    transparent 1px 9px
+  );
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+html body .app input.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--ui-accent, #8c6822);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+
+/* ivory：方形刻度把手，像铅笔在纸上标记 */
+html[data-ui-theme="ivory"] body .app input.range::-webkit-slider-thumb {
+  border-radius: 1px;
+  background: #4a3a1e;
+  box-shadow: 0 0 0 1px rgba(255, 253, 247, 0.9);
+}
+
+/* mist：胶囊轨道 + 白色圆把手 */
+html[data-ui-theme="mist"] body .app input.range::-webkit-slider-runnable-track {
+  background-color: rgba(74, 117, 104, 0.14);
+  background-image: none;
+}
+
+html[data-ui-theme="mist"] body .app input.range::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  background: #fdfefd;
+  box-shadow:
+    0 0 0 1px rgba(74, 117, 104, 0.18),
+    0 2px 6px -1px rgba(26, 35, 32, 0.35);
+}
+
+/* felt：金色胶囊把手 */
+html[data-ui-theme="felt"] body .app input.range::-webkit-slider-runnable-track {
+  background-color: rgba(0, 0, 0, 0.34);
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(217, 178, 100, 0.22) 0 1px,
+    transparent 1px 9px
+  );
+}
+
+html[data-ui-theme="felt"] body .app input.range::-webkit-slider-thumb {
+  width: 15px;
+  height: 9px;
+  margin-top: -2.5px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #e6c887, #c49b45);
+  box-shadow: 0 0 0 1px rgba(28, 20, 5, 0.35), 0 0 10px -2px rgba(217, 178, 100, 0.8);
+}
+
+/* abyss：方形把手 + 蓝光 */
+html[data-ui-theme="abyss"] body .app input.range::-webkit-slider-runnable-track {
+  background-color: rgba(8, 18, 32, 0.6);
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(79, 143, 208, 0.30) 0 1px,
+    transparent 1px 9px
+  );
+}
+
+html[data-ui-theme="abyss"] body .app input.range::-webkit-slider-thumb {
+  width: 10px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 1px;
+  background: #9ec8ee;
+  box-shadow: 0 0 10px rgba(79, 143, 208, 0.85);
+}
+
+/* midnight：切角把手 + 青紫发光 */
+html[data-ui-theme="midnight"] body .app input.range::-webkit-slider-runnable-track {
+  background-color: rgba(10, 12, 26, 0.75);
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(70, 230, 196, 0.28) 0 1px,
+    transparent 1px 9px
+  );
+  box-shadow: inset 0 0 0 1px rgba(139, 114, 255, 0.22);
+}
+
+html[data-ui-theme="midnight"] body .app input.range::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 0;
+  background: #46e6c4;
+  box-shadow:
+    0 0 0 1px rgba(10, 12, 26, 0.9),
+    0 0 12px rgba(70, 230, 196, 0.9);
+}
+
+/* --------------------------------------------------------------------------
+   8. 开关：轨道纹理与把手
+   -------------------------------------------------------------------------- */
+html[data-ui-theme="ivory"] body .app .slider-ui {
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(74, 58, 30, 0.22);
+}
+
+html[data-ui-theme="ivory"] body .app .slider-ui::before {
+  border-radius: 0;
+  box-shadow: 0 0 0 1px rgba(74, 58, 30, 0.28);
+}
+
+html[data-ui-theme="felt"] body .app .slider-ui {
+  box-shadow: inset 0 0 0 1px rgba(217, 178, 100, 0.26);
+}
+
+html[data-ui-theme="felt"] body .app .switch input:checked + .slider-ui {
+  background: linear-gradient(180deg, #e6c887, #c49b45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 12px -3px rgba(217, 178, 100, 0.8);
+}
+
+html[data-ui-theme="felt"] body .app .switch input:checked + .slider-ui::before {
+  background: #1c1405;
+}
+
+html[data-ui-theme="abyss"] body .app .slider-ui {
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(79, 143, 208, 0.28);
+}
+
+html[data-ui-theme="abyss"] body .app .slider-ui::before {
+  border-radius: 1px;
+}
+
+html[data-ui-theme="abyss"] body .app .switch input:checked + .slider-ui {
+  box-shadow:
+    inset 0 2px 0 rgba(158, 200, 238, 0.55),
+    0 0 12px -3px rgba(79, 143, 208, 0.85);
+}
+
+html[data-ui-theme="midnight"] body .app .slider-ui {
+  border-radius: 1px;
+  box-shadow: inset 0 0 0 1px rgba(70, 230, 196, 0.32);
+}
+
+html[data-ui-theme="midnight"] body .app .switch input:checked + .slider-ui {
+  background: linear-gradient(90deg, rgba(139, 114, 255, 0.55), #46e6c4);
+  box-shadow: 0 0 14px rgba(70, 230, 196, 0.7);
+}
+
+html[data-ui-theme="midnight"] body .app .switch input:checked + .slider-ui::before {
+  background: #0a0c1a;
+}
+
+/* --------------------------------------------------------------------------
+   9. 首页球台主视觉：主题内框线
+   --------------------------------------------------------------------------
+   .hero 的 ::before / ::after 已被光晕与暗角占用，box-shadow 又被
+   home-v2.css 与各主题反复覆盖，所以用 outline + 负 offset 画一圈内框：
+   既不占布局，也不影响已有投影，且自动跟随圆角。 */
+html[data-ui-theme="ivory"] #screen-home .hero {
+  outline: 1px solid rgba(74, 58, 30, 0.18);
+  outline-offset: -7px;
+}
+
+html[data-ui-theme="felt"] #screen-home .hero {
+  outline: 1px solid rgba(217, 178, 100, 0.30);
+  outline-offset: -7px;
+}
+
+html[data-ui-theme="abyss"] #screen-home .hero {
+  outline: 1px solid rgba(79, 143, 208, 0.28);
+  outline-offset: -7px;
+}
+
+html[data-ui-theme="midnight"] #screen-home .hero {
+  outline: 1px solid rgba(70, 230, 196, 0.26);
+  outline-offset: -7px;
+}
+
+/* --------------------------------------------------------------------------
+   10. 窄屏兜底
+   --------------------------------------------------------------------------
+   ① 编号占位在窄屏收窄，避免把标题挤到换行；
+   ② 角标 / 网格内缩，避免压到 13px 的内边距文字；
+   ③ 大标题下划线在窄屏不额外加 padding，防止 hero 被推高。 */
+@media (max-width: 560px) {
+  #screen-settings .setting-group h3 {
+    padding-right: 46px;
+  }
+
+  html[data-ui-theme="ivory"] body .app .setting-group::after,
+  html[data-ui-theme="felt"] body .app .setting-group::after,
+  html[data-ui-theme="abyss"] body .app .setting-group::after,
+  html[data-ui-theme="midnight"] body .app .setting-group::after {
+    inset: 3px;
+  }
+
+  html[data-ui-theme="felt"] #screen-home .hero-title span,
+  html[data-ui-theme="abyss"] #screen-home .hero-title span,
+  html[data-ui-theme="midnight"] #screen-home .hero-title span {
+    padding-bottom: 3px;
+  }
+
+  html[data-ui-theme="midnight"] #screen-home .step {
+    padding: 0 4px 1px;
+  }
+}

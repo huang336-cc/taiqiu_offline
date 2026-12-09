@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.23.1-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.23.32-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.23.1** (2026-12-07)
+- Current version: **v1.23.32** (2026-12-10)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Duya (Chinese 9-ball with match scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -75,8 +75,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.23.1.apk` | Android installer, ~17 MB, Android 5.0+ |
-| `release-v1.23.1.zip` | Full release bundle: APK + frontend source + build output + release notes, ~87 MB |
+| `billiards-cn-v1.23.32.apk` | Android installer, ~17 MB, Android 5.0+ |
+| `release-v1.23.32.zip` | Full release bundle: APK + frontend source + build output + release notes, ~87 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -135,8 +135,11 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN play: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server).
 
-**Recent versions (v1.9 – v1.23)**
+**Recent versions (v1.9 – v1.23.32)**
 
+- **LAN room creation waits on the home screen (v1.23.32)**: "Create room" no longer jumps into the match page. The home screen starts the server and shows a "Room created" dialog with the `IP:port`, one-tap copy included. Once the opponent joins, the host enters the match with the actual port; cancelling stops the server. Three obsolete copy/paste hints were removed.
+- **Long-press far-view zoom slider (v1.23.31)**: a short tap on the top-right far-view button toggles the full-table view; a 0.4 s long press opens a distance slider, and sliding before lifting continuously zooms out/in (the default is the shortest distance). The "high break streak" badge no longer appears on the result screen.
+- **Scoreboard layouts & theme deepening (v1.23.24 – v1.23.30)**: three scoreboard styles (horizontal board / live bar / side rail) switchable in home Settings; time chips use contrast colours across all five themes and sit centred on top; five low-priority Settings hints removed; the cue shadow no longer lingers after a turn ends, and smart power is set automatically at the start of your turn based on the table.
 - **Five UI themes (v1.23.1)**: added **Mist** (cool light palette on stone green, no metallic accents) and **Abyss** (near-black blue with steel cyan, a restrained broadcast feel). The home screen now shows five theme dots, and Settings offers five options that wrap to two columns on narrow screens; Ivory, Felt green and Neon night keep their exact colours. The high / centre / low spin presets and the reset button in the cue-ball popup now follow the theme instead of hard-coded gold.
 - **Duya added (v1.23.0)**: the fourth home card switches from 3-Cushion to **Duya**, a Chinese 9-ball mode with match scoring. 1–9 are racked in a diamond, you must hit the lowest ball first, and potting the 9 legally wins the rack. Scoring happens once per rack: Big Gold +10, Small Gold +7, normal win +4, each foul gives the opponent +1, and a third foul in the same rack gives +2 more and ends the rack. Saves with `lastRule=threecushion` migrate automatically; the carom rules and old replays are kept, so old links still open.
 - **In-game language switch removed (v1.22.10)**: the gear → Settings page no longer lists Interface Language, so the first group is now Controls. The language is still read from the save, so players who picked English stay in English. The language entry in the home settings remains.

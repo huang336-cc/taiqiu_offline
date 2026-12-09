@@ -291,9 +291,9 @@
     "雾霭青灰": "Mist",
     "墨绿绒": "Felt green",
     "深海靛蓝": "Abyss",
-    "霓虹夜": "Neon night",
-    "切换大厅与对局界面的整体配色（象牙纸 / 雾霭青灰 / 墨绿绒 / 深海靛蓝 / 霓虹夜），选择会自动保存。":
-      "Sets the overall palette of the lobby and in-game UI (Ivory / Mist / Felt green / Abyss / Neon night); your choice is saved automatically.",
+    "赛博霓虹": "Cyber neon",
+    "切换大厅与对局界面的整体配色（象牙纸 / 雾霭青灰 / 墨绿绒 / 深海靛蓝 / 赛博霓虹），选择会自动保存。":
+      "Sets the overall palette of the lobby and in-game UI (Ivory / Mist / Felt green / Abyss / Cyber neon); your choice is saved automatically.",
     "面板透明度": "Panel opacity",
     "白球击球面板整体的透明度，调低后整块面板（含击球点圆点）淡化、不遮挡球台；局内设置也可调。":
       "Opacity of the whole shot panel. Lower it to fade the panel (including the contact dot) so it does not block the table; also adjustable in-game.",
@@ -477,18 +477,28 @@
       "Host (you break first)",
     "创建房间":
       "Create room",
-    "点这里后会给出一串本机地址，把它念给对方或让对方手抄。":
-      "Tap to get a local address, then read it out or let the other side copy it.",
+    "房间已创建":
+      "Room created",
+    "等待对方玩家加入…":
+      "Waiting for the other player…",
+    "把下面的地址告诉对方":
+      "Share this address with the other player",
+    "正在获取本机 IP…":
+      "Getting local IP…",
+    "对方进入「加入对方的房间」填入此地址后，自动开始对局":
+      "The match starts when the other player joins with this address",
+    "复制地址":
+      "Copy address",
+    "地址已复制":
+      "Address copied",
+    "本功能需在安卓 App 内使用":
+      "This feature requires the Android app",
     "或":
       "or",
     "加入对方的房间":
       "Join a room",
     "加入":
       "Join",
-    "填写对方建房时显示的那串地址（含冒号后的端口）。":
-      "Enter the address shown on the host screen (including the port).",
-    "● 两台手机需连在同一个 Wi-Fi（个人热点也可以）。":
-      "● Both phones must be on the same Wi-Fi (a hotspot works too).",
     "中式茶室":
       "Chinese tea room",
     "细胞培养舱":
@@ -509,6 +519,11 @@
       ": tap “Contact point” on the bottom bar to open the cue-ball panel, then tap or drag on the ball — top = follow, bottom = draw, left/right = side spin",
     "检查更新":
       "Check for updates",
+    // v1.23.2：需要重装安装包时的设置页入口
+    "新版安装包已下载": "New package downloaded",
+    "立即安装": "Install now",
+    "点「立即安装」会调起系统安装器；安装成功后安装包会自动删除，中途退出可回到这里重新安装。":
+      "“Install now” opens the system installer. The package is deleted after a successful install; if the install is interrupted, come back here to retry.",
     "当前为浏览器版：打开即是线上最新版本，无需下载或安装。":
       "Browser build: you are always on the latest version — nothing to download or install.",
     "取消":
@@ -672,15 +687,19 @@
     scene: "min",
     // v1.3.19：界面语言默认中文
     language: "zh",
-    // v1.23.1：界面主题（ivory 象牙纸 / mist 雾霭青灰 / felt 墨绿绒 / abyss 深海靛蓝 / midnight 霓虹夜）
+    // v1.23.1：界面主题（ivory 象牙纸 / mist 雾霭青灰 / felt 墨绿绒 / abyss 深海靛蓝 / midnight 赛博霓虹）
     uiTheme: "ivory",
     // v1.20.0：开球权，默认胜方开球（与 settings.ts / help-cn.js 对齐）
     breakRule: "winner",
     // v1.21.3：首局开球方（player = 玩家先开，bot = 电脑先开）。
     // 只影响新系列赛第一局，之后各局仍看 breakRule。
     openingBreak: "player",
+    // v1.23.24：比分栏版式（classic 原版两列卡片 / bar 贴顶转播积分条 / rail 左右侧挂卷轴）
+    scoreboardLayout: "classic",
   }
   var UI_THEMES = { felt: 1, ivory: 1, midnight: 1, mist: 1, abyss: 1 }
+  // v1.23.24：比分栏版式白名单，与 play.html 顶部脚本保持一致
+  var SC_LAYOUTS = { classic: 1, bar: 1, rail: 1 }
 
   /* ---------------- 设置存取 ---------------- */
 
@@ -715,6 +734,8 @@
     if (merged.uiTheme === "paper") merged.uiTheme = "ivory"
     else if (merged.uiTheme === "arcade") merged.uiTheme = "midnight"
     if (!UI_THEMES[merged.uiTheme]) merged.uiTheme = "ivory"
+    // v1.23.24：比分栏版式白名单，脏数据回落原版
+    if (!SC_LAYOUTS[merged.scoreboardLayout]) merged.scoreboardLayout = "classic"
     // v1.1.10：seenGuide 独立 key 兜底。主 key 写入失败时，独立 key 仍可读到。
     // v1.5.1：补齐第三通道 globalThis.__billiardsSeenGuide，与 Settings.hasSeenGuide()
     // 的三通道判定完全对齐 —— 游戏内引导完成时先写内存标记，主 key 落盘有可能
@@ -746,6 +767,34 @@
     }
   }
 
+  /** v1.23.13：换肤序号，快速连点时只有最后一次的恢复回调生效 */
+  var __themeSwitchSeq = 0
+  /** v1.23.24：比分栏版式按钮只绑定一次 */
+  var __scLayoutBtnsBound = false
+
+  /**
+   * v1.23.14：换肤转场光效（上轮未做的方向）。
+   * 用独立全屏遮罩 #themeWipe 播一次性动画（每套主题专属），只动 transform/opacity，
+   * 不碰内容元素的 transition，与 v1.23.13 的换肤性能优化共存。
+   * 减少动态效果偏好下跳过；同主题重复点击也跳过，避免无意义重播。
+   */
+  function playThemeWipe(t) {
+    try {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+      var wipe = document.getElementById("themeWipe")
+      if (!wipe) return
+      wipe.setAttribute("data-wipe", t)
+      // 先摘 class 并强制回流，保证连点时动画从头重放
+      wipe.classList.remove("play")
+      void wipe.offsetWidth
+      wipe.classList.add("play")
+      // 动画结束后清理 class，避免残留状态
+      var done = function () { wipe.classList.remove("play") }
+      if (wipe.__wipeTimer) clearTimeout(wipe.__wipeTimer)
+      wipe.__wipeTimer = setTimeout(done, 700)
+    } catch (e) {}
+  }
+
   /**
    * v1.8.7：把界面主题应用到 <html>，首页与游戏内弹窗共用。
    * 同时写 data-ui-theme（共用 token）与 data-home-theme（首页专属 token）。
@@ -757,8 +806,28 @@
     else if (t === "arcade") t = "midnight"
     if (!UI_THEMES[t]) t = "ivory"
     var root = document.documentElement
+    var seq = ++__themeSwitchSeq
+    // v1.23.13：切换瞬间临时禁用过渡。
+    // 原状：换肤时数十个带 transition 的元素（背景色/边框/阴影/文字色）同时补间，
+    // 实测 20 次切换触发 67 次样式重算 / 0.42s，中低端机上就是「点一下顿一下」。
+    // 处理：先把 html 标为 theme-switching（配合 CSS 的 transition:none !important），
+    // 再落位属性，让新主题样式一次性硬切到位；等两帧样式提交后移除标记恢复过渡，
+    // 这样后续 hover / 点击的过渡动效依旧保留，只有换肤本身是瞬时的。
+    root.classList.add("theme-switching")
     root.setAttribute("data-ui-theme", t)
     root.setAttribute("data-home-theme", t)
+    // 双 rAF：确保带新主题的样式已提交一帧，移除标记时才不会反向触发过渡
+    // （用 requestAnimationFrame 兜底到 setTimeout，兼容后台标签页无帧回调）
+    var restore = function () {
+      if (seq === __themeSwitchSeq) root.classList.remove("theme-switching")
+    }
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(restore)
+      })
+    } else {
+      setTimeout(restore, 0)
+    }
     // v1.18.0：把当前主题上报给原生壳，让系统 AlertDialog（更新询问/更新完成/
     // 壳升级/致命错误）与游戏主题一致。浏览器环境无 __upd，安全跳过。
     try {
@@ -775,7 +844,7 @@
   function syncThemeButtons() {
     var btns = document.querySelectorAll("[data-theme-value]")
     // 高亮以「当前实际生效的主题」为准（head 脚本可能用 URL ?theme= 选稿，
-    // 这时存档还是旧值，按钮必须跟着画面走，否则出现"画面是霓虹夜、按钮亮象牙纸"）
+    // 这时存档还是旧值，按钮必须跟着画面走，否则出现"画面是赛博霓虹、按钮亮象牙纸"）
     var cur = ""
     try {
       cur = document.documentElement.getAttribute("data-ui-theme") || ""
@@ -803,15 +872,71 @@
         btn.addEventListener("click", function () {
           var v = btn.getAttribute("data-theme-value")
           if (!UI_THEMES[v]) return
+          var prev = document.documentElement.getAttribute("data-ui-theme") || ""
           settings.uiTheme = v
           saveSettings(settings)
           applyUiTheme(v)
+          // v1.23.14：真正换了主题才播转场光效（同主题重复点击不重播）
+          if (prev !== v) playThemeWipe(v)
           syncThemeButtons()
           buzz(12)
         })
       }
     )
     syncThemeButtons()
+  }
+
+  /* ---------------- v1.23.24：比分栏版式（classic / bar / rail） ---------------- */
+
+  /** 把版式写到 <html data-sc-layout>，play.html 与 CSS 都依赖它 */
+  function applyScoreLayout(l) {
+    if (!SC_LAYOUTS[l]) l = "classic"
+    try {
+      document.documentElement.setAttribute("data-sc-layout", l)
+    } catch (e) {}
+  }
+
+  /** 版式按钮高亮，以实际生效值为准（存档可能是旧的） */
+  function syncScoreLayoutButtons() {
+    var cur = ""
+    try {
+      cur = document.documentElement.getAttribute("data-sc-layout") || ""
+    } catch (e) {}
+    if (!SC_LAYOUTS[cur]) cur = settings.scoreboardLayout || "classic"
+    var btns = document.querySelectorAll("[data-sc-layout-value]")
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute("data-sc-layout-value") === cur
+      if (on) {
+        btns[i].classList.add("active")
+        btns[i].setAttribute("aria-selected", "true")
+      } else {
+        btns[i].classList.remove("active")
+        btns[i].setAttribute("aria-selected", "false")
+      }
+    }
+  }
+
+  /** 版式按钮绑定 —— 写存档 + 立即生效 + 同步高亮 */
+  function initScoreLayoutButtons() {
+    if (__scLayoutBtnsBound) return
+    __scLayoutBtnsBound = true
+    // 进入首页即把存档里的版式落到 <html>，让设置页高亮与局内状态一致
+    applyScoreLayout(settings.scoreboardLayout)
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-sc-layout-value]"),
+      function (btn) {
+        btn.addEventListener("click", function () {
+          var v = btn.getAttribute("data-sc-layout-value")
+          if (!SC_LAYOUTS[v]) return
+          settings.scoreboardLayout = v
+          saveSettings(settings)
+          applyScoreLayout(v)
+          syncScoreLayoutButtons()
+          buzz(12)
+        })
+      }
+    )
+    syncScoreLayoutButtons()
   }
 
   /** 依据设备内存/核心数/GPU 推荐画质 */
@@ -936,9 +1061,20 @@
       return
     }
     var cards = document.querySelectorAll(".mode-card")
+    var picked = null
     Array.prototype.forEach.call(cards, function (c) {
-      c.classList.toggle("selected", c.getAttribute("data-rule") === rule)
+      var on = c.getAttribute("data-rule") === rule
+      c.classList.toggle("selected", on)
+      // v1.23.17：先清掉所有卡片的扫描光 class，下面对选中卡重新触发。
+      c.classList.remove("sheen-fire")
+      if (on) picked = c
     })
+    // v1.23.17：点击即时触发一次性高亮扫描光。
+    // remove → 强制重排 → add，保证连点同一张已选中卡也能重新播放，不再等 5.4s 循环。
+    if (picked) {
+      void picked.offsetWidth
+      picked.classList.add("sheen-fire")
+    }
     selectedRule = rule
     settings.lastRule = rule
     saveSettings(settings)
@@ -1171,11 +1307,8 @@
     location.replace("play.html?" + params.join("&"))
   }
 
-  /* v1.3.93：局域网输入框的即时校验。
-     旧版只在点「加入」时才校验一次，填错要点了才知道。现在边输边提示，
-     并把提示文字染成对应颜色，用户不需要试错。
-     **只做提示，不拦截输入** —— 校验规则与 startLan 里用的是同一个
-     isLanAddress，不会出现"提示说没问题但点进去报错"的不一致。 */
+  /* v1.23.32：局域网输入框的即时校验。注释文案已删除，只保留边框颜色提示；
+     校验规则与 startLan 里的 isLanAddress 一致，不拦截输入。 */
   function markLanInputInvalid(bad) {
     var inp = $("lanPeerInput")
     if (inp) inp.classList.toggle("is-invalid", !!bad)
@@ -1190,24 +1323,10 @@
 
   function updateLanPeerHint() {
     var inp = $("lanPeerInput")
-    var hint = $("lanPeerHint")
-    if (!inp || !hint) return
+    if (!inp) return
     var v = (inp.value || "").trim()
-    // 清掉上一次的上色，后面按新内容重设
-    hint.classList.remove("is-warn", "is-ok")
-    markLanInputInvalid(false)
-    if (!v) {
-      hint.textContent = "填写对方建房时显示的那串地址（含冒号后的端口）。"
-      return
-    }
-    if (isLanAddress(v)) {
-      hint.textContent = "地址格式没问题，点「加入」即可。"
-      hint.classList.add("is-ok")
-      return
-    }
-    hint.textContent = "格式不对：应为类似 192.168.1.8 或 192.168.1.8:24816。"
-    hint.classList.add("is-warn")
-    markLanInputInvalid(true)
+    // v1.23.32：输入框下方的注释文案已删除，这里只保留红色边框的格式提示
+    markLanInputInvalid(!!v && !isLanAddress(v))
   }
 
   /* v1.3.93：按钮防连点。点一下即置灰，直到页面跳转。
@@ -1221,13 +1340,144 @@
     return true
   }
 
+  /* ---------------- v1.23.32：首页建房等待 ----------------
+     旧流程点「创建房间」立刻 location.replace 到 play.html，主机被迫先进
+     对局页才能看到 IP；用户希望留在首页等对方。这里改为：
+       首页直接 startServer → 弹窗显示 IP → 收到 clients>=1（对手连入，
+       此时首页没有自己的连接，所以 1 就是对手）→ 带实际端口进对局。
+     服务端在 Java 层，JSBridge 对所有页面注入，无需改壳。 */
+  var LAN_PORT = 24816
+  var lanWaitActive = false
+  var lanWaitEventInstalled = false
+  var lanWaitPort = LAN_PORT
+  var lanWaitAddress = ""
+
+  function lanBridge() {
+    try { return globalThis.__lan || null } catch (e) { return null }
+  }
+
+  function lanReadIp() {
+    var b = lanBridge()
+    if (!b) return ""
+    try {
+      var raw = typeof b.lanInfo === "function" ? b.lanInfo() : ""
+      if (!raw) return ""
+      try {
+        var info = JSON.parse(raw)
+        return info.ip || ""
+      } catch (e) { return "" }
+    } catch (e) { return "" }
+  }
+
+  function lanSetWaitText(text) {
+    var el = $("lanWaitIp")
+    if (el) el.textContent = text
+  }
+
+  function lanShowAddress(ip) {
+    if (!ip) return
+    var port = lanWaitPort > 0 && lanWaitPort <= 65535 ? lanWaitPort : LAN_PORT
+    lanWaitAddress = ip + ":" + port
+    lanSetWaitText(lanWaitAddress)
+  }
+
+  function lanShowError(msg) {
+    lanSetWaitText(msg)
+    var st = $("lanWaitStatus")
+    if (st) st.textContent = "可点「取消」返回首页重试"
+  }
+
+  function lanInstallEvent() {
+    if (lanWaitEventInstalled) return
+    lanWaitEventInstalled = true
+    var prev = globalThis.__lanEvent
+    globalThis.__lanEvent = function (s) {
+      try {
+        if (lanWaitActive && s) {
+          if (s.k === "started") {
+            if (s.port > 0 && s.port <= 65535) lanWaitPort = s.port
+            lanShowAddress(s.ip || lanReadIp())
+          } else if (s.k === "startfail") {
+            lanShowError("创建房间失败：" + (s.reason || "端口被占用"))
+          } else if (s.k === "clients" && s.n >= 1) {
+            lanEnterGame()
+          }
+        }
+      } catch (e) {}
+      try { if (typeof prev === "function") prev(s) } catch (e) {}
+    }
+  }
+
+  function lanEnterGame() {
+    if (!lanWaitActive) return
+    lanWaitActive = false
+    var m = $("lanWait")
+    if (m) m.hidden = true
+    var params = ["ruletype=" + encodeURIComponent(selectedRule), "lan=host"]
+    if (lanWaitPort > 0 && lanWaitPort <= 65535) params.push("lanPort=" + lanWaitPort)
+    location.replace("play.html?" + params.join("&"))
+  }
+
+  function lanCancelWait() {
+    lanWaitActive = false
+    var m = $("lanWait")
+    if (m) m.hidden = true
+    var b = lanBridge()
+    try { if (b && typeof b.stopServer === "function") b.stopServer() } catch (e) {}
+    var hb = $("lanHostBtn")
+    if (hb) { hb.dataset.busy = ""; hb.removeAttribute("disabled") }
+    updateLanPanel()
+  }
+
+  function startLanHostOnHome() {
+    if (isRuleLocked(selectedRule)) selectedRule = "eightball"
+    var m = $("lanWait")
+    if (!m) { startLan("host"); return }
+    var b = lanBridge()
+    lanWaitActive = true
+    lanWaitPort = LAN_PORT
+    lanWaitAddress = ""
+    lanInstallEvent()
+    // 收起建房面板，避免两个浮层叠加
+    var p = $("lanPanel")
+    if (p) {
+      p.hidden = true
+      var sec = p.closest ? p.closest(".sec-opponent") : null
+      if (sec) sec.classList.remove("lan-open")
+    }
+    m.hidden = false
+    lanSetWaitText("正在获取本机 IP…")
+    var st = $("lanWaitStatus")
+    if (st) st.textContent = "对方进入「加入对方的房间」填入此地址后，自动开始对局"
+    if (!b || typeof b.startServer !== "function") {
+      lanShowError("本功能需在安卓 App 内使用")
+      return
+    }
+    try {
+      b.startServer(LAN_PORT)
+    } catch (e) {
+      lanShowError("创建房间失败：" + (e && e.message ? e.message : e))
+      return
+    }
+    // 同步先取一次，弹窗第一帧就有 IP（桥接晚注入时再由下面的轮询补上）
+    lanShowAddress(lanReadIp())
+    // 与对局页一致：IP 桥接偶发注入晚，300/900/2000ms 补拉三次
+    ;[300, 900, 2000].forEach(function (ms) {
+      globalThis.setTimeout(function () {
+        if (!lanWaitActive) return
+        var cur = $("lanWaitIp")
+        if (cur && cur.textContent === "正在获取本机 IP…") lanShowAddress(lanReadIp())
+      }, ms)
+    })
+  }
+
   function initLanPanel() {
     var hb = $("lanHostBtn")
     if (hb) {
       hb.addEventListener("click", function () {
         if (!lockLanButton(hb)) return
         buzz(10)
-        startLan("host")
+        startLanHostOnHome()
       })
     }
     var jb = $("lanJoinBtn")
@@ -1262,6 +1512,42 @@
       cb.addEventListener("click", function () {
         selectOpponent(lanPrevOpponent || "solo")
         buzz(6)
+      })
+    }
+    // v1.23.32：等待弹窗的取消 / 复制地址
+    var wc = $("lanWaitCancel")
+    if (wc) {
+      wc.addEventListener("click", function () {
+        lanCancelWait()
+        buzz(6)
+      })
+    }
+    var wcopy = $("lanWaitCopy")
+    if (wcopy) {
+      wcopy.addEventListener("click", function () {
+        var el = $("lanWaitIp")
+        var text = lanWaitAddress || (el ? el.textContent : "")
+        if (!text || text.indexOf("正在获取") >= 0 || text.indexOf("失败") >= 0) {
+          showToast("地址还没准备好")
+          return
+        }
+        var ok = function () { showToast("地址已复制") }
+        var fail = function () { showToast("复制失败，请手动长按地址") }
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(ok, fail)
+          } else {
+            var ta = document.createElement("textarea")
+            ta.value = text
+            ta.style.position = "fixed"
+            ta.style.opacity = "0"
+            document.body.appendChild(ta)
+            ta.select()
+            var copied = !!(document.execCommand && document.execCommand("copy"))
+            document.body.removeChild(ta)
+            copied ? ok() : fail()
+          }
+        } catch (e) { fail() }
       })
     }
     updateLanPeerHint()
@@ -1353,13 +1639,22 @@
   })()
 
   /** 只切 UI，不动 history */
-  function applyScreen(name) {
+  function applyScreen(name, noFade) {
     var screens = document.querySelectorAll(".screen")
     Array.prototype.forEach.call(screens, function (s) {
       s.classList.remove("active")
+      s.classList.remove("no-fade")
     })
     var target = $("screen-" + name)
-    if (target) target.classList.add("active")
+    if (target) {
+      // v1.23.22：返回子屏时跳过 fade 动画，避免退出变更履历等重内容页时
+      // 「旧屏瞬隐 + 新屏从透明淡入」造成的闪烁。
+      // 注意：no-fade 必须一直保留到该屏下次被「进入」——若在动画期移除，
+      // animation 从 none 变回 fade 会重新播放，反而闪得更明显。进入路径在
+      // 上面已对所有屏 remove("no-fade")，所以这里只加不删。
+      if (noFade) target.classList.add("no-fade")
+      target.classList.add("active")
+    }
     currentScreen = name
     // v1.21.3：英文模式下切屏后再补一次翻译。首页 v2 的许多文案（当前玩法名、
     // 玩法描述、场景名等）是在切屏时才动态渲染的，之前那次 localize 覆盖不到，
@@ -1416,7 +1711,7 @@
     var target = screenStack.length > 0 ? screenStack.pop() : (fallback || "home")
     if (!target || target === currentScreen) target = fallback || "home"
     if (!target || target === currentScreen) return false
-    applyScreen(target)
+    applyScreen(target, true) // v1.23.22：返回时跳过 fade，消除退出重内容页的闪烁
     alignHistoryBack()
     return true
   }
@@ -1471,7 +1766,7 @@
     // 双重保险：栈里理论上不会存空串 / 未知屏，但真机上 WebView 的 popstate
     // 时机偶发异常（如快速连按返回），兜底回 home 也不能白屏。
     if (prev == null || prev === "") prev = "home"
-    if (prev !== currentScreen) applyScreen(prev)
+    if (prev !== currentScreen) applyScreen(prev, true) // v1.23.22：系统返回键同样跳过 fade
   })
 
   /**
@@ -1634,6 +1929,11 @@
   }
 
   function syncSettingsUI() {
+    // v1.23.24：比分栏版式高亮（重置/打开设置时同步）
+    try {
+      applyScoreLayout(settings.scoreboardLayout)
+      syncScoreLayoutButtons()
+    } catch (e) {}
     // v1.3.60：画质档位控件已随「画面」整组移除，判空后再写（同 initSettingsPanel）
     var qSel = $("setQuality")
     if (qSel) qSel.value = String(settings.lod)
@@ -2582,13 +2882,23 @@ $("setKeepViews").checked = settings.keepAllViews !== false
   }
 
   function startGame() {
+    // v1.23.10：从首页进入永远是一轮新的系列赛，先清掉上一轮残留的开球权记录。
+    // 旧版只靠局内「返回主菜单」清理，而退出确认弹窗只清了系列赛比分，
+    // 导致 breakorder 记录跨轮残留：
+    //   · 记录还在且玩法相同 → 首局直接按「上一局胜者」算，「首局开球」选项失效；
+    //   · 记录玩法不匹配     → 退回玩家开球，「轮流开球」看起来失效。
+    // 结算面板的「继续对战 / 再来一局」不经过首页，记录不受影响，跨局开球照旧。
+    try {
+      localStorage.removeItem("billiards_cn_breakorder_v1")
+      localStorage.removeItem("billiards_cn_series_v1")
+    } catch (e) {}
     // v1.20.8：兜底 —— 任何路径下都不把被关闭的玩法带进对局页
     if (isRuleLocked(selectedRule)) selectedRule = "eightball"
     var params = []
     params.push("ruletype=" + encodeURIComponent(selectedRule))
     if (selectedOpponent === "lan") {
-      // v1.3.65：联机时主「开始游戏」按钮等价于建房（面板里的按钮是主入口）
-      startLan("host")
+      // v1.23.32：联机时主「开始游戏」按钮也走首页建房等待，不再直接跳对局页
+      startLanHostOnHome()
       return
     }
     if (selectedOpponent !== "solo") {
@@ -2767,6 +3077,8 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     deferAfterFirstPaint(function () {
       safeInit("initLanPanel", initLanPanel)
       safeInit("initSettingsPanel", initSettingsPanel)
+      // v1.23.24：比分栏版式按钮（设置页「比分栏样式」三选一）
+      safeInit("initScoreLayout", initScoreLayoutButtons)
       safeInit("initCueThemes", initCueThemes)
       safeInit("initScenes", initScenes)
       // v1.2.12：恢复首页「查看回放」按钮绑定（v1.2.11 #3 误删 initMyReplays 时一并丢失）

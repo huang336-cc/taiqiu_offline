@@ -1,0 +1,682 @@
+/* ==========================================================================
+   theme-scoreboard.css — 比分栏「结构深化」层（v1.23.23）
+   --------------------------------------------------------------------------
+   背景：此前比分栏五套主题只换色，结构完全一致（两个方块 + 底部时间），
+   辨识度弱。本层在「绝不改变显示内容」的前提下，给每套主题一套独立的
+   结构语言：主题化顶栏铭牌 / 两列中央分隔 / 进球球槽轨道 / 系列赛缎带。
+
+   硬约束（与 theme-play-deep.css 一致）：
+   - 内容零改动：球色由 JS 内联 background、球号由 textContent、进球顺序
+     由 DOM 顺序、比分/时间/标签/系列赛均由 JS 写入 —— 本文件一律不碰。
+   - 数据节点与 id 全部保留：#scoreCard / #p1Score / #p2Score / #p1Balls /
+     #p2Balls / #scSeries / #scTime / .sc-player[data-player] / .sc-ball ...
+   - 新增的 .sc-brand 是纯装饰空 DOM（aria-hidden），不承载数据。
+   - 装饰伪元素全部 pointer-events:none，不影响任何点击 / 拖拽。
+   - 响应式：宽屏紧凑 / 横屏 / 回放 / 训练模式隐藏或收紧装饰，不破坏既有
+     像素级调参。
+   ========================================================================== */
+
+/* ---------- 0. 通用骨架：新增装饰层的基础定位 ---------- */
+html body .score-card .sc-brand {
+  position: relative;
+  height: 9px;
+  flex: 0 0 auto;
+  margin: -1px 1px 0;
+  border-radius: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+html body .score-card .sc-players {
+  position: relative; /* 承载中央分隔伪元素 */
+}
+html body .score-card .sc-players::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+html body .score-card .sc-player-balls {
+  /* 凹槽轨道：只加背景/内阴影，宽度 46px 与 3 球换行规则完全不动 */
+  border-radius: 5px;
+}
+html body .score-card .sc-series {
+  position: relative;
+}
+
+/* ==========================================================================
+   1. ivory 象牙纸｜装裱双线 + 朱红钤记 + 宣纸凹格
+   ========================================================================== */
+/* 顶栏：宣纸双细线 + 中央朱红小印 */
+html[data-ui-theme="ivory"] body .sc-brand {
+  background:
+    linear-gradient(180deg, rgba(140,104,34,0.30) 0 1px, transparent 1px),
+    linear-gradient(0deg,  rgba(140,104,34,0.18) 0 1px, transparent 1px),
+    rgba(255,253,247,0.7);
+}
+html[data-ui-theme="ivory"] body .sc-brand::after {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 5px; height: 5px;
+  transform: translate(-50%,-50%) rotate(-8deg);
+  border: 1px solid rgba(158,58,44,0.7);
+  background: rgba(158,58,44,0.12);
+  border-radius: 1px;
+}
+/* 中央分隔：宣纸装裱缝（竖细线 + 两端朱红点） */
+html[data-ui-theme="ivory"] body .sc-players::after {
+  left: 50%; top: 6%; bottom: 6%;
+  width: 1px; transform: translateX(-50%);
+  background: linear-gradient(180deg,
+    rgba(158,58,44,0.75) 0 12%,
+    rgba(140,104,34,0.35) 12% 88%,
+    rgba(158,58,44,0.75) 88% 100%);
+}
+/* 球槽：宣纸浅凹格 */
+html[data-ui-theme="ivory"] body .sc-player-balls {
+  background: rgba(140,104,34,0.06);
+  box-shadow: inset 0 1px 3px rgba(140,104,34,0.14), inset 0 0 0 1px rgba(140,104,34,0.10);
+}
+/* 比分数字：墨色 + 衬线节奏 */
+html[data-ui-theme="ivory"] body .sc-player-score {
+  font-family: "Songti SC","STSong",serif;
+  letter-spacing: 0.02em;
+}
+/* 系列赛缎带：宣纸金线 */
+html[data-ui-theme="ivory"] body .sc-series {
+  box-shadow: inset 0 0 0 1px rgba(140,104,34,0.25);
+}
+
+/* ==========================================================================
+   2. mist 雾霭青灰｜淡墨晕染 + 柔和渐隐
+   ========================================================================== */
+html[data-ui-theme="mist"] body .sc-brand {
+  background: radial-gradient(120% 160% at 50% 0,
+    rgba(74,117,104,0.30) 0%, rgba(74,117,104,0.06) 60%, transparent 100%);
+  border-bottom: 1px solid rgba(74,117,104,0.18);
+}
+/* 中央分隔：水墨渐隐竖线（两端透明） */
+html[data-ui-theme="mist"] body .sc-players::after {
+  left: 50%; top: 4%; bottom: 4%;
+  width: 2px; transform: translateX(-50%);
+  border-radius: 2px;
+  background: linear-gradient(180deg,
+    transparent 0%, rgba(74,117,104,0.45) 45%, rgba(74,117,104,0.45) 55%, transparent 100%);
+}
+html[data-ui-theme="mist"] body .sc-player-balls {
+  background: radial-gradient(120% 140% at 50% 40%, rgba(74,117,104,0.10), rgba(74,117,104,0.02));
+  box-shadow: inset 0 1px 4px rgba(26,35,32,0.10);
+}
+html[data-ui-theme="mist"] body .sc-series {
+  box-shadow: inset 0 0 0 1px rgba(74,117,104,0.20);
+}
+
+/* ==========================================================================
+   3. felt 墨绿绒｜金线菱格 + 绒布凹格
+   ========================================================================== */
+html[data-ui-theme="felt"] body .sc-brand {
+  background:
+    repeating-linear-gradient(45deg, rgba(217,178,100,0.45) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-45deg, rgba(217,178,100,0.45) 0 1px, transparent 1px 7px),
+    rgba(13,33,27,0.6);
+  box-shadow: inset 0 0 0 1px rgba(217,178,100,0.35);
+}
+/* 中央分隔：金色菱形链 */
+html[data-ui-theme="felt"] body .sc-players::after {
+  left: 50%; top: 8%; bottom: 8%;
+  width: 6px; transform: translateX(-50%);
+  background: repeating-linear-gradient(180deg,
+    rgba(217,178,100,0.8) 0 1px, transparent 1px 9px);
+}
+html[data-ui-theme="felt"] body .sc-player-balls {
+  background: rgba(0,0,0,0.28);
+  box-shadow: inset 0 1px 4px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(217,178,100,0.28);
+}
+html[data-ui-theme="felt"] body .sc-player-score {
+  color: var(--sc-gold-2);
+  text-shadow: 0 0 8px rgba(217,178,100,0.35);
+}
+html[data-ui-theme="felt"] body .sc-series {
+  box-shadow: inset 0 0 0 1px rgba(217,178,100,0.35);
+}
+
+/* ==========================================================================
+   4. abyss 深海靛蓝｜声呐刻度 + 深水凹格
+   ========================================================================== */
+html[data-ui-theme="abyss"] body .sc-brand {
+  background:
+    repeating-linear-gradient(90deg, rgba(79,143,208,0.55) 0 1px, transparent 1px 9px),
+    linear-gradient(180deg, rgba(79,143,208,0.10), transparent);
+  border-bottom: 1px solid rgba(79,143,208,0.30);
+}
+/* 中央分隔：声呐同心点（竖排点列 + 中点发光） */
+html[data-ui-theme="abyss"] body .sc-players::after {
+  left: 50%; top: 8%; bottom: 8%;
+  width: 2px; transform: translateX(-50%);
+  background: repeating-linear-gradient(180deg,
+    rgba(79,143,208,0.7) 0 2px, transparent 2px 9px);
+  box-shadow: 0 0 8px rgba(79,143,208,0.55);
+}
+html[data-ui-theme="abyss"] body .sc-player-balls {
+  background: rgba(79,143,208,0.07);
+  box-shadow: inset 0 1px 5px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(79,143,208,0.25);
+}
+html[data-ui-theme="abyss"] body .sc-player-score {
+  text-shadow: 0 0 10px rgba(79,143,208,0.55);
+}
+html[data-ui-theme="abyss"] body .sc-series {
+  box-shadow: inset 0 0 0 1px rgba(79,143,208,0.30);
+}
+
+/* ==========================================================================
+   5. midnight 赛博霓虹｜故障条码 + 扫描凹格
+   ========================================================================== */
+html[data-ui-theme="midnight"] body .sc-brand {
+  background:
+    linear-gradient(90deg,
+      rgba(139,114,255,0.85) 0 14%,
+      rgba(70,230,196,0.75) 14% 26%,
+      transparent 26% 34%,
+      rgba(255,90,180,0.7) 34% 46%,
+      transparent 46% 60%,
+      rgba(139,114,255,0.7) 60% 76%,
+      transparent 76% 82%,
+      rgba(70,230,196,0.6) 82% 100%);
+  box-shadow: 0 0 8px rgba(139,114,255,0.45);
+}
+/* 中央分隔：故障双色竖线 */
+html[data-ui-theme="midnight"] body .sc-players::after {
+  left: 50%; top: 6%; bottom: 6%;
+  width: 2px; transform: translateX(-50%);
+  background: linear-gradient(180deg,
+    rgba(70,230,196,0.9) 0 30%, transparent 30% 38%,
+    rgba(139,114,255,0.9) 38% 70%, transparent 70% 78%,
+    rgba(255,90,180,0.8) 78% 100%);
+  box-shadow: 1px 0 rgba(255,90,180,0.5), -1px 0 rgba(70,230,196,0.5);
+}
+html[data-ui-theme="midnight"] body .sc-player-balls {
+  background:
+    repeating-linear-gradient(0deg, rgba(139,114,255,0.07) 0 1px, transparent 1px 4px),
+    rgba(9,9,24,0.5);
+  box-shadow: inset 0 0 0 1px rgba(139,114,255,0.35);
+}
+html[data-ui-theme="midnight"] body .sc-player-score {
+  color: #46e6c4;
+  text-shadow: 1px 0 rgba(139,114,255,0.8), -1px 0 rgba(255,90,180,0.6), 0 0 10px rgba(70,230,196,0.5);
+}
+html[data-ui-theme="midnight"] body .sc-series {
+  box-shadow: inset 0 0 0 1px rgba(139,114,255,0.45);
+}
+
+/* ==========================================================================
+   6. 响应式：紧凑 / 横屏 / 回放 / 训练 —— 装饰让步，内容尺寸零改动
+   ========================================================================== */
+/* 宽屏（平板级）紧凑：顶栏压到极细，分隔/凹格淡化 */
+@media (min-aspect-ratio: 1.3) and (min-height: 560px) {
+  html body .score-card .sc-brand { height: 5px; margin: -1px 0 0; }
+  html body .score-card .sc-player-balls { box-shadow: none; background: transparent; }
+}
+/* 横屏极矮：隐藏顶栏，避免撑高 */
+@media (orientation: landscape) and (max-height: 500px) {
+  html body .score-card .sc-brand { display: none; }
+}
+/* 回放模式：与 theme-play-deep.css 一致，主题形态整体让步，隐藏全部装饰 */
+html body.replay-mode .score-card .sc-brand,
+html body.replay-mode .sc-players::after {
+  display: none;
+}
+html body.replay-mode .sc-player-balls {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+/* 训练模式只有一列：中央分隔无意义，隐藏 */
+body.train-mode .sc-players::after { display: none; }
+
+/* 减少动态效果：本层全静态，无需处理 */
+
+/* ==========================================================================
+   v1.23.24 — 比分栏版式切换（classic 原版 / bar 转播积分条 / rail 侧挂卷轴）
+   --------------------------------------------------------------------------
+   由 html[data-sc-layout] 驱动，默认 classic（不匹配任何规则 = 保持原样）。
+   硬约束：只改「摆放方式」与「皮肤」——
+   - 数据节点与 id 一律不动：#p1Score/#p2Score/#p1Balls/#p2Balls/#scSeries/
+     #scTimeText/.sc-player[data-player]/.sc-ball 全部原样；
+   - 球色（内联 background）、球号（textContent）、进球顺序（DOM 顺序）、
+     比分、时间、标签文字、系列赛文本均由 JS 写入，本文件不碰；
+   - 所有布局复用 --sc-* 主题变量，五套主题自动跟随。
+   ========================================================================== */
+
+/* ==========================================================================
+   A. bar｜转播积分条：贴顶一条，中央对峙大比分
+      结构：[球串][玩家 3] : [2 电脑][球串]   下方一行时间 / 系列赛
+   ========================================================================== */
+/* 中央冒号只有 bar 版式需要，其余版式不显示 */
+html body .score-card .sc-vs {
+  display: none;
+}
+/* bar / rail 都是「贴边条 / 贴边竖轨」形态，卡片自身的主题签名母题（竖高卡片
+   才有空间容纳）在此没有立足处，隐藏，避免残影压在小控件上 */
+html[data-sc-layout="bar"] body .score-card::before,
+html[data-sc-layout="bar"] body .score-card::after,
+html[data-sc-layout="rail"] body .score-card::before,
+html[data-sc-layout="rail"] body .score-card::after {
+  display: none;
+}
+html[data-sc-layout="bar"] body .score-card {
+  /* 球径随视口自适应：390px 竖屏约 9px，900px 横屏吃到 13px 上限，
+     保证两侧最多 8 颗球也塞得下，不会溢出到齿轮区域 */
+  --bar-ball: clamp(9px, 2.2vw, 13px);
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* 条宽完全由内容决定：有几颗球就多长，不再用 min-width 撑出空白。
+     左侧让出固定时间胶囊（约 70px），右侧仍给齿轮留位 */
+  right: auto;
+  left: calc(max(8px, env(safe-area-inset-left, 0px)) + 70px);
+  width: max-content;
+  max-width: calc(100vw - 78px - env(safe-area-inset-left, 0px) - 84px - env(safe-area-inset-right, 0px));
+  height: auto;
+  /* v1.23.29 两行结构：上排比分对峙，下排时间胶囊居中贴在其正下方 */
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding: max(5px, env(safe-area-inset-top, 0px)) 9px 5px max(10px, env(safe-area-inset-left, 0px));
+  border: none;
+  border-bottom: 1.5px solid var(--sc-gold);
+  border-radius: 0 0 14px 0;
+  background: linear-gradient(180deg, var(--sc-wood-1), var(--sc-wood-2));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+  overflow: visible;
+}
+html[data-sc-layout="bar"] body .score-card .sc-brand {
+  display: none;
+}
+html[data-sc-layout="bar"] body .score-card .sc-players {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+  position: relative;
+}
+/* 中央对峙冒号：真实 flex 项（纯装饰），夹在两名选手之间 */
+html[data-sc-layout="bar"] body .score-card .sc-vs {
+  display: block;
+  flex: 0 0 auto;
+  padding: 0 9px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--sc-gold);
+  opacity: 0.62;
+}
+html[data-sc-layout="bar"] body .score-card .sc-player {
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+}
+html[data-sc-layout="bar"] body .score-card .sc-player.is-active {
+  border: none;
+  background: transparent;
+  filter: none;
+}
+/* player1：球串在左、名字比分在右（贴近中央）；player2 镜像 */
+html[data-sc-layout="bar"] body .score-card .sc-player[data-player="1"] .sc-player-balls { order: 1; }
+html[data-sc-layout="bar"] body .score-card .sc-player[data-player="1"] .sc-player-head { order: 2; }
+html[data-sc-layout="bar"] body .score-card .sc-player[data-player="2"] .sc-player-head { order: 1; }
+html[data-sc-layout="bar"] body .score-card .sc-player[data-player="2"] .sc-player-balls { order: 2; }
+html[data-sc-layout="bar"] body .score-card .sc-player[data-player="2"] .sc-player-head {
+  flex-direction: row-reverse;
+}
+html[data-sc-layout="bar"] body .score-card .sc-player-head {
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+}
+html[data-sc-layout="bar"] body .score-card .sc-player-label {
+  font-size: 10px;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  opacity: 0.92;
+}
+html[data-sc-layout="bar"] body .score-card .sc-player-score {
+  font-size: 21px;
+  line-height: 1;
+}
+html[data-sc-layout="bar"] body .score-card .sc-player.is-active .sc-player-score {
+  color: var(--sc-gold-2);
+  text-shadow: 0 0 10px rgba(232, 195, 122, 0.45);
+}
+/* 球串：单行横排，不再受原版「3 球换行 46px」约束 */
+html[data-sc-layout="bar"] body .score-card .sc-player-balls {
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+  flex-wrap: nowrap;
+  gap: 2px;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+html[data-sc-layout="bar"] body.replay-mode .score-card .sc-player-balls {
+  width: auto;
+  max-width: none;
+}
+html[data-sc-layout="bar"] body .score-card .sc-ball {
+  width: var(--bar-ball);
+  height: var(--bar-ball);
+  font-size: calc(var(--bar-ball) * 0.62);
+}
+html[data-sc-layout="bar"] body .score-card .sc-ball-num {
+  font-size: calc(var(--bar-ball) * 0.52);
+}
+/* 主题层的中央分隔装饰在 bar 版式下无意义，彻底隐藏（冒号由 .sc-vs 承担） */
+html[data-sc-layout="bar"] body .score-card .sc-players::after {
+  display: none;
+}
+/* 系列赛：条下方左侧一行小字（去掉缎带盒子，不占条宽） */
+html[data-sc-layout="bar"] body .score-card .sc-series {
+  position: absolute;
+  top: 100%;
+  left: 8px;
+  margin: 3px 0 0;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0.92;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+/* 时间：嵌进直播条、贴在比分正下方居中（v1.23.29）——
+   条宽随内容，时间始终落在条的水平中点，也就是对峙冒号 / 比分下方 */
+html[data-sc-layout="bar"] body .score-card .sc-meta {
+  position: static;
+  justify-content: center;
+  margin: 0;
+}
+html[data-sc-layout="bar"] body .score-card .sc-time {
+  padding: 1px 6px;
+  font-size: 10px;
+  border-width: 1px;
+  border-radius: 6px;
+}
+html[data-sc-layout="bar"] body .score-card .sc-time svg {
+  width: 9px;
+  height: 9px;
+}
+/* 训练模式只有玩家一个：中央冒号无意义，隐藏 */
+html[data-sc-layout="bar"] body.train-mode .score-card .sc-vs {
+  display: none;
+}
+html[data-sc-layout="bar"] body.train-mode .score-card {
+  max-width: calc(100vw - 84px - env(safe-area-inset-right, 0px));
+}
+
+/* ==========================================================================
+   B. rail｜侧挂卷轴：左右各一条窄竖轨，中间台面完全让给球台
+   ========================================================================== */
+html[data-sc-layout="rail"] body .score-card {
+  /* v1.23.25：侧挂牌重做。旧版 46px 药丸 + 竖排汉字（"电脑（稳健）"竖着读）
+     在真机上不可读且与右侧齿轮/扫一扫连成一条竖列。现改为 64px 木质小牌：
+     队名横排两行、大分数居中、球串 3 列网格 —— 仍在两侧，但像块牌子。 */
+  --rail-w: 64px;
+  --rail-ball: 12px;
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  padding: 0;
+  gap: 0;
+  display: block;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  /* 全屏透明层：不能吃掉球台拖动/击球的手势 */
+  pointer-events: none;
+  overflow: visible;
+}
+html[data-sc-layout="rail"] body .score-card .sc-brand {
+  display: none;
+}
+html[data-sc-layout="rail"] body .score-card .sc-players {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+}
+html[data-sc-layout="rail"] body .score-card .sc-player {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--rail-w);
+  min-width: 0;
+  /* 基础 .sc-player 是 content-box；固定总宽，避免 padding 把牌撑成 76px */
+  box-sizing: border-box;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 8px 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--sc-gold) 62%, transparent);
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 42%),
+    linear-gradient(180deg, var(--sc-wood-1), var(--sc-wood-2));
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.38),
+    0 0 0 1px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 1px color-mix(in srgb, var(--sc-gold) 16%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  overflow: visible;
+}
+html[data-sc-layout="rail"] body .score-card .sc-player[data-player="1"] {
+  left: max(6px, env(safe-area-inset-left, 0px));
+}
+html[data-sc-layout="rail"] body .score-card .sc-player[data-player="2"] {
+  right: max(6px, env(safe-area-inset-right, 0px));
+}
+/* 轮次指示：左侧一条金色薄边，比整圈发光克制 */
+html[data-sc-layout="rail"] body .score-card .sc-player.is-active {
+  border-color: color-mix(in srgb, var(--sc-gold-2) 85%, transparent);
+  background: linear-gradient(180deg, var(--sc-wood-1), var(--sc-wood-2));
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  filter: none;
+}
+html[data-sc-layout="rail"] body .score-card .sc-player.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 2.5px;
+  border-radius: 0 3px 3px 0;
+  background: var(--sc-gold-2);
+  box-shadow: 0 0 8px rgba(232, 195, 122, 0.75);
+}
+html[data-sc-layout="rail"] body .score-card .sc-player-head {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1px;
+  padding-top: 3px;
+  width: 100%;
+}
+/* 分数与球串之间：一小段金线，器物刻线而不是表格框线 */
+html[data-sc-layout="rail"] body .score-card .sc-player-head::after {
+  content: "";
+  width: 16px;
+  height: 1px;
+  margin: 4px auto 0;
+  background: color-mix(in srgb, var(--sc-gold) 55%, transparent);
+}
+/* 队名：横排两行（不再竖排；竖排中文连括号一起立起来读不了） */
+html[data-sc-layout="rail"] body .score-card .sc-player-label {
+  writing-mode: horizontal-tb;
+  text-orientation: mixed;
+  font-size: 9px;
+  line-height: 1.16;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  opacity: 0.9;
+}
+html[data-sc-layout="rail"] body .score-card .sc-player-score {
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+html[data-sc-layout="rail"] body .score-card .sc-player.is-active .sc-player-score {
+  color: var(--sc-gold-2);
+  text-shadow: 0 0 10px rgba(232, 195, 122, 0.45);
+}
+/* 球串：3 列网格，13px 球可辨号码；7 球占 3 行，牌高稳定在 ~118px */
+html[data-sc-layout="rail"] body .score-card .sc-player-balls {
+  display: grid;
+  grid-template-columns: repeat(3, var(--rail-ball));
+  justify-content: center;
+  align-content: start;
+  margin-top: 4px;
+  width: auto;
+  max-width: none;
+  gap: 3px;
+  padding: 4px 3px;
+  border: none;
+  /* 凹槽侧袋：球是「装进去」的，不是贴在牌面上 */
+  background: rgba(0, 0, 0, 0.26);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.5),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  border-radius: 6px;
+}
+html[data-sc-layout="rail"] body.replay-mode .score-card .sc-player-balls {
+  width: auto;
+  max-width: none;
+}
+html[data-sc-layout="rail"] body .score-card .sc-ball {
+  width: var(--rail-ball);
+  height: var(--rail-ball);
+  font-size: calc(var(--rail-ball) * 0.6);
+}
+html[data-sc-layout="rail"] body .score-card .sc-ball-num {
+  font-size: calc(var(--rail-ball) * 0.52);
+}
+/* 时间：屏幕顶部居中（v1.23.29），两块侧挂牌之间的正上方，不偏向任何一侧 */
+html[data-sc-layout="rail"] body .score-card .sc-meta {
+  position: absolute;
+  left: 50%;
+  top: max(8px, env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  margin: 0;
+}
+html[data-sc-layout="rail"] body .score-card .sc-time {
+  padding: 1px 6px;
+  font-size: 10px;
+  border-width: 1px;
+  border-radius: 6px;
+}
+html[data-sc-layout="rail"] body .score-card .sc-time svg {
+  width: 9px;
+  height: 9px;
+}
+/* 系列赛：时间胶囊正下方居中一行，避免与时间抢顶栏 */
+html[data-sc-layout="rail"] body .score-card .sc-series {
+  position: absolute;
+  left: 50%;
+  top: calc(max(8px, env(safe-area-inset-top, 0px)) + 24px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 1px 8px;
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+/* 训练模式：只有左轨（右轨由 body.train-mode 既有规则隐藏） */
+html[data-sc-layout="rail"] body.train-mode .score-card {
+  max-width: none;
+}
+
+/* ---- rail 横屏极矮（844×390 这类）：牌整体压小一档，仍保持横排可读 ---- */
+@media (orientation: landscape) and (max-height: 500px) {
+  html[data-sc-layout="rail"] body .score-card {
+    --rail-w: 64px;
+    --rail-ball: 12px;
+  }
+  html[data-sc-layout="rail"] body .score-card .sc-player {
+    gap: 1px;
+    padding: 7px 4px;
+    border-radius: 10px;
+  }
+  html[data-sc-layout="rail"] body .score-card .sc-player-label {
+    font-size: 9px;
+    max-height: 2.3em;
+  }
+  html[data-sc-layout="rail"] body .score-card .sc-player-score {
+    font-size: 19px;
+  }
+  html[data-sc-layout="rail"] body .score-card .sc-player-balls {
+    gap: 2px;
+    margin-top: 3px;
+    padding-top: 4px;
+  }
+  html[data-sc-layout="rail"] body .score-card .sc-ball {
+    width: var(--rail-ball);
+    height: var(--rail-ball);
+  }
+  html[data-sc-layout="bar"] body .score-card {
+    padding-top: max(3px, env(safe-area-inset-top, 0px));
+    padding-bottom: 3px;
+  }
+  html[data-sc-layout="bar"] body .score-card .sc-player-score {
+    font-size: 17px;
+  }
+}
+
+/* ---- bar 宽屏（平板级）：条略压低，保持不挡台面 ---- */
+@media (min-aspect-ratio: 1.3) and (min-height: 560px) {
+  html[data-sc-layout="bar"] body .score-card {
+    max-width: none;
+    padding: 5px 10px;
+    background: linear-gradient(180deg, var(--sc-wood-1), var(--sc-wood-2));
+  }
+  html[data-sc-layout="rail"] body .score-card .sc-player {
+    width: 66px;
+    padding: 9px 5px;
+  }
+}
+
+
+/* ==========================================================================
+   v1.23.29 时间胶囊对比色：每套主题自带底/字/边，浅色主题不再「深字压深底」
+   —— 只改颜色 token，时间数值由 JS 写入，内容零改动。
+   ========================================================================== */
+html[data-ui-theme="ivory"] body .score-card { --sc-time-bg: rgba(46, 35, 16, 0.92); --sc-time-fg: #fff6e2; --sc-time-bd: rgba(140, 104, 34, 0.95); }
+html[data-ui-theme="mist"]  body .score-card { --sc-time-bg: rgba(26, 45, 40, 0.92); --sc-time-fg: #f0f6f2; --sc-time-bd: rgba(74, 117, 104, 0.95); }
+html[data-ui-theme="felt"]  body .score-card { --sc-time-bg: rgba(10, 34, 27, 0.92); --sc-time-fg: #f6efdd; --sc-time-bd: rgba(217, 178, 100, 0.95); }
+html[data-ui-theme="abyss"] body .score-card { --sc-time-bg: rgba(10, 21, 37, 0.92); --sc-time-fg: #eef4ff; --sc-time-bd: rgba(79, 143, 208, 0.95); }
+html[data-ui-theme="midnight"] body .score-card { --sc-time-bg: rgba(16, 13, 38, 0.92); --sc-time-fg: #f4f1ff; --sc-time-bd: rgba(139, 114, 255, 0.95); }
+html body .score-card .sc-time {
+  background: var(--sc-time-bg, rgba(0, 0, 0, 0.5)) !important;
+  color: var(--sc-time-fg, #fff) !important;
+  border-color: var(--sc-time-bd, rgba(200, 149, 52, 0.75)) !important;
+  text-shadow: none;
+}

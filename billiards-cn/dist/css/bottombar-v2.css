@@ -833,6 +833,55 @@ body.replay-mode #menu {
     0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
+/* v1.23.31：长按远台按钮弹出的距离滑杆。0=最短（旧默认构图），100=最远。
+   位置贴在远台按钮左侧，用 HUD 主题 token，五套主题下都能看清。 */
+.far-zoom-slider {
+  position: fixed;
+  top: max(80px, calc(env(safe-area-inset-top, 14px) + 66px));
+  right: calc(max(14px, env(safe-area-inset-right, 14px)) + 68px);
+  z-index: 1600;
+  width: 170px;
+  padding: 9px 12px 7px;
+  border: 1px solid var(--hud-border, #c89534);
+  border-radius: 10px;
+  background: linear-gradient(
+    180deg,
+    var(--hud-panel-solid, #6b4a22) 0%,
+    var(--hud-panel-2, #4a3014) 100%
+  );
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  color: var(--hud-ink, #f3d79a);
+  font-size: 13px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.far-zoom-slider[hidden] {
+  display: none;
+}
+.far-zoom-slider .far-zoom-title {
+  text-align: center;
+  margin-bottom: 6px;
+  letter-spacing: 0.08em;
+}
+.far-zoom-slider .far-zoom-range {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--ui-accent, #e8c37a);
+}
+.far-zoom-slider .far-zoom-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+#farViewBtn {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 /* ---------- 7. 旧布局兜底隐藏 ---------- */
 .outerMenu,
 .aimControlColumn,

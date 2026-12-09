@@ -1,0 +1,282 @@
+/* ==========================================================================
+   theme-play-deep.css — 游戏局内主题「深层表达」层（v1.23.20）
+   --------------------------------------------------------------------------
+   背景：局内 play.html 此前只引入 theme-tokens.css（配色）+ ui-theme-play.css
+   （把 HUD token 落到比分卡 / 底栏 / 按钮），形态 / 装饰 / 母题三层主题都没进
+   局内 —— 五套主题在打球时除了颜色，控件形状完全一样。
+
+   本文件把首页已验证过的「签名母题 + 轮廓语言 + 装饰纹理」延伸到局内，落在：
+     1. 左上比分卡 .score-card：专属签名母题角标 + 轮廓语言
+     2. 当前回合选手 .sc-player.is-active：专属 ACTIVE 标记
+     3. 底部操作栏 .panel：顶部主题装饰线 / 纹理
+     4. 右上齿轮 / 全桌视角按钮：专属外框形态
+     5. 力度胶囊 .powerSliderContainer：主题专属纹理
+
+   硬约束：
+   - 只动视觉（background / box-shadow / border / 伪元素），绝不碰 width/height/
+     padding/margin/position —— 底栏像素级排布与比分卡尺寸都经过真机调参。
+   - 所有装饰伪元素 pointer-events:none，不影响任何点击 / 拖拽。
+   - 全部用 html[data-ui-theme] 前缀，高特异性，仅在对应主题生效。
+   - 回放模式（body.replay-mode）统一深底白字，本层对其让步、不叠加主题形态。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   0. 通用：装饰伪元素基础（各主题在此基础上定义内容）
+   -------------------------------------------------------------------------- */
+html body .score-card::before,
+html body .score-card::after,
+html body #menu::before,
+html body #farViewBtn::before,
+html body .bb-seg-power .powerSliderContainer::after {
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   1. ivory 象牙纸｜朱红钤印 + 宣纸双线
+   ========================================================================== */
+/* 比分卡：双线内框（宣纸装裱），右下朱红小印 */
+html[data-ui-theme="ivory"] body .score-card {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 253, 247, 0.9),
+    inset 0 0 0 3px rgba(140, 104, 34, 0.32),
+    var(--sc-shadow);
+}
+html[data-ui-theme="ivory"] body .score-card::after {
+  content: "印";
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  width: 15px;
+  height: 15px;
+  display: grid;
+  place-items: center;
+  font-family: "Songti SC", "STSong", serif;
+  font-size: 9px;
+  line-height: 1;
+  color: rgba(158, 58, 44, 0.72);
+  border: 1px solid rgba(158, 58, 44, 0.66);
+  border-radius: 2px;
+  transform: rotate(-7deg);
+}
+/* 当前回合选手：朱红左竖条 */
+html[data-ui-theme="ivory"] body .sc-player.is-active {
+  box-shadow: inset 3px 0 0 0 rgba(158, 58, 44, 0.85);
+}
+/* 底栏顶部：宣纸双细线 */
+html[data-ui-theme="ivory"] body .panel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(180deg,
+    rgba(140, 104, 34, 0.55) 0 1px,
+    transparent 1px 2px,
+    rgba(140, 104, 34, 0.22) 2px 3px);
+  pointer-events: none;
+}
+/* 力度胶囊：宣纸帘纹 */
+html[data-ui-theme="ivory"] body .bb-seg-power .powerSliderContainer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(90deg,
+    rgba(140, 104, 34, 0.045) 0 1px, transparent 1px 6px);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   2. mist 雾霭青灰｜淡墨晕染 + 柔和圆角
+   ========================================================================== */
+html[data-ui-theme="mist"] body .score-card {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 4px 14px rgba(26, 35, 32, 0.2);
+}
+html[data-ui-theme="mist"] body .score-card::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  bottom: 3px;
+  width: 26px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse,
+    rgba(74, 117, 104, 0.4) 0%, rgba(74, 117, 104, 0.1) 55%, transparent 75%);
+  filter: blur(1px);
+}
+html[data-ui-theme="mist"] body .sc-player.is-active {
+  box-shadow: inset 0 -3px 0 0 rgba(74, 117, 104, 0.75);
+}
+html[data-ui-theme="mist"] body .panel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: radial-gradient(120% 100% at 50% 0,
+    rgba(74, 117, 104, 0.42) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   3. felt 墨绿绒｜金线菱形 + 金线双框
+   ========================================================================== */
+html[data-ui-theme="felt"] body .score-card {
+  box-shadow:
+    inset 0 0 0 1px rgba(217, 178, 100, 0.55),
+    inset 0 0 0 3px rgba(13, 33, 27, 0.9),
+    inset 0 0 0 4px rgba(217, 178, 100, 0.3),
+    var(--sc-shadow);
+}
+html[data-ui-theme="felt"] body .score-card::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  bottom: 5px;
+  width: 10px;
+  height: 10px;
+  background: rgba(217, 178, 100, 0.85);
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 2px rgba(13, 33, 27, 0.85), 0 0 0 3px rgba(217, 178, 100, 0.45);
+}
+html[data-ui-theme="felt"] body .sc-player.is-active {
+  box-shadow: inset 0 0 0 2px rgba(217, 178, 100, 0.8);
+}
+html[data-ui-theme="felt"] body .panel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: repeating-linear-gradient(90deg,
+    rgba(217, 178, 100, 0.6) 0 10px, transparent 10px 14px);
+  pointer-events: none;
+}
+/* 力度胶囊：绒布细点 */
+html[data-ui-theme="felt"] body .bb-seg-power .powerSliderContainer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(rgba(217, 178, 100, 0.09) 0.6px, transparent 0.8px);
+  background-size: 4px 4px;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   4. abyss 深海靛蓝｜声呐同心环 + 亮蓝顶条
+   ========================================================================== */
+html[data-ui-theme="abyss"] body .score-card {
+  box-shadow:
+    inset 0 2px 0 0 rgba(79, 143, 208, 0.75),
+    inset 0 0 0 1px rgba(156, 195, 230, 0.22),
+    var(--sc-shadow);
+}
+html[data-ui-theme="abyss"] body .score-card::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(79, 143, 208, 0.7);
+  box-shadow:
+    inset 0 0 0 3px rgba(13, 23, 36, 0.9),
+    inset 0 0 0 4px rgba(79, 143, 208, 0.5),
+    inset 0 0 0 7px rgba(13, 23, 36, 0.9);
+}
+html[data-ui-theme="abyss"] body .sc-player.is-active {
+  box-shadow: inset 0 2px 0 0 rgba(79, 143, 208, 0.9);
+}
+html[data-ui-theme="abyss"] body .panel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg,
+    transparent 0%, rgba(79, 143, 208, 0.7) 30%, rgba(156, 195, 230, 0.85) 50%,
+    rgba(79, 143, 208, 0.7) 70%, transparent 100%);
+  pointer-events: none;
+}
+/* 力度胶囊：声呐刻度 */
+html[data-ui-theme="abyss"] body .bb-seg-power .powerSliderContainer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(90deg,
+    rgba(79, 143, 208, 0.09) 0 1px, transparent 1px 12px);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   5. midnight 赛博霓虹｜故障 SYS 标 + 霓虹切角
+   ========================================================================== */
+html[data-ui-theme="midnight"] body .score-card {
+  box-shadow:
+    inset 0 0 0 1px rgba(126, 99, 245, 0.65),
+    inset 0 0 12px rgba(139, 114, 255, 0.18),
+    var(--sc-shadow);
+}
+html[data-ui-theme="midnight"] body .score-card::after {
+  content: "SYS";
+  position: absolute;
+  right: 5px;
+  bottom: 3px;
+  font-family: "Courier New", monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: rgba(70, 230, 196, 0.85);
+  text-shadow: 1px 0 rgba(139, 114, 255, 0.7), -1px 0 rgba(255, 90, 180, 0.5);
+}
+html[data-ui-theme="midnight"] body .sc-player.is-active {
+  box-shadow:
+    inset 2px 0 0 0 rgba(139, 114, 255, 0.95),
+    0 0 10px rgba(139, 114, 255, 0.35);
+}
+html[data-ui-theme="midnight"] body .panel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background:
+    repeating-linear-gradient(90deg,
+      rgba(139, 114, 255, 0.75) 0 8px, transparent 8px 13px),
+    linear-gradient(180deg, rgba(70, 230, 196, 0.55), transparent);
+  pointer-events: none;
+}
+/* 力度胶囊：扫描线 */
+html[data-ui-theme="midnight"] body .bb-seg-power .powerSliderContainer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(0deg,
+    rgba(139, 114, 255, 0.08) 0 1px, transparent 1px 4px);
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   6. 减少动态效果：本层无动画，仅保留静态母题（此处显式确认，便于维护）
+   -------------------------------------------------------------------------- */
+/* 本层全部为静态视觉，prefers-reduced-motion 下无需关闭任何动画。 */
+
+/* --------------------------------------------------------------------------
+   7. 回放模式：主题形态让步 —— 回放统一深底白字，避免母题干扰看球
+   -------------------------------------------------------------------------- */
+html body.replay-mode .score-card::after,
+html body.replay-mode .panel::before,
+html body.replay-mode .bb-seg-power .powerSliderContainer::after {
+  display: none;
+}

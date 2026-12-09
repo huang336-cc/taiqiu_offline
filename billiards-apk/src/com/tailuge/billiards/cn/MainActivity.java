@@ -491,6 +491,11 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         applyImmersive();
+        // v1.23.2：清理已安装成功的 APK；若刚从「安装未知应用」授权页返回，
+        // 会自动继续调起系统安装。
+        if (hotUpdater != null) {
+            try { hotUpdater.onResume(); } catch (Throwable ignored) {}
+        }
     }
 
     @Override

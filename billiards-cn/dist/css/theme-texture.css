@@ -1,0 +1,532 @@
+/* ==========================================================================
+   theme-texture.css — 主题「质感层」（v1.23.9）
+   --------------------------------------------------------------------------
+   theme-shape.css    = 轮廓（圆角 / 切角 / 边框）
+   theme-ornament.css = 装饰（编号 / 角标 / 分隔线）
+   本文件            = 质感（表面纹理） + 微动效（扫描 / 呼吸 / 流光）
+
+   表面质感的目的是让面板"有材质"，而不是一块纯色玻璃：
+     · ivory    纸张纤维（双角度长短纤维 + 受光渐变）
+     · mist     磨砂砂面（2px 点阵 + 左上柔光）
+     · felt     绒布（交叉斜纹叠出织物颗粒）
+     · abyss    金属拉丝（竖向细密线 + 明暗交替）
+     · midnight CRT 扫描线（横纹 + 屏内辉光 + 网格）
+
+   约束
+   1. 纹理一律走 background-image 多层叠加，不改盒模型、不加伪元素；
+      原有背景色（var(--bg-panel) 等）由 background-color 保留，不受影响。
+   2. 动效只用 transform / opacity / background-position，且只挂在少数
+      可交互元素上（主按钮、选中卡、选中圆点、卡片顶线），避免大面积重绘。
+   3. 所有动画在 prefers-reduced-motion: reduce 下整体关闭。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 设置卡片：五套表面材质
+   --------------------------------------------------------------------------
+   注意 background-image 是「整条链替换」，shape 里已有的层必须原样抄回来
+   放到最底部，否则会丢掉原有的密纹 / 渐变底色。 */
+
+/* ivory｜纸张纤维：两束不同角度的极淡斜线 = 长短纤维，叠一层受光渐变 */
+html[data-ui-theme="ivory"] body .app .setting-group {
+  background-image:
+    repeating-linear-gradient(
+      114deg,
+      rgba(120, 98, 58, 0.013) 0 1px,
+      transparent 1px 11px
+    ),
+    repeating-linear-gradient(
+      63deg,
+      rgba(120, 98, 58, 0.010) 0 1px,
+      transparent 1px 7px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 253, 246, 0.42),
+      rgba(255, 253, 246, 0.10) 22%,
+      transparent 40%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(74, 58, 30, 0.028) 0 1px,
+      transparent 1px 5px
+    );
+}
+
+/* mist｜磨砂砂面：3px 点阵做颗粒，左上柔光做软胶高光 */
+html[data-ui-theme="mist"] body .app .setting-group {
+  background-image:
+    radial-gradient(
+      circle at 1px 1px,
+      rgba(26, 35, 32, 0.040) 0.4px,
+      transparent 0.9px
+    ),
+    radial-gradient(
+      132% 104% at 10% 0%,
+      rgba(255, 255, 255, 0.92),
+      rgba(255, 255, 255, 0) 56%
+    );
+  background-size: 3px 3px, 100% 100%;
+  background-position: 0 0, 0 0;
+}
+
+/* felt｜绒布：45° / -45° 两组 1px 斜纹交叉，形成织物颗粒 */
+html[data-ui-theme="felt"] body .app .setting-group {
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.016) 0 1px,
+      transparent 1px 3px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.045) 0 1px,
+      transparent 1px 3px
+    ),
+    radial-gradient(122% 80% at 18% 0%, rgba(217, 178, 100, 0.09), transparent 62%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.018) 0 1px,
+      transparent 1px 4px
+    );
+}
+
+/* abyss｜金属拉丝：竖向细线 + 每 9px 一道暗线，做出板材明暗 */
+html[data-ui-theme="abyss"] body .app .setting-group {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(158, 205, 246, 0.013) 0 1px,
+      transparent 1px 5px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 6, 14, 0.05) 0 1px,
+      transparent 1px 17px
+    ),
+    linear-gradient(180deg, rgba(79, 143, 208, 0.085), transparent 58%);
+}
+
+/* midnight｜CRT：1px 暗线 / 4px 周期 + 屏内辉光 + 原有横网格 */
+html[data-ui-theme="midnight"] body .app .setting-group {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.05) 0 1px,
+      transparent 1px 3px
+    ),
+    radial-gradient(124% 92% at 50% 0%, rgba(70, 230, 196, 0.055), transparent 58%),
+    linear-gradient(158deg, rgba(139, 114, 255, 0.10), transparent 58%);
+}
+
+/* --------------------------------------------------------------------------
+   2. 首页控制面板：同一套材质，但淡一档
+   --------------------------------------------------------------------------
+   .console 有 backdrop-filter，纹理太重会显脏，统一把不透明度压到 6~7 成。 */
+
+html[data-ui-theme="ivory"] #screen-home .console {
+  background-image:
+    repeating-linear-gradient(
+      114deg,
+      rgba(120, 98, 58, 0.014) 0 1px,
+      transparent 1px 12px
+    ),
+    linear-gradient(160deg, rgba(255, 253, 246, 0.55), rgba(240, 232, 214, 0.18));
+}
+
+html[data-ui-theme="mist"] #screen-home .console {
+  background-image:
+    radial-gradient(
+      circle at 1px 1px,
+      rgba(26, 35, 32, 0.030) 0.4px,
+      transparent 0.9px
+    ),
+    radial-gradient(140% 100% at 8% 0%, rgba(255, 255, 255, 0.70), transparent 58%);
+  background-size: 3px 3px, 100% 100%;
+}
+
+html[data-ui-theme="felt"] #screen-home .console {
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.016) 0 1px,
+      transparent 1px 3px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.040) 0 1px,
+      transparent 1px 3px
+    );
+}
+
+html[data-ui-theme="abyss"] #screen-home .console {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(158, 205, 246, 0.016) 0 1px,
+      transparent 1px 7px
+    );
+}
+
+html[data-ui-theme="midnight"] #screen-home .console {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.07) 0 1px,
+      transparent 1px 3px
+    ),
+    radial-gradient(120% 90% at 50% 0%, rgba(70, 230, 196, 0.045), transparent 56%);
+}
+
+/* --------------------------------------------------------------------------
+   3. 微动效
+   -------------------------------------------------------------------------- */
+
+/* 3.1 midnight｜开始按钮扫描光
+   一条斜向高光带横向扫过按钮。斜纹底本身是静态的，叠一层移动的高光
+   就能读成「扫描仪在扫」。只在赛博主题出现，避免其它主题节奏被打乱。 */
+html[data-ui-theme="midnight"] #screen-home #btnStart {
+  position: relative;
+  overflow: hidden;
+}
+
+html[data-ui-theme="midnight"] #screen-home #btnStart::after {
+  content: "";
+  position: absolute;
+  top: -60%;
+  bottom: -60%;
+  left: 0;
+  width: 30%;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    rgba(190, 255, 240, 0) 0%,
+    rgba(190, 255, 240, 0.42) 46%,
+    rgba(255, 255, 255, 0.62) 52%,
+    rgba(190, 255, 240, 0) 100%
+  );
+  mix-blend-mode: screen;
+  transform: translateX(-180%) skewX(-16deg);
+  animation: md-scan 3.8s cubic-bezier(0.35, 0, 0.2, 1) infinite;
+}
+
+@keyframes md-scan {
+  0% {
+    transform: translateX(-180%) skewX(-16deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  56% {
+    opacity: 1;
+  }
+  68% {
+    transform: translateX(360%) skewX(-16deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(360%) skewX(-16deg);
+    opacity: 0;
+  }
+}
+
+/* 3.2 midnight｜当前主题圆点：外扩扫描环 */
+html[data-ui-theme="midnight"] #screen-home .theme-dot.on::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  pointer-events: none;
+  border: 1px solid rgba(70, 230, 196, 0.9);
+  border-radius: 0;
+  animation: md-pulse 2.4s cubic-bezier(0.25, 0.6, 0.3, 1) infinite;
+}
+
+@keyframes md-pulse {
+  0% {
+    transform: scale(0.84);
+    opacity: 1;
+  }
+  58% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  59% {
+    transform: scale(0.84);
+    opacity: 0;
+  }
+  74% {
+    transform: scale(0.84);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.84);
+    opacity: 1;
+  }
+}
+
+/* 3.3 felt｜选中玩法卡：金线从左掠过
+   只动 background-position，不碰任何布局属性。
+   v1.23.17：从「5.4s 无限循环」改为「点击即时触发的一次性快扫」——
+   选中态静止时光带停在画面外（190%），点选玩法时 JS 加 .sheen-fire 触发 0.72s 快扫。 */
+html[data-ui-theme="felt"] #screen-home .mode-card.selected {
+  background-image: linear-gradient(
+    100deg,
+    rgba(217, 178, 100, 0) 34%,
+    rgba(217, 178, 100, 0.16) 48%,
+    rgba(255, 235, 190, 0.22) 52%,
+    rgba(217, 178, 100, 0) 66%
+  );
+  background-size: 260% 100%;
+  background-position: 190% 0;
+  background-repeat: no-repeat;
+}
+html[data-ui-theme="felt"] #screen-home .mode-card.selected.sheen-fire {
+  animation: felt-sheen 0.72s ease-out 1;
+}
+
+@keyframes felt-sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
+/* 3.3b v1.23.16｜其余四套主题也要有「选中玩法卡」高亮扫描光。
+   与 felt 同一套机制：只动 background-position，零布局开销。
+   用双层背景——第一层扫描光（动画）、第二层保留各主题原有选中底色渐变，
+   background-position 写两个值让动画只作用在第一层、底色层固定不动。
+   高光色用 color-mix 从各主题 --gold/--brass 派生，精确匹配主题气质。 */
+/* v1.23.17：静止时光带停在画面外，点击选中时 JS 加 .sheen-fire 触发一次性快扫 */
+html[data-ui-theme="ivory"] #screen-home .mode-card.selected,
+html[data-ui-theme="mist"] #screen-home .mode-card.selected,
+html[data-ui-theme="abyss"] #screen-home .mode-card.selected,
+html[data-ui-theme="midnight"] #screen-home .mode-card.selected {
+  background-image: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--gold) 0%, transparent) 34%,
+      color-mix(in srgb, var(--gold) 16%, transparent) 48%,
+      color-mix(in srgb, var(--brass) 34%, transparent) 52%,
+      color-mix(in srgb, var(--gold) 0%, transparent) 66%
+    ),
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--gold) 15%, transparent),
+      color-mix(in srgb, var(--gold) 3%, transparent));
+  background-size: 260% 100%, 100% 100%;
+  background-position: 190% 0, 0 0;
+  background-repeat: no-repeat;
+}
+html[data-ui-theme="ivory"] #screen-home .mode-card.selected.sheen-fire,
+html[data-ui-theme="mist"] #screen-home .mode-card.selected.sheen-fire,
+html[data-ui-theme="abyss"] #screen-home .mode-card.selected.sheen-fire,
+html[data-ui-theme="midnight"] #screen-home .mode-card.selected.sheen-fire {
+  animation: card-sheen 0.72s ease-out 1;
+}
+
+@keyframes card-sheen {
+  from {
+    background-position: 100% 0, 0 0;
+  }
+  to {
+    background-position: -60% 0, 0 0;
+  }
+}
+
+/* v1.23.16：ivory/mist 选中态底色较实（来自 home-v2.css 的 pan solid 混色），
+   单独保留其更深底色，避免被上面的通用层冲淡。 */
+html[data-ui-theme="ivory"] #screen-home .mode-card.selected,
+html[data-ui-theme="mist"] #screen-home .mode-card.selected {
+  background-image: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--gold) 0%, transparent) 34%,
+      color-mix(in srgb, var(--gold) 18%, transparent) 48%,
+      color-mix(in srgb, var(--brass) 38%, transparent) 52%,
+      color-mix(in srgb, var(--gold) 0%, transparent) 66%
+    ),
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--gold) 24%, var(--panel-solid)),
+      color-mix(in srgb, var(--gold) 9%, var(--panel-solid)));
+}
+
+/* 3.4 abyss｜卡片顶部蓝色读数条：缓慢呼吸
+   ::before 的定位与渐变都来自 shape 层，这里只叠一个透明度动画。 */
+html[data-ui-theme="abyss"] body .app .setting-group::before {
+  animation: abyss-breathe 4.6s ease-in-out infinite;
+}
+
+@keyframes abyss-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 3.5 mist｜品牌章：柔光呼吸，像软胶被侧光照到 */
+html[data-ui-theme="mist"] #screen-home .brand-mark {
+  animation: mist-glow 5.2s ease-in-out infinite;
+}
+
+@keyframes mist-glow {
+  0%,
+  100% {
+    box-shadow: 0 6px 16px -10px rgba(26, 35, 32, 0.55);
+  }
+  50% {
+    box-shadow: 0 8px 22px -10px rgba(26, 35, 32, 0.42),
+      0 0 18px -8px rgba(120, 200, 170, 0.55);
+  }
+}
+
+/* 3.6 ivory｜设置行：悬停时纸面轻微吸墨 */
+html[data-ui-theme="ivory"] body .app .setting-row {
+  transition: background-color 0.22s ease;
+}
+
+html[data-ui-theme="ivory"] body .app .setting-row:hover {
+  background-color: rgba(74, 58, 30, 0.032);
+}
+
+/* 3.7 通用｜主题圆点按下回弹，给触屏一点手感 */
+#screen-home .theme-dot:active {
+  transform: scale(0.9);
+}
+
+/* --------------------------------------------------------------------------
+   4. 细节补完：分区标题前的标识
+   --------------------------------------------------------------------------
+   felt / midnight 的 h3::before 已被 shape 与 ornament 占用，
+   这里只给还空着的 mist / abyss 补上，让五套标题都有「起手符号」。 */
+
+/* mist：一颗柔和的青绿小圆点 */
+html[data-ui-theme="mist"] #screen-settings .setting-group h3::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 9px;
+  vertical-align: 2px;
+  border-radius: 50%;
+  background: var(--ui-accent, #6f9c88);
+  box-shadow: 0 0 8px -1px rgba(111, 156, 136, 0.8);
+}
+
+/* abyss：一段短读数竖条，跟顶部亮条同一语言 */
+html[data-ui-theme="abyss"] #screen-settings .setting-group h3::before {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 11px;
+  margin-right: 9px;
+  vertical-align: -1px;
+  background: var(--ui-accent, #4f8fd0);
+  box-shadow: 0 0 8px rgba(79, 143, 208, 0.7);
+}
+
+/* --------------------------------------------------------------------------
+   5. 滚动条与文字选中：默认控件也要跟主题
+   --------------------------------------------------------------------------
+   设置页、规则页在竖屏都需要滚动，系统滚动条在深色主题下是一条亮白条，
+   很出戏。这里统一重画：轨道透明，滑块按主题给形状与颜色。 */
+
+.app .scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.app .scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app .scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 99px;
+}
+
+html[data-ui-theme="ivory"] .app .scroll::-webkit-scrollbar-thumb {
+  background: rgba(74, 58, 30, 0.34);
+  border-radius: 1px;
+}
+
+html[data-ui-theme="mist"] .app .scroll::-webkit-scrollbar-thumb {
+  background: rgba(26, 35, 32, 0.20);
+  border-radius: 99px;
+}
+
+html[data-ui-theme="felt"] .app .scroll::-webkit-scrollbar-thumb {
+  background: rgba(217, 178, 100, 0.38);
+  border-radius: 99px;
+}
+
+html[data-ui-theme="abyss"] .app .scroll::-webkit-scrollbar-thumb {
+  background: rgba(79, 143, 208, 0.45);
+  border-radius: 1px;
+}
+
+html[data-ui-theme="midnight"] .app .scroll::-webkit-scrollbar-thumb {
+  background: rgba(70, 230, 196, 0.45);
+  border-radius: 0;
+  box-shadow: 0 0 6px rgba(70, 230, 196, 0.55);
+}
+
+/* 文字选中：赛博用青色反白，其余用主题强调色的低透明度底 */
+html[data-ui-theme="ivory"] ::selection {
+  background: rgba(74, 58, 30, 0.22);
+  color: #2b2416;
+}
+
+html[data-ui-theme="mist"] ::selection {
+  background: rgba(111, 156, 136, 0.30);
+  color: #14201b;
+}
+
+html[data-ui-theme="felt"] ::selection {
+  background: rgba(217, 178, 100, 0.34);
+  color: #f6f1e4;
+}
+
+html[data-ui-theme="abyss"] ::selection {
+  background: rgba(79, 143, 208, 0.38);
+  color: #eaf4ff;
+}
+
+html[data-ui-theme="midnight"] ::selection {
+  background: rgba(70, 230, 196, 0.85);
+  color: #04120f;
+}
+
+/* --------------------------------------------------------------------------
+   6. 主题切换：颜色平滑过渡
+   --------------------------------------------------------------------------
+   切主题时 background-color / border-color / 文字色都由 CSS 变量驱动，
+   给容器加过渡后就是一次柔和褪色，而不是硬切。
+   只挂在这几个大容器上：元素太多会让首屏样式计算变慢；
+   background-image（纹理）不参与过渡，切换瞬间完成，肉眼不可察。 */
+.app,
+.setting-group,
+#screen-home .console,
+#lanPanel,
+.replay-modal {
+  transition: background-color 0.30s ease, border-color 0.30s ease,
+    box-shadow 0.30s ease, color 0.30s ease;
+}
+
+/* --------------------------------------------------------------------------
+   7. 降低动态效果
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui-theme="midnight"] #screen-home #btnStart::after,
+  html[data-ui-theme="midnight"] #screen-home .theme-dot.on::after,
+  html[data-ui-theme="abyss"] body .app .setting-group::before,
+  html[data-ui-theme="mist"] #screen-home .brand-mark {
+    animation: none;
+  }
+  /* v1.23.17：点击触发的玩法卡扫描光在减少动态效果下不播放 */
+  #screen-home .mode-card.sheen-fire {
+    animation: none !important;
+  }
+}
