@@ -562,7 +562,10 @@ public class HotUpdater implements ApkInstaller.Host {
                 pendingPlan = null;
                 pendingLocal = null;
                 if (OtaCore.compareVersion(r.version, effectiveVersion()) <= 0) return;
-                showAskDialog(r, l, p);
+                // v1.23.33：不直接弹挂起时的旧清单/旧 plan —— 从挂起到回到主菜单期间
+                // 服务端可能又发了新版，旧 plan 的 size 会与服务器文件对不上。
+                // 丢弃挂起结果，重新跑一次完整检查，让弹窗版本、plan、下载统一到最新版。
+                check(true);
             }
         });
     }
@@ -623,8 +626,45 @@ public class HotUpdater implements ApkInstaller.Host {
                 try {
                     busy = true;
                     state = "downloading";
-                    message = "正在下载 v" + remote.version + "（" + OtaCore.human(plan.bytes) + "）";
-                    doApply(remote, local, plan, true);
+                    // v1.23.33：挂起的更新可能跨了很多个版本 —— 从「对局中发现新版本」到
+                    // 「回到主菜单点立即更新」往往隔了几小时甚至几天，期间服务端可能又发过
+                    // 若干版。旧实现直接用挂起时的 plan 下载，plan 里的 size/sha1 是当时那版的，
+                    // 而服务器上的文件早已更新，于是 downloadFile 的 Content-Length 校验失败
+                    // （典型报错：size header mismatch: 685523 != 685168），且版本指针没推进，
+                    // 每次检查都重演 —— 表现为「经常更新失败、一直卡在旧版」。
+                    // 修复：真正下载前强制重拉一次最新清单（带时间戳防缓存），用当前本地状态
+                    // 重建 plan。这样下载目标永远是「此刻的最新版」，与服务器文件严格同版。
+                    // 复核失败（断网等）时退回原 plan，保持旧行为不至于更糟。
+                    OtaCore.Manifest useRemote = remote;
+                    Map<String, OtaCore.Entry> useLocal = local;
+                    OtaCore.Plan usePlan = plan;
+                    try {
+                        String json = OtaCore.httpGetString(
+                                OtaCore.withQuery(UPDATE_URL, SHARECODE,
+                                        String.valueOf(System.currentTimeMillis())),
+                                8000, 15000);
+                        OtaCore.Manifest fresh = OtaCore.parseManifest(json);
+                        if (fresh.valid()) {
+                            useRemote = fresh;
+                            useLocal = localHashes();
+                            usePlan = OtaCore.plan(fresh, useLocal);
+                            log("下载前复核：清单 " + remote.version + " → " + fresh.version
+                                    + "，需下载 " + usePlan.need.size() + " 个文件");
+                            // 复核期间已更新到该版（或更高）：本地内容与服务器一致，无需下载，
+                            // 直接把指针推进到最新版即可，不要弹出「已更新到 v旧版（0）」。
+                            if (usePlan.need.isEmpty()
+                                    && OtaCore.compareVersion(fresh.version, effectiveVersion()) <= 0) {
+                                state = "ready";
+                                message = "已是最新版本 v" + effectiveVersion();
+                                onUpdated(fresh.version, 0, true);
+                                return;
+                            }
+                        }
+                    } catch (Throwable recheck) {
+                        log("下载前复核失败，沿用原计划：" + shortMsg(recheck));
+                    }
+                    message = "正在下载 v" + useRemote.version + "（" + OtaCore.human(usePlan.bytes) + "）";
+                    doApply(useRemote, useLocal, usePlan, true);
                 } catch (Throwable e) {
                     state = "error";
                     message = shortMsg(e);

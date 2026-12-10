@@ -1,20 +1,20 @@
 {
   "app": "billiards-cn",
-  "version": "1.23.32",
-  "build": "261210.0135",
-  "generated": "2026-12-09T17:35:18.355Z",
-  "releaseDate": "2026-12-10 01:19:07",
+  "version": "1.23.33",
+  "build": "261210.0932",
+  "generated": "2026-12-10T01:32:09.528Z",
+  "releaseDate": "2026-12-10 09:30:14",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
-  "minShell": "1.23.21",
+  "minShell": "1.23.33",
   "apk": {
-    "version": "1.23.32",
-    "name": "billiards-cn-v1.23.32.apk",
-    "size": 17627613,
-    "sha1": "9007889f294d9c09884963f5d430b72fe314a2d1"
+    "version": "1.23.33",
+    "name": "billiards-cn-v1.23.33.apk",
+    "size": 17627605,
+    "sha1": "2bf41116f8648f2a9ae336f81e7f7c27b3b9268f"
   },
-  "notes": "· 局域网建房留在首页等待\n· 删掉局域网面板里「点这里后会给…",
-  "totalBytes": 33361672,
+  "notes": "· 修复更新反复失败\n· 需重装一次安装包",
+  "totalBytes": 33362912,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -53,8 +53,8 @@
       "h": "f4dfbc1e3f93795dd3770ad7ed66b5a644e9ad1d"
     },
     "changelog-data.js": {
-      "s": 630290,
-      "h": "9b8680f9e572d4f0e89faebdf4d557dfa8306f96"
+      "s": 630900,
+      "h": "bcaab83323924d0a9c9f98ea7e5fc8f535542793"
     },
     "css/aiminputs.css": {
       "s": 11206,
@@ -189,12 +189,12 @@
       "h": "ebd2b524491e43fcc0ad8fa27019f00c96a0cbca"
     },
     "index.html": {
-      "s": 146483,
-      "h": "fc423b480d4881047f9b51dd41980431cea4fff3"
+      "s": 147113,
+      "h": "32d214bf4abfb4937d3314765bf81078f78a1a45"
     },
     "index.js": {
       "s": 685523,
-      "h": "b301a18a893b4289009a0af2273cdfaf9013f917"
+      "h": "aacb3de072737859b1045181d7f6de7c7e6dbeaf"
     },
     "js/home-v2.js": {
       "s": 16405,
@@ -206,7 +206,7 @@
     },
     "menu.html": {
       "s": 59002,
-      "h": "96c4943eb62a60cf3487bc61bd4d7d506dd0fa7a"
+      "h": "2b1560a7932411a6cda75859ba5f73bc98bb8f50"
     },
     "models/background.bin": {
       "s": 992,
