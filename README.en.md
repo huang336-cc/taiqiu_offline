@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.23.36-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.23.37-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.23.36** (2026-12-10)
+- Current version: **v1.23.37** (2026-12-10)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Duya (Chinese 9-ball with match scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -75,8 +75,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.23.36.apk` | Android installer, ~17 MB, Android 5.0+ |
-| `release-v1.23.36.zip` | Full release bundle: APK + frontend source + build output + release notes, ~87 MB |
+| `billiards-cn-v1.23.37.apk` | Android installer, ~17 MB, Android 5.0+ |
+| `release-v1.23.37.zip` | Full release bundle: APK + frontend source + build output + release notes, ~87 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -135,8 +135,9 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN play: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server).
 
-**Recent versions (v1.9 – v1.23.36)**
+**Recent versions (v1.9 – v1.23.37)**
 
+- **Animated waiting icon & input example (v1.23.37)**: the "Room created" dialog icon is now a spinning ring with a pulsing diamond to signal waiting for the opponent; the "Join a room" input is prefilled with the sample address `192.168.5.3823` again.
 - **Fixed update failure & theme-synced version badge (v1.23.36)**: fixed the repeated "size header mismatch" update failure caused by the previous release changing home styles without refreshing the OTA manifest; the manifest now matches the live files, so delta updates work again. The version badge next to the home title now follows the current theme's accent colour and changes with the theme.
 - **Version tag as an orange badge (v1.23.35)**: the current version now shows in an orange badge to the right of the "Ultraman Billiards" title on the home screen and syncs with every update. Frontend-only, applied silently without reinstalling.
 - **Current version on the home screen (v1.23.34)**: a small version tag now sits at the bottom-right of the "Ultraman Billiards" title on the home screen and syncs with every update, so you can tell at a glance whether you are on the latest build. Frontend-only, applied silently without reinstalling.
