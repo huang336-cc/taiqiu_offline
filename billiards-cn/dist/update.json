@@ -1,20 +1,20 @@
 {
   "app": "billiards-cn",
-  "version": "1.23.35",
-  "build": "261210.1004",
-  "generated": "2026-12-10T02:04:36.816Z",
-  "releaseDate": "2026-12-10 10:03:04",
+  "version": "1.23.36",
+  "build": "261210.1102",
+  "generated": "2026-12-10T03:02:36.321Z",
+  "releaseDate": "2026-12-10 11:02:12",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "1.23.33",
   "apk": {
-    "version": "1.23.35",
-    "name": "billiards-cn-v1.23.35.apk",
-    "size": 17627614,
-    "sha1": "4141759f4cd11eb0cea878216dbd2ff33abcfa47"
+    "version": "1.23.36",
+    "name": "billiards-cn-v1.23.36.apk",
+    "size": 17627599,
+    "sha1": "4c193316f44e27e180c8e715752a617cab8578c2"
   },
-  "notes": "· 版本号移到标题橙色徽章",
-  "totalBytes": 33365418,
+  "notes": "· 修复更新失败「size hea…\n· 版本号徽章跟随主题配色",
+  "totalBytes": 33367070,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -53,8 +53,8 @@
       "h": "f4dfbc1e3f93795dd3770ad7ed66b5a644e9ad1d"
     },
     "changelog-data.js": {
-      "s": 631576,
-      "h": "095e952b4643075562a935aaa89623bc89dac1a6"
+      "s": 632286,
+      "h": "8b53eee18f05be3326ce552c6dcdf8da3053abe2"
     },
     "css/aiminputs.css": {
       "s": 11206,
@@ -85,8 +85,8 @@
       "h": "c92ab60fd863f79293b48366e04fc1c8cce97ec4"
     },
     "css/home-v2.css": {
-      "s": 123086,
-      "h": "42dbdacfb4f56cfdf142cdfdbd3959c1b9cb04a0"
+      "s": 123298,
+      "h": "4342af81dc6bd784648043db97cca64011dba0cd"
     },
     "css/index.css": {
       "s": 7785,
@@ -189,12 +189,12 @@
       "h": "ebd2b524491e43fcc0ad8fa27019f00c96a0cbca"
     },
     "index.html": {
-      "s": 147815,
-      "h": "7ee189aaf2b5cc6c51b698ff020fbff0ec46294d"
+      "s": 148545,
+      "h": "4a5f04ca6ecb633cb0f36f694bd728f07247b44a"
     },
     "index.js": {
       "s": 685523,
-      "h": "ea097beefe29dfb280cd40e987864e724a9620eb"
+      "h": "18f0efbdb743f97cb9d252fd01cc647ed1906196"
     },
     "js/home-v2.js": {
       "s": 16405,
@@ -206,7 +206,7 @@
     },
     "menu.html": {
       "s": 59113,
-      "h": "a14a9eadb14f090287b8e2d68a5ead24b2d44854"
+      "h": "fcbe3ce0654005f6f8f6729a494d11987d5a573d"
     },
     "models/background.bin": {
       "s": 992,
