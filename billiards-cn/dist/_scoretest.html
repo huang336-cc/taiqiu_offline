@@ -1,0 +1,42 @@
+<!DOCTYPE html><html data-ui-theme="mist"><head><meta charset="utf-8"><link rel="stylesheet" href="css/fonts.css"><link rel="stylesheet" href="css/index.css"><link rel="stylesheet" href="css/aiminputs.css"><link rel="stylesheet" href="css/powerinput.css"><link rel="stylesheet" href="css/notification.css"><link rel="stylesheet" href="css/chat.css"><link rel="stylesheet" href="css/menu.css"><link rel="stylesheet" href="css/wood.css"><link rel="stylesheet" href="css/ingame-cn.css"><link rel="stylesheet" href="css/bottombar-v2.css?v=1.23.31"><link rel="stylesheet" href="css/scoreboard-v2.css?v=1.14.2"><link rel="stylesheet" href="css/replay-seek.css?v=1.20.3"><link rel="stylesheet" href="css/theme-tokens.css"><link rel="stylesheet" href="css/ui-theme-play.css?v=1.20.3"><link rel="stylesheet" href="css/theme-play-deep.css?v=1.23.19"><link rel="stylesheet" href="css/theme-scoreboard.css?v=1.23.30">
+<style>body{background:#3a4a44;margin:0;padding:40px;display:flex;gap:30px;flex-wrap:wrap;align-items:flex-start}
+.demo{color:#fff;font:14px sans-serif}.score-card{position:relative!important;top:auto!important;left:auto!important}</style>
+</head><body>
+<div class="demo">mist 主题</div><div id="scoreCard" class="score-card v2">
+      <!-- v1.23.23：主题化顶栏铭牌（纯装饰，不承载任何数据；紧凑/回放模式下隐藏） -->
+      <div class="sc-brand" aria-hidden="true"></div>
+      <div class="sc-players">
+        <div class="sc-player" data-player="1">
+          <div class="sc-player-head">
+            <span class="sc-player-label" id="scP1Label">玩家</span>
+            <span class="sc-player-score" id="p1Score">0</span>
+          </div>
+          <div class="sc-player-balls" id="p1Balls"></div>
+        </div>
+        <!-- v1.23.24：转播积分条版式的中央对峙冒号（纯装饰，不承载数据；
+             仅 data-sc-layout="bar" 时显示，其余版式隐藏） -->
+        <span class="sc-vs" aria-hidden="true">:</span>
+        <div class="sc-player" data-player="2">
+          <div class="sc-player-head">
+            <span class="sc-player-label" id="scP2Label">对手</span>
+            <span class="sc-player-score" id="p2Score">0</span>
+          </div>
+          <div class="sc-player-balls" id="p2Balls"></div>
+        </div>
+      </div>
+      <!-- v1.3.66：系列赛总比分行（仅人机对战显示）。开局即展示「你 0 : 0 电脑」，
+           随每局结算累加，方便玩家随时看到整轮系列赛的总比分。 -->
+      <div class="sc-series" id="scSeries" hidden></div>
+      <div class="sc-meta" id="scMeta">
+        <div class="sc-time" id="scTime">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span id="scTimeText">00:00</span>
+        </div>
+      </div>
+    </div>
+
+    
+</body></html>

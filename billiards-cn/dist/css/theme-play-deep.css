@@ -59,6 +59,10 @@ html[data-ui-theme="ivory"] body .score-card::after {
   transform: rotate(-7deg);
 }
 /* 当前回合选手：朱红左竖条 */
+/* v1.23.40：回合标记左右对称——两侧选手都带同位置竖条，强度区分回合 */
+html[data-ui-theme="ivory"] body .sc-player {
+  box-shadow: inset 3px 0 0 0 rgba(158, 58, 44, 0.16);
+}
 html[data-ui-theme="ivory"] body .sc-player.is-active {
   box-shadow: inset 3px 0 0 0 rgba(158, 58, 44, 0.85);
 }
@@ -107,6 +111,11 @@ html[data-ui-theme="mist"] body .score-card::after {
     rgba(74, 117, 104, 0.4) 0%, rgba(74, 117, 104, 0.1) 55%, transparent 75%);
   filter: blur(1px);
 }
+/* v1.23.40：回合标记改为左右对称——两侧选手都带同位置底边，
+   当前回合方用主题强调色、非当前回合方用半透明色，避免只有一侧有线而失衡。 */
+html[data-ui-theme="mist"] body .sc-player {
+  box-shadow: inset 0 -3px 0 0 rgba(74, 117, 104, 0.16);
+}
 html[data-ui-theme="mist"] body .sc-player.is-active {
   box-shadow: inset 0 -3px 0 0 rgba(74, 117, 104, 0.75);
 }
@@ -142,6 +151,9 @@ html[data-ui-theme="felt"] body .score-card::after {
   background: rgba(217, 178, 100, 0.85);
   transform: rotate(45deg);
   box-shadow: 0 0 0 2px rgba(13, 33, 27, 0.85), 0 0 0 3px rgba(217, 178, 100, 0.45);
+}
+html[data-ui-theme="felt"] body .sc-player {
+  box-shadow: inset 0 0 0 2px rgba(217, 178, 100, 0.14);
 }
 html[data-ui-theme="felt"] body .sc-player.is-active {
   box-shadow: inset 0 0 0 2px rgba(217, 178, 100, 0.8);
@@ -191,6 +203,9 @@ html[data-ui-theme="abyss"] body .score-card::after {
     inset 0 0 0 4px rgba(79, 143, 208, 0.5),
     inset 0 0 0 7px rgba(13, 23, 36, 0.9);
 }
+html[data-ui-theme="abyss"] body .sc-player {
+  box-shadow: inset 0 2px 0 0 rgba(79, 143, 208, 0.16);
+}
 html[data-ui-theme="abyss"] body .sc-player.is-active {
   box-shadow: inset 0 2px 0 0 rgba(79, 143, 208, 0.9);
 }
@@ -238,6 +253,9 @@ html[data-ui-theme="midnight"] body .score-card::after {
   color: rgba(70, 230, 196, 0.85);
   text-shadow: 1px 0 rgba(139, 114, 255, 0.7), -1px 0 rgba(255, 90, 180, 0.5);
 }
+html[data-ui-theme="midnight"] body .sc-player {
+  box-shadow: inset 2px 0 0 0 rgba(139, 114, 255, 0.16);
+}
 html[data-ui-theme="midnight"] body .sc-player.is-active {
   box-shadow:
     inset 2px 0 0 0 rgba(139, 114, 255, 0.95),
@@ -279,4 +297,18 @@ html body.replay-mode .score-card::after,
 html body.replay-mode .panel::before,
 html body.replay-mode .bb-seg-power .powerSliderContainer::after {
   display: none;
+}
+
+/* ==========================================================================
+   v1.23.40：转播积分条（bar）版式——回合标记左右对称
+   --------------------------------------------------------------------------
+   bar 版式下选手块是横向紧凑排布，上面各主题的方向性 box-shadow（左竖条 /
+   底横线）会因 .sc-player-head 的 order / row-reverse 镜像而在左右两侧呈现
+   不一致（只有一侧有标记），视觉上不对称。
+   本版式改用已存在的「当前回合分数变金色 + 发光」作为唯一回合指示（本身
+   左右对称），因此这里清除两侧选手块的所有方向性 box-shadow，确保对称。
+   ========================================================================== */
+html[data-sc-layout="bar"] body .score-card .sc-player,
+html[data-sc-layout="bar"] body .score-card .sc-player.is-active {
+  box-shadow: none !important;
 }

@@ -1,21 +1,25 @@
 {
   "app": "billiards-cn",
-  "version": "1.23.39",
-  "build": "261210.1459",
-  "generated": "2026-12-10T06:59:50.847Z",
-  "releaseDate": "2026-12-10 14:59:36",
+  "version": "1.23.40",
+  "build": "261210.1653",
+  "generated": "2026-12-10T08:53:46.058Z",
+  "releaseDate": "2026-12-10 16:53:19",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "1.23.33",
   "apk": {
-    "version": "1.23.39",
-    "name": "billiards-cn-v1.23.39.apk",
-    "size": 17627588,
-    "sha1": "cf084f6a47634ea6ca7d9de1d027838230a5ccc0"
+    "version": "1.23.40",
+    "name": "billiards-cn-v1.23.40.apk",
+    "size": 17631771,
+    "sha1": "617fa2d0fb7f4c2325a837cc4e9c28908493b87a"
   },
-  "notes": "· 彻底修复「加入对方的房间」输入框",
-  "totalBytes": 33371308,
+  "notes": "· 修复比分牌「转播条」版式左右不…",
+  "totalBytes": 33377149,
   "files": {
+    "_scoretest.html": {
+      "s": 3039,
+      "h": "e16afdc98331e1d7a9a4744d0c53f71096b2ac98"
+    },
     "assets/cushion-icon.png": {
       "s": 31707,
       "h": "a1763c74774e319e355fc76e551017ec57ff3e69"
@@ -53,8 +57,8 @@
       "h": "f4dfbc1e3f93795dd3770ad7ed66b5a644e9ad1d"
     },
     "changelog-data.js": {
-      "s": 633623,
-      "h": "ed0ce1e5cff732eac82dc76aa4734d31308cf29f"
+      "s": 634136,
+      "h": "2cff095e0010e5400a3fbff69c451f1b22cc30ed"
     },
     "css/aiminputs.css": {
       "s": 11206,
@@ -129,8 +133,8 @@
       "h": "1c63b1c4add4de1181ec54a6d4db1f1cc426270a"
     },
     "css/theme-play-deep.css": {
-      "s": 10015,
-      "h": "40eb1161a1e0fc8b941fc6a72118338eb8e2fb13"
+      "s": 11778,
+      "h": "a8201808826ff8b1a40be55b941192d9ee239190"
     },
     "css/theme-scoreboard.css": {
       "s": 26149,
@@ -189,12 +193,12 @@
       "h": "ebd2b524491e43fcc0ad8fa27019f00c96a0cbca"
     },
     "index.html": {
-      "s": 149928,
-      "h": "d04cc38793b0e422ba5ed916ad43fdcb663a72f3"
+      "s": 150454,
+      "h": "bca55c8ad30501aa1debe0f2d852a4c28ccae305"
     },
     "index.js": {
       "s": 685523,
-      "h": "2ff09a693518fe5a26800b30769a5526fc56968b"
+      "h": "0359ba92bf0f0561357cf11168eb3aabc6ae7aa4"
     },
     "js/home-v2.js": {
       "s": 16405,
@@ -206,7 +210,7 @@
     },
     "menu.html": {
       "s": 59183,
-      "h": "eee4805cb21fe6d6d4de9b6f629c988547fbe28b"
+      "h": "c5cb152275979f3413b569353e7bdc052ceffec0"
     },
     "models/background.bin": {
       "s": 992,
