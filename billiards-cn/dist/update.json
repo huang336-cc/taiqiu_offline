@@ -1,25 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "1.23.40",
-  "build": "261210.1653",
-  "generated": "2026-12-10T08:53:46.058Z",
-  "releaseDate": "2026-12-10 16:53:19",
+  "version": "1.23.41",
+  "build": "261210.1719",
+  "generated": "2026-12-10T09:19:54.041Z",
+  "releaseDate": "2026-12-10 17:19:17",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "1.23.33",
   "apk": {
-    "version": "1.23.40",
-    "name": "billiards-cn-v1.23.40.apk",
-    "size": 17631771,
-    "sha1": "617fa2d0fb7f4c2325a837cc4e9c28908493b87a"
+    "version": "1.23.41",
+    "name": "billiards-cn-v1.23.41.apk",
+    "size": 17631685,
+    "sha1": "5e47dc9a0a5f633427a84e94d473195abd997de1"
   },
-  "notes": "· 修复比分牌「转播条」版式左右不…",
-  "totalBytes": 33377149,
+  "notes": "· 修复上一版（v1.23.40）…",
+  "totalBytes": 33374971,
   "files": {
-    "_scoretest.html": {
-      "s": 3039,
-      "h": "e16afdc98331e1d7a9a4744d0c53f71096b2ac98"
-    },
     "assets/cushion-icon.png": {
       "s": 31707,
       "h": "a1763c74774e319e355fc76e551017ec57ff3e69"
@@ -57,8 +53,8 @@
       "h": "f4dfbc1e3f93795dd3770ad7ed66b5a644e9ad1d"
     },
     "changelog-data.js": {
-      "s": 634136,
-      "h": "2cff095e0010e5400a3fbff69c451f1b22cc30ed"
+      "s": 634560,
+      "h": "2cd19a0c76a1264aba110b934c7c0968e642d3fc"
     },
     "css/aiminputs.css": {
       "s": 11206,
@@ -193,12 +189,12 @@
       "h": "ebd2b524491e43fcc0ad8fa27019f00c96a0cbca"
     },
     "index.html": {
-      "s": 150454,
-      "h": "bca55c8ad30501aa1debe0f2d852a4c28ccae305"
+      "s": 150891,
+      "h": "e682b4d99eaf3999289957df3dcfedc58acb251a"
     },
     "index.js": {
       "s": 685523,
-      "h": "0359ba92bf0f0561357cf11168eb3aabc6ae7aa4"
+      "h": "7da2b3a06e73b7082ae2e51d04100489ade0aa3f"
     },
     "js/home-v2.js": {
       "s": 16405,
@@ -210,7 +206,7 @@
     },
     "menu.html": {
       "s": 59183,
-      "h": "c5cb152275979f3413b569353e7bdc052ceffec0"
+      "h": "801bf15c12c1b255441e7c7e1830220d76c8ccdf"
     },
     "models/background.bin": {
       "s": 992,
@@ -681,5 +677,7 @@
       "h": "bf551046eac6a9ef50d83ff3b6d0b3f5332d86fa"
     }
   },
-  "deleted": []
+  "deleted": [
+    "_scoretest.html"
+  ]
 }

@@ -169,6 +169,8 @@ function main() {
     if (EXCLUDE_EXT.has(ext)) continue
     if (EXCLUDE_NAME.has(path.basename(full))) continue
     if (rel.startsWith(".")) continue
+    // 下划线开头的临时/测试页（如 _scoretest.html）不进清单，避免幽灵条目导致 404
+    if (path.basename(full).startsWith("_")) continue
     const st = fs.statSync(full)
     if (st.size === 0) {
       console.warn(`  ! 跳过 0 字节文件：${rel}`)
