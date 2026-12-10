@@ -4401,23 +4401,25 @@ html body #screen-home .brand-text em {
 }
 /* 原生「147 球房」残留的 .brand-num 不用了，隐藏以免多出数字 */
 html body #screen-home .brand-num { display: none !important; }
-/* v1.23.34：标题右下角小字版本号，跟随 __BILLIARDS_VERSION__ 随 OTA 自动同步 */
-html body #screen-home .brand-text {
-  position: relative !important;
-  padding-right: 42px !important;
+/* v1.23.35：小字版本号放到标题右侧（橙色圈位置），与标题同一行，跟随 __BILLIARDS_VERSION__ 随 OTA 自动同步 */
+html body #screen-home .brand-title-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  min-width: 0 !important;
 }
 html body #screen-home .brand-ver {
-  position: absolute !important;
-  right: 0 !important;
-  bottom: 1px !important;
   font-size: 8px !important;
   font-family: var(--font-num) !important;
-  font-weight: 500 !important;
-  letter-spacing: 0 !important;
-  color: var(--dim) !important;
-  opacity: 0.85 !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+  color: #d1622b !important;
   white-space: nowrap !important;
   line-height: 1 !important;
+  padding: 1px 3px !important;
+  border: 1px solid rgba(209, 98, 43, 0.45) !important;
+  border-radius: 4px !important;
+  background: rgba(209, 98, 43, 0.08) !important;
 }
 @media (orientation: landscape) and (max-height: 620px) {
   html body #screen-home .brand-mark { width: 34px !important; height: 34px !important; border-radius: 10px !important; }
