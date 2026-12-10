@@ -1240,6 +1240,7 @@
   function updateLanPanel() {
     var p = $("lanPanel")
     if (!p) return
+    var wasHidden = p.hidden
     p.hidden = selectedOpponent !== "lan"
     // v1.8.8：面板是 fixed 居中模态，而 .sec-opponent 的入场动画
     // （hrRise + fill-mode:both）会留下 transform，从而把 fixed 的包含块
@@ -1248,9 +1249,12 @@
     var sec = p.closest ? p.closest(".sec-opponent") : null
     if (sec) sec.classList.toggle("lan-open", !p.hidden)
     if (!p.hidden) {
-      var inp = $("lanPeerInput")
-      if (inp && !inp.value && settings.lastLanHost) {
-        inp.value = settings.lastLanHost
+      // v1.23.39：面板每次打开时清空输入框，让 placeholder 注释「对方地址，如 192.168.1.8」可见。
+      // 不再回填历史地址（历史值会盖住注释，且局域网地址每次都不同，记住意义不大）。
+      // 只在刚打开（wasHidden）时清，避免用户输入过程中被其它调用误清。
+      if (wasHidden) {
+        var inp = $("lanPeerInput")
+        if (inp) inp.value = ""
       }
     }
   }
