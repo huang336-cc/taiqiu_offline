@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#下载)
 [![Permissions](https://img.shields.io/badge/权限-仅INTERNET（局域网%20%2B%20可选更新）-brightgreen.svg)](#隐私)
-[![Version](https://img.shields.io/badge/version-v1.23.33-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.23.34-blue.svg)](../../releases/latest)
 
 一个全中文、无广告的安卓台球游戏。基于 three.js 的真实物理引擎，内置本地 AI 对手，单机完全离线可玩；可选**局域网对战**（同 WiFi 直连），仅申请一个 `INTERNET` 权限。单机游玩不发起任何网络请求，唯一的外联是可在设置里关闭的增量更新检查。
 
-- 当前版本：**v1.23.33**（2026-12-10）
+- 当前版本：**v1.23.34**（2026-12-10）
 - 玩法：八球（中式黑 8）、九球、斯诺克、独牙（中式九球 · 赛事得分制）、练习
 - 电脑对手：稳健 / 激进 / 专业 三档，全部本地计算
 
@@ -136,8 +136,9 @@ v1.3.65 起重新加入**局域网对战**，但仅限同一局域网/直连，�
 **安卓封装** — Android WebView 原生外壳，仅声明一个 `INTERNET` 权限（局域网对战专用：
 进程内监听 TCP 端口并连接对方手机，纯本机直连，不向任何外部服务器发起请求）。
 
-**近期版本（v1.9 ~ v1.23.33）**
+**近期版本（v1.9 ~ v1.23.34）**
 
+- **首页显示当前版本号（v1.23.34）**：左上角「奥特曼的台球」标题右下角新增小字版本号，随每次更新自动同步，一眼确认是否为最新版；纯前端更新，静默生效无需重装。
 - **修复更新反复失败（v1.23.33）**：修复「更新失败：size header mismatch」——挂起的更新隔几天再下载时用的是旧版文件大小，和服务器新文件对不上导致反复失败、卡在旧版。现在下载前会自动重新核对最新版本。此版修的是 App 内部逻辑，**需重装一次 APK**，之后恢复静默增量更新。
 
 - **局域网建房留在首页等待（v1.23.32）**：点「创建房间」不再跳进对局页，首页直接起服务端并弹出「房间已创建」窗口显示 `IP:端口`，可一键复制；对方填入地址加入后主机自动带实际端口进入对局，取消则停服返回。顺带删掉三条过时的手抄地址注释。

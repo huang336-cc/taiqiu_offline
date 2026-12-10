@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.23.33-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.23.34-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.23.33** (2026-12-10)
+- Current version: **v1.23.34** (2026-12-10)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Duya (Chinese 9-ball with match scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -135,8 +135,9 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN play: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server).
 
-**Recent versions (v1.9 – v1.23.33)**
+**Recent versions (v1.9 – v1.23.34)**
 
+- **Current version on the home screen (v1.23.34)**: a small version tag now sits at the bottom-right of the "Ultraman Billiards" title on the home screen and syncs with every update, so you can tell at a glance whether you are on the latest build. Frontend-only, applied silently without reinstalling.
 - **Fixed repeated update failures (v1.23.33)**: fixed "update failed: size header mismatch" — a suspended update downloaded days later used the old file sizes, which no longer matched the newer files on the server, causing repeated failures and leaving the app stuck on an old version. It now re-checks the latest version right before downloading. This build fixes in-app logic, so **one APK reinstall is required**; later updates go back to silent delta updates.
 
 - **LAN room creation waits on the home screen (v1.23.32)**: "Create room" no longer jumps into the match page. The home screen starts the server and shows a "Room created" dialog with the `IP:port`, one-tap copy included. Once the opponent joins, the host enters the match with the actual port; cancelling stops the server. Three obsolete copy/paste hints were removed.

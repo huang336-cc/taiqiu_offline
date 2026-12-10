@@ -222,6 +222,28 @@ function main() {
       apk = { version, name: apkName, size: st.size, sha1: sha1(apkPath) }
     }
   }
+  // v1.23.34：纯前端更新（没重新构建 APK）时，dist 里只有上一版的壳安装包。
+  // 壳版本没变，apk 字段必须继续指向这个最新的可用安装包，否则低版本壳用户
+  // 在需要重装时会拿不到下载地址而卡死。按版本号取 dist 里最大的那个 APK。
+  if (!apk) {
+    const candidates = fs.readdirSync(DIST)
+      .filter((f) => /^billiards-cn-v\d+\.\d+\.\d+\.apk$/.test(f))
+      .sort((a, b) => {
+        const va = a.match(/v(\d+)\.(\d+)\.(\d+)/).slice(1).map(Number)
+        const vb = b.match(/v(\d+)\.(\d+)\.(\d+)/).slice(1).map(Number)
+        for (let i = 0; i < 3; i++) if (va[i] !== vb[i]) return vb[i] - va[i]
+        return 0
+      })
+    if (candidates.length) {
+      const name = candidates[0]
+      const p = path.join(DIST, name)
+      const st = fs.statSync(p)
+      if (st.isFile() && st.size > 0) {
+        const apkVer = name.match(/v(\d+\.\d+\.\d+)/)[1]
+        apk = { version: apkVer, name, size: st.size, sha1: sha1(p) }
+      }
+    }
+  }
 
   const manifest = {
     app: "billiards-cn",

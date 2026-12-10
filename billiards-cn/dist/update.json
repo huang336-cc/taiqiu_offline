@@ -1,20 +1,20 @@
 {
   "app": "billiards-cn",
-  "version": "1.23.33",
-  "build": "261210.0932",
-  "generated": "2026-12-10T01:32:09.528Z",
-  "releaseDate": "2026-12-10 09:30:14",
+  "version": "1.23.34",
+  "build": "261210.0957",
+  "generated": "2026-12-10T01:57:44.165Z",
+  "releaseDate": "2026-12-10 09:54:21",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "1.23.33",
   "apk": {
-    "version": "1.23.33",
-    "name": "billiards-cn-v1.23.33.apk",
-    "size": 17627605,
-    "sha1": "2bf41116f8648f2a9ae336f81e7f7c27b3b9268f"
+    "version": "1.23.34",
+    "name": "billiards-cn-v1.23.34.apk",
+    "size": 17627600,
+    "sha1": "a8e969eeafe7ec281a5440eb3286dcd9b24a0574"
   },
-  "notes": "· 修复更新反复失败\n· 需重装一次安装包",
-  "totalBytes": 33362912,
+  "notes": "· 首页显示当前版本号",
+  "totalBytes": 33364742,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -53,8 +53,8 @@
       "h": "f4dfbc1e3f93795dd3770ad7ed66b5a644e9ad1d"
     },
     "changelog-data.js": {
-      "s": 630900,
-      "h": "bcaab83323924d0a9c9f98ea7e5fc8f535542793"
+      "s": 631265,
+      "h": "94c4e8a47634807e693d9fd590b2e1ca3b831c36"
     },
     "css/aiminputs.css": {
       "s": 11206,
@@ -85,8 +85,8 @@
       "h": "c92ab60fd863f79293b48366e04fc1c8cce97ec4"
     },
     "css/home-v2.css": {
-      "s": 122345,
-      "h": "e2cb42e10773ebe039ca8af801e9eae1182b32d4"
+      "s": 122929,
+      "h": "314680a4642bfa1a2459ecff8f799de235c670d1"
     },
     "css/index.css": {
       "s": 7785,
@@ -189,24 +189,24 @@
       "h": "ebd2b524491e43fcc0ad8fa27019f00c96a0cbca"
     },
     "index.html": {
-      "s": 147113,
-      "h": "32d214bf4abfb4937d3314765bf81078f78a1a45"
+      "s": 147491,
+      "h": "71392b400d84e99ceeb40b49e3bff9beee6ee36b"
     },
     "index.js": {
       "s": 685523,
-      "h": "aacb3de072737859b1045181d7f6de7c7e6dbeaf"
+      "h": "7b890df6e7c1296e8928f3d584d46c916a9fec35"
     },
     "js/home-v2.js": {
       "s": 16405,
       "h": "4a5b66faba7df0b4186801878427c2ab7e4520a4"
     },
     "menu-cn.js": {
-      "s": 173394,
-      "h": "2bdd35a5a63830b877b5d7a753817732bd7eba77"
+      "s": 173670,
+      "h": "850d3257dd085f481a0c38dfbc811d844c1cf708"
     },
     "menu.html": {
-      "s": 59002,
-      "h": "2b1560a7932411a6cda75859ba5f73bc98bb8f50"
+      "s": 59229,
+      "h": "89c259a737a2d24ad7ea29df76db6fafb80235d4"
     },
     "models/background.bin": {
       "s": 992,

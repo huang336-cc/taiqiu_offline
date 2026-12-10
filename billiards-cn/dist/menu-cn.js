@@ -3239,12 +3239,20 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     // 用构建时注入的 __BILLIARDS_VERSION__ 同步刷新「关于」页的版本单元格，
     // 避免 HTML 里的硬编码版本号随着打包逐渐过期。
     var versionCell = $("versionCell")
-    if (versionCell && typeof window.__BILLIARDS_VERSION__ === "string") {
+    if (typeof window.__BILLIARDS_VERSION__ === "string") {
       var raw = window.__BILLIARDS_VERSION__
       // "1.1.0-26080504" → 显示主版本号；如需详细可改成 raw
       var main = raw.split("-")[0]
-      if (main) versionCell.textContent = main
-      versionCell.title = raw
+      if (versionCell) {
+        if (main) versionCell.textContent = main
+        versionCell.title = raw
+      }
+      // v1.23.34：首页左上角标题右下角的小字版本号，随 OTA 自动同步
+      var brandVer = $("brandVer")
+      if (brandVer && main) {
+        brandVer.textContent = "v" + main
+        brandVer.title = "当前版本 " + raw
+      }
     }
   }
 
