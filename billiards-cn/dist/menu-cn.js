@@ -665,8 +665,8 @@
     lastRule: "eightball",
     lastOpponent: "solo",
     // v1.3.65：局域网对战「加入房间」时上次输入的对方 IP（可带 :端口）
-    // v1.23.37：恢复出厂示例地址，打开「加入对方的房间」面板时预填，提示填写格式
-    lastLanHost: "192.168.5.3823",
+    // v1.23.38：默认留空，让输入框 placeholder 注释可见；仅记录用户真实输入过的地址
+    lastLanHost: "",
     vsBot: false,
     // v1.18.20：与 settings.ts / help-cn.js 对齐，默认锁 60 帧。
     // 此前是 0（不限），首次进首页会把 0 写进存档，导致游戏内无帧率护栏。
@@ -728,9 +728,9 @@
     // 只拦已下线（football / basketball / ufc / beach / snow）或脏数据的旧存档，
     // 回落到当前默认场景「极简」（v1.21.2 起，此前为室内）。
     if (SCENE_IDS.indexOf(merged.scene) < 0) merged.scene = "min"
-    // v1.23.37：旧存档里 lastLanHost 为空串的用户，回落到出厂示例地址，
-    // 使「加入对方的房间」输入框重新预填示例（截图中的 192.168.5.3823）。
-    if (!merged.lastLanHost) merged.lastLanHost = DEFAULTS.lastLanHost
+    // v1.23.38：清掉 v1.23.37 出厂示例地址（它挡住了输入框的 placeholder 注释），
+    // 让输入框恢复空白、显示「对方地址，如 192.168.1.8」提示。
+    if (merged.lastLanHost === "192.168.5.3823") merged.lastLanHost = ""
     // v1.22.1：「随台面（auto）」球杆主题已删除，旧存档统一迁移到经典原木素杆。
     // 与 settings.ts 的白名单归一保持一致，避免首页写回 auto 覆盖游戏内修正值。
     if (merged.cueTheme === "auto" || !merged.cueTheme) merged.cueTheme = "natural"

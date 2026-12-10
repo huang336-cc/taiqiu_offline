@@ -1,20 +1,20 @@
 {
   "app": "billiards-cn",
-  "version": "1.23.37",
-  "build": "261210.1420",
-  "generated": "2026-12-10T06:20:44.077Z",
-  "releaseDate": "2026-12-10 14:18:46",
+  "version": "1.23.38",
+  "build": "261210.1445",
+  "generated": "2026-12-10T06:45:01.375Z",
+  "releaseDate": "2026-12-10 14:44:36",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "1.23.33",
   "apk": {
-    "version": "1.23.37",
-    "name": "billiards-cn-v1.23.37.apk",
+    "version": "1.23.38",
+    "name": "billiards-cn-v1.23.38.apk",
     "size": 17627596,
-    "sha1": "bf594d69e02f228ddc3e7140e611e8e36aeee5e1"
+    "sha1": "0e4f856ff36fa4513f9148b70454b7fad9ea0998"
   },
-  "notes": "· 建房等待图标改为动画\n· 恢复加入房间输入框示例",
-  "totalBytes": 33369372,
+  "notes": "· 「加入对方的房间」输入框恢复默…",
+  "totalBytes": 33370166,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -53,8 +53,8 @@
       "h": "f4dfbc1e3f93795dd3770ad7ed66b5a644e9ad1d"
     },
     "changelog-data.js": {
-      "s": 632829,
-      "h": "82309e2a772c71ee8c049080b4f142c80045a6dd"
+      "s": 633229,
+      "h": "19d7cc8d63a7c7b0addbde48f9bfe7115f9183c5"
     },
     "css/aiminputs.css": {
       "s": 11206,
@@ -189,24 +189,24 @@
       "h": "ebd2b524491e43fcc0ad8fa27019f00c96a0cbca"
     },
     "index.html": {
-      "s": 149108,
-      "h": "f35dd32f960081d78597f1bad0f34fee0b7b73c8"
+      "s": 149521,
+      "h": "0af1b8beefaeb54d9fd70c51fa3dc16d4bd15908"
     },
     "index.js": {
       "s": 685523,
-      "h": "698f55cd09f785e8a1a72eed8755280958a0f302"
+      "h": "3ccdce570128795015e48fef94b836ee6f93756a"
     },
     "js/home-v2.js": {
       "s": 16405,
       "h": "4a5b66faba7df0b4186801878427c2ab7e4520a4"
     },
     "menu-cn.js": {
-      "s": 174066,
-      "h": "c249db12f0313dcf9910b3a8e136acbfe0d4a39e"
+      "s": 174047,
+      "h": "57c8653bcba980aae13b9dc78d774baa8e691523"
     },
     "menu.html": {
       "s": 59183,
-      "h": "dec5dd98ef0a952dc243e81e58110c3efda9b2df"
+      "h": "a96e2b89667b0d7a52aa4c6f814e062ca81df9ef"
     },
     "models/background.bin": {
       "s": 992,
