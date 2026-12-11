@@ -372,7 +372,10 @@ export class CueMesh {
           // 平铺，显示为突兀的深色块、挡住 butt 的握把主题贴图。隐藏它，让
           // butt 完整显示握把设计（竹根/编织等），与首页预览一致。
           if (o.name === "cueWrap") o.visible = false
-          o.castShadow = true
+          // v1.23.48：关闭球杆本体的方向光投影。室内低仰角方向光会把悬空的
+          // 杆身拉出一条又长又宽的深色斜线投在台呢上，且与杆身不平行、位置偏移，
+          // 看起来像清不掉的残留脏影（用户多版反馈）。球杆不需要投影，关掉即可。
+          o.castShadow = false
           o.receiveShadow = true
         })
         // v1.22.7：GLB 的贴图 UV 是平铺且 v 方向与首页程序化杆相反，

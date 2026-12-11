@@ -1,6 +1,27 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
+    <!-- v1.23.45：全局禁用长按选中/上下文菜单，避免安卓 WebView 弹出系统自带的
+         「图片识别/Lens/复制」等菜单；输入框(input/textarea)放行以保证正常输入。 -->
+    <script>
+      (function () {
+        function isEditable(el) {
+          return el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+        }
+        function block(e) {
+          if (isEditable(e.target)) return;
+          e.preventDefault();
+        }
+        document.addEventListener("contextmenu", block, true);
+        document.addEventListener("selectstart", block, true);
+        document.addEventListener("dragstart", block, true);
+        var st = document.createElement("style");
+        st.textContent =
+          "html,body,*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}" +
+          "input,textarea,[contenteditable]{ -webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default;}";
+        (document.head || document.documentElement).insertBefore(st, (document.head || document.documentElement).firstChild);
+      })();
+    </script>
     <!-- v1.3.19：游戏页已更名为 play.html。
          直接打开 play.html（无任何游戏/回放参数）时跳回主菜单 menu.html，
          而非用默认九球规则自动开局。菜单"开始游戏"会带 ruletype= 等参数、
@@ -112,7 +133,9 @@
     <link rel="stylesheet" type="text/css" href="css/wood.css" />
     <link rel="stylesheet" type="text/css" href="css/ingame-cn.css" />
     <!-- v1.1.16: 底部栏改版 + 设置按钮右上角 -->
-    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=1.23.31" />
+    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=1.23.48b" />
+    <!-- v2.0.0：自由训练工具条（仅训练模式生效，样式自带显示条件） -->
+    <link rel="stylesheet" type="text/css" href="css/training.css?v=2.0.4" />
     <!-- v1.1.18: 顶部计分板卡片（参考图2） -->
     <link rel="stylesheet" type="text/css" href="css/scoreboard-v2.css?v=1.14.2" />
     <!-- v1.2.9 #F5：回放进度条（可滑动 + 进球吸附点） -->
@@ -125,7 +148,7 @@
     <!-- v1.23.20：局内主题深层表达（签名母题 / 轮廓语言 / 装饰纹理） -->
     <link rel="stylesheet" type="text/css" href="css/theme-play-deep.css?v=1.23.19" />
     <!-- v1.23.23：比分栏结构深化（主题化顶栏 / 中央分隔 / 球槽轨道 / 系列赛缎带） -->
-    <link rel="stylesheet" type="text/css" href="css/theme-scoreboard.css?v=1.23.30" />
+    <link rel="stylesheet" type="text/css" href="css/theme-scoreboard.css?v=1.23.48" />
   </head>
 
   <body>
@@ -463,7 +486,7 @@
     <script defer src="three_examples.js"></script>
     <!-- v1.14.3：index.js 无 Cache-Control，浏览器会按 Last-Modified 启发式缓存；
          带版本参数强制换 URL，避免更新后仍跑旧包 -->
-    <script defer src="index.js?v=1.22.3"></script>
+    <script defer src="index.js?v=2.0.7"></script>
     <script defer src="back-confirm-cn.js"></script>
 
     <!-- v1.8.8：系统返回键的**兜底实现**。

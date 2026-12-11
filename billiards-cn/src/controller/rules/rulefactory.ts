@@ -6,12 +6,16 @@ import { ThreeCushion } from "./threecushion"
 import { Drill } from "./drill"
 import { Sagu } from "./sagu"
 import { Duya } from "./duya"
+import { FreeTraining } from "./freetraining"
 
 export class RuleFactory {
   static create(ruletype, container): Rules {
     switch (ruletype) {
+      // v2.0.0：独牙改为自由训练。旧链接/旧存档里的 duya 仍然可用，
+      // 一律走训练模式（duya.ts 保留是因为 boteventhandler 仍引用它的静态钩子）。
+      case "freetraining":
       case "duya":
-        return new Duya(container)
+        return new FreeTraining(container)
       case "threecushion":
         return new ThreeCushion(container)
       case "sagu":

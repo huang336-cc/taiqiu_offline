@@ -9,12 +9,12 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v1.23.41-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v2.0.7-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v1.23.41** (2026-12-10)
-- Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Duya (Chinese 9-ball with match scoring), Practice
+- Current version: **v2.0.7** (2026-12-12)
+- Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training (place balls freely, no opponent, no scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
 <p align="center">
@@ -30,10 +30,10 @@ A fully Chinese, ad-free Android billiards game. Built on a realistic three.js p
 <p align="center"><em>Eight Ball top view for reading the table; Nine Ball: the rack before the break</em></p>
 
 <p align="center">
-  <img src="docs/screenshots/duya.jpg" alt="Duya · Chinese 9-Ball" width="49%" />
+  <img src="docs/screenshots/duya.jpg" alt="Free Training · Free Ball Placement" width="49%" />
   <img src="docs/screenshots/settings.jpg" alt="Settings · Break Order and Frame Cap" width="49%" />
 </p>
-<p align="center"><em>Duya: 1–9 racked in a diamond, clear the rack for a Big Gold; break order and frame-rate cap in settings</em></p>
+<p align="center"><em>Free Training: place balls freely, add/remove balls, grid snapping and saved layouts; break order and frame-rate cap in settings</em></p>
 
 <p align="center">
   <img src="docs/screenshots/cuetheme.jpg" alt="Cue Skins · 20+ Themes" width="74%" />
@@ -75,8 +75,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v1.23.41.apk` | Android installer, ~17 MB, Android 5.0+ |
-| `release-v1.23.41.zip` | Full release bundle: APK + frontend source + build output + release notes, ~87 MB |
+| `billiards-cn-v2.0.7.apk` | Android installer, ~17 MB, Android 5.0+ |
+| `release-v2.0.7.zip` | Full release bundle: APK + frontend source + build output + release notes, ~90 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -90,8 +90,8 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 | **Minimal Permissions** | `AndroidManifest.xml` declares only one `INTERNET` (LAN play plus optional content update), and no storage/location/phone/camera permissions; verify yourself with `aapt2 dump badging` |
 | **All Chinese** | Menus, gameplay, settings, foul prompts, and results text fully localized |
 | **Realistic Physics** | Inherits the original project's ball collision, spin (English), cushion rebound, and friction models |
-| **Five game modes** | 8-Ball (Chinese black 8), 9-Ball, Snooker, Duya, and Practice, with foul and win conditions implemented to standard rules; Snooker uses a real 12-ft table with Ø52.5mm balls |
-| **Duya match scoring** | 1–9 racked in a diamond, hit the lowest ball first, legally pot the 9 to win the rack; scored per rack: Big Gold +10, Small Gold +7, normal win +4, each foul +1 to the opponent, a third foul in one rack +2 more and ends the rack |
+| **Five game modes** | 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training, and Practice, with foul and win conditions implemented to standard rules; Snooker uses a real 12-ft table with Ø52.5mm balls |
+| **Free Training** | Solo ball-placement practice: place balls anywhere, add/remove any ball, grid & cushion snapping, three grid-spacing levels, preset racks, multi-slot layout save/restore, reset and undo/redo; no opponent, no scoring, no foul or turn switching |
 | **Three AI tiers** | Steady, Aggressive, Professional. The professional tier plays combination shots, one-cushion banks, and cluster breakouts; the lower tiers run a first-contact self-check to avoid fouls. Everything runs locally |
 | **Selectable break order** | "Winner breaks" (default) or "Alternate breaks", effective in 8-Ball and 9-Ball; snooker always starts with the player. The AI breaks automatically when it is its turn |
 | **Adjustable quality** | Six-tier LOD system plus a frame-rate cap (30 / 60 / 90 / 120 / unlimited), with automatic device detection so low-end phones stay smooth |
@@ -134,6 +134,15 @@ automatic device performance detection, notched-screen safe-area adaptation, lan
 an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN play: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server).
+
+**Free Training release line (v2.0.0 – v2.0.7)**
+
+- **Far-camera slider always vertical (v2.0.7)**: the distance slider opened by long-pressing the far-view button is now vertical in every view — top, far and aim (drag up to zoom out, down to zoom in); the controlled value still follows the view (top view adjusts camera height, others adjust far distance).
+- **Removed the "Good Luck" splash (v2.0.5)**: all solo modes now start cleanly without the opening banner; the bot match "You break" notice is kept.
+- **Ball-setup popup no longer covers the bottom bar (v2.0.4)**: the panel now sizes to its content and the three grid-spacing options sit in one row, so nothing is cut off on short screens.
+- **Home table preview & greyed-out opponents (v2.0.3)**: selecting Free Training shows only the cue ball on the home table; difficulty and LAN buttons stay visible but are disabled.
+- **Free Training polish (v2.0.1 – v2.0.2)**: toolbar compressed to one row with collapsible settings; opponent selection disabled in the lobby, cue ball only by default, popup themed and kept clear of the bottom bar.
+- **Free Training launched (v2.0.0)**: the former "Duya" mode becomes Free Training — fully free, no AI, no scoring; adds free ball placement, add/remove balls, preset racks, multi-slot layout saves, snapping/grid/reset and undo/redo. Opponent selection is fixed to solo in this mode.
 
 **Recent versions (v1.9 – v1.23.41)**
 
@@ -184,7 +193,7 @@ Single-player involves no network traffic at all and works even with airplane mo
 ```
 billiards-cn/          Game engine
   src/                 TypeScript source
-    controller/rules/  Rule implementations (8-ball / 9-ball / snooker / duya / carom)
+    controller/rules/  Rule implementations (8-ball / 9-ball / snooker / free training)
     network/bot/       Local AI (strategy, shot planning, combos, banks, breakouts)
   dist/                Build output (open menu.html in a browser to try it)
   docs/                Release notes and release log

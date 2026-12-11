@@ -59,12 +59,12 @@
             '<div class="guide-block"><h3>清彩顺序</h3><p>红球清空后，剩下的彩球按以下顺序入袋：<b>黄 2 → 绿 3 → 棕 4 → 蓝 5 → 粉 6 → 黑 7</b>。中途任一颗失误（未先碰目标球）即犯规加换手；黑球是最后一颗——黑球落袋的那一刻，<b>分数高者获胜</b>。</p></div>' +
             '<div class="guide-block"><h3>胜负</h3><p>判定胜负的瞬间有以下三种：① 一方认输（concede）；② 任意球自然落袋导致「台面已清」（包括彩球阶段清台但还剩未打的彩球）；③ <b>「C&middot;B&middot;W」自然终局</b>——出杆者在执行最后一次击球时犯规（含母球摔袋、首碰错误、未碰库），比赛立即结束，分数高者胜。本离线版采用<u>比分判定 + 自然终局</u>相结合，进程控制台可随时查看当前双方分数。</p></div>',
         },
-        duya: {
-          title: "独牙规则",
+        freetraining: {
+          title: "自由训练",
           body:
-            '<div class="guide-block"><h3>独牙 · 中式九球</h3><p>1~9 号球菱形摆放（1 号在前、9 号居中），每杆必须先碰到台面上号码最小的球。合法打进 9 号即赢下本局；也可以借力把 9 号「传」进袋，一击结束。</p></div>' +
-            '<div class="guide-block"><h3>计分（独牙赛事）</h3><ul class="guide-list"><li><b>大金 +10</b>：开球方开球后一杆未换手，直接清台</li><li><b>小金 +7</b>：开球杆有球落袋后不换手清台；开球杆直接把 9 号冲进袋</li><li><b>普胜 +4</b>：其它方式赢下本局</li></ul><p class="about-text dim">分数在每局结束时一次性结算，比分栏显示的就是这个总分。</p></div>' +
-            '<div class="guide-block"><h3>犯规</h3><ul class="guide-list"><li>母球落袋</li><li>空杆（未击中任何球）</li><li>首个击中的不是台面号码最小的球</li><li>击球后无任何球碰库且无球落袋</li></ul><p class="about-text dim">每次犯规对手 +1 分并获得自由球；同一局第 3 次犯规，对手再 +2 分且本局立即结束。</p></div>',
+            '<div class="guide-block"><h3>自由训练</h3><p>摆球练球模式：<b>不计分、不判犯规、没有对手</b>，随时可以摆球、击球、复位重练。打进的球留在袋里，点「复位」一键回到布局。</p></div>' +
+            '<div class="guide-block"><h3>摆球</h3><ul class="guide-list"><li><b>拖动</b>：按住任意球拖到想要的位置</li><li><b>加球 / 删球</b>：顶部工具条，1~15 号各最多一颗</li><li><b>清空</b>：只留母球</li><li><b>吸附</b>：靠近库边自动贴库；网格吸附让球对齐格点</li><li><b>撤销 / 重做</b>：摆错了可以退回</li></ul><p class="about-text dim">拖动时会显示网格辅助线，松开后自动隐藏。</p></div>' +
+            '<div class="guide-block"><h3>布局</h3><ul class="guide-list"><li><b>保存</b>：把当前台面存成一个布局（最多 5 个，可命名）</li><li><b>恢复</b>：载入已保存的布局</li><li><b>复位</b>：一键回到最近一次保存 / 载入 / 预设的布局</li><li><b>预设</b>：九球菱形、十五球三角、三球、单球一键摆好</li></ul></div>',
         },
       },
     },
@@ -112,12 +112,12 @@
             '<div class="guide-block"><h3>Colour Sequence</h3><p>Once the last red is potted, colours are cleared in this order: <b>yellow 2 → green 3 → brown 4 → blue 5 → pink 6 → black 7</b>. Any miss / wrong contact in this phase is a foul and loses the break. Black is the final ball — whoever legally pots the black on the right ball and at the right time wins.</p></div>' +
             '<div class="guide-block"><h3>End of Frame</h3><p>A frame ends on one of three events: ① a player concedes, ② a natural clearance finishes the table (all reds + all colours cleared), or ③ a <b>“C&amp;B&amp;W”</b> type natural end — the striker commits a foul on what would otherwise be the last shot of the match (miss / scratch / wrong contact / no rail after no pot). The higher-score player wins. This offline build uses score-led natural-end; the in-game HUD always shows both totals.</p></div>',
         },
-        duya: {
-          title: "Duya Rules",
+        freetraining: {
+          title: "Free Training",
           body:
-            '<div class="guide-block"><h3>Duya · Chinese 9-Ball</h3><p>Balls 1–9 are racked in a diamond (1 at the front, 9 in the middle). You must strike the lowest-numbered ball on the table first. Pot the 9 legally to win the rack — a lucky “pass” that knocks the 9 in also ends it on the spot.</p></div>' +
-            '<div class="guide-block"><h3>Scoring (Duya Tour)</h3><ul class="guide-list"><li><b>Big Gold +10</b>: the breaker runs the rack without ever losing the table</li><li><b>Small Gold +7</b>: breaker pots on the break and runs out; or the 9 goes in on the break</li><li><b>Standard win +4</b>: any other way of winning the rack</li></ul><p class="about-text dim">Points are settled once at the end of each rack, and the score bar shows that total.</p></div>' +
-            '<div class="guide-block"><h3>Fouls</h3><ul class="guide-list"><li>Cue ball pocketed</li><li>No ball hit</li><li>First contact is not the lowest-numbered ball</li><li>After the shot no ball hits a rail and none is potted</li></ul><p class="about-text dim">Each foul gives the opponent +1 and ball-in-hand. A third foul in the same rack gives the opponent another +2 and ends the rack immediately.</p></div>',
+            '<div class="guide-block"><h3>Free Training</h3><p>A practice table for setting up shots: <b>no scoring, no fouls, no opponent</b>. Arrange balls, shoot, then reset and repeat. Potted balls stay down — tap <b>Reset</b> to jump back to your layout.</p></div>' +
+            '<div class="guide-block"><h3>Arranging</h3><ul class="guide-list"><li><b>Drag</b>: press any ball and drag it where you want</li><li><b>Add / Remove</b>: from the top toolbar, one ball per number 1–15</li><li><b>Clear</b>: leaves only the cue ball</li><li><b>Snap</b>: balls snap to the cushion when close; grid snap aligns them to the lattice</li><li><b>Undo / Redo</b>: step back if you misplace a ball</li></ul><p class="about-text dim">Grid lines appear while dragging and hide on release.</p></div>' +
+            '<div class="guide-block"><h3>Layouts</h3><ul class="guide-list"><li><b>Save</b>: store the current table as a named layout (up to 5)</li><li><b>Restore</b>: load a saved layout</li><li><b>Reset</b>: jump back to the last saved / loaded / preset layout</li><li><b>Presets</b>: 9-ball diamond, 15-ball triangle, three balls, single ball</li></ul></div>',
         },
       },
     },
@@ -1014,9 +1014,9 @@
   }
 
   var selectedRule = settings.lastRule || "eightball"
-  // v1.23.0：三库开伦下线，老存档里的 lastRule=threecushion 迁到「独牙」
-  if (selectedRule === "threecushion") {
-    selectedRule = "duya"
+  // v2.0.0：独牙改为自由训练 —— 老存档里的 duya / threecushion 一律迁到 freetraining
+  if (selectedRule === "threecushion" || selectedRule === "duya") {
+    selectedRule = "freetraining"
     settings.lastRule = selectedRule
     saveSettings(settings)
   }
@@ -1043,7 +1043,7 @@
     nineball:     { tint: "#ffb648", icon: "assets/nineball.png",     name: "九球" },
     eightball:    { tint: "#3aa3ff", icon: "assets/eightball.png",    name: "八球" },
     snooker:      { tint: "#e85a5a", icon: "assets/snooker.png",      name: "斯诺克" },
-    duya:         { tint: "#e0a92e", icon: "assets/nineball.png",     name: "独牙" },
+    freetraining: { tint: "#e0a92e", icon: "assets/nineball.png",     name: "自由训练" },
   }
 
   function getModeMeta(rule) {
@@ -1208,17 +1208,47 @@
   }
 
   /**
-   * v1.23.0：三库开伦下线后，四种玩法（八球 / 九球 / 斯诺克 / 独牙）都支持
-   * 四档电脑与局域网，不再需要按玩法隐藏对手按钮。
+   * v2.0.3：自由训练是纯单人摆球练球 —— 保留四档电脑与局域网入口的显示，
+   * 但置灰不可选（disabled），只让「练习」可用并强制选中 solo；
+   * 其它玩法照常显示全部对手、全部可选。
    */
   function updateOpponentAvailability() {
+    var soloOnly = selectedRule === "freetraining"
     var btns = document.querySelectorAll("#opponentSeg .seg-btn")
     Array.prototype.forEach.call(btns, function (b) {
-      b.style.display = ""
+      var op = b.getAttribute("data-opponent")
+      b.disabled = !!(soloOnly && op !== "solo")
+      b.setAttribute("aria-disabled", b.disabled ? "true" : "false")
     })
+    var lanBtn = $("btnLanEntry")
+    if (lanBtn) {
+      lanBtn.disabled = !!soloOnly
+      lanBtn.setAttribute("aria-disabled", soloOnly ? "true" : "false")
+    }
+    var meta = $("opponentMeta")
+    if (meta) meta.style.display = ""
+    var desc = $("oppoDesc")
+    if (desc) {
+      desc.textContent = soloOnly
+        ? "自由训练固定单人，难度与联机暂不可用。"
+        : "自由练球，不设胜负，随时重摆。"
+    }
+    if (soloOnly && selectedOpponent !== "solo") {
+      selectedOpponent = "solo"
+      settings.vsBot = false
+      settings.lastOpponent = "solo"
+      saveSettings(settings)
+      var all = document.querySelectorAll("#opponentSeg .seg-btn")
+      Array.prototype.forEach.call(all, function (b) {
+        b.classList.toggle("active", b.getAttribute("data-opponent") === "solo")
+      })
+      updateLanPanel()
+    }
   }
 
   function selectOpponent(op) {
+    // v2.0.2：自由训练强制单人，忽略任何对手选择（含程序化调用）
+    if (selectedRule === "freetraining" && op !== "solo") op = "solo"
     if (op === "lan" && selectedOpponent !== "lan") lanPrevOpponent = selectedOpponent
     selectedOpponent = op
     var btns = document.querySelectorAll("#opponentSeg .seg-btn")
@@ -1285,6 +1315,11 @@
   function startLan(role) {
     // v1.20.8：联机建房同样不允许带被关闭的玩法
     if (isRuleLocked(selectedRule)) selectedRule = "eightball"
+    // v2.0.0：自由训练是单人摆球练球，不支持联机
+    if (selectedRule === "freetraining") {
+      showToast("自由训练是单人模式，不支持联机")
+      return
+    }
     var params = ["ruletype=" + encodeURIComponent(selectedRule)]
     if (role === "join") {
       var raw = ($("lanPeerInput") && $("lanPeerInput").value) || ""
@@ -2904,12 +2939,15 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     if (isRuleLocked(selectedRule)) selectedRule = "eightball"
     var params = []
     params.push("ruletype=" + encodeURIComponent(selectedRule))
-    if (selectedOpponent === "lan") {
+    // v2.0.0：自由训练是纯单人摆球练球 —— 不带对手、不联机，强制走练习模式
+    var isTraining = selectedRule === "freetraining"
+    if (isTraining) {
+      params.push("practice=true")
+    } else if (selectedOpponent === "lan") {
       // v1.23.32：联机时主「开始游戏」按钮也走首页建房等待，不再直接跳对局页
       startLanHostOnHome()
       return
-    }
-    if (selectedOpponent !== "solo") {
+    } else if (selectedOpponent !== "solo") {
       params.push("bot=" + encodeURIComponent(selectedOpponent))
       if (settings.turnTimer && settings.turnTimer > 0) {
         params.push("timer=" + settings.turnTimer)

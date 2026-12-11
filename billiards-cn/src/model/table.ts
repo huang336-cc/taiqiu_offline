@@ -32,6 +32,8 @@ export class Table {
   cueball: Ball
   cushionModel = bounceHanBlend
   mesh
+  /** v2.0.0：自由训练加/删球时需要往场景里挂/摘网格，这里记住 addToScene 传入的场景。 */
+  private scene?: any
   /** Initial conditions of the current shot, captured in `hit()` so a depth-
    * exceeded exception can print a recreation link. Undefined until a shot
    * starts. Capture/build/report logic lives in `ShotStartUtils`. */
@@ -398,7 +400,12 @@ export class Table {
 
   updateFromSerialised(data) {
     if (data.balls) {
-      data.balls.forEach((b) => Ball.updateFromSerialised(this.balls[b.id], b))
+      // v2.0.0：原写法是 `this.balls[b.id]` —— 依赖「球 id === 数组索引」。
+      // 自由训练会增删球，id 与索引不再对应，按 id 查找才不会取错/取空。
+      data.balls.forEach((b) => {
+        const ball = this.balls.find((x) => x.id === b.id)
+        if (ball) Ball.updateFromSerialised(ball, b)
+      })
     }
     if (data.aim && this.cue) {
       this.cue.aim = AimEvent.fromJson(data.aim)
@@ -423,6 +430,7 @@ export class Table {
   }
 
   addToScene(scene) {
+    this.scene = scene
     this.balls.forEach((b) => {
       b.ballmesh?.addToScene(scene)
     })
@@ -430,7 +438,10 @@ export class Table {
       scene.add(this.cue.mesh)
       scene.add(this.cue.helperMesh)
       scene.add(this.cue.placerMesh)
-      scene.add(this.cue.shadowMesh)
+      // v1.23.48：不再把球杆的接触阴影平面加入场景。此前多版只在各种状态里
+      // 切换它的 visible，却总在送杆/复位时残留一条贴在台呢上的深色影。
+      // 用户明确要求清除球杆阴影，直接从场景移除，任何 visible 切换都不再渲染。
+      // （球杆本体的方向光投影也已在 cuemesh.ts 关掉 castShadow）
       scene.add(this.cue.aimLine.group)
     }
     if (this.proximityIndicator) {
@@ -471,5 +482,38 @@ export class Table {
     return this.balls
       .filter((b) => b !== excluding)
       .some((b) => b.pos.distanceTo(pos) < 2 * R)
+  }
+
+  /**
+   * v2.0.0：自由训练 —— 往台面加一颗球。
+   * 必须重建碰撞对（pairs），否则新球不参与任何碰撞判定；
+   * 同时把它的网格挂进场景。
+   */
+  addBall(ball: Ball) {
+    this.balls.push(ball)
+    this.initialiseBalls(this.balls)
+    ball.ballmesh?.addToScene(this.scene)
+  }
+
+  /**
+   * v2.0.0：自由训练 —— 从台面删掉一颗球。
+   * 母球不允许删（删了就没有击球对象，整局无法进行）。
+   * @returns 是否真的删掉了
+   */
+  removeBall(ball: Ball): boolean {
+    if (ball === this.cueball) return false
+    const index = this.balls.indexOf(ball)
+    if (index < 0) return false
+    this.balls.splice(index, 1)
+    this.initialiseBalls(this.balls)
+    ball.ballmesh?.removeFromScene(this.scene)
+    // 瞄准目标球是按索引记的，删球后索引会错位 —— 越界或指向被删的球就归零
+    if (this.cue) {
+      const i = this.cue.aim.i
+      if (i >= this.balls.length || this.balls[i] === ball) {
+        this.cue.aim.i = 0
+      }
+    }
+    return true
   }
 }

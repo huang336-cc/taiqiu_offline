@@ -1,20 +1,20 @@
 {
   "app": "billiards-cn",
-  "version": "1.23.41",
-  "build": "261210.1719",
-  "generated": "2026-12-10T09:19:54.041Z",
-  "releaseDate": "2026-12-10 17:19:17",
+  "version": "2.0.7",
+  "build": "261212.0227",
+  "generated": "2026-12-11T18:27:03.361Z",
+  "releaseDate": "2026-12-12 02:26:27",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
-  "minShell": "1.23.33",
+  "minShell": "1.23.46",
   "apk": {
-    "version": "1.23.41",
-    "name": "billiards-cn-v1.23.41.apk",
-    "size": 17631685,
-    "sha1": "5e47dc9a0a5f633427a84e94d473195abd997de1"
+    "version": "2.0.7",
+    "name": "billiards-cn-v2.0.7.apk",
+    "size": 17648169,
+    "sha1": "9bdf62408b9783787e8bddd4a95544bbc3e96f15"
   },
-  "notes": "· 修复上一版（v1.23.40）…",
-  "totalBytes": 33374971,
+  "notes": "· 远台滑杆统一为纵向",
+  "totalBytes": 33433136,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -53,8 +53,8 @@
       "h": "f4dfbc1e3f93795dd3770ad7ed66b5a644e9ad1d"
     },
     "changelog-data.js": {
-      "s": 634560,
-      "h": "2cd19a0c76a1264aba110b934c7c0968e642d3fc"
+      "s": 642798,
+      "h": "a6cd5b6a5ab576443c495a944e28c51ce4b379bd"
     },
     "css/aiminputs.css": {
       "s": 11206,
@@ -65,8 +65,8 @@
       "h": "456107e345051468a8d5c7c8ee97f8babcf6d383"
     },
     "css/bottombar-v2.css": {
-      "s": 36591,
-      "h": "b7aff5848803af16f1b3df4ed427acafbd541d4b"
+      "s": 38679,
+      "h": "d6bc1ae98c05e87418a137b61f6e84b2ab292e3f"
     },
     "css/chat.css": {
       "s": 1342,
@@ -85,8 +85,8 @@
       "h": "c92ab60fd863f79293b48366e04fc1c8cce97ec4"
     },
     "css/home-v2.css": {
-      "s": 123298,
-      "h": "4342af81dc6bd784648043db97cca64011dba0cd"
+      "s": 124597,
+      "h": "eca32549e8ed621d513f6cfa95477e643e00e2c7"
     },
     "css/index.css": {
       "s": 7785,
@@ -133,8 +133,8 @@
       "h": "a8201808826ff8b1a40be55b941192d9ee239190"
     },
     "css/theme-scoreboard.css": {
-      "s": 26149,
-      "h": "a342862694b83b323c2a34e19d9836c1bfa28068"
+      "s": 27148,
+      "h": "a834f81b03e84a444ae8e8f492bbec76f9a34149"
     },
     "css/theme-shape.css": {
       "s": 26970,
@@ -147,6 +147,10 @@
     "css/theme-tokens.css": {
       "s": 25525,
       "h": "f8e311ced309d3f2ce94b3ae5a5cc1242819a4a1"
+    },
+    "css/training.css": {
+      "s": 6541,
+      "h": "386117089bfaadf8b55c09dae5cb731ffa803f02"
     },
     "css/tray.css": {
       "s": 2657,
@@ -189,24 +193,24 @@
       "h": "ebd2b524491e43fcc0ad8fa27019f00c96a0cbca"
     },
     "index.html": {
-      "s": 150891,
-      "h": "e682b4d99eaf3999289957df3dcfedc58acb251a"
+      "s": 159445,
+      "h": "5799d4f531c0c3d3271ad60eaa33a492a7fdce21"
     },
     "index.js": {
-      "s": 685523,
-      "h": "7da2b3a06e73b7082ae2e51d04100489ade0aa3f"
+      "s": 711475,
+      "h": "410991ccbd3b8493e520be3b5fcbab218d4a4de7"
     },
     "js/home-v2.js": {
-      "s": 16405,
-      "h": "4a5b66faba7df0b4186801878427c2ab7e4520a4"
+      "s": 16679,
+      "h": "02f629d95de57d7ca27390603967c43e91d0d19a"
     },
     "menu-cn.js": {
-      "s": 174388,
-      "h": "7f275c252f611e5f329a22dfc5dc7d5a7ebc2c49"
+      "s": 176136,
+      "h": "5c0874526a1b5bbf01a372d8eb78bea90d15722b"
     },
     "menu.html": {
-      "s": 59183,
-      "h": "801bf15c12c1b255441e7c7e1830220d76c8ccdf"
+      "s": 60338,
+      "h": "088e082c7cd4c1b924e895646bdbff61627ea46b"
     },
     "models/background.bin": {
       "s": 992,
@@ -361,8 +365,8 @@
       "h": "18b9f6bd30d8424b42c1d273c23cf54b8cc7e3b1"
     },
     "play.html": {
-      "s": 37889,
-      "h": "2668ec076f1d8a2f461c30e48aba13f3515d9f99"
+      "s": 39206,
+      "h": "48aaf0db0ffa34ed3652cb9f51040f07a7e4f9b6"
     },
     "preview-render.html": {
       "s": 1229,
@@ -677,7 +681,5 @@
       "h": "bf551046eac6a9ef50d83ff3b6d0b3f5332d86fa"
     }
   },
-  "deleted": [
-    "_scoretest.html"
-  ]
+  "deleted": []
 }

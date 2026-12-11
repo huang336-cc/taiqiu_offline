@@ -4531,6 +4531,38 @@ html body #screen-home #opponentSeg .seg-btn.active .skill i.on {
 }
 
 /* ==========================================================================
+   v2.0.3：自由训练下难度按钮与局域网入口保留显示但置灰不可选
+   --------------------------------------------------------------------------
+   updateOpponentAvailability() 只加 disabled、不再 display:none；
+   这里用高优先级覆盖 hover/active 的高亮，保证「看得见但点不动」。
+   ========================================================================== */
+html body #screen-home #opponentSeg .seg-btn:disabled,
+html body #screen-home .lan-row:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+  filter: grayscale(0.85);
+  transform: none !important;
+  box-shadow: none !important;
+}
+html body #screen-home #opponentSeg .seg-btn:disabled:hover {
+  border-color: var(--line-soft) !important;
+  background: var(--panel-2) !important;
+  color: var(--ink-2) !important;
+  transform: none !important;
+}
+html body #screen-home .lan-row:disabled:hover {
+  background: transparent !important;
+  border-color: var(--line) !important;
+}
+html body #screen-home #opponentSeg .seg-btn:disabled .skill i.on {
+  background: var(--line) !important;
+  box-shadow: none !important;
+}
+html body #screen-home .lan-row:disabled > svg:first-child {
+  color: var(--faint) !important;
+}
+
+/* ==========================================================================
    v1.20.9：菜单轻提示（toast）跟随主题
    --------------------------------------------------------------------------
    旧实现在 JS 里写死「深蓝底 + 金边 + 金字」，象牙纸主题下像贴上去的一块补丁。

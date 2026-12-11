@@ -273,6 +273,7 @@ export class MatchResultHelper {
       snooker: "斯诺克",
       threecushion: "三颗星",
       duya: "独牙",
+      freetraining: "自由训练",
       sagu: "沙古",
     }
     return m[rule] || rule

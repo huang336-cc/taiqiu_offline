@@ -21,7 +21,8 @@
     nineball:     { name: "九球",     en: "NINE BALL",     desc: "按序击球，先打进 9 号者胜。",   rack: "nineball",     no: "01" },
     eightball:    { name: "八球",     en: "EIGHT BALL",    desc: "清完己方色球，再打进 8 号。",   rack: "eightball",    no: "01" },
     snooker:      { name: "斯诺克",   en: "SNOOKER",       desc: "红球与彩球交替，比谁得分更高。", rack: "snooker",      no: "01" },
-    duya:         { name: "独牙",   en: "DUYA 9-BALL", desc: "中式九球，清台拿大金。", rack: "nineball", no: "01" },
+    // v2.0.0：独牙改为自由训练；左侧预览只显示母球（rack 返回空数组）
+    freetraining: { name: "自由训练", en: "FREE TRAINING", desc: "自由摆球练球，不计分、无对手。", rack: "freetraining", no: "01" },
   }
   var OPP_LABEL = {
     solo: "自己练习", ClawBreak: "稳健 AI", TheFarJaw: "激进 AI", Professional: "专业 AI", lan: "局域网对战",
@@ -108,6 +109,8 @@
         { x: FX + FW * 0.26, y: cy - 18, num: 0, color: "#e8c33c" },
       ]
     }
+    // v2.0.0：自由训练默认只有母球；母球在 renderHero 里单独绘制，这里返回空
+    if (kind === "freetraining") return []
     return []
   }
 
@@ -266,7 +269,7 @@
       var color = rule === "nineball" ? "#f2c230"
         : rule === "eightball" ? "#f7f4ea"
         : rule === "snooker" ? "#c0392b"
-        : rule === "duya" ? "#e0a92e"
+        : rule === "freetraining" ? "#e0a92e"
         : "#9b7bff"
       card.style.setProperty("--ball", color)
     })

@@ -377,6 +377,21 @@ export class BallMesh {
     scene.add(this.trace.line)
   }
 
+  /**
+   * v2.0.0：自由训练删球时把网格从场景摘掉。
+   * 与 addToScene 对称 —— mesh / 接触阴影 / 自旋箭头 / 轨迹线 / 冻结轨迹全部移除，
+   * 否则删掉的球会留在画面上成为「幽灵球」。
+   */
+  removeFromScene(scene) {
+    if (!scene) return
+    scene.remove(this.mesh)
+    scene.remove(this.shadow)
+    scene.remove(this.spinAxisArrow)
+    scene.remove(this.trace.line)
+    this.ghosts.forEach((g) => scene.remove(g))
+    this.ghosts = []
+  }
+
   private static colorVerticesForFace(face, verticies, r, g, b) {
     verticies.setXYZ(face * 3 + 0, r, g, b)
     verticies.setXYZ(face * 3 + 1, r, g, b)

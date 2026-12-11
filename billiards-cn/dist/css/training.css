@@ -1,0 +1,266 @@
+/* 自由训练工具条（v2.0.2）
+ * 顶部常驻单行 11 键（吸附/网格等低频开关收进「设置」弹层）；
+ * 底部操作区不动。v2.0.2 起配色全部改用主题 token，随三套主题同步。 */
+
+body.training-mode .score-card {
+  display: none !important;
+}
+
+.training-toolbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: calc(4px + env(safe-area-inset-top, 0px)) 6px 5px;
+  background: linear-gradient(
+    180deg,
+    var(--ui-panel-top, #0d211b),
+    var(--ui-panel-bottom, #0a1915)
+  );
+  border-bottom: 1px solid var(--ui-panel-border, #c99c4a);
+  box-shadow: 0 4px 14px var(--ui-overlay, rgba(0, 0, 0, 0.45));
+}
+
+.tb-row {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 3px;
+}
+
+.tb-btn {
+  position: relative;
+  height: 30px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid var(--ui-line, rgba(226, 199, 134, 0.22));
+  background: var(--ui-field-bg, rgba(0, 0, 0, 0.28));
+  color: var(--ui-panel-text, #f3ede0);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 设置键：有自定义项时右上角一个提示点，不额外占空间 */
+.tb-btn.tb-settings.modified::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ui-accent, #d9b264);
+}
+
+.tb-btn:active {
+  background: var(--ui-accent-soft, rgba(217, 178, 100, 0.14));
+}
+
+/* 编辑态：主按钮高亮，提示当前可摆球 */
+.tb-btn.active {
+  background: var(--ui-accent-soft, rgba(217, 178, 100, 0.14));
+  border-color: var(--ui-accent, #d9b264);
+  color: var(--ui-accent, #d9b264);
+}
+
+/* 开关类按钮的「开」状态 */
+.tb-btn.on {
+  background: var(--ui-accent-soft, rgba(217, 178, 100, 0.14));
+  border-color: var(--ui-accent, #d9b264);
+  color: var(--ui-accent, #d9b264);
+}
+
+.tb-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+/* ── 弹出面板 ───────────────────────────────────────────────────── */
+
+.training-panel {
+  position: fixed;
+  /* 顶部让开单行工具条(~44px)。不设 bottom：面板高度随内容自适应，
+     只在内容真的超高时才受 max-height 限制并滚动，避免被强行拉高后
+     最后一项/说明文字看起来像被底部操作区"截断/遮挡"。 */
+  top: calc(44px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(296px, calc(100vw - 20px));
+  /* 上限按可见区算：扣掉顶部工具条、底部操作区(~70px)与安全区，留一点余量。 */
+  max-height: calc(
+    100vh - 44px - 78px - env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px)
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  background: var(--ui-panel-bottom, #0a1915);
+  border: 1px solid var(--ui-panel-border, #c99c4a);
+  border-radius: 11px;
+  box-shadow: 0 12px 32px var(--ui-overlay, rgba(0, 0, 0, 0.66));
+}
+
+.tp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ui-title, #f2e0ae);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tp-close {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-ink-3, #8b9f93);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tp-input {
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-field-border, rgba(217, 178, 100, 0.45));
+  background: var(--ui-field-bg, rgba(0, 0, 0, 0.28));
+  color: var(--ui-panel-text, #f3ede0);
+  font-size: 13px;
+  outline: none;
+}
+
+.tp-input:focus {
+  border-color: var(--ui-accent, #d9b264);
+}
+
+.tp-primary {
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-accent, #d9b264);
+  background: var(--ui-btn-bg, #d9b264);
+  color: var(--ui-btn-ink, #211806);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tp-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ui-ink-3, #8b9f93);
+}
+
+.tp-empty {
+  padding: 7px 0 2px;
+  font-size: 11px;
+  color: var(--ui-ink-3, #8b9f93);
+  text-align: center;
+}
+
+.tp-row {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+}
+
+/* 横排间距选项：文字居中、不显示开/关、三等分，进一步省高度 */
+.tp-row .tp-item {
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+.tp-row .tp-item em {
+  display: none;
+}
+
+.tp-item {
+  flex: 1;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-line, rgba(226, 199, 134, 0.22));
+  background: var(--ui-field-bg, rgba(0, 0, 0, 0.28));
+  color: var(--ui-panel-text, #f3ede0);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tp-item b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tp-item em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--ui-ink-3, #8b9f93);
+  flex: none;
+}
+
+.tp-item.tp-toggle.on {
+  background: var(--ui-accent-soft, rgba(217, 178, 100, 0.14));
+  border-color: var(--ui-accent, #d9b264);
+  color: var(--ui-accent, #d9b264);
+}
+
+.tp-item.tp-toggle.on em {
+  color: var(--ui-accent, #d9b264);
+}
+
+.tp-del {
+  width: 34px;
+  flex: none;
+  border-radius: 8px;
+  border: 1px solid var(--ui-line, rgba(226, 199, 134, 0.22));
+  background: var(--ui-field-bg, rgba(0, 0, 0, 0.28));
+  color: var(--ui-danger-border, #f0a082);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ── 轻提示 ─────────────────────────────────────────────────────── */
+
+.training-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 80;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--ui-panel-bottom, #0a1915);
+  border: 1px solid var(--ui-panel-border, #c99c4a);
+  color: var(--ui-panel-text, #f3ede0);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.training-toast.show {
+  opacity: 1;
+}

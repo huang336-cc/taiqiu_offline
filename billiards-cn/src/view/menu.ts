@@ -23,7 +23,13 @@ export class Menu {
   /** 长按未松手时继续拖动：记录指针与起始位置 */
   private farZoomDragPointer: number | null = null
   private farZoomDragStartX = 0
+  private farZoomDragStartY = 0
   private farZoomDragStartDist = 0
+  /**
+   * v1.23.47：本次长按调的是哪个距离 —— "top"=俯视高度（纵向滑杆），
+   * "far"=全桌机位远近（横向滑杆）。在长按触发瞬间按当前视角锁定，拖动中不变。
+   */
+  private farZoomTarget: "top" | "far" = "far"
 
   disabled = true
 
@@ -55,6 +61,15 @@ export class Menu {
           return
         }
         const camera = this.container.view.camera
+        // v2.0.6：长按弹出的距离滑杆会一直显示，用户再点一次远台按钮通常是
+        // 想把它收起。若此时滑杆正开着就只关滑杆、不切视角——否则这一下短按
+        // 会 toggleFarView() 把俯视切成全桌，导致下一次长按误判成横向滑杆。
+        // 滑杆关着时点按钮仍照常切换视角（功能可达性不变）。
+        if (this.farZoomPop && !this.farZoomPop.hasAttribute("hidden")) {
+          this.closeFarZoomSlider()
+          this.container.lastEventTime = performance.now()
+          return
+        }
         const isFar = camera.toggleFarView()
         this.farViewBtn.classList.toggle("active", isFar)
         this.closeFarZoomSlider()
@@ -151,9 +166,18 @@ export class Menu {
     this.farZoomRange = range
 
     range.addEventListener("input", () => {
-      const { min, max } = this.container.view.camera.farDistanceRange()
+      // 轨道金色填充跟随数值（纵向滑杆自定义 appearance 后需手动同步）
+      this.syncFarZoomFill(Number(range.value))
+      const camera = this.container.view.camera
       const t = Number(range.value) / 100
-      this.container.view.camera.setFarDistance(min + (max - min) * t)
+      if (this.farZoomTarget === "top") {
+        // v1.23.47：俯视视角——调 CameraTop.zoomFactor（纵向滑杆）
+        const { min, max } = camera.topDistanceRange()
+        camera.setTopDistance(min + (max - min) * t)
+      } else {
+        const { min, max } = camera.farDistanceRange()
+        camera.setFarDistance(min + (max - min) * t)
+      }
       this.container.lastEventTime = performance.now()
     })
     // 滑杆在 view.element 内，别让全桌手势/滚轮改力度抢走事件
@@ -171,9 +195,17 @@ export class Menu {
       this.farZoomTimer = globalThis.setTimeout(() => {
         this.farZoomTimer = null
         this.farZoomLongPressed = true
+        const camera = this.container.view.camera
+        // v2.0.7：farZoomTarget 只决定调俯视高度还是全桌远近（功能语义）；
+        // 滑杆方向统一为纵向，与视角无关。
+        this.farZoomTarget = camera.mode === camera.topView ? "top" : "far"
         this.farZoomDragPointer = e.pointerId
         this.farZoomDragStartX = e.clientX
-        this.farZoomDragStartDist = this.container.view.camera.getFarDistance()
+        this.farZoomDragStartY = e.clientY
+        this.farZoomDragStartDist =
+          this.farZoomTarget === "top"
+            ? camera.getTopDistance()
+            : camera.getFarDistance()
         this.openFarZoomSlider()
       }, 420)
     })
@@ -182,19 +214,27 @@ export class Menu {
     btn.addEventListener("pointerleave", () => this.clearFarZoomTimer())
     btn.addEventListener("contextmenu", (e) => e.preventDefault())
 
-    // 「继续滑动」：长按弹出滑杆后手指不抬起，继续向左滑即拉远、向右滑回最短。
+    // 「继续滑动」：长按弹出滑杆后手指不抬起，继续滑动即改变距离。
+    //   v2.0.7：滑杆统一纵向——向上滑拉远、向下滑拉近（俯视/全桌手感一致）。
     // 抬起后滑杆仍可用常规拖动方式操作（见上面 range 的 input 监听）。
     globalThis.addEventListener(
       "pointermove",
       (e) => {
         if (this.farZoomDragPointer !== e.pointerId) return
-        const { min, max } = this.container.view.camera.farDistanceRange()
-        const t = Math.max(0, Math.min(1, (this.farZoomDragStartX - e.clientX) / 200))
+        const camera = this.container.view.camera
+        const isTop = this.farZoomTarget === "top"
+        const { min, max } = isTop
+          ? camera.topDistanceRange()
+          : camera.farDistanceRange()
+        // 位移取 [0,1]：统一纵滑杆看 Y（上滑为正）；调俯视还是全桌由 isTop 决定
+        const delta = (this.farZoomDragStartY - e.clientY) / 200
+        const t = Math.max(0, Math.min(1, delta))
         const dist = this.farZoomDragStartDist + (max - this.farZoomDragStartDist) * t
-        this.container.view.camera.setFarDistance(dist)
+        if (isTop) camera.setTopDistance(dist)
+        else camera.setFarDistance(dist)
         if (this.farZoomRange) {
-          const actual = this.container.view.camera.getFarDistance()
-          this.farZoomRange.value = String(
+          const actual = isTop ? camera.getTopDistance() : camera.getFarDistance()
+          this.setFarZoomValue(
             Math.round(((actual - min) / (max - min || 1)) * 100)
           )
         }
@@ -222,6 +262,22 @@ export class Menu {
     )
   }
 
+  /** 统一设置滑杆数值，并同步轨道金色填充（纵向自定义 appearance 后需手动） */
+  private setFarZoomValue(v: number) {
+    if (!this.farZoomRange) return
+    const clamped = Math.max(0, Math.min(100, v))
+    this.farZoomRange.value = String(clamped)
+    this.syncFarZoomFill(clamped)
+  }
+
+  /** 轨道填充比例 = 数值百分比；仅纵向（俯视）面板用到该 CSS 变量 */
+  private syncFarZoomFill(v: number) {
+    this.farZoomPop?.style.setProperty(
+      "--far-zoom-fill",
+      `${Math.max(0, Math.min(100, v))}%`
+    )
+  }
+
   private clearFarZoomTimer() {
     if (this.farZoomTimer !== null) {
       globalThis.clearTimeout(this.farZoomTimer)
@@ -231,17 +287,29 @@ export class Menu {
 
   private openFarZoomSlider() {
     const camera = this.container.view.camera
-    if (camera.mode !== camera.farView) {
+    const isTop = this.farZoomTarget === "top"
+    if (!isTop && camera.mode !== camera.farView) {
+      // 全桌模式沿用旧行为：先切进全桌视角再弹滑杆。
+      // 俯视模式不切视角——保持在俯视，只调它的高度。
       camera.toggleFarView()
       this.farViewBtn.classList.add("active")
     }
-    const { min, max } = camera.farDistanceRange()
-    const t = (camera.getFarDistance() - min) / (max - min || 1)
+    const { min, max } = isTop
+      ? camera.topDistanceRange()
+      : camera.farDistanceRange()
+    const current = isTop ? camera.getTopDistance() : camera.getFarDistance()
+    const t = (current - min) / (max - min || 1)
     if (this.farZoomRange) {
-      this.farZoomRange.value = String(
-        Math.round(Math.max(0, Math.min(1, t)) * 100)
+      this.setFarZoomValue(Math.round(Math.max(0, Math.min(1, t)) * 100))
+      this.farZoomRange.setAttribute(
+        "aria-label",
+        isTop ? "俯视距离" : "远台距离"
       )
     }
+    // 标题文案随视角切换；滑杆方向统一纵向（v2.0.7），刻度"近/远"两种视角一致
+    const title = this.farZoomPop?.querySelector(".far-zoom-title")
+    if (title) title.textContent = isTop ? "俯视距离" : "远台距离"
+    this.farZoomPop?.classList.add("far-zoom-vertical")
     this.farZoomPop?.removeAttribute("hidden")
     this.container.lastEventTime = performance.now()
   }

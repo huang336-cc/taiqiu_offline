@@ -876,6 +876,72 @@ body.replay-mode #menu {
   font-size: 12px;
   opacity: 0.85;
 }
+
+/* v1.23.47：俯视视角长按弹「俯视距离」滑杆——改为纵向。
+   direction:rtl 让数值从下往上增大：底部=0(近)、顶部=100(远)，
+   与 menu.ts「向上滑拉远」的手感一致。刻度也倒序（远在上、近在下）。 */
+/* v1.23.48：纵向「俯视距离」面板整体缩小——轨道 150→96px、圆点拇指
+   缩小并自定义、面板收紧，避免占满半屏。 */
+.far-zoom-slider.far-zoom-vertical {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: auto;
+  padding: 7px 9px 8px;
+  border-radius: 9px;
+}
+.far-zoom-slider.far-zoom-vertical .far-zoom-title {
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+.far-zoom-slider.far-zoom-vertical .far-zoom-range {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 6px;
+  height: 96px;
+  margin: 0;
+  border-radius: 3px;
+  background: linear-gradient(
+    to top,
+    var(--ui-accent, #e8c37a) 0%,
+    var(--ui-accent, #e8c37a) var(--far-zoom-fill, 0%),
+    rgba(0, 0, 0, 0.45) var(--far-zoom-fill, 0%),
+    rgba(0, 0, 0, 0.45) 100%
+  );
+}
+/* 缩小圆点拇指：16px（原生纵向 range 默认约 30px+） */
+.far-zoom-slider.far-zoom-vertical .far-zoom-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ui-accent, #e8c37a);
+  border: 2px solid rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+.far-zoom-slider.far-zoom-vertical .far-zoom-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ui-accent, #e8c37a);
+  border: 2px solid rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+.far-zoom-slider.far-zoom-vertical .far-zoom-scale {
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  /* 刻度不再与轨道等高堆叠（否则面板高 236px），改为紧凑两行 */
+  height: auto;
+  line-height: 1.2;
+  margin: 4px 0 0;
+  font-size: 11px;
+}
 #farViewBtn {
   touch-action: none;
   user-select: none;

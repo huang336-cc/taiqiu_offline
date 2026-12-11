@@ -101,7 +101,10 @@ export class Aim extends ControllerBase {
     // hasSeenGuide 判断，只靠 shownThisGame 去重 —— 而该标志是页面级内存变量，
     // 重开后必然归零，于是「继续对战」每开一局都重新弹一次新手引导。
     // 修正方式：force 的前提就是还没看过引导。
+    // v2.0.0：自由训练跳过引导 —— 引导会锁定全部控件，训练模式一进来就要摆球。
+    const skipTutorial = this.container.rules.skipTutorial?.() ?? false
     const forceTutorial =
+      !skipTutorial &&
       new URLSearchParams(globalThis.location?.search).get("tutorial") === "1" &&
       !Settings.hasSeenGuide()
     // v1.2.6：把 aimInputs 暴露给 Tutorial，用于步骤 1 期间锁定控件。
@@ -135,7 +138,7 @@ export class Aim extends ControllerBase {
     // 避免真机主 key 写入失败时，seenGuide 内存判定与 start 内部不一致导致每杆重显。
     // v1.5.1：forceTutorial 已蕴含「未看过引导」，此处不再用 forceTutorial 二次
     // 触发（否则每局重开都会再弹一次）。
-    if (!Settings.hasSeenGuide()) {
+    if (!Settings.hasSeenGuide() && !skipTutorial) {
       Tutorial.start(forceTutorial)
     }
   }

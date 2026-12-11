@@ -85,7 +85,10 @@ public class MainActivity extends Activity {
         applyImmersive();
 
         try {
-        webView = new WebView(this);
+        // v1.23.46：用自定义 WebView 掐掉原生长按菜单（图片识别/Lens/复制）。
+        // 该菜单由原生 ActionMode 浮层弹出，不走 DOM 的 contextmenu 事件，
+        // 前端 JS 拦不住；覆写 startActionMode 返回 null 从根上禁用。
+        webView = new NoLongPressWebView(this);
         // 强制硬件加速，否则部分设备上 WebGL 上下文无法创建
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         setContentView(webView);

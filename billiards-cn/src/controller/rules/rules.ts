@@ -31,5 +31,10 @@ export interface Rules {
   advanceState?(outcome: Outcome[]): void
   initialController?(): Controller
   hideScoreHud?(): boolean
+  /**
+   * v2.0.0：跳过新手引导。
+   * 自由训练是摆球练球，引导会锁定全部控件（无法拖球），且内容不适用。
+   */
+  skipTutorial?(): boolean
   scaleTableModel?(scene: any): void
 }

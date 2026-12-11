@@ -267,9 +267,8 @@ html[data-sc-layout="bar"] body .score-card {
   --bar-ball: clamp(9px, 2.2vw, 13px);
   position: absolute;
   top: 0;
+  /* v1.23.44：按用户要求改回贴屏幕左上角（不再居中），沿用原有左侧 70px 让位 */
   left: 0;
-  /* 条宽完全由内容决定：有几颗球就多长，不再用 min-width 撑出空白。
-     左侧让出固定时间胶囊（约 70px），右侧仍给齿轮留位 */
   right: auto;
   left: calc(max(8px, env(safe-area-inset-left, 0px)) + 70px);
   width: max-content;
@@ -279,10 +278,11 @@ html[data-sc-layout="bar"] body .score-card {
   flex-direction: column;
   align-items: stretch;
   gap: 3px;
-  padding: max(5px, env(safe-area-inset-top, 0px)) 9px 5px max(10px, env(safe-area-inset-left, 0px));
+  padding: max(5px, env(safe-area-inset-top, 0px)) 12px 6px;
   border: none;
   border-bottom: 1.5px solid var(--sc-gold);
-  border-radius: 0 0 14px 0;
+  /* 四角统一圆角，彻底对称：不再出现任何直角（此前上两角直角、下两角圆角） */
+  border-radius: 14px;
   background: linear-gradient(180deg, var(--sc-wood-1), var(--sc-wood-2));
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
   overflow: visible;
@@ -293,10 +293,12 @@ html[data-sc-layout="bar"] body .score-card .sc-brand {
 html[data-sc-layout="bar"] body .score-card .sc-players {
   flex: 0 1 auto;
   min-width: 0;
-  display: flex;
-  flex-direction: row;
+  /* v1.23.42：两侧选手区等宽对称的 Grid——中间列留给冒号，左右各 1fr 严格等宽。
+     此前用 flex + space-between，两侧球串数量不同（如左3球右2球）就会把冒号挤偏、
+     内容重心偏移。改成 1fr auto 1fr 后，无论哪一方进多少球，中间冒号与整条都保持居中对称。 */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 0;
   position: relative;
 }
@@ -327,6 +329,10 @@ html[data-sc-layout="bar"] body .score-card .sc-player.is-active {
   background: transparent;
   filter: none;
 }
+/* v1.23.42：两侧内容都贴向中央冒号——比分紧挨冒号左右、球串向外延伸，
+   两侧 1fr 槽内的留白相等，无论进球多少都保持对称 */
+html[data-sc-layout="bar"] body .score-card .sc-player[data-player="1"] { justify-content: flex-end; }
+html[data-sc-layout="bar"] body .score-card .sc-player[data-player="2"] { justify-content: flex-start; }
 /* player1：球串在左、名字比分在右（贴近中央）；player2 镜像 */
 html[data-sc-layout="bar"] body .score-card .sc-player[data-player="1"] .sc-player-balls { order: 1; }
 html[data-sc-layout="bar"] body .score-card .sc-player[data-player="1"] .sc-player-head { order: 2; }
@@ -355,21 +361,23 @@ html[data-sc-layout="bar"] body .score-card .sc-player.is-active .sc-player-scor
   color: var(--sc-gold-2);
   text-shadow: 0 0 10px rgba(232, 195, 122, 0.45);
 }
-/* 球串：单行横排，不再受原版「3 球换行 46px」约束 */
+/* v1.23.48：球串固定为「每行 3 球 + 自动换行」，避免 6~8 球时整条拉得过长。
+   宽度 = 3×球径 + 2×间距；两侧 1fr 槽仍严格等宽，换行后条高略增但长度大幅缩短。 */
 html[data-sc-layout="bar"] body .score-card .sc-player-balls {
-  width: auto;
-  max-width: none;
+  width: calc(var(--bar-ball) * 3 + 4px);
+  max-width: calc(var(--bar-ball) * 3 + 4px);
   min-width: 0;
   min-height: 0;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  align-content: center;
   gap: 2px;
   background: transparent;
   box-shadow: none;
   overflow: visible;
 }
 html[data-sc-layout="bar"] body.replay-mode .score-card .sc-player-balls {
-  width: auto;
-  max-width: none;
+  width: calc(var(--bar-ball) * 3 + 4px);
+  max-width: calc(var(--bar-ball) * 3 + 4px);
 }
 html[data-sc-layout="bar"] body .score-card .sc-ball {
   width: var(--bar-ball);

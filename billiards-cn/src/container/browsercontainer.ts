@@ -576,19 +576,10 @@ this.botName === "TheFarJaw"
     // v1.1.24：同上，容器一建好立刻跑渲染循环
     this.container.animate(performance.now())
     this.container.init()
-    // v1.5.6（#82）：回放模式不再弹「自由练习 / 祝你好运」开场横幅。
-    //
-    // 回放走的就是本地初始化路径（URL 上没有 ?bot=），于是每次进回放都会先糊
-    // 一条「8球 · 自由练习 · 祝你好运」的通知 —— 用户明明是来看录像的，却被
-    // 当成开了一局自由练习，纯属误导。回放不是练习，这条提示对它没有任何意义。
-    if (!this.replay) {
-      this.container.notify({
-        type: "Info",
-        title: ruleName(this.ruletype),
-        subtext: "自由练习",
-        extra: "祝你好运",
-      } as const)
-    }
+    // v2.0.5：移除所有玩法开局的「祝你好运 / 自由练习」横幅。
+    // 本地单机路径此前每次进局都会糊一条通知遮住画面；无论自由训练、九球还是
+    // 其它玩法，这条纯祝福性质的提示都没有实际信息量，统一不再弹出。
+    // 回放（this.replay）同样走这条路径，自然也不再弹。
   }
 
   onAssetsReady() {

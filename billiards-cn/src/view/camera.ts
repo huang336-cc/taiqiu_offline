@@ -459,6 +459,41 @@ export class Camera {
     this.farCam.dist = this.clampFarDistance(dist)
   }
 
+  /**
+   * v1.23.47：俯视视角（topView）的距离接口。
+   *
+   * 俯视机位高度由 `CameraTop.zoomFactor` 决定（见 cameratop.ts）：
+   *   cachedDist = zoomFactor / (2·tan(fov/2))
+   * zoomFactor 越大 → 相机越高 → 整桌在画面里越小（越"远"）。
+   * 默认 0.9~0.92（各规则在 configureForRule 里设定）。
+   *
+   * 与远台距离 farCam.dist **完全独立**：俯视长按只动这个，远台长按只动 farCam，
+   * 两者互不污染。夹限取 [0.5, 1.8]：0.5 比默认近一档（球更大、便于细看球型），
+   * 1.8 比默认远一档（台面更小、留白更多），都仍是纯粹的竖直俯视构图。
+   */
+  /**
+   * v1.23.48：俯视距离「最近」下限对齐默认 0.92——这一档刚好完整框住整张
+   * 球桌，再近（旧下限 0.5 实测会钻进球桌内部导致黑屏）。与全桌模式的
+   * FAR_DIST_NEAREST 同理：默认即最近，长按滑杆只能从这里往外调远。
+   */
+  private static readonly TOP_ZOOM_MIN = 0.92
+  private static readonly TOP_ZOOM_MAX = 1.8
+
+  topDistanceRange(): { min: number; max: number } {
+    return { min: Camera.TOP_ZOOM_MIN, max: Camera.TOP_ZOOM_MAX }
+  }
+
+  getTopDistance(): number {
+    return CameraTop.zoomFactor
+  }
+
+  setTopDistance(v: number) {
+    CameraTop.zoomFactor = Math.max(
+      Camera.TOP_ZOOM_MIN,
+      Math.min(Camera.TOP_ZOOM_MAX, v)
+    )
+  }
+
   farView(_: AimEvent) {
     // 自适应 FOV 在 16:9 上把 44° 收窄到约 32.7°（横向上限 60°）。
     this.camera.fov = this.adaptiveFov(Camera.FAR_FOV)
