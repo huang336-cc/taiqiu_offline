@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v2.0.7-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v2.0.8-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v2.0.7** (2026-12-12)
+- Current version: **v2.0.8** (2026-12-13)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training (place balls freely, no opponent, no scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -30,7 +30,7 @@ A fully Chinese, ad-free Android billiards game. Built on a realistic three.js p
 <p align="center"><em>Eight Ball top view for reading the table; Nine Ball: the rack before the break</em></p>
 
 <p align="center">
-  <img src="docs/screenshots/duya.jpg" alt="Free Training · Free Ball Placement" width="49%" />
+  <img src="docs/screenshots/freetraining.jpg" alt="Free Training · Free Ball Placement" width="49%" />
   <img src="docs/screenshots/settings.jpg" alt="Settings · Break Order and Frame Cap" width="49%" />
 </p>
 <p align="center"><em>Free Training: place balls freely, add/remove balls, grid snapping and saved layouts; break order and frame-rate cap in settings</em></p>
@@ -75,8 +75,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v2.0.7.apk` | Android installer, ~17 MB, Android 5.0+ |
-| `release-v2.0.7.zip` | Full release bundle: APK + frontend source + build output + release notes, ~90 MB |
+| `billiards-cn-v2.0.8.apk` | Android installer, ~17 MB, Android 5.0+ |
+| `release-v2.0.8.zip` | Full release bundle: APK + frontend source + build output + release notes, ~90 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -100,6 +100,66 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 | **Five 3D scenes** | Minimal (default, beige walls and wood floor), indoor pool hall, Chinese tea room, cell culture pod, and seed embryo — indoor and tea room are realistic PBR models, the rest are procedural environments. Your pick is saved and restored on the next launch |
 | **Multi-view and replay** | Aim / top-down / far view, the far view supports orbit and zoom; every match can be replayed with a free camera |
 | **Delta auto-update** | The APK pulls a SHA-1 delta on launch, typically 1–2 MB, applied on the next start; can be disabled in settings |
+
+---
+
+## How to Play
+
+The in-game "Settings → How to Play" mirrors this section, so you can check it any time.
+
+### Touch gestures
+
+| Gesture | Action |
+|---|---|
+| **Drag left/right** | Rotate the aim direction |
+| **Drag up/down** | Raise / lower the camera |
+| **Pinch** | Zoom in Far / Top-down view |
+
+### Bottom bar (5 sections, left to right)
+
+| Button | Action |
+|---|---|
+| **Shoot / Place ball** | Leftmost ball button; tap to shoot. When placing, it reads "Place ball" — tap or drag the cue ball to a legal spot, then tap again to aim |
+| **Contact point** | Cue-ball icon; opens the contact-point panel: tap or drag on the disc — top = follow, bottom = draw, left/right = side spin |
+| **Camera** | Camera icon; tap to cycle Aim → Top-down → Far, with the current view shown as a small label |
+| **Power bar** | Drag to set shot power; the percentage shows live and is kept for the next shot |
+| **Fine aim bar** | Floating slider at the bottom; drag left/right for very fine aim correction. Centred = this shot's initial direction, auto-recentres on release |
+
+### Top-right buttons
+
+| Button | Action |
+|---|---|
+| **Settings** (gear) | Opens settings and this help page — theme, graphics, frame-rate cap, break order, aim lines and more |
+| **Full-table view** (frame) | Tap to enter / exit the full-table view — see the whole table and its legs |
+| **Far-distance slider** | Long-press "Full-table view" ~0.4s for a vertical slider — drag up to move out, down to move in. It adjusts top-view height in Top-down and far distance otherwise. While open, a tap on the button only closes the slider without switching view |
+
+### Contact-point panel
+
+| Button | Action |
+|---|---|
+| **Follow / Centre / Draw** | Three presets — set the contact point to top / centre / bottom in one tap |
+| **Cue elevation** | Drag the cue on the panel's right side to raise its butt angle — for jump and curve shots |
+| **Reset** (⟲) | Top-left of the panel; recentre the contact point in one tap |
+
+### Free Training · top toolbar
+
+| Button | Action |
+|---|---|
+| **Place / Shoot** | Toggles between free ball placement and shooting; in placement mode drag any ball with one finger |
+| **Add / Remove ball** | Adds a ball or removes the selected one; **Clear** removes all object balls (keeps only the cue ball) |
+| **Undo / Redo** | Undoes the last placement step, or redoes an undone one |
+| **Save / Restore** | Saves the current rack to a multi-slot preset, or restores one; **Presets** applies a built-in rack in one tap |
+| **Reset** | Restores the rack to its state on entering Free Training |
+| **Settings** | Grid lines, cushion snap, grid snap and spacing (half / 1 / 2 balls); saved automatically |
+
+### Post-game · replay controls
+
+| Button | Action |
+|---|---|
+| **Pause / Resume** | Pauses or resumes replay playback |
+| **Speed** (1x) | Cycles playback speed between 1x / 2x and more |
+| **Top view** | Switches the replay camera to the top-down view |
+| **Exit replay** | Ends replay and returns to results / menu |
 
 ---
 
@@ -135,8 +195,9 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN play: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server).
 
-**Free Training release line (v2.0.0 – v2.0.7)**
+**Free Training release line (v2.0.0 – v2.0.8)**
 
+- **How-to-play fully rewritten (v2.0.8)**: the in-game "How to Play" and this bilingual README now document every button; all README screenshots are refreshed to the current build (including Free Training replacing the old Duya image).
 - **Far-camera slider always vertical (v2.0.7)**: the distance slider opened by long-pressing the far-view button is now vertical in every view — top, far and aim (drag up to zoom out, down to zoom in); the controlled value still follows the view (top view adjusts camera height, others adjust far distance).
 - **Removed the "Good Luck" splash (v2.0.5)**: all solo modes now start cleanly without the opening banner; the bot match "You break" notice is kept.
 - **Ball-setup popup no longer covers the bottom bar (v2.0.4)**: the panel now sizes to its content and the three grid-spacing options sit in one row, so nothing is cut off on short screens.
