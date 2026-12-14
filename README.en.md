@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v2.0.8-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v2.0.18-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v2.0.8** (2026-12-13)
+- Current version: **v2.0.18** (2026-12-14)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training (place balls freely, no opponent, no scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -75,8 +75,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v2.0.8.apk` | Android installer, ~17 MB, Android 5.0+ |
-| `release-v2.0.8.zip` | Full release bundle: APK + frontend source + build output + release notes, ~90 MB |
+| `billiards-cn-v2.0.18.apk` | Android installer, ~17 MB, Android 5.0+ |
+| `release-v2.0.18.zip` | Full release bundle: APK + frontend source + build output + release notes, ~38 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -107,59 +107,93 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 
 The in-game "Settings → How to Play" mirrors this section, so you can check it any time.
 
-### Touch gestures
+### 1. Touch gestures
 
 | Gesture | Action |
 |---|---|
 | **Drag left/right** | Rotate the aim direction |
 | **Drag up/down** | Raise / lower the camera |
 | **Pinch** | Zoom in Far / Top-down view |
+| **Drag / pinch on replay** | Freely orbit and zoom the replay camera |
 
-### Bottom bar (5 sections, left to right)
+### 2. Bottom bar (5 sections, left to right)
 
 | Button | Action |
 |---|---|
-| **Shoot / Place ball** | Leftmost ball button; tap to shoot. When placing, it reads "Place ball" — tap or drag the cue ball to a legal spot, then tap again to aim |
+| **Shoot / Place ball** | Leftmost ball button with a countdown sweep; tap to shoot. When placing, it reads "Place ball" — tap or drag the cue ball to a legal spot, then tap again to aim |
 | **Contact point** | Cue-ball icon; opens the contact-point panel: tap or drag on the disc — top = follow, bottom = draw, left/right = side spin |
 | **Camera** | Camera icon; tap to cycle Aim → Top-down → Far, with the current view shown as a small label |
-| **Power bar** | Drag to set shot power; the percentage shows live and is kept for the next shot |
-| **Fine aim bar** | Floating slider at the bottom; drag left/right for very fine aim correction. Centred = this shot's initial direction, auto-recentres on release |
+| **Power bar** | Percentage + black 8-ball slider; drag to set shot power, shown live and kept for the next shot |
+| **Fine aim bar** | Floating slider at the bottom; drag left/right for very fine aim correction. Centred = this shot's initial direction, auto-recentres on release; keep dragging to fine-tune continuously |
 
-### Top-right buttons
+### 3. Top-right buttons
 
 | Button | Action |
 |---|---|
 | **Settings** (gear) | Opens settings and this help page — theme, graphics, frame-rate cap, break order, aim lines and more |
 | **Full-table view** (frame) | Tap to enter / exit the full-table view — see the whole table and its legs |
-| **Far-distance slider** | Long-press "Full-table view" ~0.4s for a vertical slider — drag up to move out, down to move in. It adjusts top-view height in Top-down and far distance otherwise. While open, a tap on the button only closes the slider without switching view |
+| **Far-distance slider** | Long-press "Full-table view" ~0.4s for a vertical slider — drag up to move out, down to move in. It adjusts top-view height in Top-down and far distance otherwise. Keep holding and keep sliding to adjust continuously. **To close: while open, tap the button again or tap anywhere blank on screen** |
 
-### Contact-point panel
+### 4. Contact-point panel (cue-ball popup)
 
 | Button | Action |
 |---|---|
-| **Follow / Centre / Draw** | Three presets — set the contact point to top / centre / bottom in one tap |
+| **Cue-ball disc** | Tap or drag the dot to set the contact point — top = follow, bottom = draw, left/right = side spin; the cue-ball route shows live on the table as you drag |
+| **Follow / Centre / Draw** | Three shortcuts — set the contact point to top / centre / bottom in one tap, no fiddly fine-tuning on a phone |
+| **Reset side spin** (⟲) | Zeroes left/right side spin in one tap, returning the contact point to the centre line |
 | **Cue elevation** | Drag the cue on the panel's right side to raise its butt angle — for jump and curve shots |
-| **Reset** (⟲) | Top-left of the panel; recentre the contact point in one tap |
 
-### Free Training · top toolbar
+### 5. Match info bar
+
+| Item | Action |
+|---|---|
+| **Scoreboard** | The two cards at the top show each player's frame score, remaining balls and series progress — the running total any time |
+| **Timer** | Clock icon on the scoreboard; time elapsed this frame |
+| **Chat** | In online matches, the chat area at the bottom shows both players' messages |
+| **Concede frame** | Available from the menu; confirm to lose the current frame |
+
+### 6. Post-game · replay controls
+
+| Button | Action |
+|---|---|
+| **Replay timeline** | Drag to any moment of the shot; the bright dot marks the "just before pot" snap point — slide near it to snap and find the potting instant |
+| **Pause / Resume** | Tap to freeze the current frame, tap again to resume; scrubbing while paused will not auto-resume |
+| **Speed** (1x) | Cycles playback speed between 0.5x / 1x / 2x / 4x |
+| **Top view** | One tap returns the replay camera to the top-down view |
+| **Exit replay** | Ends replay and returns to results / menu |
+
+### 7. Free Training · top toolbar (11 buttons)
 
 | Button | Action |
 |---|---|
 | **Place / Shoot** | Toggles between free ball placement and shooting; in placement mode drag any ball with one finger |
-| **Add / Remove ball** | Adds a ball or removes the selected one; **Clear** removes all object balls (keeps only the cue ball) |
+| **Add / Remove ball** | Adds a ball or removes the selected one |
+| **Clear** | Removes all object balls, keeping only the cue ball |
 | **Undo / Redo** | Undoes the last placement step, or redoes an undone one |
-| **Save / Restore** | Saves the current rack to a multi-slot preset, or restores one; **Presets** applies a built-in rack in one tap |
+| **Save / Restore** | Saves the current rack to a multi-slot preset (nameable and deletable), or restores one |
+| **Presets** | Applies a built-in rack in one tap |
 | **Reset** | Restores the rack to its state on entering Free Training |
-| **Settings** | Grid lines, cushion snap, grid snap and spacing (half / 1 / 2 balls); saved automatically |
+| **Settings** | Placement-aids panel: grid lines, cushion snap, grid snap and spacing (half / 1 / 2 balls); saved automatically |
 
-### Post-game · replay controls
+### 8. Settings panel
 
 | Button | Action |
 |---|---|
-| **Pause / Resume** | Pauses or resumes replay playback |
-| **Speed** (1x) | Cycles playback speed between 1x / 2x and more |
-| **Top view** | Switches the replay camera to the top-down view |
-| **Exit replay** | Ends replay and returns to results / menu |
+| **Cue extension line** | Shows the cue's extension line while aiming |
+| **Pot prediction line** | Solid = cue centre → object-ball contact point, dashed = contact point → pocket; auto-clips at balls or rails, hides the instant you strike |
+| **Aim line length** | How far the line extends when no pocket is directly aimed at; drag fully left to also turn it off |
+| **Keep three views** | When off, the camera button cycles directly between Aim / Top-down / Far without auto zooming out to show the whole table |
+| **Panel opacity** | Opacity of the whole shot-control panel; lower it to fade the panel so it does not cover the table |
+| **Next frame break** | Winner / Alternate breaks for 8-Ball and 9-Ball; Snooker always has you break first |
+| **Frame rate limit** | Capped at 60 fps by default — steadier and cooler on high-refresh screens; render resolution adapts to measured frame time |
+
+### 9. Menu popup — common actions
+
+| Button | Action |
+|---|---|
+| **Close** | Closes this Settings & Help popup and returns to the match |
+| **Back to main menu** | Ends the current match and returns home |
+| **Play again** | Restarts a frame with the same rules and settings |
 
 ---
 
@@ -194,6 +228,16 @@ automatic device performance detection, notched-screen safe-area adaptation, lan
 an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN play: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server).
+
+**Physics / AI / replay polish (v2.0.12 – v2.0.18)**
+
+- **No flash-back when leaving replay (v2.0.18)**: page-navigation exits now freeze the last replay frame until returning home, with no flicker of the table/bottom bar/reset timer; same-page flows unchanged.
+- **Replay clock follows progress + durations in list (v2.0.17)**: the scoreboard clock now maps to playback progress and updates while scrubbing, restoring wall-clock on exit; old recordings derive duration from per-shot times, so every entry shows "duration mm:ss".
+- **Breaks you can play right after (v2.0.16)**: break evaluation now scores "playable balls" and prefers racks with an immediate attack; A/B over 40 games cut break-then-defend from 10 to 5 and scratch rate 2.5% to 0%.
+- **Fewer pro-AI fouls (v2.0.15)**: no-candidate situations add a center-hit fallback after ghost attempts fail; fouls over 3 seeds × 60 games dropped 2.2% to 1.57% (-29%).
+- **Cushion-ball physics fix (v2.0.14)**: a straight shot into a cushion ball now rebounds the cue ball properly instead of both balls freezing; cut-shot behavior unchanged.
+- **Leaner scoreboard + cushion breakup + replay buffer (v2.0.13)**: classic scoreboard compressed to a flat block; pro AI detects stalls and nudges cushion balls tangentially; replay clock freezes at recording length with a longer pre-break buffer.
+- **How-to icons corrected (v2.0.12)**: SVG icons only for the 7 buttons that really have them in the HUD; the other 36 entries are plain text.
 
 **Free Training release line (v2.0.0 – v2.0.8)**
 

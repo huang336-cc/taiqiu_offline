@@ -23,6 +23,11 @@ export interface FramePlayerHost {
   view: any // View：camera
   updateScoreHud: (p1: number, p2: number, b: number, active?: 0 | 1 | 2) => void
   /**
+   * v2.0.17：回放时钟随进度更新。参数是当前播放帧对应的对局时间（秒），
+   * 由 FramePlayer 每帧从 cursorMs 换算后回调。未注入时静默跳过。
+   */
+  updateReplayClock?: (seconds: number) => void
+  /**
    * v1.10.2：回放比分栏彩色进球球渲染（纯查表）。参数已是 HUD 显示列顺序，
    * 来自录制时 HUD 的真实球色快照，与数字比分完全同源同帧。
    */
@@ -35,6 +40,11 @@ export interface FramePlayerHost {
    * 只暴露三个方法，避免播放器直接依赖渲染层实现。
    */
   ballReturn?: FramePlayerBallReturn
+  /**
+   * v2.0.11：回放音效回调。只在连续前进播放时按帧触发，seek/倒退/首帧不触发。
+   * 未注入（老调用方/测试）时静默跳过，不影响回放。
+   */
+  playSfx?: (typeCode: number, speed: number, x: number, y: number) => void
 }
 
 /** BallReturn 在回放中需要的最小接口。 */
@@ -191,6 +201,19 @@ export class FramePlayer {
     // 只有连续前进跨过入袋帧才登记回球动画；倒退与首帧不登记。
     const advancing = prevFrame >= 0 && frame > prevFrame
 
+    // v2.0.11：回放音效。只在连续前进时触发区间 (prevFrame, frame] 内的事件，
+    // seek / 跳帧 / 倒退 / 从头重播（force）一律不发声，避免拖动进度条爆音。
+    if (advancing && !force && this.host.playSfx) {
+      try {
+        const events = timeline.sfxBetween(prevFrame, frame)
+        for (const e of events) {
+          this.host.playSfx(e.typeCode, e.speed, e.x, e.y)
+        }
+      } catch (e) {
+        console.warn("[replay] sfx playback failed:", (e as Error)?.message)
+      }
+    }
+
     const table = this.host.table
     const balls = table?.balls ?? []
 
@@ -245,6 +268,16 @@ export class FramePlayer {
     // v1.18.19：seek/跳帧后，把这一帧已经在袋里的球静态补进集球盘，否则拖到
     // 中后段会「桌上少球、盘里也空」。必须放在球位/状态写入之后。
     if (force) this.host.ballReturn?.syncTraySnapshot(balls)
+
+    // v2.0.17：回放时钟随进度变化。用当前播放帧换算成对局时间（秒），
+    // 让比分栏时钟跟着进度条前进 / 拖动，而不是定格在总时长。
+    if (this.host.updateReplayClock) {
+      try {
+        this.host.updateReplayClock((frame * FRAME_MS) / 1000)
+      } catch (e) {
+        console.warn("[replay] clock update failed:", (e as Error)?.message)
+      }
+    }
 
     // 2) 同步比分（查表）。
     const score = timeline.scoreAt(frame)

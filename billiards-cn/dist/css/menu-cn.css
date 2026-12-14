@@ -1139,6 +1139,34 @@ html body #cuePreviewOverlay .cue-preview-stage {
   font-weight: 600;
 }
 
+/* v2.0.12：仅为游戏内真实带图标的按钮显示对应原版图标，其余条目为纯文字。
+   文字统一缩进 28px，图标绝对定位在左侧，保证有/无图标两行文字对齐。 */
+.guide-list-ico {
+  list-style: none;
+  padding-left: 0;
+}
+
+.guide-list-ico li {
+  position: relative;
+  padding-left: 28px;
+  min-height: 19px;
+  margin-bottom: 7px;
+}
+
+.guide-list-ico li:last-child {
+  margin-bottom: 0;
+}
+
+.guide-list-ico .gi {
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 19px;
+  height: 19px;
+  color: var(--gold, #c89534);
+  opacity: 0.92;
+}
+
 .key-table {
   width: 100%;
   border-collapse: collapse;
@@ -1568,10 +1596,30 @@ kbd {
   font-size: 14px;
   font-weight: 700;
 }
+/* v2.0.13：保存日期 + 游戏时长并排，格式不同（日期带年月日 / 时长 mm:ss），
+   颜色与前缀区分，避免用户把两个时间混淆。 */
+.replay-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
 .replay-date {
   font-size: 11px;
   color: rgba(243, 215, 154, 0.55);
   font-family: var(--font-family-mono, monospace);
+}
+.replay-duration {
+  font-size: 11px;
+  font-weight: 700;
+  color: #9fd6c2;
+  font-family: var(--font-family-mono, monospace);
+  white-space: nowrap;
+}
+.replay-duration::before {
+  content: "时长 ";
+  color: rgba(159, 214, 194, 0.6);
+  font-weight: 400;
 }
 .replay-del {
   flex: 0 0 auto;

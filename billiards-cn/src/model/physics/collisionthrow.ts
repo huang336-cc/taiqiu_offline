@@ -4,6 +4,37 @@ import { Collision } from "./collision"
 import { I, m, R } from "./constants"
 import { upCross } from "../../utils/three-utils"
 import { exp } from "../../utils/utils"
+import { TableGeometry } from "../../view/tablegeometry"
+
+/**
+ * v2.0.14（贴库冻结球 · 母球应反弹）：判断目标球 b 是否沿推挤方向 ab 紧贴库边，
+ * 且撞击基本垂直于该库 —— 此时目标球被库支撑、无法沿连心线离开，等效于母球
+ * 直接撞库（frozen ball）。"球心可达边界"就是 TableGeometry.tableX/tableY
+ * （球表面刚好触库时球心所在位置），贴库球球心正在这条线上。
+ *
+ * 只有母球(a.isCue)的纵向跟进会用到这个判断：跟进的物理假设是"撞后前方有
+ * 空间让母球继续前滚"，目标球贴库被钉死时该假设不成立，若仍强行把母球沿
+ * 连心线速度改写成跟进值，母球会被按在朝库方向、与目标球/库反复碰撞直至
+ * 能量耗尽 —— 表现为母球和贴库球"都不动"（用户实测）。跳过跟进后，天然
+ * 弹性碰撞会把母球反弹回来，符合"贴库球不动、母球反弹"的真实物理。
+ */
+function pinnedToCushion(b: Ball, ab: Vector3): boolean {
+  // 贴库容差：球心到库线半颗球以内视为"贴库冻结"
+  const eps = R * 0.5
+  // 撞击方向须**几乎垂直**于库（|分量|≥0.985）。等半径球正撞时连心线与
+  // 运动方向夹角 sinθ=瞄准偏移/(2R)：偏移 0.5R→θ≈14.5°→|ab.x|≈0.968，
+  // 会被这条门槛排除，保持小偏移切球的原有走位；只有偏移 <0.34R 的近正撞
+  // （即用户 report 的"径直击打"）才被判为冻结。
+  const NORMAL_MIN = 0.985
+  if (Math.abs(ab.x) >= Math.abs(ab.y)) {
+    if (Math.abs(ab.x) < NORMAL_MIN) return false
+    const cushionX = ab.x > 0 ? TableGeometry.tableX : -TableGeometry.tableX
+    return Math.abs(cushionX - b.pos.x) <= eps
+  }
+  if (Math.abs(ab.y) < NORMAL_MIN) return false
+  const cushionY = ab.y > 0 ? TableGeometry.tableY : -TableGeometry.tableY
+  return Math.abs(cushionY - b.pos.y) <= eps
+}
 
 /**
  * v1.3.94（斯登 / 跟杆 / 缩杆）：纵向自旋 → 撞后沿连心线速度的增益。
@@ -125,7 +156,12 @@ export class CollisionThrow {
     // 「沿 ab 的速度」改写成 followV，等于把母球的**竖直速度也一并覆盖**，
     // 跳球撞到障碍球后会突然掉高或反向下坠；而且空中没有台呢，跟进本来就
     // 无从产生。实测满力 30° 跳球撞球瞬间 vx 由 4.54 被抹成 0.27。
-    if (a.isCue && !a.isAirborne() && !b.isAirborne()) {
+    if (
+      a.isCue &&
+      !a.isAirborne() &&
+      !b.isAirborne() &&
+      !pinnedToCushion(b, ab)
+    ) {
       const transverse = upCross(ab) // 水平、垂直于连心线：高低杆自旋轴
       const longSpin = a.rvel.dot(transverse) // 顶杆为正、缩杆为负（见 cueToSpin）
       // 与撞前自旋匹配的沿连心线速度：自然滚动 longSpin≈V/R → 跟进≈V·GAIN

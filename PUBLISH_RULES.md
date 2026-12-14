@@ -118,7 +118,10 @@
         · 发布页标题为最新 vX.Y.Z
         · 游戏内变更履历含最新条目
         · 解包 APK（或 aapt dump badging）确认 versionName/versionCode 为最新值
-[ ] 9. release 压缩包仅含：source/ + sdk/ + *.apk + RELEASE_NOTES.md + PUBLISH_RULES.md + BUILDING.md + published.html
+[ ] 9. 发布包内容门禁通过（强制）：
+        python3 /root/.codebuddy/skills/taiqiu-release/scripts/verify-release-zip.py dist/release-vX.Y.Z.zip X.Y.Z
+        · 不缺文件（16 类必需项齐全）/ 无垃圾（idsig、_backup、core dump 等为 0）/ 体积 ≤ 60MB
+        · make-zip.sh 末尾内置该门禁，publish.sh 步骤 6 后独立再验一次（双保险）
 [ ] 10. **把新 APK / ZIP 放进网关真正服务的目录**（见第五节），否则下载链接必然 404
 ```
 
@@ -165,43 +168,67 @@ curl -s -o /dev/null -w "%{http_code} %{size_download}\n" "$H/release-vX.Y.Z.zip
 
 ---
 
-## 四、压缩包内容约束
+## 四、压缩包内容约束（打包逻辑唯一真相源，v2.0.18 重写）
 
-`release-vX.Y.Z.zip` **只放必要产物**，不得塞入整个网页目录：
+`release-vX.Y.Z.zip` **只放必要产物**，不得塞入整个网页目录，也不得因版本迭代越滚越大。
+**打包只由 `taiqiu-release/scripts/make-zip.sh` 负责，禁止手工 `zip -r` 目录**。
 
 ```
-release-vX.Y.Z.zip
-├── source/                  # 源码
-│   ├── billiards-cn/src/    # 前端 TypeScript 源码
-│   └── billiards-apk/       # APK 构建脚本与工程（白名单：src/res/renderstub + 构建脚本 + keystore）
-├── sdk/                     # Android SDK（build-tools / platforms）
-├── billiards-cn-vX.Y.Z.apk  # 已构建签名的安卓安装包（versionName/versionCode 已迭代）
-├── RELEASE_NOTES.md         # 发版说明
-├── PUBLISH_RULES.md         # 发布约束文件
-├── BUILDING.md              # 构建指南（新环境依赖 + 构建步骤）
-└── published.html           # 发布中心着陆页（= dist/index.html）
+release-vX.Y.Z.zip                 # 净包约 38MB / 861 文件；上限 60MB
+├── source/                        # 源码（rsync 排除法拷入，见下）
+│   ├── billiards-cn/src/          # 前端 TypeScript 源码
+│   ├── billiards-cn/dist/         # 前端构建产物 + update.json + ota-base.json
+│   └── billiards-apk/             # APK 工程（build-apk.sh / AndroidManifest.xml /
+│                                  #   src/ / renderstub.jar / release.keystore 等）
+├── sdk/                           # 可选：仅 WITH_SDK=1 才打；默认不含
+├── billiards-cn-vX.Y.Z.apk        # 唯一 APK，只在 ZIP 顶层保留当前版本这一个
+├── RELEASE_NOTES.md / PUBLISH_RULES.md / BUILDING.md / ARCHITECTURE.md
+├── README.md
+└── published.html                 # 发布中心着陆页（= dist/index.html）
 ```
 
 > 本约束文件随每次发布一并纳入压缩包，作为团队 / 后续会话的发布纪律依据。
 
-### 禁止垃圾文件进入压缩包（v1.18.3 补充，最高优先级）
+### 4.1 打包脚本的三道防线（改打包逻辑前必读）
 
-> 事故记录：v1.18.2 压缩包里混进了 2 个 core dump（`core.18335`/`core.18446`，共 755MB）和 81 个历史 `.apk.idsig`，
-> 把 ZIP 撑到 107MB。core dump 是崩溃转储、idsig 是可再生的签名缓存，对用户零价值，纯属垃圾。
+`make-zip.sh` 已固化为三道防线，**任何一道都不许拆**：
 
-- **打包前必须清理以下垃圾，一律不得进 ZIP**：
-  - `core`、`core.*` 等崩溃转储（在 `source/billiards-cn/` 下曾出现两个 377MB 的 core）；
-  - `*.idsig`（签名校验缓存，每个约 240KB，历史版本累积可达数十个）；
-  - 工程目录里的历史 `billiards-cn-v*.apk`（正式 APK 只保留 ZIP 顶层那一个）；
-  - `node_modules/`、`.map`、`*.log`、`*.tmp`、`__pycache__/`.DS_Store 等构建/系统缓存。
-- **只按上面的白名单结构打包**：`source/billiards-apk/` 仅含 src/res/renderstub + 构建脚本 + keystore，不得带任何历史 apk/idsig。
-- **发布前用命令自检**，输出必须为 0：
-  ```bash
-  unzip -l release-vX.Y.Z.zip | grep -cE 'core\.[0-9]+|\.idsig'   # 期望 0
-  find source/billiards-apk -name '*.idsig' | wc -l                # 期望 0
-  find source/billiards-cn -maxdepth 1 -name 'core*' | wc -l       # 期望 0
-  ```
-- 从源头上不要在项目目录里留 core dump（发现即删）；构建产物缓存（idsig/历史 apk）在打包 staging 阶段用白名单过滤，不直接 `cp -a` 整个工程目录。
+1. **rsync 排除法复制**：有 rsync 时用 `rsync --exclude` 跳过 `node_modules / __pycache__ /
+   *.apk / *.zip / *.idsig / core.* / _backup / build`，而不是全拷再删。
+2. **兜底清理（不依赖 rsync）**：无论走哪条分支，压缩前统一 `rm` 一遍
+   `core.[0-9]* / *.idsig / _backup / __pycache__ / node_modules / docs/backup* /
+   docs/legacy / apk_content / compiled / obj`。**这是 v2.0.18 事故的根因补丁**——
+   沙箱里 rsync 缺失时会落到 `cp -a` 全拷兜底分支，若不统一清理，196 个 idsig +
+   114 个 `_backup` .bak + core dump 会全部进包，ZIP 从 38MB 涨到 93MB。
+3. **内容门禁**：压缩后调用 `verify-release-zip.py`，任一失败则**删除 ZIP 并 exit 1**。
+
+### 4.2 强制门禁命令（发布前后各一次）
+
+```bash
+python3 /root/.codebuddy/skills/taiqiu-release/scripts/verify-release-zip.py \
+        dist/release-vX.Y.Z.zip X.Y.Z
+```
+
+门禁检查三类，**任一失败即禁止发布**：
+
+| 类别 | 规则 |
+|------|------|
+| 垃圾（必须 0） | `core.<数字>`、`*.idsig`、`_backup/`、`docs/backup*`、`docs/legacy/`、`node_modules/`、`__pycache__/`、`apk_content/`、`compiled/`、`obj/`、`*.log/*.tmp/*.swp`、`.DS_Store`、非当前版本 apk、任何内嵌 zip |
+| 必需（缺一即失败） | 当前版本 APK、dist 的 `index.html/index.js/menu.html/update.json/ota-base.json`、前端 `src/`、APK 的 `build-apk.sh/AndroidManifest.xml/src//*.keystore`、根目录 `RELEASE_NOTES.md/PUBLISH_RULES.md/BUILDING.md/published.html/README.md` |
+| 体积 | ≤ 60MB（净包约 38MB，超限说明又混入大文件） |
+
+- `make-zip.sh` 末尾内置该门禁；`publish.sh` 步骤 6 之后**独立再验一次**（双保险，防 `tail` 吞掉退出码、防绕过脚本手工打包）。
+- **"不缺文件"与"防膨胀"同等重要**：排除规则只针对上表垃圾，禁止用「只拷某几个目录」的白名单式打包——那会漏掉新增的 dist 产物/构建脚本。`verify-release-zip.py` 的必需项清单是过度排除的最后一道防线。
+- 新增必需文件（如新的构建脚本、新的 dist 产物）时，须同步加入 `verify-release-zip.py` 的 `required_patterns()`，否则门禁放行但包不完整。
+
+### 4.3 事故记录
+
+- **v1.18.2**：混入 2 个 core dump（755MB）+ 81 个历史 idsig，ZIP 撑到 107MB。
+- **v2.0.18**：rsync 缺失走 `cp -a` 兜底分支，混入 196 个 idsig + 114 个 `_backup` .bak +
+  15 个 docs/backup，ZIP 从 38MB 涨到 93MB。由此新增兜底清理 + `verify-release-zip.py` 门禁。
+
+> 崩溃转储不只在顶层：`source/billiards-cn/` 下曾出现 4 个 `core.<数字>`（共 1.4GB）。
+> 清理正则必须精确匹配 `core.<数字>`，避免误伤 `three_core.js` 这类正常文件。
 
 
 

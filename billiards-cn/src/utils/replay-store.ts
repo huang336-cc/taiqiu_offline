@@ -15,6 +15,8 @@ export interface SavedReplay {
   createdAt: number
   score: number
   label: string
+  /** v2.0.13：录像的游戏时长（毫秒，各杆物理时长累加），回放列表显示用。旧录像无此字段。 */
+  durationMs?: number
 }
 
 export function openReplayDB(): Promise<IDBDatabase> {

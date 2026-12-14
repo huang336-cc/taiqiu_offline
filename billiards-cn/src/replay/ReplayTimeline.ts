@@ -87,6 +87,22 @@ export interface PotMarker {
   owner: "player" | "ai"
 }
 
+/**
+ * v2.0.11：回放音效事件（按全局帧触发）。
+ * typeCode 与 sound.ts 一致：0=Hit 1=Collision 2=Cushion 3=Pot。
+ */
+export interface ReplaySfxEvent {
+  /** 事件发生的全局帧号。 */
+  frame: number
+  /** 事件类型码：0=Hit 1=Collision 2=Cushion 3=Pot。 */
+  typeCode: number
+  /** 碰撞速度，用于力度映射。 */
+  speed: number
+  /** 发声球桌面坐标（空间音频定位）。 */
+  x: number
+  y: number
+}
+
 /** 单杆的逐帧数据。 */
 export interface ShotTimeline {
   /** 本杆第一帧的全局帧号。 */
@@ -107,6 +123,8 @@ export interface ShotTimeline {
   potFrames: PotMarker[]
   /** 本杆结束后的比分快照（若该杆产生了 SCORE 事件）。 */
   scoreAfter: ReplayScore | null
+  /** v2.0.11：本杆的音效事件（全局帧已换算，回放逐帧触发）。 */
+  sfxEvents?: ReplaySfxEvent[]
 }
 
 /** 保存回放时的场景/外观设置，供回放时还原（需求5）。 */
@@ -208,6 +226,26 @@ export class ReplayTimeline {
       else break
     }
     return result
+  }
+
+  /**
+   * v2.0.11：取帧区间 (fromExclusive, toInclusive] 内触发的音效事件。
+   * 回放播放器每帧推进光标后调用，只播这一帧新跨过的事件（seek/倒退时不调用）。
+   */
+  sfxBetween(fromExclusive: number, toInclusive: number): ReplaySfxEvent[] {
+    const out: ReplaySfxEvent[] = []
+    for (const s of this.shots) {
+      if (!s.sfxEvents || s.sfxEvents.length === 0) continue
+      // 本杆帧范围与查询区间无交集则跳过。
+      if (s.startFrame + s.frameCount - 1 < fromExclusive + 1) continue
+      if (s.startFrame > toInclusive) continue
+      for (const e of s.sfxEvents) {
+        if (e.frame > fromExclusive && e.frame <= toInclusive) out.push(e)
+      }
+    }
+    // 同一帧可能来自不同杆（边界），按帧号稳定排序保证发声顺序。
+    out.sort((a, b) => a.frame - b.frame)
+    return out
   }
 
   /** 汇总所有进球标记（进度条吸附点）。 */

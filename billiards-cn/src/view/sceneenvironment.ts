@@ -29,6 +29,29 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { loadPoolRoom, loadPoolEnvironment } from "./poolassets"
 
 /**
+ * v2.0.11：场景环境「已挂载完成」信号集合。
+ *
+ * 室内场景的 GLB 是异步加载的：applyScene 同步返回一个空 Group，真正的布景
+ * 在 GLB 到达后才挂进去。回放进入时会切回录制场景，若此时开球，击球动画会
+ * 与场景挂载挤在同一帧 -> 真机视觉卡顿。回放控制器据此集合等待布景就绪再开球。
+ * 纯程序化 / 无 GLB 的场景在 buildSceneEnvironment 里同步标记 ready。
+ */
+const sceneReady = new Set<string>()
+
+/** 标记某场景布景已真正挂载（GLB 到达或程序化构建完成）。 */
+export function markSceneReady(sceneId: string) {
+  sceneReady.add(sceneId)
+}
+
+/**
+ * 查询某场景布景是否已就绪。
+ * 注意：仅在「异步场景」语义下有意义；同步场景在构建时即已标记。
+ */
+export function isSceneEnvironmentReady(sceneId: string): boolean {
+  return sceneReady.has(sceneId)
+}
+
+/**
  * 台球桌底沿真实世界 z 坐标（Z-up 世界）：
  * v1.3.95：球桌按**真实高度**摆放 —— 物理台面保持 z=0 完全不动，只让地面下沉。
  *
@@ -180,12 +203,16 @@ function buildPoolEnvScene(sceneId: string): Group {
       // v1.15.1：封闭场景整体放大，让相机有空间退后看全桌且不穿墙。
       enlargeIndoorEnv(env)
       g.add(env)
+      // v2.0.11：布景真正挂载完成，回放可据此判定开球时机。
+      markSceneReady(sceneId)
     })
     .catch((e) => {
       console.warn(
         "[poolenv] 环境加载失败，仅保留兜底背景:",
         (e as Error)?.message
       )
+      // 加载失败也标记 ready（兜底背景已生效），避免回放无限等待。
+      markSceneReady(sceneId)
     })
   return g
 }
@@ -1526,6 +1553,8 @@ export function buildIndoorScene(sceneId: string): Group | null {
         g!.add(env)
         // 复用统一的阴影参与规则（地面/顶棚/墙只接收不投影）
         applyIndoorShadows(g!)
+        // v2.0.11：布景真正挂载完成，回放可据此判定开球时机。
+        markSceneReady("room")
       }
       loadPoolEnvironment("room")
         .then(attach)
@@ -1542,6 +1571,8 @@ export function buildIndoorScene(sceneId: string): Group | null {
                 (e2 as Error)?.message
               )
               g!.add(buildRoom())
+              // v2.0.11：程序化房间同步构建完成，同样标记 ready。
+              markSceneReady("room")
             })
         })
       return g

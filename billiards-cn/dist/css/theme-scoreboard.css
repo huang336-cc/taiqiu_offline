@@ -688,3 +688,88 @@ html body .score-card .sc-time {
   border-color: var(--sc-time-bd, rgba(200, 149, 52, 0.75)) !important;
   text-shadow: none;
 }
+
+/* ==========================================================================
+   v2.0.13 classic 版式：扁平紧凑、按屏幕动态缩放、少遮挡视野
+   --------------------------------------------------------------------------
+   用户反馈：原版(classic)比分栏在球台左上角叠了太多层 —— 外层木卡片 + 两个
+   带边框/底色的小列 + 每列强制每 3 球换行的球槽 + 底部时钟胶囊，层层嵌套，
+   固定 clamp(180px,36vw,240px) 宽在宽屏上压住球台一角，挡视线。
+
+   本规则只作用于 classic（bar/rail 版式不受影响）：
+     · 球串改为单行不换行，去掉固定 46px 球槽宽度 → 少一层换行堆叠；
+     · 去掉每列选手的嵌套边框/底色，比分与球串同排 → 少一层方框；
+     · 卡片半透明 + 收紧内距/阴影，整体用 vmin/clamp 随屏幕缩放；
+     · 宽度上限下调，宽屏下进一步让出球台。
+   数据节点、球色、球号、比分、时间全部由 JS 写入，这里一概不碰。
+   ========================================================================== */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card {
+  top: max(4px, env(safe-area-inset-top, 4px));
+  left: max(4px, env(safe-area-inset-left, 4px));
+  padding: 3px 5px;
+  gap: 2px;
+  /* 宽度随屏幕动态：小屏更窄、宽屏也不超过 200px，尽量让出台面 */
+  max-width: min(200px, 34vw);
+  background: linear-gradient(
+    180deg,
+    rgba(107, 74, 34, 0.72) 0%,
+    rgba(74, 48, 20, 0.72) 100%
+  );
+  border-width: 1px;
+  border-radius: 8px;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+/* 两列选手：去掉嵌套方框，紧贴排布 */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  gap: 1px;
+}
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player.is-active {
+  border: none;
+  background: rgba(255, 255, 255, 0.06);
+  filter: none;
+}
+/* 进球球串：单行不换行，取消固定 46px 球槽宽，随屏幕缩放球径 */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player-balls {
+  width: auto;
+  max-width: none;
+  flex-wrap: nowrap;
+  gap: 1px;
+  min-height: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-ball {
+  width: clamp(9px, 1.55vmin, 13px);
+  height: clamp(9px, 1.55vmin, 13px);
+  font-size: clamp(5px, 0.9vmin, 8px);
+}
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-ball-num {
+  font-size: clamp(5px, 0.78vmin, 7px);
+}
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player-score {
+  font-size: clamp(12px, 2.05vmin, 18px);
+}
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player-label {
+  font-size: clamp(7px, 1.15vmin, 10px);
+}
+/* 时钟：去掉独立深色胶囊（少一层嵌套），改为卡片内一行浅色文字，缩小贴底。
+   原 html body .score-card .sc-time 用了 !important 设胶囊背景，这里同优先级覆盖。 */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-time {
+  font-size: clamp(8px, 1.25vmin, 11px) !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--sc-text, #f3d79a) !important;
+  opacity: 0.85;
+  justify-content: center;
+}
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-time svg {
+  width: 10px;
+  height: 10px;
+  opacity: 0.8;
+}

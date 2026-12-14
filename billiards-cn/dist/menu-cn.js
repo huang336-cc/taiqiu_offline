@@ -544,6 +544,94 @@
       "it asks before updating",
     "如需完整安装包（例如换手机重装），可前往 GitHub Release 页面下载：":
       "For a full installer (e.g. when moving to a new phone), download it from GitHub Releases:",
+
+    // v2.0.10：首页操作介绍 9 节（与游戏内 help 页一致）英文映射
+    "一、触屏手势": "1. Touch gestures",
+    "左右拖动": "Drag left/right",
+    "：旋转瞄准方向": ": rotate the aim direction",
+    "上下拖动": "Drag up/down",
+    "：抬高 / 降低镜头": ": raise / lower the camera",
+    "双指捏合": "Pinch",
+    "：在「远台 / 俯视」视角下缩放画面": ": zoom in Far / Top-down view",
+    "回放画面拖动 / 捏合": "Drag / pinch on replay",
+    "：自由旋转、缩放回放机位": ": freely orbit and zoom the replay camera",
+    "二、底部操作栏（从左到右 5 段）": "2. Bottom bar (5 sections, left to right)",
+    "击球 / 摆球": "Shoot / Place ball",
+    "（最左圆球按钮，带倒计时扫光）：点击出杆；轮到你摆球时同一按钮显示「摆球」，在台面点选或拖动母球到合法位置后再次点击开始瞄准": "(leftmost ball button with a countdown sweep): tap to shoot. When placing the cue ball it reads “Place ball” — tap or drag the cue ball to a legal spot, then tap again to aim",
+    "（白球图标）：点开击球点面板，在白球圆盘上点选或拖出落点——上=高杆（跟进）、下=低杆（缩杆）、左右=加塞": "(cue-ball icon): opens the contact-point panel; tap or drag on the cue-ball disc — top = follow, bottom = draw, left/right = side spin",
+    "视角": "Camera",
+    "（相机图标）：点击循环切换 瞄准 → 俯视 → 远台；按钮上的小字显示当前视角": "(camera icon): tap to cycle Aim → Top-down → Far; the small label shows the current view",
+    "力度条": "Power bar",
+    "（百分比 + 黑 8 球滑块）：拖动设定击球力量，百分比实时显示；击球后保留设定值，下一杆可沿用": "(percentage + black 8-ball slider): drag to set shot power; the percentage shows live and is kept for the next shot",
+    "细微瞄准条": "Fine aim bar",
+    "（底部悬浮滑动条）：左右拖动做极精细瞄准修正；滑块居中为本杆初始方向，松手自动归中，可一直拖动持续微调": "(floating slider at the bottom): drag left/right for very fine aim correction. Centred = this shot’s initial direction, auto-recentres on release; keep dragging to fine-tune continuously",
+    "三、右上角按钮": "3. Top-right buttons",
+    "设置": "Settings",
+    "（齿轮）：打开设置与帮助（即本页），可切换主题、画质、帧率上限、开球权、辅助线等": "(gear): opens Settings and this help page — theme, graphics, frame-rate cap, break order, aim lines and more",
+    "全桌视角": "Full-table view",
+    "（方框图标）：短按一键进入 / 退出全桌视角，看整张球台与桌腿": "(frame icon): tap to enter / exit the full-table view — see the whole table and its legs",
+    "远台距离滑杆": "Far-distance slider",
+    "：长按「全桌视角」按钮约 0.4 秒弹出纵向滑杆——向上拉远、向下拉近；俯视下调俯视高度，其它视角调远台距离。按住不抬手继续滑动即可连续调节。": ": long-press the Full-table button ~0.4s for a vertical slider — drag up to move out, down to move in. It adjusts top-view height in Top-down and far distance otherwise. Keep holding and keep sliding to adjust continuously",
+    "收起方式：滑杆开着时短按该按钮，或点击屏幕任意空白处，即可关闭滑杆": "To close: while the slider is open, tap the button again or tap anywhere blank on screen to close it",
+    "四、击球点面板（白球弹窗）": "4. Contact-point panel (cue-ball popup)",
+    "白球圆盘": "Cue-ball disc",
+    "：点选或拖动盘上圆点设定落点——上=高杆（跟进）、下=低杆（缩杆）、左右=加塞；拖动时球桌上会实时显示母球路线": ": tap or drag the dot to set the contact point — top = follow, bottom = draw, left/right = side spin; the cue-ball route shows live on the table as you drag",
+    "高杆 / 中杆 / 低杆": "Follow / Centre / Draw",
+    "：面板内三个快捷档按钮，一键把落点设到上方 / 正中 / 下方，手机上微调不发飘": ": three shortcuts in the panel — set the contact point to top / centre / bottom in one tap, no fiddly fine-tuning on a phone",
+    "加塞复位": "Reset side spin",
+    "（⟲ 圆形箭头按钮）：一键把左右加塞归零，落点回到中线": "(circular-arrow ⟲ button): zeroes left/right side spin in one tap, returning the contact point to the centre line",
+    "抬杆高度": "Cue elevation",
+    "（面板右侧球杆）：拖动球杆调整抬杆角度，用于跳球与弧线": "(cue on the panel’s right side): drag the cue to raise its butt angle — for jump and curve shots",
+    "五、对局信息栏": "5. Match info bar",
+    "比分栏": "Scoreboard",
+    "：屏幕上方左右两块卡片显示双方局分、剩余球与局数（系列赛），随时看到整轮累计比分": ": the two cards at the top show each player’s frame score, remaining balls and series progress, so you can see the running total any time",
+    "计时": "Timer",
+    "（比分栏时钟图标）：本局已用时间": "(clock icon on the scoreboard): time elapsed this frame",
+    "聊天": "Chat",
+    "（联机对局）：底部聊天区显示双方消息": "(online matches): the chat area at the bottom shows both players’ messages",
+    "认输本局": "Concede frame",
+    "：菜单中提供认输入口，确认后本局判负": ": available from the menu; confirm to lose the current frame",
+    "六、对局结束 · 回放控制": "6. Post-game · replay controls",
+    "回放进度条": "Replay timeline",
+    "：拖动时间点到本杆任意时刻；进度条上的亮点是「进球前时间点」吸附点，滑到附近自动吸附，方便定位进球瞬间": ": drag to any moment of the shot; the bright dot on the bar marks the “just before pot” snap point — slide near it to snap and find the potting instant",
+    "暂停 / 继续": "Pause / Resume",
+    "（进度条右侧按钮）：点一下定格当前帧，再点一下继续；暂停期间拖动进度条不会自动恢复播放": "(button to the right of the timeline): tap to freeze the current frame, tap again to resume; scrubbing while paused will not auto-resume",
+    "倍速": "Speed",
+    "（1x）：在 0.5x / 1x / 2x / 4x 档位间循环切换播放速度": "(1x): cycles playback speed between 0.5x / 1x / 2x / 4x",
+    "俯视": "Top view",
+    "：一键把回放机位切回俯视全局视角": ": one tap returns the replay camera to the top-down view",
+    "退出回放": "Exit replay",
+    "：结束回放，返回结算 / 菜单": ": ends replay and returns to results / menu",
+    "七、自由训练 · 顶部工具条（11 键）": "7. Free Training · top toolbar (11 buttons)",
+    "摆球 / 击球": "Place / Shoot",
+    "：在自由摆球与开始击球之间切换；摆球态下可单指拖动任意球": ": toggles between free ball placement and shooting; in placement mode drag any ball with one finger",
+    "加球 / 删球": "Add / Remove ball",
+    "：增加一颗球，或删除选中的球": ": adds a ball or removes the selected one",
+    "清空": "Clear",
+    "：移除全部目标球，只留母球": ": removes all object balls, keeping only the cue ball",
+    "撤销 / 重做": "Undo / Redo",
+    "：撤回上一步摆球操作，或重做已撤回的操作": ": undoes the last placement step, or redoes an undone one",
+    "保存 / 恢复": "Save / Restore",
+    "：把当前球型存入多槽位存档（可命名、可删除），或从存档恢复": ": saves the current rack to a multi-slot preset (nameable and deletable), or restores one",
+    "预设": "Presets",
+    "：一键套用内置球型": ": applies a built-in rack in one tap",
+    "：把球型恢复到进入自由训练时的初始状态": ": restores the rack to its state on entering Free Training",
+    "：摆球辅助设置弹层——网格线、库边吸附、网格吸附、网格间距（半球 / 1 球 / 2 球），设置自动保存": ": placement aids panel — grid lines, cushion snap, grid snap and spacing (half / 1 / 2 balls); saved automatically",
+    "八、设置面板": "8. Settings panel",
+    "：瞄准时显示球杆方向的延长线": ": shows the cue’s extension line while aiming",
+    "：实线 = 母球球心 → 目标球接触点，虚线 = 接触点 → 袋口；遇球或库边自动截断，出杆瞬间隐藏": ": solid = cue centre → object-ball contact point, dashed = contact point → pocket; auto-clips at balls or rails, hides the instant you strike",
+    "：没有正对袋口时线条的延伸长度，拖到最左同样可关闭辅助线": ": how far the line extends when no pocket is directly aimed at; drag fully left to also turn it off",
+    "：关闭后视角按钮只在 瞄准 / 俯视 / 远台 三档间直接切换，不再自动拉远看全台": ": when off, the camera button cycles directly between Aim / Top-down / Far without auto zooming out to show the whole table",
+    "：白球击球面板整体透明度，调低后整块面板淡化、不遮挡球台": ": opacity of the whole shot-control panel; lower it to fade the panel so it does not cover the table",
+    "：8 球 / 9 球的胜方开球 / 轮流开球；斯诺克固定你先开": ": Winner / Alternate breaks for 8-Ball and 9-Ball; Snooker always has you break first",
+    "：默认 60 帧，高刷屏锁 60 更稳更省电；渲染分辨率按实测帧时间自动调节": ": capped at 60 fps by default — steadier and cooler on high-refresh screens; render resolution adapts to measured frame time",
+    "九、菜单弹窗通用操作": "9. Menu popup — common actions",
+    "关闭": "Close",
+    "：关闭本设置与帮助弹窗，回到对局": ": closes this Settings & Help popup and returns to the match",
+    "返回主菜单": "Back to main menu",
+    "：结束当前对局，回到首页": ": ends the current match and returns home",
+    "再来一局": "Play again",
+    "：以相同玩法与设置重新开始一局": ": restarts a frame with the same rules and settings",
   }
 
   function curLang() {
@@ -3712,6 +3800,36 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     )
   }
 
+  // v2.0.13：把录像游戏时长（毫秒）格式化为 mm:ss，回放列表显示在保存日期旁。
+  function replayFmtDuration(ms) {
+    var total = Math.max(0, Math.floor(ms / 1000))
+    var mm = Math.floor(total / 60)
+    var ss = total % 60
+    return (
+      (mm < 10 ? "0" : "") + mm + ":" + (ss < 10 ? "0" : "") + ss
+    )
+  }
+
+  // v2.0.17：老回放（v2.0.13 之前保存）没有顶层 durationMs，但其 compressed
+  // 里含录像式 recordedShots（每杆 durationMs = table.time）。含录像的数据是
+  // 原始 JSON（见 recorder.getWholeGameCompressed），直接 parse 即可累加还原
+  // 对局时长。crush 格式的老数据 parse 失败则跳过（返回 0 → 不显示）。
+  function replayDurationOf(r) {
+    if (typeof r.durationMs === "number" && r.durationMs > 0) return r.durationMs
+    try {
+      var data = JSON.parse(r.compressed)
+      var shots = data && data.recordedShots
+      if (!Array.isArray(shots) || !shots.length) return 0
+      var sum = 0
+      for (var i = 0; i < shots.length; i++) {
+        sum += Number(shots[i] && shots[i].durationMs) || 0
+      }
+      return sum > 0 ? sum : 0
+    } catch (e) {
+      return 0
+    }
+  }
+
   // v1.2.5：经 sessionStorage 传递完整回放数据，再跳转回放页。
   // 规避 Android WebView 对 URL 长度的限制（之前 ?state= 超长被截断，
   // 只回放出前几个球）。与游戏内 src/utils/replay-nav.ts 同方案。
@@ -3832,6 +3950,8 @@ $("setKeepViews").checked = settings.keepAllViews !== false
           items.forEach(function (r) {
             var row = document.createElement("div")
             row.className = "replay-item"
+            // v2.0.17：老回放从 compressed 兜底还原对局时长，确保每条都显示时间。
+            var durationMs = replayDurationOf(r)
 
             var info = document.createElement("button")
             info.type = "button"
@@ -3840,8 +3960,15 @@ $("setKeepViews").checked = settings.keepAllViews !== false
               '<span class="replay-label">' +
               replayEscape(r.label || r.rule) +
               "</span>" +
+              '<span class="replay-meta">' +
               '<span class="replay-date">' +
               replayFmtDate(r.createdAt) +
+              "</span>" +
+              (durationMs > 0
+                ? '<span class="replay-duration" title="游戏时长">' +
+                  replayFmtDuration(durationMs) +
+                  "</span>"
+                : "") +
               "</span>"
             info.addEventListener("click", function () {
               overlay.hidden = true

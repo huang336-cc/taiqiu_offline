@@ -149,42 +149,123 @@
       <div class="brand">
         <div class="logo"></div>
         <h1>台球大师 · 中文离线版</h1>
-        <div class="ver">v2.0.8 · 2026-12-13</div>
+        <div class="ver">v2.0.18 · 2026-12-14</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v2.0.8.apk" download
-           data-file="billiards-cn-v2.0.8.apk">
+        <a class="dl" href="billiards-cn-v2.0.18.apk" download
+           data-file="billiards-cn-v2.0.18.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v2.0.8.apk · 约 16.8 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v2.0.18.apk · 约 16.9 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v2.0.8.zip" download
-           data-file="release-v2.0.8.zip">
+        <a class="dl" href="release-v2.0.18.zip" download
+           data-file="release-v2.0.18.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v2.0.8.zip · 约 89.7 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v2.0.18.zip · 约 92.1 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v2.0.8.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v2.0.8.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v2.0.18.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v2.0.18.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
           请点上面的<b>「复制下载链接」</b>，粘贴到系统浏览器（Chrome / 夸克 / Safari）的地址栏打开即可。
         </div>
         <a class="play" href="menu.html">▶ 进入网页版游戏</a>
+      </div>
+
+      <div class="card">
+        <h2>v2.0.18 更新要点</h2>
+        <ul class="log">
+          <li>退出回放时保持画面冻结在最后一帧，直到返回首页，不再闪回游戏界面</li>
+          <li>换局 / 重试等同一页面内的路径不受影响，行为与之前一致</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.0.17 更新要点</h2>
+        <ul class="log">
+          <li>回放时钟随播放进度实时变化（拖动进度条也会同步），播放结束停在总时长，退出回放恢复正常计时</li>
+          <li>回放列表为没有时长字段的老录像补算对局时长，现在每条都显示"时长 mm:ss"</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.0.16 更新要点</h2>
+        <ul class="log">
+          <li>开球试打新增「可打球数」评估：在保证母球安全的前提下，优先选散开后有干净进袋线路的球型</li>
+          <li>实测开球后第一杆进攻占比提升，防守/解球减少，开球摔袋率下降</li>
+          <li>散开度尽量保留，AI 走位与三档难度表现不受影响</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.0.15 更新要点</h2>
+        <ul class="log">
+          <li>优化专业 AI 无候选局面的防守：目标球贴库、进球瞄准点被对方球挡住时，此前会误判成"无解"而随便蹭一杆，首撞对方球犯规送自由球。现在 ghost 瞄准失效后自动改用球心正撞兜底（仍严格验证首撞必须是本方球），把大量犯规转成合法防守。真实开球实测犯规率从约 2.2% 降到 1.6%，无候选率从 30.6% 降到约 27%，三档难度与清台能力零回归。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.0.14 更新要点</h2>
+        <ul class="log">
+          <li>修复径直击打贴库球的物理错误：贴库球被库边支撑、无法移开时，母球现在会像撞墙一样正确反弹回来，不再出现「母球和贴库球都不动」的假死现象；小偏移切球的走位手感保持不变。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.0.13 更新要点</h2>
+        <ul class="log">
+          <li>比分栏精简：进球球串改单行不换行、去掉每列嵌套边框，整体缩小并按屏幕动态缩放，时钟并入卡片内文字行，少遮挡球台视野</li>
+          <li>修复专业 AI 对贴库球反复无效击球：新增局面停滞检测，连续无效时强制换打法（贴库球沿库切向推开）</li>
+          <li>回放优化：结束时钟定格在录像时长不再累加、每条回放显示"游戏时长"、开球缓冲加长避免场景未就绪</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.0.12 更新要点</h2>
+        <ul class="log">
+          <li>操作介绍修正：仅为游戏内真正带图标的按钮（击球、击球点、视角、设置、全桌视角、加塞复位、计时）显示对应图标，其余条目改为纯文字，不再凭空配图</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.0.11 更新要点</h2>
+        <ul class="log">
+          <li>回放补齐全套音效：录制时记下击球/碰撞/撞库/落袋事件，回放逐帧还原，听感与实时对局一致；拖动进度条不会爆音。</li>
+          <li>回放开球改为动态等待场景加载完成：实测线上最慢场景（室内6MB）约需1.5秒，旧固定延迟1.0~1.5秒不够导致开球与场景挂载挤在一帧卡顿。现在缓存命中零等待、慢场景自动等到布景就绪再开球，并有兜底超时。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.0.10 更新要点</h2>
+        <ul class="log">
+          <li>首页左下角「操作介绍」同步为与游戏内一致的 9 节 43 条：触屏手势、底部 5 段、右上角按钮、击球点面板、对局信息、回放控制、自由训练 11 键、设置面板与弹窗通用操作。</li>
+          <li>每条说明配上对应的按钮图标（击球圆球、击球点白球、视角相机、力度条、设置齿轮、全桌方框、远台纵向滑杆、回放、时钟等），图文对照即可找到按钮，不再只靠文字猜。</li>
+          <li>中文 / 英文同步更新，切英文后无中文残留。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.0.9 更新要点</h2>
+        <ul class="log">
+          <li>修复长按「全桌视角」弹出的距离滑杆无法通过点击空白处或再点按钮关闭的问题（纵向样式覆盖了 hidden 状态）。</li>
+          <li>游戏内「操作说明」全量重写为 9 节，逐项覆盖触屏手势、底部 5 段、右上角按钮、击球点面板、对局信息、回放控制、自由训练 11 键、设置面板与弹窗通用操作，中英双语同步。</li>
+          <li>README 中英文「操作说明」与游戏内保持一致，并补充滑杆收起方式说明。</li>
+        </ul>
       </div>
 
       <div class="card">

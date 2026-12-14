@@ -78,7 +78,7 @@
       })();
     </script>
     <link rel="icon" type="image/png" href="favicon.png" />
-    <link rel="stylesheet" href="css/menu-cn.css?v=2.0.8" />
+    <link rel="stylesheet" href="css/menu-cn.css?v=2.0.18" />
     <!-- v1.8.8 首页美学重构（设计准则：frontend-design + ui-ux-pro-max）：
          独立的表现层覆盖文件，不改动任何交互 id / class。 -->
     <!-- v1.23.1 统一主题：五套主题（ivory 象牙纸 / mist 雾霭青灰 / felt 墨绿绒 / abyss 深海靛蓝 / midnight 赛博霓虹）同时驱动首页与游戏内弹窗。
@@ -107,21 +107,21 @@
         root.setAttribute('data-home-theme', t);
       })();
     </script>
-    <link rel="stylesheet" href="css/home-redesign.css?v=2.0.8" />
+    <link rel="stylesheet" href="css/home-redesign.css?v=2.0.18" />
     <!-- 共用主题 token（在 home-redesign.css 之后引入以覆盖 --hr-* 别名） -->
-    <link rel="stylesheet" href="css/theme-tokens.css?v=2.0.8" />
+    <link rel="stylesheet" href="css/theme-tokens.css?v=2.0.18" />
     <!-- v1.8.8：二级屏 / 局域网面板的主题落地（纯覆盖层，变量来自 theme-tokens.css） -->
-    <link rel="stylesheet" href="css/ui-theme-pages.css?v=2.0.8" />
+    <link rel="stylesheet" href="css/ui-theme-pages.css?v=2.0.18" />
     <!-- v1.16.0 全新双栏大厅（1:1 复刻新 UI 设计，#screen-home 作用域隔离） -->
-    <link rel="stylesheet" href="css/home-v2.css?v=2.0.8" />
+    <link rel="stylesheet" href="css/home-v2.css?v=2.0.18" />
     <!-- v1.23.6：主题形态层（圆角 / 边框 / 切角 / 纹理，让五套主题不止换颜色） -->
-    <link rel="stylesheet" href="css/theme-shape.css?v=2.0.8" />
+    <link rel="stylesheet" href="css/theme-shape.css?v=2.0.18" />
     <!-- v1.23.7：主题装饰层（编号 / 角标 / 网格 / 刻度尺 / 折角，补足细节语言） -->
-    <link rel="stylesheet" href="css/theme-ornament.css?v=2.0.8" />
+    <link rel="stylesheet" href="css/theme-ornament.css?v=2.0.18" />
     <!-- v1.23.9：主题质感层（纸张纤维 / 绒面 / 拉丝 / 扫描线 + 微动效） -->
-    <link rel="stylesheet" href="css/theme-texture.css?v=2.0.8" />
+    <link rel="stylesheet" href="css/theme-texture.css?v=2.0.18" />
     <!-- v1.23.12：主题深层表达（专属背景场景 / 签名母题 / 排印节奏） -->
-    <link rel="stylesheet" href="css/theme-deep.css?v=2.0.8" />
+    <link rel="stylesheet" href="css/theme-deep.css?v=2.0.18" />
   </head>
   <body>
     <!-- v1.23.14：换肤转场光效遮罩（每套主题专属一次性动画，pointer-events:none 不挡交互） -->
@@ -429,88 +429,108 @@
       </section>
 
 
-      <!-- 操作介绍 -->
+      <!-- 操作介绍（v2.0.10：与游戏内 9 节同步，每条配对应按钮图标） -->
       <section id="screen-guide" class="screen">
         <h2 class="screen-title">操作介绍</h2>
         <div class="scroll">
           <div class="guide-block">
-            <h3>基本操作</h3>
-            <ul class="guide-list">
-              <li><b>旋转视角</b>：在球桌上单指左右拖动</li>
-              <li><b>调整镜头</b>：单指上下拖动，抬高 / 降低机位</li>
-              <li><b>缩放画面</b>：切到「远台」视角后双指捏合缩放</li>
-              <li><b>击球</b>：点击底部操作栏最左侧的「击球」按钮</li>
-              <li><b>力度</b>：拖动底部栏的力度条设定击球力量，百分比实时显示；击球后力度条维持设定值，下一杆可直接沿用</li>
+            <h3>一、触屏手势</h3>
+            <ul class="guide-list guide-list-ico">
+              <li><span><b>左右拖动</b>：旋转瞄准方向</span></li>
+              <li><span><b>上下拖动</b>：抬高 / 降低镜头</span></li>
+              <li><span><b>双指捏合</b>：在「远台 / 俯视」视角下缩放画面</span></li>
+              <li><span><b>回放画面拖动 / 捏合</b>：自由旋转、缩放回放机位</span></li>
             </ul>
           </div>
-
           <div class="guide-block">
-            <h3>加塞与杆法</h3>
-            <ul class="guide-list">
-              <li>
-                <b>击球点</b>：点底部操作栏的「击球点」按钮展开母球面板，在盘上点选或拖出落点——偏上为高杆（跟进）、偏下为低杆（缩杆）、左右为左右塞（加塞走位）
-              </li>
-              <li>
-                <b>抬杆角度</b>：在面板右侧「抬杆高度」区拖动球杆，抬高杆尾角度，用于跳球或打出弧线
-              </li>
-              <li><b>复位</b>：点击面板左上角的 ⟲ 按钮，击球点立刻回到正中心</li>
+            <h3>二、底部操作栏（从左到右 5 段）</h3>
+            <ul class="guide-list guide-list-ico">
+              <li><svg class="gi" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12 L12 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 12 L19 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span><b>击球 / 摆球</b>（最左圆球按钮，带倒计时扫光）：点击出杆；轮到你摆球时同一按钮显示「摆球」，在台面点选或拖动母球到合法位置后再次点击开始瞄准</span></li>
+              <li><svg class="gi" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg><span><b>击球点</b>（白球图标）：点开击球点面板，在白球圆盘上点选或拖出落点——上=高杆（跟进）、下=低杆（缩杆）、左右=加塞</span></li>
+              <li><svg class="gi" viewBox="0 0 36 28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><rect x="2" y="6" width="32" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 6 L14 2 H22 L24 6 Z" fill="currentColor" stroke="none"/><circle cx="18" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="2.5"/></svg><span><b>视角</b>（相机图标）：点击循环切换 瞄准 → 俯视 → 远台；按钮上的小字显示当前视角</span></li>
+              <li><span><b>力度条</b>（百分比 + 黑 8 球滑块）：拖动设定击球力量，百分比实时显示；击球后保留设定值，下一杆可沿用</span></li>
+              <li><span><b>细微瞄准条</b>（底部悬浮滑动条）：左右拖动做极精细瞄准修正；滑块居中为本杆初始方向，松手自动归中，可一直拖动持续微调</span></li>
             </ul>
-            <div class="guide-fig" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:8px">
-              <svg viewBox="0 0 130 130" width="118" height="118" aria-hidden="true" style="flex:0 0 auto">
+          </div>
+          <div class="guide-block">
+            <h3>三、右上角按钮</h3>
+            <ul class="guide-list guide-list-ico">
+              <li><svg class="gi" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M19.14 12.94c0.04-0.3 0.06-0.61 0.06-0.94 0-0.32-0.02-0.64-0.07-0.94l2.03-1.58a0.49 0.49 0 0 0 0.12-0.61l-1.92-3.32a0.488 0.488 0 0 0-0.59-0.22l-2.39 0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4 2.81a0.5 0.5 0 0 0-0.48-0.41h-3.84a0.5 0.5 0 0 0-0.48 0.41L9.25 5.35C8.66 5.59 8.12 5.92 7.63 6.29L5.24 5.33a0.5 0.5 0 0 0-0.59 0.22L2.74 8.87a0.5 0.5 0 0 0 0.12 0.61l2.03 1.58c-0.05 0.3-0.07 0.62-0.07 0.94 0 0.32 0.02 0.64 0.07 0.94L2.86 14.52a0.49 0.49 0 0 0-0.12 0.61l1.92 3.32c0.12 0.22 0.37 0.29 0.59 0.22l2.39-0.96c0.5-0.38 1.03-0.7 1.62-0.94l0.36-2.54a0.5 0.5 0 0 0 0.48-0.41h3.84c0.24 0 0.45-0.17 0.48-0.41l0.36-2.54c0.59-0.24 1.13-0.56 1.62-0.94l2.39 0.96c0.22 0.08 0.47 0 0.59-0.22l1.92-3.32a0.49 0.49 0 0 0-0.12-0.61l-2.03-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" fill="currentColor"/></svg><span><b>设置</b>（齿轮）：打开设置与帮助（即本页），可切换主题、画质、帧率上限、开球权、辅助线等</span></li>
+              <li><svg class="gi" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M3 8 V4.5 A1.5 1.5 0 0 1 4.5 3 H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 3 H19.5 A1.5 1.5 0 0 1 21 4.5 V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M21 16 V19.5 A1.5 1.5 0 0 1 19.5 21 H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 21 H4.5 A1.5 1.5 0 0 1 3 19.5 V16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span><b>全桌视角</b>（方框图标）：短按一键进入 / 退出全桌视角，看整张球台与桌腿</span></li>
+              <li><span><b>远台距离滑杆</b>：长按「全桌视角」按钮约 0.4 秒弹出纵向滑杆——向上拉远、向下拉近；俯视下调俯视高度，其它视角调远台距离。按住不抬手继续滑动即可连续调节。<b>收起方式：滑杆开着时短按该按钮，或点击屏幕任意空白处，即可关闭滑杆</b></span></li>
+            </ul>
+          </div>
+          <div class="guide-block">
+            <h3>四、击球点面板（白球弹窗）</h3>
+            <ul class="guide-list guide-list-ico">
+              <li><span><b>白球圆盘</b>：点选或拖动盘上圆点设定落点——上=高杆（跟进）、下=低杆（缩杆）、左右=加塞；拖动时球桌上会实时显示母球路线</span></li>
+              <li><span><b>高杆 / 中杆 / 低杆</b>：面板内三个快捷档按钮，一键把落点设到上方 / 正中 / 下方，手机上微调不发飘</span></li>
+              <li><svg class="gi" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-2.64-6.36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="21 3 21 9 15 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>加塞复位</b>（⟲ 圆形箭头按钮）：一键把左右加塞归零，落点回到中线</span></li>
+              <li><span><b>抬杆高度</b>（面板右侧球杆）：拖动球杆调整抬杆角度，用于跳球与弧线</span></li>
+            </ul>
+            <div class="guide-fig" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:10px">
+              <svg viewBox="0 0 130 130" width="112" height="112" aria-hidden="true" style="flex:0 0 auto">
                 <circle cx="65" cy="65" r="56" fill="#f3ead2" stroke="#6b4a22" stroke-width="3"/>
                 <circle cx="65" cy="65" r="5" fill="#6b4a22"/>
-                <circle cx="65" cy="22" r="7" fill="#c0392b"/>
-                <circle cx="65" cy="108" r="7" fill="#2980b9"/>
-                <circle cx="22" cy="65" r="7" fill="#27ae60"/>
-                <circle cx="108" cy="65" r="7" fill="#e67e22"/>
+                <circle cx="65" cy="22" r="7" fill="#c0392b"/><circle cx="65" cy="108" r="7" fill="#2980b9"/>
+                <circle cx="22" cy="65" r="7" fill="#27ae60"/><circle cx="108" cy="65" r="7" fill="#e67e22"/>
                 <text x="65" y="13" text-anchor="middle" font-size="11" fill="#c0392b">高杆</text>
                 <text x="65" y="126" text-anchor="middle" font-size="11" fill="#2980b9">低杆</text>
                 <text x="9" y="69" text-anchor="middle" font-size="10" fill="#27ae60">左塞</text>
                 <text x="121" y="69" text-anchor="middle" font-size="10" fill="#e67e22">右塞</text>
               </svg>
-              <svg viewBox="0 0 200 70" width="186" height="64" aria-hidden="true" style="flex:0 0 auto">
-                <rect x="4" y="22" width="192" height="26" rx="13" fill="#3a2a14" stroke="#c89534" stroke-width="2"/>
-                <rect x="6" y="24" width="116" height="22" rx="11" fill="url(#pgFill)"/>
-                <defs><linearGradient id="pgFill" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0" stop-color="#f0a23a"/><stop offset="1" stop-color="#e23b2e"/>
-                </linearGradient></defs>
-                <circle cx="122" cy="35" r="13" fill="#111" stroke="#fff" stroke-width="2"/>
-                <text x="122" y="62" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">力度 ≈ 60%</text>
-              </svg>
             </div>
           </div>
-
           <div class="guide-block">
-            <h3>摆球（自由球）</h3>
-            <ul class="guide-list">
-              <li>对手犯规或开局摆球时，用单指在台面上点击 / 拖动，把母球放到任意合法位置</li>
-              <li>位置确定后点击「击球」按钮，进入瞄准</li>
+            <h3>五、对局信息栏</h3>
+            <ul class="guide-list guide-list-ico">
+              <li><span><b>比分栏</b>：屏幕上方左右两块卡片显示双方局分、剩余球与局数（系列赛），随时看到整轮累计比分</span></li>
+              <li><svg class="gi" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span><b>计时</b>（比分栏时钟图标）：本局已用时间</span></li>
+              <li><span><b>聊天</b>（联机对局）：底部聊天区显示双方消息</span></li>
+              <li><span><b>认输本局</b>：菜单中提供认输入口，确认后本局判负</span></li>
             </ul>
           </div>
-
           <div class="guide-block">
-            <h3>视角切换</h3>
-            <ul class="guide-list">
-              <li>
-                点击底部操作栏的
-                <svg viewBox="0 0 36 28" style="width:1.05em;height:1.05em;vertical-align:-0.2em;color:inherit" aria-hidden="true">
-                  <rect x="2" y="6" width="32" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/>
-                  <path d="M12 6 L14 2 H22 L24 6 Z" fill="currentColor" stroke="none"/>
-                  <circle cx="18" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="2.5"/>
-                </svg>
-                按钮循环切换：瞄准视角 → 俯视全局 → 远台
-              </li>
-              <li>俯视视角便于观察整体球型和走位路线</li>
-              <li>远台视角可单指旋转、双指捏合缩放，看清整张球台与房间</li>
+            <h3>六、对局结束 · 回放控制</h3>
+            <ul class="guide-list guide-list-ico">
+              <li><span><b>回放进度条</b>：拖动时间点到本杆任意时刻；进度条上的亮点是「进球前时间点」吸附点，滑到附近自动吸附，方便定位进球瞬间</span></li>
+              <li><span><b>暂停 / 继续</b>（进度条右侧按钮）：点一下定格当前帧，再点一下继续；暂停期间拖动进度条不会自动恢复播放</span></li>
+              <li><span><b>倍速</b>（1x）：在 0.5x / 1x / 2x / 4x 档位间循环切换播放速度</span></li>
+              <li><span><b>俯视</b>：一键把回放机位切回俯视全局视角</span></li>
+              <li><span><b>退出回放</b>：结束回放，返回结算 / 菜单</span></li>
             </ul>
           </div>
-
-          <div class="guide-block tip">
-            <h3>小技巧</h3>
-            <ul class="guide-list">
-              <li>击球前先切到俯视，规划好下一颗球的走位</li>
-              <li>低杆可让母球回撤，高杆使其跟进，善用可控制走位</li>
-              <li>力度并非越大越好，很多球轻推反而更准</li>
+          <div class="guide-block">
+            <h3>七、自由训练 · 顶部工具条（11 键）</h3>
+            <ul class="guide-list guide-list-ico">
+              <li><span><b>摆球 / 击球</b>：在自由摆球与开始击球之间切换；摆球态下可单指拖动任意球</span></li>
+              <li><span><b>加球 / 删球</b>：增加一颗球，或删除选中的球</span></li>
+              <li><span><b>清空</b>：移除全部目标球，只留母球</span></li>
+              <li><span><b>撤销 / 重做</b>：撤回上一步摆球操作，或重做已撤回的操作</span></li>
+              <li><span><b>保存 / 恢复</b>：把当前球型存入多槽位存档（可命名、可删除），或从存档恢复</span></li>
+              <li><span><b>预设</b>：一键套用内置球型</span></li>
+              <li><span><b>复位</b>：把球型恢复到进入自由训练时的初始状态</span></li>
+              <li><span><b>设置</b>：摆球辅助设置弹层——网格线、库边吸附、网格吸附、网格间距（半球 / 1 球 / 2 球），设置自动保存</span></li>
+            </ul>
+          </div>
+          <div class="guide-block">
+            <h3>八、设置面板</h3>
+            <ul class="guide-list guide-list-ico">
+              <li><span><b>球杆延长线</b>：瞄准时显示球杆方向的延长线</span></li>
+              <li><span><b>进球预测线</b>：实线 = 母球球心 → 目标球接触点，虚线 = 接触点 → 袋口；遇球或库边自动截断，出杆瞬间隐藏</span></li>
+              <li><span><b>辅助线长度</b>：没有正对袋口时线条的延伸长度，拖到最左同样可关闭辅助线</span></li>
+              <li><span><b>保留三个视角</b>：关闭后视角按钮只在 瞄准 / 俯视 / 远台 三档间直接切换，不再自动拉远看全台</span></li>
+              <li><span><b>面板透明度</b>：白球击球面板整体透明度，调低后整块面板淡化、不遮挡球台</span></li>
+              <li><span><b>下一局开球</b>：8 球 / 9 球的胜方开球 / 轮流开球；斯诺克固定你先开</span></li>
+              <li><span><b>帧率上限</b>：默认 60 帧，高刷屏锁 60 更稳更省电；渲染分辨率按实测帧时间自动调节</span></li>
+            </ul>
+          </div>
+          <div class="guide-block">
+            <h3>九、菜单弹窗通用操作</h3>
+            <ul class="guide-list guide-list-ico">
+              <li><span><b>关闭</b>：关闭本设置与帮助弹窗，回到对局</span></li>
+              <li><span><b>返回主菜单</b>：结束当前对局，回到首页</span></li>
+              <li><span><b>再来一局</b>：以相同玩法与设置重新开始一局</span></li>
             </ul>
           </div>
         </div>
@@ -980,13 +1000,13 @@
     </div>
 
     <script>
-      window.__BILLIARDS_VERSION__ = "2.0.8-26121301";
+      window.__BILLIARDS_VERSION__ = "2.0.18-26121410";
     </script>
-    <script src="menu-cn.js?v=2.0.8"></script>
+    <script src="menu-cn.js?v=2.0.18"></script>
     <!-- v1.16.0 全新首页：球台线稿/文案/dock 摘要/新按钮接线（依赖 menu-cn.js 的 __menuShowScreen） -->
-    <script src="js/home-v2.js?v=2.0.8"></script>
+    <script src="js/home-v2.js?v=2.0.18"></script>
     <!-- v1.15.0：设置页「游戏更新」交互（仅在安卓壳内生效，浏览器自动降级） -->
-    <script defer src="ota-ui.js?v=2.0.8"></script>
+    <script defer src="ota-ui.js?v=2.0.18"></script>
     <script>
       // v1.3.2：iOS Safari / WebView 与 Android Chrome 的底部工具栏/地址栏常以 overlay
       // 形式盖在页面内容之上，导致菜单页底部“开始游戏”等按钮被压住。这里通过

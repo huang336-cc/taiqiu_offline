@@ -21,6 +21,7 @@ import {
   ShotTimeline,
   ReplayScore,
   PotMarker,
+  ReplaySfxEvent,
   FRAME_MS,
   encodeBallState,
 } from "./ReplayTimeline"
@@ -204,6 +205,8 @@ export function buildTimeline(
     let frameIdx: number
     let durationMs: number
     let potFrames: PotMarker[]
+    /** v2.0.11：本杆音效事件（局部帧，下面统一回填全局帧）。 */
+    let sfxLocal: Array<{ f: number; t: number; s: number; x: number; y: number }> = []
 
     if (rec && rec.frameCount > 0 && rec.ballCount === sim.balls.length) {
       // ===== 录像式：直接解码真实帧 =====
@@ -227,6 +230,14 @@ export function buildTimeline(
         owner,
         _localFrame: p.localFrame,
       } as any)) as PotMarker[]
+      // v2.0.11：回放音效事件来自录制时抓取的 outcome（老录像无 sfx 字段 → 静音兜底）。
+      sfxLocal = (rec.sfx ?? []).map((e) => ({
+        f: e.f,
+        t: e.t,
+        s: e.s,
+        x: e.x,
+        y: e.y,
+      }))
     } else {
       // ===== 回退：旧物理重演（老回放数据无录像时兼容）=====
       usedRealFrames = false
@@ -280,15 +291,36 @@ export function buildTimeline(
       durationMs = sim.time
 
       potFrames = []
+      sfxLocal = []
       for (const o of sim.outcome) {
-        if (o.type !== OutcomeType.Pot) continue
-        const ball = o.ballA
-        const ballIdx = ball ? sim.balls.indexOf(ball) : -1
-        const pocketIdx = ball?.pocket ? PocketGeometry.pocketCenters.indexOf(ball.pocket) : -1
         const localFrame = Math.min(
           frameIdx - 1,
           Math.max(0, Math.round((o.timestamp ?? 0) / FRAME_MS))
         )
+        const ball = o.ballA
+        // v2.0.11：音效事件（与录制端 sfxCode 同映射 0=Hit 1=Collision 2=Cushion 3=Pot）。
+        const code =
+          o.type === OutcomeType.Hit
+            ? 0
+            : o.type === OutcomeType.Collision
+              ? 1
+              : o.type === OutcomeType.Cushion
+                ? 2
+                : o.type === OutcomeType.Pot
+                  ? 3
+                  : -1
+        if (code >= 0) {
+          sfxLocal.push({
+            f: localFrame,
+            t: code,
+            s: Number(o.incidentSpeed) || 0,
+            x: Number(ball?.pos?.x) || 0,
+            y: Number(ball?.pos?.y) || 0,
+          })
+        }
+        if (o.type !== OutcomeType.Pot) continue
+        const ballIdx = ball ? sim.balls.indexOf(ball) : -1
+        const pocketIdx = ball?.pocket ? PocketGeometry.pocketCenters.indexOf(ball.pocket) : -1
         const label = typeof ball?.label === "number" ? ball.label : -1
         const color =
           ball?.ballmesh?.color instanceof Object && typeof ball.ballmesh.color.getHexString === "function"
@@ -317,6 +349,15 @@ export function buildTimeline(
       pf.globalFrame = startFrame + Math.min(frameIdx - 1, Math.max(0, lf))
     }
 
+    // v2.0.11：音效事件局部帧 → 全局帧。
+    const sfxEvents: ReplaySfxEvent[] = sfxLocal.map((e) => ({
+      frame: startFrame + Math.min(frameIdx - 1, Math.max(0, e.f)),
+      typeCode: e.t,
+      speed: e.s,
+      x: e.x,
+      y: e.y,
+    }))
+
     // 本杆的 scoreAfter 由紧随其后的 SCORE 事件通过 commitScoreToLastShot()
     // 回填（SCORE 在事件流中位于本 AIM 之后）。这里先置 null。
     shotTimelines.push({
@@ -329,6 +370,7 @@ export function buildTimeline(
       durationMs,
       potFrames,
       scoreAfter: null,
+      sfxEvents,
     })
   }
 

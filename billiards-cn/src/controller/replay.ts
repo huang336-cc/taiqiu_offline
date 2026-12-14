@@ -26,6 +26,8 @@ import { FramePlayer } from "../replay/FramePlayer"
 import { ReplayTraceLayer } from "../replay/ReplayTraceLayer"
 import { ReplaySettingsRestore } from "../replay/replaySettings"
 import { ReplayTimeline, PotMarker } from "../replay/ReplayTimeline"
+import { isSceneEnvironmentReady } from "../view/sceneenvironment"
+import { Settings } from "../utils/settings"
 
 const CUE_THICK = 1.4
 
@@ -45,18 +47,24 @@ export class Replay extends ControllerBase {
   private settingsRestore: ReplaySettingsRestore | null = null
   private timer: ReturnType<typeof setTimeout> | undefined
   /**
-   * v1.18.9：进入回放后的延迟启动定时器。
-   * 根因：delay（1000~1500ms）此前只在构造函数里被赋值、从未被消费，播放器
-   * 构造完即 paused=false，container 下一帧就 tick → 第一帧击球画面与「进入回放」
-   * 几乎同时发生，和场景初始化/外观切换挤在一起，真机表现为进入瞬间明显卡顿。
-   * 现在先定格首帧，延迟 delay 后再 resume，把击球动画与进入过程错峰。
+   * 进入回放后的延迟启动定时器（v2.0.11 改为动态等待场景就绪）。
+   * 根因：室内等大场景 GLB 异步加载，实测线上最慢约 1.5s；旧的固定 delay
+   * （1000~1500ms，end.ts 甚至只有 1000ms）不够，开球动画与场景挂载挤在一起
+   * → 真机视觉卡顿。现在先定格首帧，轮询等录制场景布景真正挂载完成再 resume；
+   * 缓存命中（场景已就绪）时只留极短缓冲，冷启动慢场景自动多等，并有兜底超时。
    */
   private delayTimer: ReturnType<typeof setTimeout> | undefined
+  /** 场景就绪轮询间隔句柄（与 delayTimer 一并清理）。 */
+  private sceneReadyPoll: ReturnType<typeof setInterval> | undefined
   /** 取消延迟启动（用户一旦主动操作就把播放权交还给用户）。 */
   private cancelDelay() {
     if (this.delayTimer !== undefined) {
       clearTimeout(this.delayTimer)
       this.delayTimer = undefined
+    }
+    if (this.sceneReadyPoll !== undefined) {
+      clearInterval(this.sceneReadyPoll)
+      this.sceneReadyPoll = undefined
     }
   }
   /** v1.12.0：本局是否为真实录像回放；false = 老格式（物理重演，球路不准）。 */
@@ -330,6 +338,10 @@ export class Replay extends ControllerBase {
     // 3) 轨迹层 + 播放器
     this.traceLayer = new ReplayTraceLayer(container.table, container.view.scene)
     if (this.timeline) {
+      // v2.0.17：先进入回放时钟态（停掉 wall-clock）。必须在构造 FramePlayer
+      // 之前 —— 构造内部会渲染首帧并回调时钟，此时 timerFrozen 已为真才生效。
+      // 时钟值由每帧回调按播放进度写入，不再定格在总时长。
+      container.hud.freezeTimerAt(0)
       this.player = new FramePlayer(this.timeline, {
         table: container.table,
         view: container.view,
@@ -337,8 +349,12 @@ export class Replay extends ControllerBase {
           container.updateScoreHud(p1, p2, b, active),
         updateReplayPocketedBalls: (p1Balls, p2Balls) =>
           container.hud.renderReplayPocketedBalls(p1Balls, p2Balls),
+        // v2.0.17：回放时钟随进度条变化（当前帧对应的对局时间）。
+        updateReplayClock: (seconds) => container.hud.setReplayClock(seconds),
         // v1.18.19：回放里的落袋回球动画（金色通道 → 集球盘）
         ballReturn: container.ballReturn,
+        // v2.0.11：回放逐帧音效（击球/碰撞/撞库/落袋），与实时对局同源。
+        playSfx: (t, s, x, y) => container.sound.playSfxEvent(t, s, x, y),
       }, this.traceLayer)
 
       // 4) 查表驱动旁路：每帧推进光标并查表渲染，跳过物理。
@@ -386,22 +402,48 @@ export class Replay extends ControllerBase {
     this.setupReplayFreeCam()
     document.body.classList.add("replay-mode")
 
-    // v1.18.9：兑现 delay —— 先定格首帧，与「进入回放」的场景初始化错峰，
-    // 避免第一次击球画面紧接着入场动画一起渲染造成真机卡顿。
-    if (this.player && this.delay > 0 && !this.usedRecordingLegacy()) {
+    // v2.0.11：先定格首帧，动态等待录制场景布景挂载完成后再开球。
+    // 旧版固定 delay 不感知 GLB 加载，室内等大场景实测约 1.5s 才就绪，
+    // 开球动画与场景挂载挤在同一帧 → 真机卡顿。现在：
+    //   - 场景已就绪（缓存命中 / 老录像无 settings）→ 极短缓冲即开球；
+    //   - 冷启动慢场景 → 轮询等到 ready 再开球；
+    //   - 兜底超时 → 最多等 maxWait，避免异常时永不播放。
+    if (this.player && !this.usedRecordingLegacy()) {
       this.player.paused = true
       if (this.pauseBtn) {
         this.pauseBtn.textContent = "继续"
         this.pauseBtn.classList.add("paused")
       }
-      this.delayTimer = setTimeout(() => {
-        this.delayTimer = undefined
+      const sceneId = Settings.get().scene
+      const started = Date.now()
+      // 最小缓冲：给「进入回放」的入场 UI（面板隐藏、相机复位）留出稳定时间。
+      // v2.0.13：用户反馈开球仍偏早，250→650ms，让入场动画/相机复位彻底稳定后再开球。
+      const minLead = Math.min(this.delay, 650)
+      // 兜底：网络极慢或 GLB 加载异常时，最多等 delay + 5s 强制开球。
+      const maxWait = Math.max(this.delay, 6000)
+
+      const startPlayback = () => {
+        this.cancelDelay()
         // 若期间被用户暂停/拖动接管，则不再强行自动播放
         if (this.player && this.player.paused && !this.seeking) {
           this.player.resume()
           this.syncPauseBtn()
         }
-      }, this.delay)
+      }
+
+      const check = () => {
+        const elapsed = Date.now() - started
+        const ready = isSceneEnvironmentReady(sceneId)
+        if ((ready && elapsed >= minLead) || elapsed >= maxWait) {
+          startPlayback()
+        }
+      }
+
+      // 场景就绪可能是同步发生（缓存命中），先查一次；否则轮询。
+      check()
+      if (this.sceneReadyPoll === undefined && this.delayTimer === undefined && this.player?.paused) {
+        this.sceneReadyPoll = setInterval(check, 60)
+      }
     }
   }
 
@@ -608,16 +650,25 @@ export class Replay extends ControllerBase {
     clearTimeout(this.timer)
     this.timer = undefined
     this.cancelDelay()
-    // v1.18.19：退出回放时把回球代理球一起收走，否则它们会留在台边集球盘里
-    this.container.ballReturn.resetReplay()
-    this.container.replayFrameDriver = null
-    this.container.replayFrameHook = null
-    this.container.replayTimeScaleHook = null
-    this.container.replayPaused = false
-    this.container.timeScale = 1
+    // v2.0.18：退出回放走整页跳首页（见 leaveReplay）。跳转生效前浏览器仍会
+    // 渲染若干帧；此时若照常清空回放旁路 / 切回观看者相机 / 恢复游戏底部栏 /
+    // 重启 wall-clock 计时，画面会从「回放末帧」闪回「游戏对局态」（球位被真实
+    // 物理重算、视角变远、65% 控制条浮现、时钟跳回 00:00）——即用户所见「画面乱」。
+    // 跳页路径把这些可见状态全部原样保留，画面冻结在最后一帧直到导航生效。
+    // 同页路径（换局 / retry，skipSceneApply=false）照常完整恢复，行为不变。
+    const restoreView = !skipSceneApply
+    if (restoreView) {
+      // v1.18.19：退出回放时把回球代理球一起收走，否则它们会留在台边集球盘里
+      this.container.ballReturn.resetReplay()
+      this.container.replayFrameDriver = null
+      this.container.replayFrameHook = null
+      this.container.replayTimeScaleHook = null
+      this.container.replayPaused = false
+      this.container.timeScale = 1
+    }
 
     const bar = document.getElementById("replaySeekBar")
-    if (bar) bar.setAttribute("hidden", "")
+    if (bar && restoreView) bar.setAttribute("hidden", "")
     if (this.seekEl) {
       this.seekEl.removeEventListener("pointerdown", this.onSeekStart)
       this.seekEl.removeEventListener("pointerup", this.onSeekEnd)
@@ -659,34 +710,47 @@ export class Replay extends ControllerBase {
       // v1.14.2：退出按钮已移出 #replaySeekBar（改挂 body 顶层、固定右上角），
       // 不再享受「父级 hidden 连带隐藏」—— 必须自己收起来，否则退出回放后
       // 它会一直挂在右上角。
-      this.exitBtn.setAttribute("hidden", "")
+      // v2.0.18：跳页路径连按钮也一起保留到导航生效，避免末帧 UI 逐项消失的跳变。
+      if (restoreView) this.exitBtn.setAttribute("hidden", "")
       this.exitBtn = null
     }
     this.teardownReplayFreeCam()
 
-    if (this.legacyNoticeEl) {
-      this.legacyNoticeEl.remove()
-      this.legacyNoticeEl = null
+    // v2.0.18：跳页路径下以下几项「恢复游戏可见态」全部跳过，画面冻结在回放
+    // 最后一帧直到整页导航生效——否则会先闪回游戏对局态（轨迹/球杆复位、视角
+    // 变远、底部栏浮现、时钟重启），被肉眼捕捉成「画面乱」。
+    if (restoreView) {
+      if (this.legacyNoticeEl) {
+        this.legacyNoticeEl.remove()
+        this.legacyNoticeEl = null
+      }
+      this.player?.dispose()
     }
-    this.player?.dispose()
+    // player 置空使帧驱动 tick 变成 no-op，画面停在最后一帧（跳页不需要继续播）。
     this.player = null
     this.traceLayer = null
+    // 设置值照常写回内存/磁盘（首页加载时读取），skipSceneApply=true 时内部不 apply 到 3D。
     this.settingsRestore?.restore(skipSceneApply)
     this.settingsRestore = null
 
-    try {
-      this.container.view.camera.setReplayMode(false)
-    } catch {
-      /* 忽略 */
+    if (restoreView) {
+      try {
+        this.container.view.camera.setReplayMode(false)
+      } catch {
+        /* 忽略 */
+      }
+      const panel = document.getElementById("panel")
+      if (panel) panel.style.removeProperty("display")
+      const menu = document.getElementById("menu")
+      if (menu) {
+        menu.style.removeProperty("display")
+        menu.style.opacity = "1"
+      }
+      document.body.classList.remove("replay-mode")
+
+      // v2.0.13：退出回放恢复 wall-clock 计时（回放期间曾被定格）。
+      this.container.hud.resumeTimer()
     }
-    const panel = document.getElementById("panel")
-    if (panel) panel.style.removeProperty("display")
-    const menu = document.getElementById("menu")
-    if (menu) {
-      menu.style.removeProperty("display")
-      menu.style.opacity = "1"
-    }
-    document.body.classList.remove("replay-mode")
   }
 
   /** 换局：重建时间轴与播放器。 */
@@ -724,6 +788,8 @@ export class Replay extends ControllerBase {
           this.container.hud.renderReplayPocketedBalls(p1Balls, p2Balls),
         // v1.18.19：回放里的落袋回球动画（金色通道 → 集球盘）
         ballReturn: this.container.ballReturn,
+        // v2.0.11：回放逐帧音效（击球/碰撞/撞库/落袋），与实时对局同源。
+        playSfx: (t, s, x, y) => this.container.sound.playSfxEvent(t, s, x, y),
       }, this.traceLayer)
       this.container.replayFrameDriver = (dtSec) => this.player?.tick(dtSec)
     } catch (e) {

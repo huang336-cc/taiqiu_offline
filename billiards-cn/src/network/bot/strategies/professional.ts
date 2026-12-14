@@ -271,8 +271,104 @@ export class Professional extends TheFarJaw {
    */
   public lastBreakPlan: BreakPlan | null = null
 
+  /**
+   * v2.0.13：连续「局面几乎未变化」的杆数。
+   *
+   * 场景（用户实录）：只剩一颗贴库球时，AI 反复直击球心把球压在库边，
+   * 球撞库弹回原地、局面每杆几乎不变，于是下一杆又选出同一条无效线路，
+   * 形成死循环。此计数在 aim() 每杆比对上一杆开局球位快照，局面未变则
+   * 累加，用于触发「强制换打法」（贴库球改沿库切向、加大力度、轮换目标）。
+   */
+  private stagnationStreak = 0
+  /** 上一次决策时的台面球位签名（见 ballSignature） */
+  private prevBallSignature: string | null = null
+  /** 上一杆兜底直击打的是哪颗球（label），用于停滞时强制换目标 */
+  private lastFallbackTargetLabel: number | null = null
+
   constructor(profile: DifficultyProfile = DIFFICULTY.Professional) {
     super(profile)
+  }
+
+  /**
+   * v2.0.13：局面签名 —— 只统计**目标球**（排除母球）的 label + 量化球心。
+   * 关键：无效击球的特征是「目标球原地不动、没进球」，而母球即便空杆也会
+   * 小幅滚走。若把母球算进来，母球一动签名就变，死循环永远检测不到。
+   * 量化到 R/2：真实进球/推开远超这个量级，必然改变签名；浮点磨蹭不算。
+   */
+  private static ballSignature(table: Table): string {
+    const q = R / 2
+    const parts: string[] = []
+    for (const b of table.balls) {
+      if (!b.onTable() || b.isCue) continue
+      parts.push(
+        `${b.label}:${Math.round(b.pos.x / q)},${Math.round(b.pos.y / q)}`
+      )
+    }
+    return parts.join("|")
+  }
+
+  /**
+   * v2.0.13：局面停滞时的「破局杆」。
+   * 对每颗目标球尝试若干瞄准点 —— 贴库球优先沿库切向推开（打破压库死循环），
+   * 其余用带侧偏的瞄准 + 更大力度，务必让目标球离开原位。全部经 probe 验证
+   * 首撞合法（不空杆、不撞错球），失败返回 null 让上层继续常规决策。
+   */
+  private tryUnstickShot(
+    context: BotShotContext,
+    calculator: AimCalculator
+  ): GameEvent[] | null {
+    const cue = context.cueBall
+    const balls = context.validTargetBalls
+    if (!cue || balls.length === 0) return null
+    const power = Math.max(AimCalculator.DEFAULT_SHOT_POWER, 55 * R)
+
+    for (const t of balls) {
+      // 贴库判定与切向方向
+      const dLeft = t.pos.x + TableGeometry.tableX
+      const dRight = TableGeometry.tableX - t.pos.x
+      const dTop = t.pos.y + TableGeometry.tableY
+      const dBottom = TableGeometry.tableY - t.pos.y
+      const dMin = Math.min(dLeft, dRight, dTop, dBottom)
+      const onRail = dMin <= 1.8 * R
+      const toCue = cue.pos.clone().sub(t.pos)
+      const dist = toCue.length()
+      if (dist < 1e-4) continue
+      toCue.multiplyScalar(1 / dist)
+
+      const aims: Vector3[] = []
+      if (onRail) {
+        // 贴 x 库 → 切向 ±y；贴 y 库 → 切向 ±x。两个切向都试，取合法的。
+        const tangents =
+          dMin === dLeft || dMin === dRight
+            ? [new Vector3(0, 1, 0), new Vector3(0, -1, 0)]
+            : [new Vector3(1, 0, 0), new Vector3(-1, 0, 0)]
+        for (const tan of tangents) {
+          aims.push(
+            t.pos.clone().addScaledVector(toCue, 1.1 * R).addScaledVector(tan, 0.6 * R)
+          )
+        }
+      }
+      // 通用侧偏（两个方向）+ 球心兜底
+      const perp = new Vector3(-toCue.y, toCue.x, 0)
+      aims.push(t.pos.clone().addScaledVector(toCue, R).addScaledVector(perp, 0.5 * R))
+      aims.push(t.pos.clone().addScaledVector(toCue, R).addScaledVector(perp, -0.5 * R))
+      aims.push(t.pos.clone())
+
+      for (const aimPoint of aims) {
+        const shot = calculator.generateShot(
+          context.table, 0, power, aimPoint, new Vector3(0, 0, 0)
+        )
+        if (
+          this.probeFirstHitLabel(
+            context, AimEvent.fromJson(shot.tablejson.aim)
+          ) === t.label
+        ) {
+          this.lastFallbackTargetLabel = t.label ?? null
+          return [AimEvent.fromJson(shot.tablejson.aim), shot]
+        }
+      }
+    }
+    return null
   }
 
   /**
@@ -297,6 +393,31 @@ export class Professional extends TheFarJaw {
     this.lastDifficulty = null
     this.lastPredictedStop = null
     this.lastBreakPlan = null
+
+    // v2.0.13：局面停滞检测 —— 与上一杆开局球位比对，几乎不变则累加。
+    // 这是「贴库球反复无效击球」死循环的兜底信号：正常对局每杆球位都有
+    // 明显变化（进球 / 母球走位），streak 恒为 0，零回归；只有真的陷入
+    // 「打完回到原点」的循环时才会 >0，从而触发换打法。
+    const sig = Professional.ballSignature(context.table)
+    if (this.prevBallSignature !== null && sig === this.prevBallSignature) {
+      this.stagnationStreak++
+    } else {
+      this.stagnationStreak = 0
+    }
+    this.prevBallSignature = sig
+
+    // v2.0.13：连续 ≥2 杆目标球位不变 = 陷进无效击球死循环（典型是只剩一颗
+    // 贴库球、直击球心把球压库弹回原地）。此时绕过常规决策，强制打一记
+    // 「破局杆」——贴库球改沿库切向推开，非贴库球换瞄准侧/加力，务必让局面
+    // 变化。只在确认停滞时触发，正常对局 streak 恒 0，零回归。
+    if (this.stagnationStreak >= 2) {
+      const unstick = this.tryUnstickShot(context, calculator)
+      if (unstick) {
+        this.lastShotPath = "safety:unstick"
+        return unstick
+      }
+      // 破局杆构造失败（极罕见）不清 streak，下一杆继续尝试，避免卡死。
+    }
 
     let out: GameEvent[] = []
     try {
@@ -1443,12 +1564,17 @@ export class Professional extends TheFarJaw {
       if (!strict) return true // 认命模式：碰到任何球都算守住底线
       return lbl === t.label
     }
-    const makeShot = (t: Ball, noise: number, power: number) =>
+    const makeShot = (
+      t: Ball,
+      noise: number,
+      power: number,
+      aimOverride?: Vector3
+    ) =>
       calculator.generateShot(
         context.table,
         noise,
         power,
-        calculator.getAimPoint(cue.pos, t.pos),
+        aimOverride ?? calculator.getAimPoint(cue.pos, t.pos),
         new Vector3(0, 0, 0)
       )
 
@@ -1476,20 +1602,32 @@ export class Professional extends TheFarJaw {
     // 合法击中的球挑出来；第一轮全灭才进第二轮认命（碰到任何球都行）。
     // 严格轮让 desperate 局面下的 AI 仍优先打出合法首撞，认命轮只在真的
     // 完全无解时兜底（此时犯规不可避免，但至少不会把对手的球撞进袋）。
-    const tryRound = (strict: boolean): { hit: any; ball: Ball } | null => {
+    const tryRound = (
+      strict: boolean,
+      aimMode: "ghost" | "center" = "ghost"
+    ): { hit: any; ball: Ball } | null => {
       for (const t of ordered) {
         if (!strict && !legalSet.has(t)) continue // 认命轮只考虑合法目标，别主动瞄对方球
+        // aimPoint：ghost 进球点（默认，保住安全球意图） or 球心正撞
+        // v2.0.15：贴库目标球的 ghost 点偏移大、常被对方球挡在中间，含噪/零噪
+        // 两档都首撞错球 → 严格轮全灭 → 落入认命轮放行首撞对方球 → 犯规送自由球。
+        // 球心正撞（垂距 0）物理上几乎必先触到这颗球本身，把它纳入严格轮，可在
+        // 不放松"首撞必须本方球"底线的前提下，把大量 safety:desp 犯规救成合法
+        // 首撞。仅在 ghost 严格轮全灭后才试，正常局面零开销、行为逐位不变。
+        const aimPoint =
+          aimMode === "center" ? t.pos.clone() : calculator.getAimPoint(cue.pos, t.pos)
         // ① 含噪出杆（保留拟人误差）
         const noisy = makeShot(
           t,
           p.aimNoise,
-          jitterPower(basePower, p.powerJitter)
+          jitterPower(basePower, p.powerJitter),
+          aimPoint
         )
         if (probeHitsTarget(AimEvent.fromJson(noisy.tablejson.aim), t, strict)) {
           return { hit: noisy, ball: t }
         }
         // ② 零噪声重出（兜底使命优先于拟人误差）
-        const clean = makeShot(t, 0, basePower)
+        const clean = makeShot(t, 0, basePower, aimPoint)
         if (probeHitsTarget(AimEvent.fromJson(clean.tablejson.aim), t, strict)) {
           return { hit: clean, ball: t }
         }
@@ -1499,7 +1637,9 @@ export class Professional extends TheFarJaw {
     // 严格轮：首撞必须是本方球。认命轮只在它全灭时才跑（真无解，犯规不可
     // 避免，但至少不主动瞄对方球、不把对手的球往袋口送）。
     const chosenShot: { hit: any; ball: Ball } | null =
-      tryRound(true) ?? tryRound(false)
+      tryRound(true, "ghost") ??
+      tryRound(true, "center") ?? // v2.0.15：贴库球 ghost 失效时，球心正撞兜底（仍严守首撞本方球）
+      tryRound(false)
     if (chosenShot) {
       this.lastShotPath = desperate ? "safety:desp" : "safety"
       return [
@@ -1517,32 +1657,93 @@ export class Professional extends TheFarJaw {
     const lastTarget =
       clearestBall(cue.pos, balls, allBalls, cue, ghostAim) ?? balls[0]
     const lastPower = Math.max(basePower, 30 * R)
-    const lastOrder = [
-      lastTarget,
-      ...ordered.filter((b) => b !== lastTarget),
-    ]
+    // v2.0.13：局面停滞（上一杆打完球位几乎没变）时，强制换目标 —— 把上一杆
+    // 打过的球排到最后，优先试另一颗，避免「同一贴库球直击心 → 压库弹回原地 →
+    // 又选同一颗」的死循环。只有一颗球可打时换目标无效，靠下面的切向打法破局。
+    const stuck = this.stagnationStreak >= 1
+    const lastOrder = stuck
+      ? [
+          ...ordered.filter((b) => b.label !== this.lastFallbackTargetLabel),
+          ...ordered.filter((b) => b.label === this.lastFallbackTargetLabel),
+        ]
+      : [lastTarget, ...ordered.filter((b) => b !== lastTarget)]
+    if (lastOrder.length === 0) lastOrder.push(lastTarget)
+
+    /**
+     * v2.0.13：贴库球停滞破局瞄准点。
+     * 直击球心会把贴库球垂直压向库边 —— 球被库弹回、几乎不动（真实台球
+     * 垂直撞贴库球确实难以离开），局面不变 → 下一杆又重复。改为从母球侧
+     * 稍偏、沿库切向偏移的瞄准点，让母球以斜角切球，把贴库球沿库推走，
+     * 从而改变局面。所有切向杆都过 probe 验证：若首撞非目标球/空杆，
+     * 立即退回球心直击（保证合法），绝不引入新犯规。
+     */
+    const tangentialAim = (t: Ball): Vector3 => {
+      const toCue = cue.pos.clone().sub(t.pos)
+      const dist = toCue.length()
+      if (dist < 1e-4) return t.pos.clone()
+      toCue.multiplyScalar(1 / dist) // 目标→母球 单位向量（法向，指向台内）
+      // 该球贴哪条库：比较到四条库的距离
+      const dLeft = t.pos.x + TableGeometry.tableX
+      const dRight = TableGeometry.tableX - t.pos.x
+      const dTop = t.pos.y + TableGeometry.tableY
+      const dBottom = TableGeometry.tableY - t.pos.y
+      const dMin = Math.min(dLeft, dRight, dTop, dBottom)
+      let tangent = new Vector3(0, 0, 0)
+      if (dMin <= 1.8 * R) {
+        // 贴 x 库（左右）→ 切向为 ±y；贴 y 库（上下）→ 切向为 ±x。
+        // 取把球推向最近角袋的方向（离袋更远的一侧库尽头），这里用
+        // 「远离中袋」的切向：若球在左库且 y>0 推 +y，否则 -y。
+        if (dMin === dLeft || dMin === dRight) {
+          tangent.set(0, t.pos.y >= 0 ? 1 : -1, 0)
+        } else {
+          tangent.set(t.pos.x >= 0 ? 1 : -1, 0, 0)
+        }
+      }
+      // 法向偏移 1.2R（从母球侧厚切，保证触球）+ 切向偏移 0.55R（沿库推开）
+      return t.pos
+        .clone()
+        .addScaledVector(toCue, 1.2 * R)
+        .addScaledVector(tangent, 0.55 * R)
+    }
+    const aimFor = (t: Ball): Vector3 =>
+      stuck && Math.min(
+        t.pos.x + TableGeometry.tableX,
+        TableGeometry.tableX - t.pos.x,
+        t.pos.y + TableGeometry.tableY,
+        TableGeometry.tableY - t.pos.y
+      ) <= 1.8 * R
+        ? tangentialAim(t)
+        : t.pos.clone()
+
     let lastShot: { hit: any; ball: Ball } | null = null
     for (const t of lastOrder) {
-      const direct = calculator.generateShot(
-        context.table,
-        0,
-        lastPower,
-        t.pos.clone(), // 球心直击，非 ghost 点
-        new Vector3(0, 0, 0)
-      )
-      if (
-        this.probeFirstHitLabel(
-          context,
-          AimEvent.fromJson(direct.tablejson.aim)
-        ) !== null
-      ) {
-        lastShot = { hit: direct, ball: t }
-        break
+      // 先试切向/球心主瞄准；贴库停滞时再补一发球心直击作为合法保底。
+      const candidates = [aimFor(t)]
+      if (stuck && !candidates[0].equals(t.pos)) candidates.push(t.pos.clone())
+      for (const target of candidates) {
+        const direct = calculator.generateShot(
+          context.table,
+          0,
+          lastPower,
+          target,
+          new Vector3(0, 0, 0)
+        )
+        if (
+          this.probeFirstHitLabel(
+            context,
+            AimEvent.fromJson(direct.tablejson.aim)
+          ) !== null
+        ) {
+          lastShot = { hit: direct, ball: t }
+          break
+        }
       }
+      if (lastShot) break
     }
     const lastResort =
       lastShot?.hit ?? makeShot(lastTarget, 0, lastPower)
-    this.lastShotPath = "safety:last"
+    this.lastFallbackTargetLabel = lastShot?.ball?.label ?? lastTarget.label ?? null
+    this.lastShotPath = stuck ? "safety:unstick" : "safety:last"
     return [AimEvent.fromJson(lastResort.tablejson.aim), lastResort]
   }
 

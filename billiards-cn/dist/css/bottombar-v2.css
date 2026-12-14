@@ -856,8 +856,11 @@ body.replay-mode #menu {
   user-select: none;
   -webkit-user-select: none;
 }
+/* v2.1.0：hidden 必须压过下方 .far-zoom-vertical 的 display:flex——
+   v2.0.7 起滑杆一律加该纵向类，两者优先级相同、后者靠后胜出，导致点收起后弹窗仍显示。
+   加 !important 让 hidden 无条件生效，任何视角都能真正关闭。 */
 .far-zoom-slider[hidden] {
-  display: none;
+  display: none !important;
 }
 .far-zoom-slider .far-zoom-title {
   text-align: center;

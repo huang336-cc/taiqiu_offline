@@ -20,7 +20,27 @@
  *   一局 15 杆 ≈ 0.6MB（base64 后），远低于 sessionStorage 上限。
  */
 import { Table } from "../model/table"
+import { OutcomeType } from "../model/outcome"
 import { encodeBallState, FRAME_MS } from "./ReplayTimeline"
+
+/**
+ * v2.0.11：Outcome 类型 → 音效事件码。Proximity / OffTable 不发声，返回 -1 忽略。
+ * 与 sound.ts 的 outcomeToSound 只处理 Hit/Collision/Cushion/Pot 保持一致。
+ */
+function sfxCode(type: string): number {
+  switch (type) {
+    case OutcomeType.Hit:
+      return 0
+    case OutcomeType.Collision:
+      return 1
+    case OutcomeType.Cushion:
+      return 2
+    case OutcomeType.Pot:
+      return 3
+    default:
+      return -1
+  }
+}
 
 const POS_SCALE = 10000
 
@@ -74,6 +94,28 @@ export interface RecordedPot {
   striped: boolean
 }
 
+/**
+ * v2.0.11：录制的一杆中某个音效事件（供回放逐帧还原击球/碰撞/撞库/落袋音）。
+ *
+ * 回放走查表旁路、不跑物理，正常游戏的 `sound.processOutcomes(table.outcome)`
+ * 那条发声链路完全跳过 —— 所以录像时必须把 outcome 事件按帧记下来，回放时
+ * 才能按帧触发。字段与 Outcome 一一对应，用短名压缩体积。
+ */
+export interface RecordedSfx {
+  /** 事件发生所在的杆内帧号。 */
+  f: number
+  /** 事件类型码：0=Hit 1=Collision 2=Cushion 3=Pot（Proximity/OffTable 不发声，忽略）。 */
+  t: number
+  /** 碰撞速度（incidentSpeed），用于力度映射。 */
+  s: number
+  /** 发声球在 balls 数组中的下标（用于空间音频定位）。 */
+  b: number
+  /** 发声球桌面坐标 x。 */
+  x: number
+  /** 发声球桌面坐标 y。 */
+  y: number
+}
+
 /** 真实录制的一杆逐帧快照。 */
 export interface RecordedShot {
   /** 帧数。 */
@@ -90,6 +132,8 @@ export interface RecordedShot {
   durationMs: number
   /** 本杆的真实进球事件（state diff 检测）。 */
   pots: RecordedPot[]
+  /** v2.0.11：本杆的音效事件序列（录制期从 table.outcome 抓取，回放逐帧触发）。 */
+  sfx?: RecordedSfx[]
 }
 
 interface CapturingShot {
@@ -102,6 +146,10 @@ interface CapturingShot {
   meta: Array<{ label: number; color: string; striped: boolean }>
   /** 已知 offTable 的球下标集合，避免同一球重复计进球。 */
   potted: Set<number>
+  /** v2.0.11：本杆累积的音效事件。 */
+  sfx: RecordedSfx[]
+  /** v2.0.11：当前采样帧已消费到的 outcome 下标（避免重复抓同一事件）。 */
+  outcomeCursor: number
 }
 
 /**
@@ -173,6 +221,7 @@ export class LiveFrameRecorder {
       stateB64: encodeUint8Base64(Uint8Array.from(c.state)),
       durationMs: table.time,
       pots,
+      sfx: c.sfx,
     })
     this.cur = null
   }
@@ -196,6 +245,8 @@ export class LiveFrameRecorder {
       ballCount: balls.length,
       meta,
       potted: new Set<number>(),
+      sfx: [],
+      outcomeCursor: 0,
     }
     // 首帧：击球瞬间球位。
     this.capture(table)
@@ -210,6 +261,31 @@ export class LiveFrameRecorder {
       c.pos.push(clamp16(b.pos.x), clamp16(b.pos.y), clamp16(b.pos.z))
       c.state.push(encodeBallState(b.state, b.offTable))
     }
+    // v2.0.11：抓取自上次采样以来新增的 outcome，按本帧帧号记成音效事件。
+    // table.outcome 在一杆内累积（hit 时由 controllerbase 重置为 [Hit]），
+    // 用游标只取新增部分，避免重复发声。
+    const outcomes: any[] = table?.outcome ?? []
+    const frame = c.frameCount
+    for (let k = c.outcomeCursor; k < outcomes.length; k++) {
+      const o = outcomes[k]
+      const code = sfxCode(o?.type)
+      if (code < 0) continue
+      const ball = o?.ballA
+      let ballIdx = -1
+      if (ball) {
+        const found = balls.indexOf(ball)
+        if (found >= 0) ballIdx = found
+      }
+      c.sfx.push({
+        f: frame,
+        t: code,
+        s: Number(o?.incidentSpeed) || 0,
+        b: ballIdx,
+        x: Number(ball?.pos?.x) || 0,
+        y: Number(ball?.pos?.y) || 0,
+      })
+    }
+    c.outcomeCursor = outcomes.length
     c.frameCount++
   }
 

@@ -481,6 +481,38 @@ export class Sound {
     // （只有 Pot/Cushion/Collision/Hit/Proximity），那段代码从未执行过，已移除。
   }
 
+  /**
+   * v2.0.11：回放专用发声入口。回放走查表旁路、不跑物理，拿不到 Outcome 对象，
+   * 只有录制时存下的类型码/速度/坐标。这里按与 outcomeToSound 相同的映射直接
+   * 触发对应音效，力度与空间定位规则完全一致，保证回放听感与实时对局相同。
+   *
+   * @param typeCode 0=Hit 1=Collision 2=Cushion 3=Pot
+   */
+  playSfxEvent(typeCode: number, speed: number, x: number, y: number) {
+    const kk = this.k(speed,
+      typeCode === 0 ? "Hit" :
+      typeCode === 1 ? "Collision" :
+      typeCode === 2 ? "Cushion" : "Pot")
+    let buf: AudioBuffer | undefined
+    if (typeCode === 0) {
+      buf = this.pick("cue", 1)
+      if (buf) this.play3D(buf, x, y, 0.45 + kk * 0.55, 1, true, RATE_JITTER_SPARSE)
+    } else if (typeCode === 1) {
+      buf = this.pick("collision", this.tierOf("Collision", speed))
+      if (buf) this.play3D(buf, x, y, 0.35 + kk * 0.65)
+    } else if (typeCode === 2) {
+      buf = this.pick("cushion", 1)
+      if (buf) this.play3D(buf, x, y, 0.18 + kk * 0.82, 0.88 + kk * 0.24, true, RATE_JITTER_SPARSE)
+    } else if (typeCode === 3) {
+      // 落袋去抖：回放按帧触发，这里只防同一时刻多球同时落袋的爆音。
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now()
+      if (now - this.lastAnyPotAt < 250) return
+      this.lastAnyPotAt = now
+      buf = this.pick("pot", this.tierOf("Pot", speed))
+      if (buf) this.play3D(buf, x, y, 0.65 + kk * 0.35)
+    }
+  }
+
   processOutcomes(outcomes) {
     if (outcomes !== this.lastOutcomesRef || this.lastOutcomeIndex > outcomes.length) {
       this.lastOutcomeIndex = 0

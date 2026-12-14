@@ -135,6 +135,14 @@ export class Hud {
     this.p2PlayerEl?.classList.toggle("is-active", active === 2)
   }
 
+  /** mm:ss 格式化（v2.0.13 抽出来供回放时钟定格复用） */
+  private static fmtClock(seconds: number): string {
+    const s = Math.max(0, Math.floor(seconds))
+    const mm = Math.floor(s / 60).toString().padStart(2, "0")
+    const ss = (s % 60).toString().padStart(2, "0")
+    return `${mm}:${ss}`
+  }
+
   /** v1.1.18：启动用时计时（mm:ss） */
   private startTimer() {
     if (this.timerId !== null) return
@@ -142,9 +150,7 @@ export class Hud {
     const render = () => {
       if (!this.timeTextElement) return
       const elapsedSec = Math.floor((performance.now() - this.timerStart) / 1000)
-      const mm = Math.floor(elapsedSec / 60).toString().padStart(2, "0")
-      const ss = (elapsedSec % 60).toString().padStart(2, "0")
-      this.timeTextElement.textContent = `${mm}:${ss}`
+      this.timeTextElement.textContent = Hud.fmtClock(elapsedSec)
     }
     render()
     this.timerId = window.setInterval(render, 1000)
@@ -155,6 +161,51 @@ export class Hud {
       }
     })
   }
+
+  /**
+   * v2.0.13：回放模式——把比分栏时钟定格在「录像的对局时长」，并停掉
+   * wall-clock 累加。回放结束后时钟不再继续走，避免与回放内容脱节。
+   * @param seconds 录像游戏时长（秒）
+   */
+  freezeTimerAt(seconds: number) {
+    if (this.timerId !== null) {
+      clearInterval(this.timerId)
+      this.timerId = null
+    }
+    this.timerFrozen = true
+    if (this.timeTextElement) {
+      this.timeTextElement.textContent = Hud.fmtClock(seconds)
+    }
+  }
+
+  /**
+   * v2.0.17：回放期间把时钟更新为「当前播放进度对应的对局时间」。
+   * 与 freezeTimerAt 的区别：freezeTimerAt 停掉 wall-clock 并定格，本方法只
+   * 改文本、不碰计时器 —— 由 FramePlayer 每帧把进度帧换算成时间后调用，
+   * 使时钟随进度条前进 / 拖动而变化（而不是一直停在总时长）。
+   * 仅在 timerFrozen（回放态）下生效，避免污染正常对局计时。
+   */
+  setReplayClock(seconds: number) {
+    if (!this.timerFrozen) return
+    if (this.timeTextElement) {
+      this.timeTextElement.textContent = Hud.fmtClock(seconds)
+    }
+  }
+
+  /**
+   * v2.0.13：退出回放——恢复 wall-clock 计时。以当前真实经过时间续算，
+   * 保证回到正常对局后时钟继续走（而非从 0 或从录像时长跳变）。
+   */
+  resumeTimer() {
+    if (!this.timerFrozen) return
+    this.timerFrozen = false
+    // 若页面加载起就进入回放、startTimer 从未跑过，这里补启动即可。
+    if (this.timerId === null && this.timeTextElement) {
+      this.startTimer()
+    }
+  }
+
+  private timerFrozen = false
 
   private setText(element: HTMLElement | null, text: string) {
     if (element) {

@@ -5,6 +5,7 @@ import { Outcome } from "../../../model/outcome"
 import { DecisionContext, clamp01 } from "./shotcontext"
 import { PocketGeometry } from "../../../view/pocketgeometry"
 import { simulateAim } from "./trajectory"
+import { lineClearance } from "./offense"
 
 /**
  * v1.3.91：开球 / 炸球评估（专业级 AI 决策层 · 第五优先级）。
@@ -309,7 +310,7 @@ export function planBreak(dctx: DecisionContext): BreakPlan | null {
       : null
   const OFFSETS = [0, 0.35, -0.35, 0.7, -0.7]
   let best: BreakPlan | null = null
-  let bestSpread = -Infinity
+  let bestScore = -Infinity
   // 兜底：所有方案都贴袋时，选「停位离袋口最远」的那个（比按散开度选安全得多）
   let fallback: BreakPlan | null = null
   let fallbackDist = -Infinity
@@ -335,13 +336,20 @@ export function planBreak(dctx: DecisionContext): BreakPlan | null {
     if (mustHit !== null && probes.some((p) => p!.firstLabel !== mustHit)) continue
     const minPocket = Math.min(...probes.map((p) => p!.pocketDist))
     const minSpread = Math.min(...probes.map((p) => p!.spread))
+    // 三次含噪试打里「最少」能打的球数（保守口径：真打会更难，只有三次都
+    // 成立的线路才算数）。
+    const minPlayable = Math.min(...probes.map((p) => p!.playable))
     const safe = minPocket >= 6 * R
-    if (safe && minSpread > bestSpread) {
-      bestSpread = minSpread
+    // v1.20.1：评分 = 可打球数为主、散开度为辅。一颗「开球后能直接打的球」
+    // 价值远大于多散开几十 R —— 散得再开但没球可打 = 开球后立刻防守，正是
+    // 本次要修的观感。散开度保留为次级项，确保「可打球数相同」时仍选更散的。
+    const score = minPlayable * 1000 + minSpread / R
+    if (safe && score > bestScore) {
+      bestScore = score
       best = {
         ...thick,
         aimPoint,
-        note: `${thick.note}｜含噪试打通过，散开 ${(minSpread / R).toFixed(1)}R`,
+        note: `${thick.note}｜含噪试打可打球 ${minPlayable}、散开 ${(minSpread / R).toFixed(1)}R`,
       }
     }
     if (!safe && minPocket > fallbackDist) {
@@ -388,6 +396,13 @@ function probeBreak(
   onTable: boolean
   spread: number
   pocketDist: number
+  /**
+   * v1.20.1：散开后「本方有干净进袋线」的球数。
+   * 开球的真正价值不是散得多开，而是散完下一杆有没有球可打 —— 这与开球后
+   * noCand（几何上无候选只能防守）直接对应。判据与 enumerateCandidates 一致：
+   * 母球→ghost 与 球→袋口两段净空都 ≥ 2R。
+   */
+  playable: number
   /** 母球首碰球的号码；null 表示空杆/无法判定 */
   firstLabel: number | null
 } | null {
@@ -405,11 +420,37 @@ function probeBreak(
       Outcome.cueBallFirst(sim.cueball, sim.table.outcome)
     )
     const firstLabel = first?.ballB?.label ?? null
+    // v1.20.1：统计散开后可进攻球数（克隆台上按 dctx.targets 的 label 找回球）
+    const playable = (() => {
+      const cue = sim.cueball
+      const live = sim.table.balls.filter((b) => (b.label ?? 0) > 0 && b.onTable())
+      const labels = new Set(dctx.targets.map((b) => b.label))
+      let count = 0
+      for (const b of live) {
+        if (!labels.has(b.label)) continue
+        let hasLine = false
+        for (const pk of dctx.pockets) {
+          // 与 AimCalculator.calculateGhostBallPos 同源：母球应处在球背离袋口 2.001R 处
+          const ghost = b.pos.clone().addScaledVector(
+            b.pos.clone().sub(pk).normalize(),
+            2.001 * R
+          )
+          if (cue.pos.distanceTo(ghost) < 1.2 * R) continue
+          const cueBalls = live.filter((o) => o !== b && o.pos.distanceTo(b.pos) > 2 * R)
+          if (lineClearance(cue.pos, ghost, cueBalls, cue, b) < 2 * R) continue
+          if (lineClearance(b.pos, pk, live, b) < 2 * R) continue
+          hasLine = true
+          break
+        }
+        if (hasLine) count++
+      }
+      return count
+    })()
     if (!sim.cueball.onTable())
-      return { onTable: false, spread: 0, pocketDist: 0, firstLabel }
+      return { onTable: false, spread: 0, pocketDist: 0, playable, firstLabel }
     const objs = sim.table.balls.filter((b) => (b.label ?? 0) > 0 && b.onTable())
     if (objs.length === 0)
-      return { onTable: true, spread: 0, pocketDist: 0, firstLabel }
+      return { onTable: true, spread: 0, pocketDist: 0, playable, firstLabel }
     const xs = objs.map((b) => b.pos.x)
     const ys = objs.map((b) => b.pos.y)
     const spread =
@@ -419,7 +460,7 @@ function probeBreak(
       (m, p) => Math.min(m, p.distanceTo(stop)),
       Infinity
     )
-    return { onTable: true, spread, pocketDist, firstLabel }
+    return { onTable: true, spread, pocketDist, playable, firstLabel }
   } catch (e) {
     return null
   }

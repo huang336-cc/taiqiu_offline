@@ -213,6 +213,16 @@ export class MatchResultHelper {
         // 实际数据缺失/损坏」的中间态。
         try {
           const compressed = container.recorder.getWholeGameCompressed()
+          // v2.0.13：计算录像游戏时长（各杆物理时长累加），供回放列表在保存
+          // 日期旁显示「游戏时长」。单杆 durationMs 是 table.time（毫秒）。
+          let durationMs = 0
+          try {
+            for (const shot of container.frameRecorder.snapshot()) {
+              durationMs += shot.durationMs || 0
+            }
+          } catch (_) {
+            durationMs = 0
+          }
           const rule = container.rules.rulename
           const score = Session.getInstance().myScore()
           const ts = new Date()
@@ -228,6 +238,7 @@ export class MatchResultHelper {
             createdAt: Date.now(),
             score,
             label: `${this.ruleLabel(rule)} · ${score} 分`,
+            durationMs,
           })
             .then(() => {
               const btn = document.querySelector(
