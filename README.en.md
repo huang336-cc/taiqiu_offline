@@ -53,6 +53,14 @@ A fully Chinese, ad-free Android billiards game. Built on a realistic three.js p
 </p>
 <p align="center"><em>Minimal (default) · Indoor pool hall · Chinese tea room · Cell culture pod · Seed embryo. Switch under “Table Looks → Scene”; your choice is remembered</em></p>
 
+### Match Replay Mode
+
+<p align="center">
+  <img src="docs/screenshots/replay-play.jpg" alt="Replay playback · per-shot clip list and timeline pot markers" width="49%" />
+  <img src="docs/screenshots/replay-list.jpg" alt="View replays · saved recording list with import and export" width="49%" />
+</p>
+<p align="center"><em>Left: the replay page lists every shot by player / opponent, with blue pot markers on the timeline that snap when dragged near; right: “View Replays” on the home screen, with full-match import, export and delete</em></p>
+
 > **Derivative Work Notice**
 > This project is a **derivative work** of the open-source project [tailuge/billiards](https://github.com/tailuge/billiards),
 > modified on **August 3, 2026**.

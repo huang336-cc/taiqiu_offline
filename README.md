@@ -53,6 +53,14 @@
 </p>
 <p align="center"><em>极简（默认）· 室内台球厅 · 中式茶室 · 细胞培养舱 · 种子胚囊；在首页「球台外观 → 环境场景」一键切换，选择会被记住</em></p>
 
+### 对局回放模式
+
+<p align="center">
+  <img src="docs/screenshots/replay-play.jpg" alt="回放播放 · 逐杆片段列表与进度条进球标记" width="49%" />
+  <img src="docs/screenshots/replay-list.jpg" alt="查看回放 · 录像列表与导入导出" width="49%" />
+</p>
+<p align="center"><em>左：回放播放页，左侧按玩家 / 对手逐杆列出片段，进度条蓝点为进球标记、拖近自动吸附；右：首页「查看回放」，支持整局录像导入、导出与删除</em></p>
+
 > **修改声明**
 > 本作品是开源项目 [tailuge/billiards](https://github.com/tailuge/billiards) 的**衍生作品**，
 > 由该项目修改而来，修改日期 **2026 年 8 月 3 日**。
