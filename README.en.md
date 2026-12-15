@@ -11,7 +11,7 @@
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
 [![Version](https://img.shields.io/badge/version-v2.1.0-blue.svg)](../../releases/latest)
 
-A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
+A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. It also includes a **match replay mode**: per-shot clip list, pot-point snapping on the timeline, and replay import/export. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
 - Current version: **v2.1.0** (2026-12-15)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training (place balls freely, no opponent, no scoring), Practice
@@ -98,7 +98,7 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 | **Five UI themes** | Ivory (light, brass), Mist (light, stone green), Felt green (dark green, gold), Abyss (deep blue, steel cyan) and Neon night (violet-black, electric violet), switched instantly, applied globally and remembered, from the home screen to the in-game HUD |
 | **20+ cue themes** | Dragon Slayer, Azure Dragon, Fire Qilin, Ultraman, Ink Cloud Dragon, Star Core, Green Bamboo (sculpted nodes) and more, plus an "auto match the table" option |
 | **Five 3D scenes** | Minimal (default, beige walls and wood floor), indoor pool hall, Chinese tea room, cell culture pod, and seed embryo — indoor and tea room are realistic PBR models, the rest are procedural environments. Your pick is saved and restored on the next launch |
-| **Multi-view and replay** | Aim / top-down / far view, the far view supports orbit and zoom; every match can be replayed with a free camera |
+| **Multi-view and replay** | Aim / top-down / far view, the far view supports orbit and zoom; the **replay mode** lists every shot by player/opponent, plays a clip until the balls stop, snaps to pot points on the timeline, exports multi-selected shots as JSON for analysis, imports/exports full match recordings, and offers a mini rail for quick navigation |
 | **Delta auto-update** | The APK pulls a SHA-1 delta on launch, typically 1–2 MB, applied on the next start; can be disabled in settings |
 
 ---
