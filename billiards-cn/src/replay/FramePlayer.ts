@@ -70,6 +70,12 @@ export class FramePlayer {
   paused = false
   /** 是否已播放到末尾。 */
   finished = false
+  /**
+   * 片段播放区间终点（ms）。非 null 时播放到该时刻自动暂停，
+   * 用于「点击左侧片段只播放这一杆：从击球到所有球停止」。
+   * 拖动进度条 / 跳帧会清掉它，恢复整局自由播放。
+   */
+  private clipEndMs: number | null = null
 
   /**
    * v1.18.0 性能：上一帧实际渲染的全局帧号。渲染循环可能远高于回放帧率
@@ -129,6 +135,15 @@ export class FramePlayer {
     }
     this.cursorMs += dt * 1000 * this.speed
     const total = this.timeline.totalMs
+    // 片段模式：播到本杆末帧（所有球停止）即停住，不串到下一杆。
+    if (this.clipEndMs !== null && this.cursorMs >= this.clipEndMs) {
+      this.cursorMs = Math.min(this.clipEndMs, total)
+      this.clipEndMs = null
+      this.paused = true
+      this.renderAtCursor()
+      this.host.ballReturn?.update(dt * this.speed, balls, true)
+      return
+    }
     if (this.cursorMs >= total) {
       this.cursorMs = total
       this.finished = true
@@ -148,6 +163,8 @@ export class FramePlayer {
   seekFraction(frac: number) {
     const f = Math.max(0, Math.min(1, Number.isFinite(frac) ? frac : 0))
     this.cursorMs = f * this.timeline.totalMs
+    // 用户主动拖动进度条 = 恢复整局自由浏览，解除片段播放区间。
+    this.clipEndMs = null
     // v1.15.4：0.999 → 1。旧阈值把「拖到 99.9% 想看最后一小段」也判成已结束，
     // 于是松手不续播、界面看着像「拖完就停了」。只有真正拖到底才定格结尾。
     this.finished = f >= 1
@@ -158,9 +175,34 @@ export class FramePlayer {
   /** 跳到指定进球帧（进度条进球点点击），并定格。 */
   seekFrame(globalFrame: number) {
     this.cursorMs = this.timeline.clampFrame(globalFrame) * FRAME_MS
+    this.clipEndMs = null
     this.finished = false
     this.paused = true
     this.renderAtCursor(true) // 跳帧可能倒退，强制全量重建轨迹
+  }
+
+  /**
+   * 播放单个击球片段：从本杆第一帧播到最后一帧后自动暂停。
+   * @param startFrame 片段起始全局帧（含）
+   * @param endFrameExclusive 片段结束全局帧（不含，即下一杆起始帧）
+   */
+  playClip(startFrame: number, endFrameExclusive: number) {
+    const start = this.timeline.clampFrame(startFrame)
+    const startMs = start * FRAME_MS
+    // 停在片段最后一帧本身（所有球已停），而不是下一杆的第一帧 ——
+    // 这样进度条与左侧片段高亮都仍停留在本片段上。
+    const lastFrame = Math.max(start, endFrameExclusive - 1)
+    const endMs = lastFrame * FRAME_MS
+    this.cursorMs = startMs
+    this.clipEndMs = endMs
+    this.finished = false
+    this.paused = false
+    this.renderAtCursor(true)
+  }
+
+  /** 当前光标所在全局帧号（供播放列表高亮当前片段）。 */
+  get currentFrame(): number {
+    return this.timeline.msToFrame(this.cursorMs)
   }
 
   /** 从暂停恢复播放；若已到末尾则从头重播。 */
@@ -168,6 +210,7 @@ export class FramePlayer {
     if (this.finished) {
       this.cursorMs = 0
       this.finished = false
+      this.clipEndMs = null
     }
     this.paused = false
     // 从头重播时强制回到第 0 帧渲染，否则会因 lastRenderedFrame 未变而漏掉首帧

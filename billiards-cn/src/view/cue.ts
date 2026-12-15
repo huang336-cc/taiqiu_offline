@@ -217,6 +217,12 @@ export class Cue {
     ball.state = strike.vel.z > Ball.airborneThreshold ? State.Airborne : State.Sliding
     ball.vel.copy(strike.vel)
     ball.rvel.copy(strike.rvel)
+    // v2.0.19（高杆吸库）：记录本杆高杆意图，供撞库出口做吸库修正。
+    // 仅白球 + 平杆 + 正向前旋有效；抬杆/侧塞/低杆一律 0，保持原行为。
+    ball.followIntent =
+      ball.isCue && elevation === 0 && offset.y > 0
+        ? Math.min(1, offset.y / offCenterLimit)
+        : 0
     if (this.hitStatsElement) {
       this.hitStatsElement.innerText =
         `Angle: ${angle.toFixed(2)} Power: ${power} ` +

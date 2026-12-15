@@ -2,6 +2,7 @@ import { Table } from "./table"
 import { State } from "./ball"
 import { Outcome } from "./outcome"
 import { cueStrike } from "./physics/physics"
+import { offCenterLimit } from "./physics/constants"
 
 /**
  * Simulate the cue's current aim on the main thread, leaving the trajectory
@@ -34,6 +35,11 @@ export function previewShot(table: Table, dt: number): Outcome[] | null {
     const strike = cueStrike(angle, power, offset, elevation)
     cueball.vel.copy(strike.vel)
     cueball.rvel.copy(strike.rvel)
+    // v2.0.19：与 Cue.hit() 同源写入高杆意图，保证预览轨迹与实际一致
+    cueball.followIntent =
+      elevation === 0 && offset.y > 0
+        ? Math.min(1, offset.y / offCenterLimit)
+        : 0
 
     // dt is the live game's fixed physics step (Container.step), so the
     // previewed trajectory reproduces the actual shot exactly — a coarser step

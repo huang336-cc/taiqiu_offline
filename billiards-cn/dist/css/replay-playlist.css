@@ -1,0 +1,425 @@
+/* v2.0.35：回放模式左侧「击球片段播放列表」
+   与当前 UI 主题同步（全部走 --hud-* / --ui-* token，三套主题自动换色）。 */
+
+.replay-playlist {
+  position: fixed;
+  left: calc(8px + env(safe-area-inset-left, 0px));
+  top: 66px;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
+  width: 178px;
+  max-width: 44vw;
+  z-index: 44;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 6px;
+  gap: 5px;
+  background: var(--hud-panel, #fffdf7);
+  color: var(--hud-ink, #191d1a);
+  border: 1px solid var(--hud-border, #8c6822);
+  border-radius: 12px;
+  box-shadow: var(--hud-shadow, 0 8px 20px rgba(0, 0, 0, 0.28));
+  font-family: var(--font-family-primary, system-ui, -apple-system, "PingFang SC", sans-serif);
+  overflow: hidden;
+  /* v2.0.37：index.css 里 `div { touch-action: none }` 是全局兜底，会把 div 容器
+     的触摸滚动也一起禁掉（列表改成 div 后手机上完全滑不动）。这里显式放开纵向。 */
+  touch-action: pan-y;
+  transition: width 0.16s ease, padding 0.16s ease;
+}
+
+.replay-playlist[hidden] {
+  display: none !important;
+}
+
+.replay-playlist .rp-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+.replay-playlist .rp-tabs {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--hud-track, rgba(25, 29, 26, 0.12));
+  border-radius: 999px;
+  min-width: 0;
+}
+
+.replay-playlist .rp-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 5px 2px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hud-ink-dim, #3b453f);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.replay-playlist .rp-tab.is-active {
+  background: var(--hud-accent, #6a4e15);
+  color: var(--hud-accent-ink, #fffdf7);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.replay-playlist .rp-toggle {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--hud-border, #8c6822);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hud-ink, #191d1a);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.replay-playlist .rp-select-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px;
+  border-radius: 8px;
+  background: var(--hud-track, rgba(25, 29, 26, 0.12));
+  font-size: 11px;
+}
+
+.replay-playlist .rp-select-bar[hidden] {
+  display: none !important;
+}
+
+.replay-playlist .rp-select-count {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--hud-ink, #191d1a);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.replay-playlist .rp-btn {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--hud-border, #8c6822);
+  background: transparent;
+  color: var(--hud-ink, #191d1a);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.replay-playlist .rp-btn.rp-export {
+  background: var(--hud-accent, #6a4e15);
+  color: var(--hud-accent-ink, #fffdf7);
+  border-color: var(--hud-accent, #6a4e15);
+}
+
+.replay-playlist .rp-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.replay-playlist .rp-hint {
+  flex: 0 0 auto;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--hud-ink-dim, #3b453f);
+  opacity: 0.78;
+}
+
+.replay-playlist .rp-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  /* v2.0.37：覆盖 index.css 的全局 div touch-action:none，手指才能拖动列表滚动 */
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  /* v2.1.0：列表自身不再绘制滚动条，统一由右侧迷你滑杆代替（更细、可按需放大） */
+  scrollbar-width: none;
+  padding-right: 9px;
+}
+.replay-playlist .rp-list::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 1px;
+}
+
+.replay-playlist .rp-empty {
+  padding: 14px 4px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--hud-ink-dim, #3b453f);
+}
+
+.replay-playlist .rp-clip {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-line-soft, rgba(74, 58, 30, 0.14));
+  background: var(--hud-track, rgba(25, 29, 26, 0.1));
+  color: var(--hud-ink, #191d1a);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.replay-playlist .rp-clip:active {
+  filter: brightness(1.06);
+}
+
+.replay-playlist .rp-clip.is-active {
+  border-color: var(--hud-accent, #6a4e15);
+  background: var(--ui-accent-soft, rgba(140, 104, 34, 0.16));
+  box-shadow: inset 3px 0 0 var(--hud-accent, #6a4e15);
+}
+
+.replay-playlist .rp-clip.is-selected {
+  border-color: var(--hud-accent, #6a4e15);
+  background: var(--ui-accent-soft, rgba(140, 104, 34, 0.16));
+}
+
+.replay-playlist .rp-clip.is-selected::after {
+  content: "✓";
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+  line-height: 14px;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--hud-accent, #6a4e15);
+  color: var(--hud-accent-ink, #fffdf7);
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.replay-playlist .rp-clip-no {
+  flex: 0 0 auto;
+  min-width: 25px;
+  height: 24px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid var(--hud-border, #8c6822);
+  background: var(--hud-panel, #fffdf7);
+  color: var(--hud-ink, #191d1a);
+  font-family: var(--font-family-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.replay-playlist .rp-clip.is-ai .rp-clip-no {
+  border-color: var(--ui-danger-border, #d0745c);
+  color: var(--ui-danger-top, #b4402c);
+}
+
+.replay-playlist .rp-clip-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.replay-playlist .rp-clip-title {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.replay-playlist .rp-clip-meta {
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--hud-ink-dim, #3b453f);
+  font-family: var(--font-family-mono, ui-monospace, monospace);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.replay-playlist.is-collapsed {
+  width: 34px;
+  padding: 4px;
+}
+
+.replay-playlist.is-collapsed .rp-head {
+  flex-direction: column;
+}
+
+.replay-playlist.is-collapsed .rp-tabs,
+.replay-playlist.is-collapsed .rp-select-bar,
+.replay-playlist.is-collapsed .rp-hint,
+.replay-playlist.is-collapsed .rp-list {
+  display: none !important;
+}
+
+/* 片段导出 / 操作反馈提示（跟随主题） */
+.replay-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 70;
+  max-width: min(88vw, 560px);
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--hud-panel, #fffdf7);
+  color: var(--hud-ink, #191d1a);
+  border: 1px solid var(--hud-border, #8c6822);
+  box-shadow: var(--hud-shadow, 0 6px 18px rgba(0, 0, 0, 0.3));
+  font-family: var(--font-family-primary, system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: break-all;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+
+
+/* ==========================================================================
+   v2.1.0：左侧片段列表迷你滑杆
+   默认只占极窄一条（不遮挡台面视野）；按住约 0.22s 或直接拖动即放大，
+   出现加粗滑块与「第 N 杆」定位标签，松手后自动收回。
+   ========================================================================== */
+.replay-playlist .rp-rail {
+  position: absolute;
+  right: 0;
+  width: 16px;
+  z-index: 6;
+  touch-action: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.replay-playlist .rp-rail-track {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--hud-border, #8c6822);
+  opacity: 0.28;
+  transition: width 0.16s ease, opacity 0.16s ease;
+}
+.replay-playlist .rp-rail-thumb {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 3px;
+  height: 22px;
+  margin-left: -1.5px;
+  border-radius: 999px;
+  background: var(--hud-accent, #6a4e15);
+  opacity: 0.62;
+  box-shadow: 0 0 0 0 transparent;
+  will-change: transform;
+  transition: width 0.16s ease, height 0.16s ease, margin-left 0.16s ease,
+    opacity 0.16s ease, box-shadow 0.16s ease;
+}
+.replay-playlist .rp-rail-tag {
+  position: absolute;
+  right: 17px;
+  top: 0;
+  transform: translateY(-50%);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--hud-panel, #fffdf7);
+  color: var(--hud-ink, #191d1a);
+  border: 1px solid var(--hud-border, #8c6822);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  font-family: var(--font-family-primary, system-ui, sans-serif);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 7;
+}
+.replay-playlist .rp-rail-tag[hidden] {
+  display: none !important;
+}
+/* 长按/拖动放大态 */
+.replay-playlist.is-rail-drag .rp-rail {
+  width: 24px;
+  right: -4px;
+}
+.replay-playlist.is-rail-drag .rp-rail-track {
+  width: 4px;
+  opacity: 0.6;
+}
+.replay-playlist.is-rail-drag .rp-rail-thumb {
+  width: 9px;
+  height: 40px;
+  margin-left: -4.5px;
+  opacity: 1;
+  box-shadow:
+    0 0 0 3px var(--ui-accent-soft, rgba(140, 104, 34, 0.16)),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.replay-playlist.is-rail-drag .rp-rail-tag {
+  right: 22px;
+}
+.replay-playlist.is-collapsed .rp-rail {
+  display: none !important;
+}

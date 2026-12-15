@@ -2,7 +2,23 @@ import { Ball } from "../ball"
 import { TableGeometry } from "../../view/tablegeometry"
 import { bounceHanBlend, rotateApplyUnrotate } from "./physics"
 import { Vector3 } from "three"
+import { up } from "../../utils/three-utils"
 import { PocketGeometry } from "../../view/pocketgeometry"
+
+/**
+ * v2.0.19（高杆吸库）强度系数。
+ *
+ * 撞库模型（无论 Mathavan / Han）收不到高杆信号——超出纯滚动的前旋在到库前
+ * 就被台面摩擦吃光，撞库瞬间 k 恒为 1。因此在撞库出口用击球时记录的高杆意图
+ * `ball.followIntent`（0~1）做后处理：
+ *   - FOLLOW_ABSORB：法向反弹衰减比例（满高杆削弱 45%，让球贴库而非弹开）；
+ *   - FOLLOW_ALONG ：沿库切向速度增益比例（满高杆 +30%，让球沿库走）。
+ *
+ * 两者都配合「撞库后法向速度必须保持为负（离开库）」的约束，不会穿库。
+ * 中杆 / 低杆 intent=0，走原模型路径，数值逐位不变（守住 AI 不退化红线）。
+ */
+const FOLLOW_ABSORB = 0.45
+const FOLLOW_ALONG = 0.3
 
 export class Cushion {
   /**
@@ -136,12 +152,37 @@ export class Cushion {
 
   private static bounceIn(rotation, ball, cushionModel) {
     ball.ballmesh?.trace.forceTrace(ball.futurePos)
-    const delta = rotateApplyUnrotate(
-      rotation,
-      ball.vel,
-      ball.rvel,
-      cushionModel
-    )
+
+    const intent = ball.isCue ? ball.followIntent : 0
+    if (intent <= 0) {
+      // 中杆 / 低杆 / 对象球：原样走模型，数值逐位不变
+      const delta = rotateApplyUnrotate(
+        rotation,
+        ball.vel,
+        ball.rvel,
+        cushionModel
+      )
+      ball.vel.add(delta.v)
+      ball.rvel.add(delta.w)
+      return delta.v.length()
+    }
+
+    // 高杆吸库：在模型坐标系（球朝 +X 撞库，x=法向、y=切向）里，
+    // 对撞库「之后」的速度做后处理，再旋回世界系。
+    const vr = ball.vel.clone().applyAxisAngle(up, rotation)
+    const wr = ball.rvel.clone().applyAxisAngle(up, rotation)
+    const delta = cushionModel(vr, wr)
+    // 撞库后的速度（模型系）
+    const outVx = vr.x + delta.v.x // 法向（应为负 = 离开库）
+    const outVy = vr.y + delta.v.y // 切向（沿库）
+    // 法向反弹按意图衰减；保持符号，绝不翻成朝库（避免穿库 / 重复撞库）
+    const newVx = outVx < 0 ? outVx * (1 - FOLLOW_ABSORB * intent) : outVx
+    // 沿库切向按意图增强，保留原方向
+    const newVy = outVy * (1 + FOLLOW_ALONG * intent)
+    // 反算成 delta，旋回世界系后叠加（旋转不改变长度，incidentSpeed 用新 delta）
+    const dv = new Vector3(newVx - vr.x, newVy - vr.y, delta.v.z)
+    delta.v.copy(dv).applyAxisAngle(up, -rotation)
+    delta.w.applyAxisAngle(up, -rotation)
     ball.vel.add(delta.v)
     ball.rvel.add(delta.w)
     return delta.v.length()

@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v2.0.18-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v2.1.0-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v2.0.18** (2026-12-14)
+- Current version: **v2.1.0** (2026-12-15)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training (place balls freely, no opponent, no scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -75,8 +75,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v2.0.18.apk` | Android installer, ~17 MB, Android 5.0+ |
-| `release-v2.0.18.zip` | Full release bundle: APK + frontend source + build output + release notes, ~38 MB |
+| `billiards-cn-v2.1.0.apk` | Android installer, ~17 MB, Android 5.0+ |
+| `release-v2.1.0.zip` | Full release bundle: APK + frontend source + build output + release notes, ~38 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -228,6 +228,14 @@ automatic device performance detection, notched-screen safe-area adaptation, lan
 an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN play: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server).
+
+**Replay, themes & settings polish (v2.0.33 – v2.1.0)**
+
+- **Mini rail in the replay clip list (v2.1.0)**: a slim rail sits on the right edge of the replay playlist, nearly invisible by default; long-press or drag enlarges it and shows a "Shot N" tag, collapsing on release, and it syncs both ways with list scrolling. Duplicate native scrollbar on the settings screen is hidden, leaving only the quick group rail.
+- **Redesigned replay modal + themed motion (v2.0.37)**: the replay list is now a card-style dialog with icon header, live count subtitle, pill import button and round close button; each of the five themes has its own entrance animation; importing temporarily switches the Android shell to portrait and restores landscape afterwards.
+- **Replay clip playlist & exports (v2.0.35 – v2.0.36)**: the left panel lists every shot by player/opponent, plays a shot until balls stop, supports long-press multi-select JSON export for AI shot analysis, full-match export and import; the Android shell gains file chooser support and a native save bridge writing to the system Downloads folder.
+- **High-spin break, left-aligned scoreboard, sliding ball strip (v2.0.33 – v2.0.34)**: AI breaks use full-power high spin to spread the rack; the broadcast-bar scoreboard hugs the left edge; the active-turn highlight stays while overflowing potted-ball icons slide in a single row with a half-ball peek.
+- **Progress bar snapping (v2.0.36)**: pot markers shrink to 7px and snap within 8px while scrubbing.
 
 **Physics / AI / replay polish (v2.0.12 – v2.0.18)**
 

@@ -178,7 +178,7 @@ echo "[4/6] javac + d8"
 # 现在：javac 先编译 stub 源码（.class），连同 .java 一起打进 jar，再供主编译解析。
 rm -f renderstub.jar
 mkdir -p obj/stubout
-javac -source 1.8 -target 1.8 -nowarn -d obj/stubout renderstub/android/webkit/*.java
+javac -source 1.8 -target 1.8 -nowarn -cp "$PLATFORM" -d obj/stubout renderstub/android/webkit/*.java
 if [ -d obj/stubout/android ]; then
   jar cf renderstub.jar -C obj/stubout android
   jar uf renderstub.jar -C renderstub android
@@ -188,9 +188,9 @@ else
 fi
 mkdir -p obj/dex            # d8 要求输出目录必须已存在
 javac -source 1.8 -target 1.8 -nowarn \
-  -cp "$PLATFORM:renderstub.jar" -d obj \
+  -cp "renderstub.jar:$PLATFORM" -d obj \
   src/$PKG_PATH/*.java
-d8 --release --lib "$PLATFORM" --output obj/dex obj/$PKG_PATH/*.class
+d8 --release --lib "$PLATFORM" --lib "renderstub.jar" --output obj/dex obj/$PKG_PATH/*.class
 
 # ---------- 5. 组包 ----------
 echo "[5/6] 组装 APK"

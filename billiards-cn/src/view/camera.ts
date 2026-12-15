@@ -13,8 +13,12 @@ export class Camera {
   // 实测过的「抬高就变俯视图」那个坑不会重现），但视锥在远处覆盖的面积
   // 变大，房间与球桌侧裙自然多进来。球在画面里的直径从 62px 降到 47px
   // （1280×720），仍在可瞄范围。
-  static defaultHeight = R * 12
-  static defaultDistance = R * 32
+  // v2.0.20：默认机位温和拉远一档（距离 R*32→R*37、高度 R*12→R*13）。
+  // 用户反馈球桌下缘被底部操作栏/比分栏遮挡，期望整桌无遮挡。距离与高度按
+  // ≈1.16 比例同步放大，俯角 atan((h−lift)/d) 基本不变（台呢占比不上升），
+  // 视锥在远处覆盖面积变大 → 整桌连同四周留白一起收进画面，球桌不再贴底栏。
+  static defaultHeight = R * 13
+  static defaultDistance = R * 37
   static defaultFovOffset = 0
 
   // 横屏横向 FOV 上限（度）。超过该宽高比时收窄纵向 FOV，使横向 FOV 回到此值，
@@ -34,18 +38,26 @@ export class Camera {
       Camera.defaultDistance = R * 49
       Camera.defaultFovOffset = 6
       CameraTop.zoomFactor = 0.9
+      // v2.0.25：俯视注视点上移只对八球/九球开启，其余规则显式清零避免残留
+      CameraTop.lookAtLiftY = 0
       Camera.maxHorizontalFovDeg = 70
     } else if (ruleType === "threecushion" || ruleType === "sagu") {
       Camera.defaultHeight = R * 23
       Camera.defaultDistance = R * 22
       Camera.defaultFovOffset = 6
       CameraTop.zoomFactor = 0.92
+      CameraTop.lookAtLiftY = 0
       Camera.maxHorizontalFovDeg = 60
     } else {
-      Camera.defaultHeight = R * 12
-      Camera.defaultDistance = R * 32
+      // v2.0.20：八球/九球瞄准机位温和拉远（与上方静态默认值一致）。
+      // v2.0.25：俯视机位（开球/摆球态）再拉远一档 zoomFactor 0.92→1.06，
+      // 并把注视点沿 +y 抬升 0.12m，使球桌整体下移，落进顶部比分栏与底部
+      // 操作栏之间的空位——这才是用户截图里遮挡发生的真正机位。
+      Camera.defaultHeight = R * 13
+      Camera.defaultDistance = R * 37
       Camera.defaultFovOffset = 0
-      CameraTop.zoomFactor = 0.92
+      CameraTop.zoomFactor = 1.06
+      CameraTop.lookAtLiftY = 0.12
       Camera.maxHorizontalFovDeg = 60
     }
   }
@@ -161,7 +173,9 @@ export class Camera {
       0.9
     )
     this.camera.up = up
-    this.camera.lookAt(zero)
+    // v2.0.25：注视点随 viewPoint 的 +y 抬升同步上移，保持视线垂直向下，
+    // 球桌整体在画面里下移（而非倾斜）。liftY=0 时与旧版 lookAt(zero) 逐位相同。
+    this.camera.lookAt(0, CameraTop.lookAtLiftY, 0)
   }
 
   /**
@@ -175,7 +189,8 @@ export class Camera {
     CameraTop.viewPoint(this.camera.aspect, this.camera.fov, this.tempVec)
     this.camera.position.copy(this.tempVec)
     this.camera.up = up
-    this.camera.lookAt(zero)
+    // v2.0.25：与 topView 同步的注视点上移，保证切俯视瞬间构图一致。
+    this.camera.lookAt(0, CameraTop.lookAtLiftY, 0)
     this.mode = this.topView
     this.mainMode = this.topView
   }

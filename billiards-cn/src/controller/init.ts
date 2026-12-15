@@ -11,7 +11,7 @@ import { Spectate } from "./spectate"
 import { Aim } from "./aim"
 import { PlaceBallEvent } from "../events/placeballevent"
 import { Settings } from "../utils/settings"
-import { nextStarter } from "../utils/breakorder"
+import { nextStarter, recordFrameStarter } from "../utils/breakorder"
 
 /**
  * Initial state of controller.
@@ -70,13 +70,15 @@ export class Init extends ControllerBase {
      * 斯诺克 `nextStarter` 恒返回 0，走的仍是下面的老路径。
      */
     if (Session.isBotMode()) {
-      if (
-        nextStarter(
-          this.container.rules.rulename,
-          Settings.get().breakRule,
-          Settings.get().openingBreak
-        ) === 1
-      ) {
+      const starter = nextStarter(
+        this.container.rules.rulename,
+        Settings.get().breakRule,
+        Settings.get().openingBreak
+      )
+      // v2.0.21：记下本局开球方，供下一局「轮流开球」严格交替取反。
+      // nextStarter 保持纯函数（开场提示也会调它），记录在此处单独落盘。
+      recordFrameStarter(this.container.rules.rulename, starter)
+      if (starter === 1) {
         const startPos = this.container.rules.placeBall()
         this.container.sendEvent(new PlaceBallEvent(startPos, undefined, true))
         return new WatchAim(this.container)

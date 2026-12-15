@@ -141,6 +141,11 @@
     "开始游戏": "Start Game",
     "操作介绍": "How to Play",
     "查看回放": "Replays",
+    "导入回放": "Import Replay",
+    "导出": "Export",
+    "全部": "All",
+    "玩家": "Player",
+    "对手": "Opponent",
     "游戏设置": "Settings",
     "室内": "Room",
     "原始森林": "Forest",
@@ -1770,6 +1775,7 @@
   })()
 
   /** 只切 UI，不动 history */
+  var settingsIndexApi = null
   function applyScreen(name, noFade) {
     var screens = document.querySelectorAll(".screen")
     Array.prototype.forEach.call(screens, function (s) {
@@ -1785,6 +1791,11 @@
       // 上面已对所有屏 remove("no-fade")，所以这里只加不删。
       if (noFade) target.classList.add("no-fade")
       target.classList.add("active")
+      if (name === "settings" && settingsIndexApi) {
+        setTimeout(function () {
+          try { settingsIndexApi.sync() } catch (e) {}
+        }, 0)
+      }
     }
     currentScreen = name
     // v1.21.3：英文模式下切屏后再补一次翻译。首页 v2 的许多文案（当前玩法名、
@@ -1932,6 +1943,157 @@
       opt.textContent = QL(i)
       sel.appendChild(opt)
     }
+  }
+
+  // v2.0.36：设置页右侧快速滑动条。长按/拖动经过每个 setting-group 时，
+  // 滚动到对应分组并在手指旁弹出标签显示该分组标题。
+  function initSettingsIndex() {
+    var screen = $("screen-settings")
+    var rail = $("settingsIndex")
+    var track = $("settingsIndexTrack")
+    var thumb = $("settingsIndexThumb")
+    var tag = $("settingsIndexTag")
+    if (!screen || !rail || !track || !thumb || !tag) return
+    var scroll = null
+    Array.prototype.forEach.call(screen.children, function (el) {
+      if (el && el.classList && el.classList.contains("scroll")) scroll = el
+    })
+    if (!scroll) return
+    var groups = []
+    Array.prototype.forEach.call(scroll.children, function (el) {
+      if (el && el.classList && el.classList.contains("setting-group")) groups.push(el)
+    })
+    if (!groups.length) return
+
+    var ticks = []
+    groups.forEach(function (g, i) {
+      var tick = document.createElement("span")
+      tick.className = "settings-index-tick"
+      var frac = groups.length <= 1 ? 0.5 : i / (groups.length - 1)
+      tick.style.top = frac * 100 + "%"
+      track.appendChild(tick)
+      ticks.push(tick)
+    })
+
+    var dragging = false
+    var activeIdx = -1
+    var hideTimer = null
+
+    function clamp(v, a, b) {
+      return Math.max(a, Math.min(b, v))
+    }
+    function groupTitle(i) {
+      var h = groups[i] && groups[i].querySelector("h3")
+      return h ? String(h.textContent || "").trim() : ""
+    }
+    function railFracFromClientY(clientY) {
+      var r = rail.getBoundingClientRect()
+      if (r.height <= 0) return { frac: 0, top: 0, r: r }
+      return {
+        frac: clamp((clientY - r.top) / r.height, 0, 1),
+        top: clamp(clientY - r.top, 0, r.height),
+        r: r,
+      }
+    }
+    function placeThumb(frac) {
+      var h = rail.clientHeight || 1
+      thumb.style.top = Math.round(4 + frac * Math.max(0, h - 8)) + "px"
+    }
+    function highlight(idx) {
+      activeIdx = idx
+      ticks.forEach(function (t, k) {
+        t.classList.toggle("is-active", k === idx)
+      })
+    }
+    function scrollToGroup(idx) {
+      var g = groups[idx]
+      if (!g) return
+      var sr = scroll.getBoundingClientRect()
+      var gr = g.getBoundingClientRect()
+      var top = scroll.scrollTop + (gr.top - sr.top) - 2
+      scroll.scrollTop = Math.max(0, top)
+    }
+    function onDrag(clientY) {
+      var m = railFracFromClientY(clientY)
+      var idx = groups.length <= 1 ? 0 : Math.round(m.frac * (groups.length - 1))
+      scrollToGroup(idx)
+      placeThumb(m.frac)
+      highlight(idx)
+      var title = groupTitle(idx)
+      if (title) {
+        tag.textContent = title
+        tag.hidden = false
+        tag.style.top = Math.round(m.top) + "px"
+      }
+    }
+    function endDrag() {
+      if (!dragging) return
+      dragging = false
+      rail.classList.remove("is-dragging")
+      if (hideTimer) clearTimeout(hideTimer)
+      hideTimer = setTimeout(function () {
+        hideTimer = null
+        if (!dragging) tag.hidden = true
+      }, 650)
+    }
+    function onDown(e) {
+      dragging = true
+      rail.classList.add("is-dragging")
+      if (hideTimer) {
+        clearTimeout(hideTimer)
+        hideTimer = null
+      }
+      try {
+        if (rail.setPointerCapture) rail.setPointerCapture(e.pointerId)
+      } catch (err) {}
+      onDrag(e.clientY)
+      if (e.preventDefault) e.preventDefault()
+      if (e.stopPropagation) e.stopPropagation()
+    }
+    function onMove(e) {
+      if (!dragging) return
+      onDrag(e.clientY)
+      if (e.preventDefault) e.preventDefault()
+    }
+    function onUp() {
+      endDrag()
+    }
+    function syncFromScroll() {
+      if (dragging) return
+      var sr = scroll.getBoundingClientRect()
+      var best = 0
+      var bestDist = Infinity
+      for (var i = 0; i < groups.length; i++) {
+        var gr = groups[i].getBoundingClientRect()
+        var d = Math.abs(gr.top - sr.top - 8)
+        if (d < bestDist) {
+          bestDist = d
+          best = i
+        }
+      }
+      if (best !== activeIdx) highlight(best)
+      var maxScroll = scroll.scrollHeight - scroll.clientHeight
+      var frac = maxScroll > 0 ? clamp(scroll.scrollTop / maxScroll, 0, 1) : 0
+      placeThumb(frac)
+    }
+
+    rail.addEventListener("pointerdown", onDown)
+    rail.addEventListener("pointermove", onMove)
+    rail.addEventListener("pointerup", onUp)
+    rail.addEventListener("pointercancel", onUp)
+    rail.addEventListener("lostpointercapture", onUp)
+    scroll.addEventListener("scroll", syncFromScroll, { passive: true })
+    settingsIndexApi = {
+      sync: function () {
+        if (hideTimer) {
+          clearTimeout(hideTimer)
+          hideTimer = null
+        }
+        if (!dragging) tag.hidden = true
+        syncFromScroll()
+      },
+    }
+    syncFromScroll()
   }
 
   function initSettingsPanel() {
@@ -3060,8 +3222,8 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     location.replace("play.html?" + params.join("&"))
   }
 
-  /** 轻量 toast 提示（不依赖外部库） */
-  function showToast(msg) {
+  /** 轻量 toast 提示（不依赖外部库）；duration 可选，长路径提示给更久 */
+  function showToast(msg, duration) {
     try {
       var el = document.createElement("div")
       // v1.20.9：样式交给 CSS（.menu-toast），跟随 --notification-* 主题 token。
@@ -3074,7 +3236,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
         setTimeout(function () {
           if (el.parentNode) el.parentNode.removeChild(el)
         }, 280)
-      }, 1800)
+      }, duration || 1800)
     } catch (e) {}
   }
 
@@ -3211,6 +3373,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     deferAfterFirstPaint(function () {
       safeInit("initLanPanel", initLanPanel)
       safeInit("initSettingsPanel", initSettingsPanel)
+      safeInit("initSettingsIndex", initSettingsIndex)
       // v1.23.24：比分栏版式按钮（设置页「比分栏样式」三选一）
       safeInit("initScoreLayout", initScoreLayoutButtons)
       safeInit("initCueThemes", initCueThemes)
@@ -3770,6 +3933,385 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     })
   }
 
+  /* ---------------- v2.0.35：回放写入 / 导出 / 导入 ---------------- */
+  function replayPut(rec) {
+    return replayOpenDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(REPLAY_STORE, "readwrite")
+        tx.objectStore(REPLAY_STORE).put(rec)
+        tx.oncomplete = function () {
+          db.close()
+          resolve()
+        }
+        tx.onerror = function () {
+          db.close()
+          reject(tx.error)
+        }
+      })
+    })
+  }
+
+  function replayDownloadText(filename, text, mime) {
+    try {
+      var blob = new Blob([text], { type: mime || "application/json" })
+      var url = URL.createObjectURL(blob)
+      var a = document.createElement("a")
+      a.href = url
+      a.download = filename
+      a.style.display = "none"
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      setTimeout(function () {
+        URL.revokeObjectURL(url)
+      }, 1000)
+      return true
+    } catch (e) {
+      console.error("replay download failed", e)
+      return false
+    }
+  }
+
+  // v2.0.36：优先走安卓壳原生保存桥（window.__save.saveText），文件落到系统「下载」；
+  // 浏览器环境回退 a[download]。返回 {ok, where} 让界面明确告诉用户导出到了哪里。
+  function replaySaveText(filename, text, mime) {
+    try {
+      var bridge = window.__save
+      if (bridge && typeof bridge.saveText === "function") {
+        var raw = String(bridge.saveText(filename, text, mime || "application/json") || "")
+        if (raw.indexOf("OK|") === 0) return { ok: true, where: raw.slice(3) }
+        if (raw.indexOf("ERR|") === 0) {
+          var err = raw.slice(4)
+          var fallbackOk = replayDownloadText(filename, text, mime)
+          return fallbackOk
+            ? { ok: true, where: "浏览器默认下载目录" }
+            : { ok: false, where: "", error: err }
+        }
+        return { ok: true, where: "系统下载目录" }
+      }
+    } catch (e) {
+      console.warn("native save failed, fallback to anchor:", e)
+    }
+    var ok = replayDownloadText(filename, text, mime)
+    return { ok: ok, where: ok ? "浏览器默认下载目录" : "" }
+  }
+
+  // JSONCrush 逆向解码（与 src/utils/replay-encoder.ts 的 crush 对应，兼容老回放）
+  function replayUncrush(str) {
+    if (typeof str !== "string" || !str.length) throw new Error("empty")
+    str = str.substring(0, str.length - 1)
+    var parts = str.split("\u0001")
+    var out = parts[0]
+    if (parts.length > 1) {
+      var split = parts[1]
+      for (var i = 0; i < split.length; i++) {
+        var ch = split.charAt(i)
+        var arr = out.split(ch)
+        var last = arr.pop()
+        out = arr.join(last)
+      }
+    }
+    var groups = [
+      ['"', "'"],
+      ["':", "!"],
+      [",'", "~"],
+      ["}", ")"],
+      ["{", "("],
+    ]
+    var esc = function (t) {
+      return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    }
+    for (var gi = groups.length - 1; gi >= 0; gi--) {
+      var ga = groups[gi][0]
+      var gb = groups[gi][1]
+      var re = new RegExp(esc(ga) + "|" + esc(gb), "g")
+      out = out.replace(re, function (m) {
+        return m === ga ? gb : ga
+      })
+    }
+    return out
+  }
+
+  function replayParseAny(text) {
+    if (typeof text !== "string" || !text.length) throw new Error("empty")
+    try {
+      return JSON.parse(text)
+    } catch (e) {}
+    return JSON.parse(replayUncrush(text))
+  }
+
+  function replayB64Bytes(b64) {
+    var bin = atob(b64)
+    var bytes = new Uint8Array(bin.length)
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    return bytes
+  }
+
+  function replayDecodePos(b64) {
+    var bytes = replayB64Bytes(b64)
+    var n = Math.floor(bytes.length / 2)
+    var out = new Array(n)
+    for (var i = 0; i < n; i++) {
+      out[i] = ((bytes[i * 2] | (bytes[i * 2 + 1] << 8)) << 16) >> 16
+    }
+    return out
+  }
+
+  var REPLAY_STATE_NAMES = [
+    "Stationary",
+    "Rolling",
+    "Sliding",
+    "Falling",
+    "Airborne",
+    "InPocket",
+  ]
+
+  function replayR4(v) {
+    if (!Number.isFinite(v)) return 0
+    return Math.round(v * 10000) / 10000
+  }
+
+  function replayNum(v) {
+    var n = Number(v)
+    return Number.isFinite(n) ? n : 0
+  }
+
+  function replayReadFrame(rec, frame, ballMeta, ballCount) {
+    var pos = replayDecodePos(rec.posB64)
+    var state = replayB64Bytes(rec.stateB64)
+    var bc = ballCount || rec.ballCount
+    var f = Math.max(0, Math.min(rec.frameCount - 1, frame))
+    var balls = []
+    for (var b = 0; b < bc; b++) {
+      var base = (f * bc + b) * 3
+      var code = state[f * bc + b] || 0
+      var st = REPLAY_STATE_NAMES[code & 0x07] || "Stationary"
+      var off = (code & 0x80) !== 0
+      var meta = ballMeta[b] || {}
+      balls.push({
+        index: b,
+        label: meta.label != null ? meta.label : null,
+        pos: [
+          replayR4(pos[base] / 10000),
+          replayR4(pos[base + 1] / 10000),
+          replayR4(pos[base + 2] / 10000),
+        ],
+        state: st,
+        inPlay: !off && st !== "InPocket",
+      })
+    }
+    return balls
+  }
+
+  var REPLAY_RULE_LABELS = {
+    nineball: "九球",
+    eightball: "八球",
+    snooker: "斯诺克",
+    threecushion: "三颗星",
+    duya: "独牙",
+    freetraining: "自由训练",
+    sagu: "四球",
+    "threecushion-drill": "开伦练习",
+    drill: "练习模式",
+  }
+
+  function replayRuleLabel(rule) {
+    return REPLAY_RULE_LABELS[rule] || rule || "台球"
+  }
+
+  // 把整局回放数据整理成面向 AI 行为分析的 JSON（与回放页片段导出同一 schema）
+  function replayBuildExport(state, record) {
+    var events = Array.isArray(state.shots) ? state.shots : []
+    var recs = Array.isArray(state.recordedShots) ? state.recordedShots : []
+    var aimCursor = 0
+    var globalFrameCursor = 0
+    var ballCount = recs.length ? recs[0].ballCount || 0 : 0
+
+    var ballMetaMap = {}
+    for (var ri = 0; ri < recs.length; ri++) {
+      var rp = (recs[ri] && recs[ri].pots) || []
+      for (var pi = 0; pi < rp.length; pi++) {
+        var p = rp[pi]
+        if (p && p.ballIdx != null && p.ballLabel != null) {
+          ballMetaMap[p.ballIdx] = {
+            label: p.ballLabel,
+            color: p.ballColor || "#cccccc",
+            striped: !!p.striped,
+          }
+        }
+      }
+    }
+    var ballMeta = []
+    for (var b = 0; b < ballCount; b++) {
+      var mm = ballMetaMap[b]
+      ballMeta.push({
+        index: b,
+        label: mm ? mm.label : null,
+        color: mm ? mm.color : "#cccccc",
+        striped: mm ? mm.striped : false,
+      })
+    }
+
+    var outShots = []
+    var lastShot = null
+    var scoreSnap = null
+
+    for (var i = 0; i < events.length; i++) {
+      var ev = events[i]
+      if (!ev || typeof ev !== "object") continue
+      if (ev.type === "SCORE") {
+        scoreSnap = {
+          p1: ev.p1 != null ? ev.p1 : scoreSnap ? scoreSnap.p1 : 0,
+          p2: ev.p2 != null ? ev.p2 : scoreSnap ? scoreSnap.p2 : 0,
+          b: ev.b != null ? ev.b : scoreSnap ? scoreSnap.b : 0,
+          active: ev.active != null ? ev.active : scoreSnap ? scoreSnap.active : 0,
+          p1Balls: ev.p1Balls || (scoreSnap ? scoreSnap.p1Balls : []),
+          p2Balls: ev.p2Balls || (scoreSnap ? scoreSnap.p2Balls : []),
+        }
+        if (lastShot) lastShot.scoreAfter = scoreSnap
+        continue
+      }
+      if (ev.type === "PLACEBALL" || ev.type === "RERACK") continue
+      var aimEv = ev
+      if (ev.type !== "AIM") {
+        if (ev.type === "HIT" && ev.tablejson && ev.tablejson.aim) aimEv = ev.tablejson.aim
+        else continue
+      }
+      var rec = recs[aimCursor] || null
+      var owner = (aimEv.ow === 2 || ev.ow === 2) ? "ai" : "player"
+      aimCursor++
+      var posObj = aimEv.pos || {}
+      var offObj = aimEv.offset || {}
+      var shotIndex = outShots.length
+      var shotObj = {
+        shotIndex: shotIndex,
+        shotNumber: shotIndex + 1,
+        owner: owner,
+        startFrame: rec ? globalFrameCursor : null,
+        frameCount: rec ? rec.frameCount : null,
+        durationMs: rec ? replayR4(rec.durationMs || 0) : null,
+        aim: {
+          cueBallIndex: Number(aimEv.i) || 0,
+          cueBallPos: [replayNum(posObj.x), replayNum(posObj.y), replayNum(posObj.z)],
+          angle: replayR4(replayNum(aimEv.angle)),
+          power: replayR4(replayNum(aimEv.power)),
+          offset: [replayNum(offObj.x), replayNum(offObj.y), replayNum(offObj.z)],
+          elevation: replayR4(replayNum(aimEv.elevation)),
+        },
+        before: null,
+        after: null,
+        potted: [],
+        scoreAfter: null,
+      }
+      if (rec && rec.frameCount > 0) {
+        shotObj.before = {
+          frame: globalFrameCursor,
+          balls: replayReadFrame(rec, 0, ballMeta, rec.ballCount),
+        }
+        shotObj.after = {
+          frame: globalFrameCursor + rec.frameCount - 1,
+          balls: replayReadFrame(rec, rec.frameCount - 1, ballMeta, rec.ballCount),
+        }
+        var pots = Array.isArray(rec.pots) ? rec.pots : []
+        shotObj.potted = pots.map(function (pp) {
+          var lf = Number(pp.localFrame) || 0
+          return {
+            ballIndex: pp.ballIdx,
+            label: pp.ballLabel,
+            color: pp.ballColor,
+            striped: !!pp.striped,
+            localFrame: lf,
+            globalFrame: globalFrameCursor + lf,
+          }
+        })
+        globalFrameCursor += rec.frameCount
+      }
+      outShots.push(shotObj)
+      lastShot = shotObj
+    }
+
+    return {
+      format: "billiards-cn-replay-export",
+      schemaVersion: 1,
+      generator: "Ultraman Billiards (menu-export)",
+      mode: "full",
+      exportedAt: new Date().toISOString(),
+      rule: (record && record.rule) || state.rule || "",
+      tableSize: state.tableSize != null ? state.tableSize : null,
+      ballCount: ballCount,
+      players: {
+        player:
+          (state.players && (state.players.player1 || state.players.player)) || "玩家",
+        opponent: (state.players && state.players.player2) || "对手",
+      },
+      coordinateSystem: {
+        units: "table world units (ball radius R = 1)",
+        plane: "x/y horizontal table plane, z vertical",
+        spinConvention:
+          "aim.offset: x = side spin (left/right), y > 0 = topspin/follow, y < 0 = backspin/draw",
+        powerUnit: "m/s",
+        angleUnit: "radian",
+        owner: "player = 保存回放的一方（玩家），ai = 对手/电脑",
+      },
+      ballMeta: ballMeta,
+      shotCount: outShots.length,
+      totalShotsInGame: outShots.length,
+      shots: outShots,
+      score: state.score != null ? state.score : 0,
+      start: state.start != null ? state.start : null,
+      // 原始回放数据：用于「导入回放」无损恢复播放（含逐帧录像）
+      replayData: state,
+    }
+  }
+
+  function replaySumDuration(state) {
+    var recs = state && state.recordedShots
+    if (!Array.isArray(recs)) return 0
+    var sum = 0
+    for (var i = 0; i < recs.length; i++) sum += Number(recs[i] && recs[i].durationMs) || 0
+    return sum
+  }
+
+  function replayImportText(text) {
+    var obj = null
+    try {
+      obj = JSON.parse(text)
+    } catch (e) {
+      obj = replayParseAny(text)
+    }
+    if (!obj || typeof obj !== "object") throw new Error("无法识别的文件格式")
+    var state = null
+    if (obj.format === "billiards-cn-replay-export") {
+      if (obj.replayData && obj.replayData.init && Array.isArray(obj.replayData.shots)) {
+        state = obj.replayData
+      } else if (obj.init && Array.isArray(obj.shots)) {
+        state = obj
+      } else if (obj.mode === "clips") {
+        throw new Error("片段导出文件不含完整对局，无法导入播放")
+      } else {
+        throw new Error("文件缺少完整回放数据")
+      }
+    } else if (obj.init && Array.isArray(obj.shots) && obj.shots.length) {
+      state = obj
+    } else {
+      throw new Error("不是有效的回放文件")
+    }
+    if (!state || !state.init || !Array.isArray(state.shots) || !state.shots.length) {
+      throw new Error("回放数据不完整")
+    }
+    var rule = obj.rule || state.rule || "eightball"
+    var rec = {
+      id: "imp_" + Date.now() + "_" + Math.floor(Math.random() * 1e6),
+      rule: rule,
+      compressed: JSON.stringify(state),
+      createdAt: Date.now(),
+      score: state.score != null ? state.score : 0,
+      label: replayRuleLabel(rule) + " · 导入回放",
+      durationMs: replaySumDuration(state),
+    }
+    return replayPut(rec)
+  }
+
   function replayEscape(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return {
@@ -3928,6 +4470,11 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     if (!overlay) return
     var listEl = $("replayList")
     var emptyEl = $("replayEmpty")
+    var countEl = $("replayListCount")
+    function setCount(n) {
+      if (!countEl) return
+      countEl.textContent = n > 0 ? "共 " + n + " 条回放" : "暂无回放记录"
+    }
 
     Array.prototype.forEach.call(
       overlay.querySelectorAll("[data-close-replay]"),
@@ -3942,6 +4489,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
       listEl.innerHTML = ""
       replayList()
         .then(function (items) {
+          setCount(items.length)
           if (!items.length) {
             emptyEl.hidden = false
             return
@@ -3957,6 +4505,11 @@ $("setKeepViews").checked = settings.keepAllViews !== false
             info.type = "button"
             info.className = "replay-info"
             info.innerHTML =
+              '<span class="replay-play-badge" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">' +
+              '<path d="M8 5.2v13.6a1 1 0 0 0 1.53.85l10.6-6.8a1 1 0 0 0 0-1.7L9.53 4.35A1 1 0 0 0 8 5.2z"/>' +
+              "</svg></span>" +
+              '<span class="replay-text">' +
               '<span class="replay-label">' +
               replayEscape(r.label || r.rule) +
               "</span>" +
@@ -3969,10 +4522,48 @@ $("setKeepViews").checked = settings.keepAllViews !== false
                   replayFmtDuration(durationMs) +
                   "</span>"
                 : "") +
+              "</span>" +
               "</span>"
             info.addEventListener("click", function () {
               overlay.hidden = true
               navigateToReplay(r.compressed, r.rule)
+            })
+
+            // v2.0.35：导出整个对局数据（JSON，供 AI 击球行为分析）
+            var exp = document.createElement("button")
+            exp.type = "button"
+            exp.className = "replay-export"
+            exp.textContent = "导出"
+            exp.addEventListener("click", function (e) {
+              e.stopPropagation()
+              try {
+                var state = replayParseAny(r.compressed)
+                if (!state || !state.init || !Array.isArray(state.shots)) {
+                  throw new Error("回放数据损坏")
+                }
+                var payload = replayBuildExport(state, r)
+                var ts = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)
+                var fname =
+                  "奥特曼的台球_对局回放_" +
+                  (r.rule || payload.rule || "game") +
+                  "_" +
+                  ts +
+                  ".json"
+                var saved = replaySaveText(
+                  fname,
+                  JSON.stringify(payload),
+                  "application/json"
+                )
+                showToast(
+                  saved.ok
+                    ? "已导出到 " + saved.where + "：" + fname
+                    : "导出失败" + (saved.error ? "：" + saved.error : ""),
+                  3600
+                )
+              } catch (err) {
+                console.error("export replay failed", err)
+                showToast("导出失败：" + ((err && err.message) || "数据异常"), 2800)
+              }
             })
 
             var del = document.createElement("button")
@@ -3986,12 +4577,17 @@ $("setKeepViews").checked = settings.keepAllViews !== false
               openDeleteConfirm(r)
             })
 
+            var actions = document.createElement("div")
+            actions.className = "replay-actions"
+            actions.appendChild(exp)
+            actions.appendChild(del)
             row.appendChild(info)
-            row.appendChild(del)
+            row.appendChild(actions)
             listEl.appendChild(row)
           })
         })
         .catch(function () {
+          setCount(0)
           emptyEl.hidden = false
           emptyEl.textContent = "读取回放失败（当前环境可能不支持本地存储）。"
         })
@@ -4001,6 +4597,51 @@ $("setKeepViews").checked = settings.keepAllViews !== false
       homeBtn.addEventListener("click", function () {
         overlay.hidden = false
         renderList()
+      })
+    }
+    // v2.0.35：标题右下角「导入回放」——支持本游戏导出的整局 JSON 与 .bcr 回放文件
+    var importBtn = $("replayImportBtn")
+    if (importBtn) {
+      var fileInput = document.createElement("input")
+      fileInput.type = "file"
+      fileInput.accept = ".json,.bcr,application/json,application/octet-stream,text/plain"
+      // v2.0.36：不要 display:none（部分 WebView 会忽略对不可见 input 的 click 触发），
+      // 改成移出视口的 1px 元素，保证系统文件选择器一定能弹出。
+      fileInput.style.position = "fixed"
+      fileInput.style.left = "-9999px"
+      fileInput.style.top = "0"
+      fileInput.style.width = "1px"
+      fileInput.style.height = "1px"
+      fileInput.style.opacity = "0"
+      overlay.appendChild(fileInput)
+      importBtn.addEventListener("click", function () {
+        fileInput.value = ""
+        fileInput.click()
+      })
+      fileInput.addEventListener("change", function () {
+        var f = fileInput.files && fileInput.files[0]
+        if (!f) return
+        var reader = new FileReader()
+        reader.onload = function () {
+          var onFail = function (err) {
+            console.error("import replay failed", err)
+            showToast("导入失败：" + ((err && err.message) || "文件格式不正确"), 3200)
+          }
+          try {
+            replayImportText(String(reader.result || ""))
+              .then(function () {
+                showToast("已导入回放", 2400)
+                renderList()
+              })
+              .catch(onFail)
+          } catch (err) {
+            onFail(err)
+          }
+        }
+        reader.onerror = function () {
+          showToast("读取文件失败")
+        }
+        reader.readAsText(f)
       })
     }
     // v1.5.5（#75）：绑定删除确认弹窗按钮（一次即可，重复绑定防抖由 DOM 初始化顺序保证）

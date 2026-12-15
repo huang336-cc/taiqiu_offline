@@ -26,6 +26,9 @@ import { FramePlayer } from "../replay/FramePlayer"
 import { ReplayTraceLayer } from "../replay/ReplayTraceLayer"
 import { ReplaySettingsRestore } from "../replay/replaySettings"
 import { ReplayTimeline, PotMarker } from "../replay/ReplayTimeline"
+import { buildReplayExport, collectBallMeta } from "../replay/replay-export"
+import { saveTextFile } from "../utils/download"
+import { Session } from "../network/client/session"
 import { isSceneEnvironmentReady } from "../view/sceneenvironment"
 import { Settings } from "../utils/settings"
 
@@ -79,6 +82,48 @@ export class Replay extends ControllerBase {
   private topBtn: HTMLButtonElement | null = null
   private exitBtn: HTMLButtonElement | null = null
 
+  // ---- v2.0.35 左侧击球片段播放列表 ----
+  private playlistEl: HTMLElement | null = null
+  private clipListEl: HTMLElement | null = null
+  private clipTabsEl: HTMLElement | null = null
+  private selectBarEl: HTMLElement | null = null
+  private selectCountEl: HTMLElement | null = null
+  private clipExportBtn: HTMLButtonElement | null = null
+  private clipCancelBtn: HTMLButtonElement | null = null
+  private playlistToggleBtn: HTMLButtonElement | null = null
+  /** 当前页签：玩家 / 对手。 */
+  private clipOwner: "player" | "ai" = "player"
+  /** 是否处于多选导出模式（长按片段进入）。 */
+  private clipSelecting = false
+  /** 已选片段（全局杆下标，可跨玩家/对手页签）。 */
+  private clipSelected = new Set<number>()
+  /** 当前播放/定位到的片段下标（与进度条联动）。 */
+  private clipActiveIndex = -1
+  private clipToastEl: HTMLElement | null = null
+  private clipToastTimer: ReturnType<typeof setTimeout> | undefined
+  private clipLpTimer: ReturnType<typeof setTimeout> | undefined
+  private clipLpIdx = -1
+  private clipLpStartX = 0
+  private clipLpStartY = 0
+  private clipLpFired = false
+  // v2.1.0：左侧列表迷你滑杆（默认细条；长按/拖动放大后快速滚动定位）
+  private railEl: HTMLElement | null = null
+  private railThumbEl: HTMLElement | null = null
+  private railTagEl: HTMLElement | null = null
+  private railActive = false
+  private railDown = false
+  private railFrac = 0
+  private railThumbY = 0
+  private railStartY = 0
+  private railStartFrac = 0
+  private railPressTimer: ReturnType<typeof setTimeout> | undefined
+  private railHideTimer: ReturnType<typeof setTimeout> | undefined
+  private playlistOnResize = () => {
+    this.positionPlaylist()
+    this.positionPlaylistRail()
+    this.syncPlaylistRail()
+  }
+
   private exitHandler = () => this.leaveReplay()
   private onPauseClick = () => {
     if (!this.player) return
@@ -105,6 +150,8 @@ export class Replay extends ControllerBase {
 
   // ---- 进度条 seek ----
   private seeking = false
+  /** v2.0.36：拖动进度条时吸附到的进球标记（用于高亮） */
+  private snapHitFrame: number | null = null
   /**
    * v1.14.1：拖动前是否处于「用户主动暂停」。
    *
@@ -151,6 +198,7 @@ export class Replay extends ControllerBase {
   private onSeekEnd = () => {
     if (!this.seeking) return
     this.seeking = false
+    this.setSnapHighlight(null)
     this.scrubPointerId = -1
     if (this.scrubMoved) this.lastScrubEndAt = Date.now()
     const player = this.player
@@ -174,6 +222,36 @@ export class Replay extends ControllerBase {
    * 不依赖原生控件的内部实现。setPointerCapture 保证拖出边界也不丢事件。
    */
   private scrubWrap: HTMLElement | null = null
+  /** v2.0.36：把拖动位置吸附到最近的进球标记（像素阈值内）。 */
+  private snapToMarker(raw: number, width: number): number | null {
+    const timeline = this.timeline
+    if (!timeline || width <= 0) return null
+    const total = timeline.totalFrames || 1
+    const markers = timeline.allPotMarkers()
+    if (!markers.length) return null
+    let best: PotMarker | null = null
+    let bestPx = Infinity
+    for (const m of markers) {
+      const px = Math.abs((m.globalFrame / total - raw) * width)
+      if (px < bestPx) {
+        bestPx = px
+        best = m
+      }
+    }
+    // 8px 以内吸附：标记缩到 7px 后，这个阈值既有磁吸感又不会黏住整条轨道
+    return best && bestPx <= 8 ? best.globalFrame : null
+  }
+
+  private setSnapHighlight(frame: number | null) {
+    if (this.snapHitFrame === frame) return
+    this.snapHitFrame = frame
+    if (!this.snapsEl) return
+    this.snapsEl.querySelectorAll(".replay-snap").forEach((el) => {
+      const on = frame != null && el.getAttribute("data-frame") === String(frame)
+      el.classList.toggle("is-snap", on)
+    })
+  }
+
   private applyScrub(clientX: number) {
     if (!this.player || !this.scrubWrap) return
     const r = this.scrubWrap.getBoundingClientRect()
@@ -182,7 +260,16 @@ export class Replay extends ControllerBase {
     // v1.15.4：贴边吸附。手指拖到最右时 clientX 往往差 1~2px 到边，算出来
     // 0.998 而不是 1 —— 回放会「差一点点没结束」，松手还继续播一段。
     // 视觉上已经贴到端点，语义就该是「到末尾」。
-    const frac = raw > 0.995 ? 1 : raw < 0.005 ? 0 : Math.max(0, Math.min(1, raw))
+    let frac = raw > 0.995 ? 1 : raw < 0.005 ? 0 : Math.max(0, Math.min(1, raw))
+    let snapped: number | null = null
+    if (frac > 0 && frac < 1) {
+      snapped = this.snapToMarker(frac, r.width)
+      if (snapped != null) {
+        frac = snapped / (this.timeline?.totalFrames || 1)
+        frac = Math.max(0, Math.min(1, frac))
+      }
+    }
+    this.setSnapHighlight(snapped)
     this.seekEl!.value = String(Math.round(frac * 1000))
     this.player.seekFraction(frac)
     this.syncPauseBtn()
@@ -399,6 +486,7 @@ export class Replay extends ControllerBase {
       }
     }
     this.setupReplaySeek()
+    this.setupReplayPlaylist()
     this.setupReplayFreeCam()
     document.body.classList.add("replay-mode")
 
@@ -492,7 +580,16 @@ export class Replay extends ControllerBase {
       } else if (this.pauseBtn.disabled) {
         this.pauseBtn.disabled = false
       }
+      // v2.0.35：片段播完自动暂停时同步按钮文案/态（此前只在手动点击时刷新）
+      if (!this.pauseBtn.disabled) {
+        const paused = this.player.paused
+        const label = paused ? "继续" : "暂停"
+        if (this.pauseBtn.textContent !== label) this.pauseBtn.textContent = label
+        this.pauseBtn.classList.toggle("paused", paused)
+      }
     }
+    // v2.0.35：进度条当前位置 → 左侧片段列表高亮联动
+    this.syncActiveClip()
   }
 
   /**
@@ -598,6 +695,607 @@ export class Replay extends ControllerBase {
     this.container.replayFrameHook = () => this.tickSeekUI()
   }
 
+  /* ======================================================================
+     v2.0.35：左侧击球片段播放列表
+     - 每杆独立成片段；顶部页签切换玩家/对手；
+     - 点击片段：从击球播到所有球停止（FramePlayer.playClip，播完自动停）；
+     - 进度条拖动/播放位置 → 当前片段高亮联动；
+     - 长按片段进入多选，可跨页签勾选后导出 JSON（面向 AI 行为分析）。
+     ====================================================================== */
+  private currentPlayers(): { player1: string; player2: string } {
+    try {
+      const s = Session.getInstance()
+      return {
+        player1: s.playername || "玩家",
+        player2: s.opponentName || "对手",
+      }
+    } catch {
+      return { player1: "玩家", player2: "对手" }
+    }
+  }
+
+  private syncClipTabs() {
+    if (!this.clipTabsEl) return
+    this.clipTabsEl.querySelectorAll(".rp-tab").forEach((el) => {
+      const owner = el.getAttribute("data-owner") === "ai" ? "ai" : "player"
+      const on = owner === this.clipOwner
+      el.classList.toggle("is-active", on)
+      el.setAttribute("aria-selected", on ? "true" : "false")
+    })
+  }
+
+  private updateClipSelectUI() {
+    if (this.selectBarEl) this.selectBarEl.hidden = !this.clipSelecting
+    if (this.selectCountEl) {
+      this.selectCountEl.textContent = `已选 ${this.clipSelected.size}`
+    }
+    if (this.clipExportBtn) {
+      this.clipExportBtn.disabled = this.clipSelected.size === 0
+    }
+    const hint = document.getElementById("rpHint")
+    if (hint) hint.style.visibility = this.clipSelecting ? "hidden" : "visible"
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        this.positionPlaylistRail()
+        this.syncPlaylistRail()
+      })
+    }
+  }
+
+  private syncClipItemClasses() {
+    const listEl = this.clipListEl
+    if (!listEl) return
+    listEl.querySelectorAll(".rp-clip").forEach((el) => {
+      const idx = Number(el.getAttribute("data-idx"))
+      el.classList.toggle("is-active", idx === this.clipActiveIndex)
+      el.classList.toggle("is-selected", this.clipSelected.has(idx))
+    })
+  }
+
+  private syncActiveClip() {
+    if (!this.timeline || !this.player) return
+    const frame = this.player.currentFrame
+    const loc = this.timeline.locate(frame)
+    const idx = loc ? this.timeline.shots.indexOf(loc.shot) : -1
+    if (idx !== this.clipActiveIndex) {
+      this.clipActiveIndex = idx
+      this.syncClipItemClasses()
+    }
+  }
+
+  private renderClipList() {
+    const listEl = this.clipListEl
+    if (!listEl) return
+    listEl.replaceChildren()
+    const timeline = this.timeline
+    if (!timeline) return
+    const pairs: Array<{ idx: number; shot: ReplayTimeline["shots"][number] }> = []
+    timeline.shots.forEach((shot, idx) => {
+      if (shot.owner === this.clipOwner) pairs.push({ idx, shot })
+    })
+    if (!pairs.length) {
+      const empty = document.createElement("div")
+      empty.className = "rp-empty"
+      empty.textContent =
+        this.clipOwner === "ai" ? "对手暂无击球片段" : "玩家暂无击球片段"
+      listEl.appendChild(empty)
+      this.refreshPlaylistRail()
+      return
+    }
+    for (const { idx, shot } of pairs) {
+      const btn = document.createElement("button")
+      btn.type = "button"
+      btn.className = `rp-clip is-${shot.owner}`
+      btn.setAttribute("data-idx", String(idx))
+      if (idx === this.clipActiveIndex) btn.classList.add("is-active")
+      if (this.clipSelected.has(idx)) btn.classList.add("is-selected")
+
+      const no = document.createElement("span")
+      no.className = "rp-clip-no"
+      no.textContent = `#${idx + 1}`
+
+      const main = document.createElement("span")
+      main.className = "rp-clip-main"
+      const title = document.createElement("span")
+      title.className = "rp-clip-title"
+      title.textContent = `第 ${idx + 1} 杆`
+      const meta = document.createElement("span")
+      meta.className = "rp-clip-meta"
+      const pots = shot.potFrames?.length ?? 0
+      const dur = Math.max(0, (shot.durationMs || 0) / 1000)
+      meta.textContent = `${pots > 0 ? `进${pots}球 · ` : ""}${dur.toFixed(1)}s`
+      main.appendChild(title)
+      main.appendChild(meta)
+
+      btn.appendChild(no)
+      btn.appendChild(main)
+      listEl.appendChild(btn)
+    }
+    this.refreshPlaylistRail()
+  }
+
+  /* ---------------- v2.1.0：左侧列表迷你滑杆 ---------------- */
+  private refreshPlaylistRail() {
+    const run = () => {
+      this.positionPlaylistRail()
+      this.syncPlaylistRail()
+    }
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(run)
+    else setTimeout(run, 0)
+  }
+
+  private positionPlaylistRail() {
+    const rail = this.railEl
+    const pl = this.playlistEl
+    const list = this.clipListEl
+    if (!rail || !pl || !list) return
+    const pr = pl.getBoundingClientRect()
+    const lr = list.getBoundingClientRect()
+    if (lr.height <= 0) {
+      rail.style.display = "none"
+      return
+    }
+    rail.style.display = ""
+    const top = Math.max(0, lr.top - pr.top)
+    rail.style.top = `${Math.round(top)}px`
+    rail.style.height = `${Math.round(lr.height)}px`
+  }
+
+  private updateRailTag(frac: number) {
+    const tag = this.railTagEl
+    const list = this.clipListEl
+    if (!tag || !list) return
+    const clips = list.querySelectorAll(".rp-clip")
+    const n = clips.length
+    if (!n) {
+      tag.hidden = true
+      return
+    }
+    const idx = Math.min(n - 1, Math.max(0, Math.round(frac * (n - 1))))
+    const el = clips[idx] as HTMLElement
+    const raw = el.getAttribute("data-idx")
+    tag.textContent =
+      raw != null && Number.isFinite(Number(raw))
+        ? `第 ${Number(raw) + 1} 杆`
+        : `${idx + 1}/${n}`
+    tag.hidden = !this.railActive
+    const rail = this.railEl
+    const thumb = this.railThumbEl
+    if (rail && thumb) {
+      const h = rail.clientHeight
+      const maxTop = Math.max(0, h - thumb.offsetHeight)
+      const y = Math.max(0, Math.min(maxTop, this.railThumbY))
+      tag.style.top = `${Math.round(y + thumb.offsetHeight / 2)}px`
+    }
+  }
+
+  private syncPlaylistRail() {
+    const rail = this.railEl
+    const thumb = this.railThumbEl
+    const list = this.clipListEl
+    if (!rail || !thumb || !list) return
+    const max = list.scrollHeight - list.clientHeight
+    if (max <= 0) {
+      // 内容不足一屏：隐藏滑杆
+      rail.style.opacity = "0"
+      rail.style.pointerEvents = "none"
+      this.railFrac = 0
+      return
+    }
+    rail.style.opacity = ""
+    rail.style.pointerEvents = ""
+    const frac = this.railActive
+      ? this.railFrac
+      : Math.max(0, Math.min(1, list.scrollTop / max))
+    this.railFrac = frac
+    const h = rail.clientHeight
+    const th = thumb.offsetHeight
+    const maxTop = Math.max(0, h - th)
+    this.railThumbY = Math.round(frac * maxTop)
+    thumb.style.transform = `translateY(${this.railThumbY}px)`
+    this.updateRailTag(frac)
+  }
+
+  private cancelRailPress() {
+    if (this.railPressTimer !== undefined) {
+      clearTimeout(this.railPressTimer)
+      this.railPressTimer = undefined
+    }
+  }
+
+  private beginRailDrag() {
+    this.railActive = true
+    this.playlistEl?.classList.add("is-rail-drag")
+    if (this.railHideTimer !== undefined) {
+      clearTimeout(this.railHideTimer)
+      this.railHideTimer = undefined
+    }
+    if (this.railTagEl) this.railTagEl.hidden = false
+    this.syncPlaylistRail()
+    this.updateRailTag(this.railFrac)
+  }
+
+  private onRailPointerDown = (e: PointerEvent) => {
+    const list = this.clipListEl
+    const rail = this.railEl
+    if (!list || !rail) return
+    if (list.scrollHeight - list.clientHeight <= 0) return
+    this.railDown = true
+    this.railStartY = e.clientY
+    this.railStartFrac = this.railFrac
+    try {
+      if (rail.setPointerCapture) rail.setPointerCapture(e.pointerId)
+    } catch {
+      /* 忽略 */
+    }
+    this.cancelRailPress()
+    this.railPressTimer = setTimeout(() => {
+      this.railPressTimer = undefined
+      if (!this.railActive) this.beginRailDrag()
+    }, 220)
+    if (e.cancelable) e.preventDefault()
+    e.stopPropagation()
+  }
+
+  private onRailPointerMove = (e: PointerEvent) => {
+    const rail = this.railEl
+    const list = this.clipListEl
+    if (!rail || !list || !this.railDown) return
+    if (!this.railActive) {
+      if (Math.abs(e.clientY - this.railStartY) > 5) {
+        this.cancelRailPress()
+        this.beginRailDrag()
+      } else {
+        return
+      }
+    }
+    if (e.cancelable) e.preventDefault()
+    const h = rail.clientHeight || 1
+    const max = list.scrollHeight - list.clientHeight
+    const frac = Math.max(
+      0,
+      Math.min(1, this.railStartFrac + (e.clientY - this.railStartY) / h)
+    )
+    this.railFrac = frac
+    list.scrollTop = frac * max
+    this.syncPlaylistRail()
+  }
+
+  private onRailPointerUp = (e: PointerEvent) => {
+    this.railDown = false
+    this.cancelRailPress()
+    const rail = this.railEl
+    if (rail && rail.releasePointerCapture) {
+      try {
+        rail.releasePointerCapture(e.pointerId)
+      } catch {
+        /* 忽略 */
+      }
+    }
+    if (!this.railActive) return
+    this.railActive = false
+    this.playlistEl?.classList.remove("is-rail-drag")
+    if (this.railTagEl) this.railTagEl.hidden = true
+    this.syncPlaylistRail()
+  }
+
+  private onClipListScroll = () => {
+    this.cancelClipLongPress()
+    this.syncPlaylistRail()
+  }
+
+  private playClipAt(idx: number) {
+    const timeline = this.timeline
+    const shot = timeline?.shots[idx]
+    if (!shot || !this.player) return
+    this.cancelDelay()
+    this.player.playClip(shot.startFrame, shot.startFrame + shot.frameCount)
+    this.syncPauseBtn()
+    this.clipActiveIndex = idx
+    this.syncClipItemClasses()
+  }
+
+  private enterClipSelect(idx: number) {
+    this.clipSelecting = true
+    this.clipSelected.add(idx)
+    this.renderClipList()
+    this.updateClipSelectUI()
+  }
+
+  private toggleClipSelect(idx: number) {
+    if (this.clipSelected.has(idx)) this.clipSelected.delete(idx)
+    else this.clipSelected.add(idx)
+    this.syncClipItemClasses()
+    this.updateClipSelectUI()
+  }
+
+  private onClipTabClick = (e: Event) => {
+    const btn = (e.target as HTMLElement)?.closest?.(".rp-tab") as HTMLElement | null
+    if (!btn) return
+    const owner = btn.getAttribute("data-owner") === "ai" ? "ai" : "player"
+    if (owner === this.clipOwner) return
+    this.clipOwner = owner
+    this.syncClipTabs()
+    this.renderClipList()
+  }
+
+  private onClipToggleClick = () => {
+    const el = this.playlistEl
+    if (!el) return
+    const collapsed = el.classList.toggle("is-collapsed")
+    if (this.playlistToggleBtn) {
+      this.playlistToggleBtn.textContent = collapsed ? "›" : "‹"
+      this.playlistToggleBtn.setAttribute(
+        "aria-label",
+        collapsed ? "展开片段列表" : "收起片段列表"
+      )
+    }
+  }
+
+  private cancelClipLongPress = () => {
+    if (this.clipLpTimer !== undefined) {
+      clearTimeout(this.clipLpTimer)
+      this.clipLpTimer = undefined
+    }
+    this.clipLpIdx = -1
+  }
+
+  private onClipListPointerDown = (e: PointerEvent) => {
+    if (this.clipSelecting) return
+    const item = (e.target as HTMLElement)?.closest?.(".rp-clip") as HTMLElement | null
+    if (!item) return
+    const idx = Number(item.getAttribute("data-idx"))
+    if (!Number.isFinite(idx)) return
+    this.clipLpFired = false
+    this.clipLpIdx = idx
+    this.clipLpStartX = e.clientX
+    this.clipLpStartY = e.clientY
+    if (this.clipLpTimer !== undefined) clearTimeout(this.clipLpTimer)
+    this.clipLpTimer = setTimeout(() => {
+      this.clipLpTimer = undefined
+      const target = this.clipLpIdx
+      this.clipLpIdx = -1
+      if (target < 0) return
+      this.clipLpFired = true
+      this.enterClipSelect(target)
+    }, 480)
+  }
+
+  private onClipListPointerMove = (e: PointerEvent) => {
+    if (this.clipLpTimer === undefined) return
+    if (
+      Math.hypot(e.clientX - this.clipLpStartX, e.clientY - this.clipLpStartY) > 10
+    ) {
+      this.cancelClipLongPress()
+    }
+  }
+
+  private onClipListPointerUp = () => {
+    if (this.clipLpTimer !== undefined) this.cancelClipLongPress()
+  }
+
+  private onClipListClick = (e: Event) => {
+    const item = (e.target as HTMLElement)?.closest?.(".rp-clip") as HTMLElement | null
+    if (!item) return
+    if (this.clipLpFired) {
+      this.clipLpFired = false
+      return
+    }
+    const idx = Number(item.getAttribute("data-idx"))
+    if (!Number.isFinite(idx)) return
+    if (this.clipSelecting) this.toggleClipSelect(idx)
+    else this.playClipAt(idx)
+  }
+
+  private onClipCancelClick = () => {
+    this.clipSelecting = false
+    this.clipSelected.clear()
+    this.updateClipSelectUI()
+    this.syncClipItemClasses()
+  }
+
+  private onClipExportClick = () => this.exportSelectedClips()
+
+  private showClipToast(msg: string, duration = 2200) {
+    if (this.clipToastTimer !== undefined) clearTimeout(this.clipToastTimer)
+    if (!this.clipToastEl) {
+      const el = document.createElement("div")
+      el.className = "replay-toast"
+      document.body.appendChild(el)
+      this.clipToastEl = el
+    }
+    const el = this.clipToastEl
+    el.textContent = msg
+    el.style.opacity = "1"
+    this.clipToastTimer = setTimeout(() => {
+      if (!this.clipToastEl) return
+      this.clipToastEl.style.opacity = "0"
+      this.clipToastTimer = setTimeout(() => {
+        this.clipToastEl?.remove()
+        this.clipToastEl = null
+        this.clipToastTimer = undefined
+      }, 260)
+    }, duration)
+  }
+
+  private exportSelectedClips() {
+    if (!this.timeline) return
+    const indices = [...this.clipSelected].sort((a, b) => a - b)
+    if (!indices.length) return
+    try {
+      const rule = this.container.rules?.rulename || "game"
+      const payload = buildReplayExport({
+        timeline: this.timeline,
+        init: this.init,
+        rule,
+        players: this.currentPlayers(),
+        ballMeta: collectBallMeta(this.container.table),
+        shotIndices: indices,
+        mode: "clips",
+      })
+      const ts = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)
+      const filename = `奥特曼的台球_回放片段_${rule}_${indices.length}杆_${ts}.json`
+      const saved = saveTextFile(
+        filename,
+        JSON.stringify(payload, null, 2),
+        "application/json"
+      )
+      const ok = saved.ok
+      this.showClipToast(
+        ok
+          ? `已导出 ${indices.length} 个片段到 ${saved.where}：${filename}`
+          : `导出失败${saved.error ? "：" + saved.error : ""}`,
+        3400
+      )
+      if (ok) {
+        this.clipSelecting = false
+        this.clipSelected.clear()
+        this.updateClipSelectUI()
+        this.syncClipItemClasses()
+        const hint = document.getElementById("rpHint")
+        if (hint) hint.style.visibility = "visible"
+      }
+    } catch (e) {
+      console.error("[replay] export clips failed:", e)
+      this.showClipToast("导出失败")
+    }
+  }
+
+  private positionPlaylist() {
+    const el = this.playlistEl
+    if (!el) return
+    let top = 64
+    const card = document.getElementById("scoreCard")
+    if (card) {
+      const r = card.getBoundingClientRect()
+      if (r.height > 0) top = Math.max(8, r.bottom + 8)
+    }
+    el.style.top = `${Math.round(top)}px`
+  }
+
+  private setupReplayPlaylist() {
+    const el = document.getElementById("replayPlaylist")
+    if (!el) return
+    this.playlistEl = el
+    el.removeAttribute("hidden")
+    el.classList.remove("is-collapsed")
+    this.clipListEl = document.getElementById("replayClipList")
+    this.clipTabsEl = el.querySelector(".rp-tabs") as HTMLElement | null
+    this.selectBarEl = document.getElementById("rpSelectBar")
+    this.selectCountEl = document.getElementById("rpSelectCount")
+    this.clipExportBtn = document.getElementById("rpExportBtn") as HTMLButtonElement | null
+    this.clipCancelBtn = document.getElementById("rpCancelBtn") as HTMLButtonElement | null
+    this.playlistToggleBtn = document.getElementById(
+      "replayPlaylistToggle"
+    ) as HTMLButtonElement | null
+    this.railEl = document.getElementById("replayPlaylistRail")
+    this.railThumbEl = document.getElementById("replayRailThumb")
+    this.railTagEl = document.getElementById("replayRailTag")
+    if (this.playlistToggleBtn) {
+      this.playlistToggleBtn.textContent = "‹"
+      this.playlistToggleBtn.setAttribute("aria-label", "收起片段列表")
+    }
+
+    if (this.clipTabsEl) this.clipTabsEl.addEventListener("click", this.onClipTabClick)
+    if (this.playlistToggleBtn) {
+      this.playlistToggleBtn.addEventListener("click", this.onClipToggleClick)
+    }
+    if (this.clipListEl) {
+      this.clipListEl.addEventListener("pointerdown", this.onClipListPointerDown)
+      this.clipListEl.addEventListener("pointermove", this.onClipListPointerMove)
+      this.clipListEl.addEventListener("pointerup", this.onClipListPointerUp)
+      this.clipListEl.addEventListener("pointercancel", this.onClipListPointerUp)
+      this.clipListEl.addEventListener("click", this.onClipListClick)
+      this.clipListEl.addEventListener("scroll", this.onClipListScroll, { passive: true })
+    }
+    if (this.railEl) {
+      this.railEl.addEventListener("pointerdown", this.onRailPointerDown)
+      this.railEl.addEventListener("pointermove", this.onRailPointerMove)
+      this.railEl.addEventListener("pointerup", this.onRailPointerUp)
+      this.railEl.addEventListener("pointercancel", this.onRailPointerUp)
+    }
+    if (this.clipExportBtn) this.clipExportBtn.addEventListener("click", this.onClipExportClick)
+    if (this.clipCancelBtn) this.clipCancelBtn.addEventListener("click", this.onClipCancelClick)
+    window.addEventListener("resize", this.playlistOnResize)
+
+    this.clipOwner = "player"
+    this.clipSelecting = false
+    this.clipSelected.clear()
+    this.clipActiveIndex = -1
+    this.positionPlaylist()
+    this.syncClipTabs()
+    this.updateClipSelectUI()
+    this.renderClipList()
+    this.syncActiveClip()
+    this.refreshPlaylistRail()
+  }
+
+  private teardownReplayPlaylist(restoreView: boolean) {
+    if (this.clipLpTimer !== undefined) {
+      clearTimeout(this.clipLpTimer)
+      this.clipLpTimer = undefined
+    }
+    this.clipLpIdx = -1
+    if (this.clipToastTimer !== undefined) {
+      clearTimeout(this.clipToastTimer)
+      this.clipToastTimer = undefined
+    }
+    if (this.clipToastEl) {
+      this.clipToastEl.remove()
+      this.clipToastEl = null
+    }
+    window.removeEventListener("resize", this.playlistOnResize)
+    if (this.clipTabsEl) this.clipTabsEl.removeEventListener("click", this.onClipTabClick)
+    if (this.playlistToggleBtn) {
+      this.playlistToggleBtn.removeEventListener("click", this.onClipToggleClick)
+      this.playlistToggleBtn = null
+    }
+    if (this.clipListEl) {
+      this.clipListEl.removeEventListener("pointerdown", this.onClipListPointerDown)
+      this.clipListEl.removeEventListener("pointermove", this.onClipListPointerMove)
+      this.clipListEl.removeEventListener("pointerup", this.onClipListPointerUp)
+      this.clipListEl.removeEventListener("pointercancel", this.onClipListPointerUp)
+      this.clipListEl.removeEventListener("click", this.onClipListClick)
+      this.clipListEl.removeEventListener("scroll", this.onClipListScroll)
+      this.clipListEl = null
+    }
+    this.cancelRailPress()
+    if (this.railHideTimer !== undefined) {
+      clearTimeout(this.railHideTimer)
+      this.railHideTimer = undefined
+    }
+    if (this.railEl) {
+      this.railEl.removeEventListener("pointerdown", this.onRailPointerDown)
+      this.railEl.removeEventListener("pointermove", this.onRailPointerMove)
+      this.railEl.removeEventListener("pointerup", this.onRailPointerUp)
+      this.railEl.removeEventListener("pointercancel", this.onRailPointerUp)
+    }
+    this.railEl = null
+    this.railThumbEl = null
+    this.railTagEl = null
+    this.railActive = false
+    this.railDown = false
+    if (this.playlistEl) this.playlistEl.classList.remove("is-rail-drag")
+    if (this.clipExportBtn) {
+      this.clipExportBtn.removeEventListener("click", this.onClipExportClick)
+      this.clipExportBtn = null
+    }
+    if (this.clipCancelBtn) {
+      this.clipCancelBtn.removeEventListener("click", this.onClipCancelClick)
+      this.clipCancelBtn = null
+    }
+    this.clipTabsEl = null
+    this.selectBarEl = null
+    this.selectCountEl = null
+    if (this.playlistEl) {
+      if (restoreView) this.playlistEl.setAttribute("hidden", "")
+      this.playlistEl = null
+    }
+    this.clipSelecting = false
+    this.clipSelected.clear()
+    this.clipActiveIndex = -1
+  }
+
   private setupReplayFreeCam() {
     if (this.freeCamBound) return
     const el = this.container.view.canvas
@@ -669,6 +1367,7 @@ export class Replay extends ControllerBase {
 
     const bar = document.getElementById("replaySeekBar")
     if (bar && restoreView) bar.setAttribute("hidden", "")
+    this.teardownReplayPlaylist(restoreView)
     if (this.seekEl) {
       this.seekEl.removeEventListener("pointerdown", this.onSeekStart)
       this.seekEl.removeEventListener("pointerup", this.onSeekEnd)
@@ -799,6 +1498,7 @@ export class Replay extends ControllerBase {
     if (this.diagram) this.container.view.camera.forceMode(this.container.view.camera.topView)
     else this.container.view.camera.forceFreeView()
     this.setupReplaySeek()
+    this.setupReplayPlaylist()
     this.setupReplayFreeCam()
     return this
   }

@@ -61,8 +61,9 @@ body.replay-mode #menu {
     max(26px, env(safe-area-inset-right, 16px))
     calc(var(--cn-safe-bottom, 0px) + var(--vv-bottom, 0px))
     max(2px, env(safe-area-inset-left, 2px));
-  /* v1.2.32：高度增加 --vv-bottom，避让 iOS Safari / WebView 底部工具栏 overlay */
-  height: calc(70px + var(--cn-safe-bottom, 0px) + var(--vv-bottom, 0px));
+  /* v1.2.32：高度增加 --vv-bottom，避让 iOS Safari / WebView 底部工具栏 overlay
+     v2.0.20：主高度 70px → 60px（温和档，让更多球台视野）；安全区叠加不变 */
+  height: calc(60px + var(--cn-safe-bottom, 0px) + var(--vv-bottom, 0px));
   width: 100%;
   box-sizing: border-box;
   position: relative;
@@ -84,7 +85,8 @@ body.replay-mode #menu {
   gap: 3px;
   padding: 0;
   width: 100%;
-  height: 70px;
+  /* v2.0.20：70px → 60px，与 .panel 同步 */
+  height: 60px;
   flex: 1 1 auto;
   box-sizing: border-box;
 }
@@ -93,7 +95,8 @@ body.replay-mode #menu {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 70px;
+  /* v2.0.20：70px → 60px，与 .panel 同步 */
+  height: 60px;
   box-sizing: border-box;
   border-radius: 12px;
   position: relative;
@@ -266,8 +269,9 @@ body.replay-mode #menu {
   left: max(8px, env(safe-area-inset-left, 8px));
   right: auto;
   transform: none;
-  /* 紧贴底部栏上方（底部栏高 70px + 底部安全区 + iOS 工具栏高度），不再用 100% 相对按钮 */
-  bottom: calc(70px + var(--cn-safe-bottom, 0px) + var(--vv-bottom, 0px) + 12px);
+  /* 紧贴底部栏上方（底部栏高 60px + 底部安全区 + iOS 工具栏高度），不再用 100% 相对按钮
+     v2.0.20：底栏 70→60px，弹窗锚点同步下移贴合 */
+  bottom: calc(60px + var(--cn-safe-bottom, 0px) + var(--vv-bottom, 0px) + 12px);
   width: 256px;
   /* 极窄屏兜底：弹窗宽度不超过视口，避免右缘溢出 */
   max-width: calc(100vw - 16px);
@@ -450,8 +454,9 @@ body.replay-mode #menu {
   /* v1.1.61：高度 56px → 70px，与底部栏按钮（.seg-trigger/#camera，填满 70px 段高）
      的金色边框上下边对齐。powerSliderContainer 默认 content-box，2px 金边使 border-box=74px，
      在 70px 段内居中 → 上下各溢出 2px，与按钮（同样是 content-box + 2px 边、居中溢出 2px）
-     的金色边框范围完全一致，不再上下内缩 ~7px。 */
-  height: 70px;
+     的金色边框范围完全一致，不再上下内缩 ~7px。
+     v2.0.20：底栏 70→60px，胶囊同步 70→60px，与按钮/段高继续对齐（同为 content-box+2px 边）。 */
+  height: 60px;
   margin: 0;
   position: relative;
   display: flex;
@@ -960,14 +965,15 @@ body.replay-mode #menu {
 
 /* ---------- 8. 小屏 / 横屏微调 ---------- */
 @media (orientation: landscape) and (max-height: 500px) {
+  /* v2.0.20：横屏矮屏 58px → 50px（与竖屏温和档同步收窄） */
   .panel {
-    height: calc(58px + var(--cn-safe-bottom, 0px) + var(--vv-bottom, 0px));
+    height: calc(50px + var(--cn-safe-bottom, 0px) + var(--vv-bottom, 0px));
   }
   .bottom-bar {
-    height: 58px;
+    height: 50px;
   }
   .bb-seg {
-    height: 58px;
+    height: 50px;
   }
   /* v1.1.37：横屏矮屏也同步缩小 123 按钮，从 clamp(72px,11vw,92px) → clamp(52px,7.5vw,68px) */
   .bb-seg-cuehit,
@@ -993,8 +999,9 @@ body.replay-mode #menu {
    v1.1.50：右内边距 4→0，黄色 track 彻底撑到容器最右缘，消除右侧白色空白带 */
   .bb-seg-power .powerSliderContainer {
     /* v1.1.61：横屏矮屏段 .bb-seg 高为 58px（见上方 .bb-seg 规则），
-       力度条同步 48px → 58px，保证金色边框上下与按钮对齐（逻辑同默认段）。 */
-    height: 58px;
+       力度条同步 48px → 58px，保证金色边框上下与按钮对齐（逻辑同默认段）。
+       v2.0.20：横屏 .bb-seg 已降到 50px，胶囊同步 58→50px。 */
+    height: 50px;
     padding: 0 0 0 12px;
     gap: 4px;
   }

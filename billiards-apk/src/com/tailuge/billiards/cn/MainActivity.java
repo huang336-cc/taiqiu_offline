@@ -2,7 +2,10 @@ package com.tailuge.billiards.cn;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.res.AssetManager;
+import android.net.Uri;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.View;
@@ -24,6 +27,13 @@ public class MainActivity extends Activity {
     private LanBridge lanBridge;
     /** v1.15.0：内容热更新（页面侧 window.__upd），负责增量下载与目录切换 */
     private HotUpdater hotUpdater;
+    /** v2.0.36：导出文本文件（页面侧 window.__save），解决 WebView 吞掉 Blob 下载 */
+    private FileBridge fileBridge;
+    /** v2.0.36：<input type=file> 的系统文件选择回调 */
+    private android.webkit.ValueCallback<Uri[]> pendingFileChooser = null;
+    private static final int REQUEST_FILE_CHOOSER = 43117;
+    /** v2.0.37：文件选择期间临时切竖屏（横屏下系统文件选择器极难用），选完恢复横屏 */
+    private boolean restoreOrientationPending = false;
     /** v1.8.8：返回键连按节流（evaluateJavascript 回执是异步的，避免叠加后退） */
     private long lastBackAt = 0L;
 
@@ -97,7 +107,9 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);      // 已改走虚拟域名，不再需要 file 访问
-        s.setAllowContentAccess(false);
+        // v2.0.36：必须允许 content:// —— 导入回放时文件选择器返回的是 content Uri，
+        // 关掉会导致选完文件页面侧读不到内容。
+        s.setAllowContentAccess(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         // v1.3.7：让 WebView 以设备物理宽度布局（铺满宽度），并禁用「总览缩放」，
         // 配合页面 JS 实测 innerHeight 写入 --vh，使主菜单精确铺满整屏。
@@ -128,6 +140,10 @@ public class MainActivity extends Activity {
         // 的差异文件，下次启动自动生效 —— 不再需要用户下载 30MB 的 APK 覆盖安装。
         hotUpdater = new HotUpdater(this, webView);
         webView.addJavascriptInterface(hotUpdater, "__upd");
+
+        // v2.0.36：导出文件保存桥（写入系统「下载」目录并返回路径给页面提示）。
+        fileBridge = new FileBridge(this);
+        webView.addJavascriptInterface(fileBridge, "__save");
 
         webView.setWebViewClient(new WebViewClient() {
 
@@ -234,6 +250,38 @@ public class MainActivity extends Activity {
                     "[" + cm.messageLevel() + "] " + cm.sourceId()
                     + ":" + cm.lineNumber() + " " + cm.message());
                 return true;
+            }
+
+            // v2.0.36：支持页面 <input type=file> —— 导入回放的文件选择器。
+            // 此前壳里没实现 onShowFileChooser，点「导入回放」完全没反应。
+            @Override
+            public boolean onShowFileChooser(WebView view,
+                                             android.webkit.ValueCallback<Uri[]> filePathCallback,
+                                             FileChooserParams fileChooserParams) {
+                if (pendingFileChooser != null) {
+                    try { pendingFileChooser.onReceiveValue(null); } catch (Throwable ignored) {}
+                }
+                pendingFileChooser = filePathCallback;
+                // v2.0.37：系统文件选择器在横屏下可用性很差（截图中列表被压扁），
+                // 打开前临时切到竖屏，选完在 onActivityResult / onResume 恢复横屏。
+                try {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    restoreOrientationPending = true;
+                } catch (Throwable ignored) {}
+                try {
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    startActivityForResult(Intent.createChooser(intent, "选择回放文件"), REQUEST_FILE_CHOOSER);
+                    return true;
+                } catch (Throwable t) {
+                    pendingFileChooser = null;
+                    restoreGameOrientation();
+                    if (filePathCallback != null) {
+                        try { filePathCallback.onReceiveValue(null); } catch (Throwable ignored) {}
+                    }
+                    return false;
+                }
             }
         });
 
@@ -369,6 +417,33 @@ public class MainActivity extends Activity {
         );
     }
 
+    /** v2.0.37：文件选择结束后恢复游戏横屏（sensorLandscape） */
+    private void restoreGameOrientation() {
+        if (!restoreOrientationPending) return;
+        restoreOrientationPending = false;
+        try {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        } catch (Throwable ignored) {}
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQUEST_FILE_CHOOSER) {
+            restoreGameOrientation();
+            Uri[] results = null;
+            if (resultCode == RESULT_OK && data != null) {
+                Uri uri = data.getData();
+                if (uri != null) results = new Uri[]{uri};
+            }
+            if (pendingFileChooser != null) {
+                try { pendingFileChooser.onReceiveValue(results); } catch (Throwable ignored) {}
+                pendingFileChooser = null;
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
     @Override
     public void onBackPressed() {
         if (webView == null) {
@@ -494,6 +569,9 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         applyImmersive();
+        // v2.0.37：兜底 —— 用户若通过返回键等方式离开文件选择器且没走到 onActivityResult，
+        // 回来时也要把横屏锁回去，避免整个游戏卡在竖屏。
+        restoreGameOrientation();
         // v1.23.2：清理已安装成功的 APK；若刚从「安装未知应用」授权页返回，
         // 会自动继续调起系统安装。
         if (hotUpdater != null) {

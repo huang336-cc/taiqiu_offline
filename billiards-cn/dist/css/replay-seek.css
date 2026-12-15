@@ -280,21 +280,28 @@
 .replay-snap {
   position: absolute;
   top: 50%;
-  /* v1.2.22：吸附点同步缩小
-     v1.15.4：7 → 11px。7px 的圆点在手机上既看不清也点不准（用户反馈
-     「判定困难」），加粗到 11px 并保留 40px 的隐形点击热区。 */
-  width: 11px;
-  height: 11px;
-  margin-left: -5.5px;
-  margin-top: -5.5px;
+  /* v2.0.36：标记缩小到 7px（不再遮挡轨道与滑块），命中热区仍在 ::after 里保持 24px；
+     拖动经过 8px 范围内会磁吸到该帧并点亮发光。 */
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  margin-top: -3.5px;
   border-radius: 50%;
   background: #ff5a3c;
-  box-shadow: 0 0 7px rgba(255, 90, 60, 0.95);
+  box-shadow: 0 0 4px rgba(255, 90, 60, 0.9);
+  transform: scale(1);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
   /* v1.10.0：父层 pointer-events:none 只负责不挡拖动，圆点自身恢复可点击，
      用于「点进球时刻跳转」。伪元素扩大热区，避免 7px 难点。 */
   pointer-events: auto;
   cursor: pointer;
   touch-action: manipulation;
+}
+/* v2.0.36：进度条拖动吸附到标记时的高亮态 */
+.replay-snap.is-snap {
+  transform: scale(1.65);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35), 0 0 10px rgba(255, 160, 80, 0.95);
+  z-index: 4;
 }
 .replay-snap::after {
   content: "";

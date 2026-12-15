@@ -173,6 +173,61 @@ export const CLEAR_MIN = 0.6
 export const CLEAR_MAX = 1.45
 
 /**
+ * v2.0.31：开放球台（未分花色）的「已进球花色」优势系数。
+ *
+ * 场景（用户 2026-12-15 反馈）：8 球玩家开球进了全色一颗 → 全色剩 6、
+ * 花色剩 7，续杆未进换手 AI。此时球台开放，打进**剩得更少的那组**（即
+ * 开球已进球的花色）就能更早定色、更快清台打黑 8 —— 这是明显的策略优势。
+ * 但旧的 rankPlans 排序键只有几何难度 + 走位，走位还会把 AI 引向**球多**
+ * 的一侧（球群重心在那边），恰好与正确策略相反：AI 明明该打全色，却去瞄
+ * 花色。用户反复报「AI 不打已进球花色」根源就在这里——不是花色过滤 bug
+ * （validTargetBalls 开放台已返回全部 14 颗），而是选球评分缺了数量维度。
+ *
+ * 本函数返回一个**乘性系数**，接入 rankPlans 的 offenseScore：
+ *   · 仅八球、开放球台（targets 同时含全色与花色）生效；已分球台恒返回 1，
+ *     零回归（不影响分色后的正常选球）。
+ *   · 剩得更少的一组 = 已进球花色 = 优势组 → 系数 > 1；另一组轻微 < 1。
+ *   · 数量差越大，优势越明显，但封顶，避免为了「数量」去搏明显打不进的球。
+ *   · 高难度候选（`difficulty > 0.7`）不给加成 —— 数量优势不能凌驾于
+ *     「这一杆根本打不进」的物理事实之上。
+ *
+ * 与 clearanceFactor 一样做成系数而非绝对分，保证 rankPlans 多次重算
+ * offenseScore 时偏好不会被覆盖。
+ */
+export function openTableGroupFactor(
+  c: OffenseCandidate,
+  dctx: DecisionContext
+): number {
+  if (dctx.ruleName !== "eightball") return 1
+  const label = c.ball.label ?? 0
+  const cIsSolid = label >= 1 && label <= 7
+  const cIsStripe = label >= 9 && label <= 15
+  if (!cIsSolid && !cIsStripe) return 1
+
+  // 统计开放球台上两组剩余数（黑 8 不计）
+  let solids = 0
+  let stripes = 0
+  for (const b of dctx.targets) {
+    const l = b.label ?? 0
+    if (l >= 1 && l <= 7) solids++
+    else if (l >= 9 && l <= 15) stripes++
+  }
+  // 已分球台（只剩一组）或数量相同 → 无偏好
+  if (solids === 0 || stripes === 0 || solids === stripes) return 1
+
+  const advantageSolid = solids < stripes
+  const cIsAdvantage = advantageSolid ? cIsSolid : cIsStripe
+  // 高难度球不享加成：数量优势不能凌驾于「这一杆打不进」
+  if (cIsAdvantage && c.difficulty > 0.7) return 1
+
+  const diff = Math.abs(solids - stripes)
+  // 优势组上调（diff≥1 起 +0.30，封顶 +0.42），劣势组轻微下调 0.88。
+  // 双向调节让「优势组 vs 劣势组」的比值足够压过球群重心带来的走位偏好。
+  if (cIsAdvantage) return 1 + Math.min(0.42, 0.30 + 0.06 * (diff - 1))
+  return 0.88
+}
+
+/**
  * 清台顺序的整体评分（供排序键使用）。
  *
  *   score = offenseScore × (0.75 + 0.25 × priority)

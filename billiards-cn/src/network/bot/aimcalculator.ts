@@ -1,7 +1,7 @@
 import { Vector3 } from "three"
 import { HitEvent } from "../../events/hitevent"
 import { Table } from "../../model/table"
-import { offCenterLimit, R } from "../../model/physics/constants"
+import { R } from "../../model/physics/constants"
 import { atan2 } from "../../utils/utils"
 import { Pocket } from "../../model/physics/pocket"
 import { PocketGeometry } from "../../view/pocketgeometry"
@@ -205,7 +205,18 @@ export class AimCalculator {
       atan2(lineTo.y, lineTo.x) +
       (noise > 0 ? (Math.random() - 0.5) * noise * this.noiseScale : 0)
     aim.power = power
-    aim.offset = spinOffset
+    // v2.0.32（反复复发的高杆残留根因）：这里原本是 `aim.offset = spinOffset`
+    // ——**引用赋值**，把 cue.aim.offset 换成外部传进来的全新 Vector3 对象。
+    // BotEventHandler 与玩家共用同一个 Container/Table/Cue（见 botrelay.ts），
+    // 于是 bot 每杆决策要做几十次 generateShot 试打，每次都把**玩家 cue 的**
+    // offset 引用换成一个带杆法的新对象；而所有跨回合复位（resetSpinForNewTurn
+    // 等）用的是 `cue.aim.offset.set(0,0,0)`，只作用于「当时那个」对象引用。
+    // 一旦复位发生在试打之前、试打又把引用换成带高杆的新对象，玩家下一回合
+    // 就直接带着 bot 试打的高杆出杆 —— 这正是「上一杆高杆，下一杆没碰控件
+    // 仍是高杆、反复改反复犯」的打地鼠根源。
+    // 改成 copy() 保留 offset 对象身份：试打只改值不换引用，任何一处清零都能
+    // 稳定命中同一对象；值与行为完全等价（generateShot 后续仍读 aim.offset）。
+    aim.offset.copy(spinOffset)
     // v1.3.91：抬杆角（扎杆）。噪声只加在扎杆场景，普通杆保持精确 0。
     aim.elevation =
       elevation +

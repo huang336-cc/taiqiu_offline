@@ -312,3 +312,17 @@ html[data-sc-layout="bar"] body .score-card .sc-player,
 html[data-sc-layout="bar"] body .score-card .sc-player.is-active {
   box-shadow: none !important;
 }
+
+/* ==========================================================================
+   v2.0.20：底栏顶部装饰线统一隐藏
+   --------------------------------------------------------------------------
+   用户反馈底部操作栏上沿有一条虚线。该线是上面 5 套主题各自的
+   `.panel::before` 顶装饰（felt/midnight 是 repeating-linear-gradient 虚线，
+   ivory/mist/abyss 是实线/渐变），跨主题统一去掉，避免切主题后又出现。
+   只隐藏伪元素，底栏自身 1px 实线边界（index.css / ui-theme-play.css 的
+   .panel border-top）保留，底栏仍有清晰上边界。
+   !important 保证压过上面所有 html[data-ui-theme] 高特异性主题规则。
+   ========================================================================== */
+html body .panel::before {
+  display: none !important;
+}

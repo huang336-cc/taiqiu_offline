@@ -118,6 +118,7 @@ import { planBreak } from "../decision/breaker"
 import {
   rankClearance,
   clearanceFactorOf,
+  openTableGroupFactor,
 } from "../decision/clearance"
 import { BreakPlan } from "../decision/breaker"
 import { planBreakout } from "../decision/breakout"
@@ -495,12 +496,20 @@ export class Professional extends TheFarJaw {
        */
       if (breakPlan) {
         const bBudget = errorBudget(dctx, 0.35, "break", false)
+        /**
+         * v2.0.33（用户实证 + 克隆台 A/B 确认的根因）：这里曾把击球点写死成
+         * Vector3(0,0,0)（中杆）——满力中杆撞堆后母球停住/回缩，动能无法持续
+         * 压进球堆，观感就是「AI 开球撞不散、不进球」。改用手从 breakPlan.spin
+         * 带出的高杆跟进（offset.y≈+0.4）：24 局 A/B 实测散开 +28.6%、
+         * 进球 0.21→1.25，且母球落袋不增加。玩家「高杆力度拉满就能开散」的
+         * 体验由此对齐。试打 probeBreak 也用同一 spin，评估与执行不再分叉。
+         */
         const bHit = calculator.generateShot(
           context.table,
           bBudget.aimNoise,
           jitterPower(breakPlan.power, bBudget.powerJitter),
           breakPlan.aimPoint,
-          new Vector3(0, 0, 0)
+          breakPlan.spin
         )
         this.lastBreakPlan = breakPlan
         this.lastShotPath = "break"
@@ -1255,6 +1264,7 @@ export class Professional extends TheFarJaw {
       // offenseScore 时若直接覆盖成绝对值，清台顺序会被整个抹掉。
       ;(c as OffenseCandidate & { offenseScore: number }).offenseScore =
         this.clearanceFactor(c) *
+        openTableGroupFactor(c, dctx) *
         (1 - c.difficulty) *
         value *
         (1 - 0.5 * penalty)
@@ -1286,8 +1296,12 @@ export class Professional extends TheFarJaw {
         // 走位质量直接调制收益：质量 0.05（停死）→ 打 7 折；
         // 质量 1（随便打）→ 满额。这样「好进但走死」的球会被压下去。
         // 同样保留清台顺序系数（clearanceFactor）。
+        // 花色优势系数已经包含在 score(c)（上一轮 offenseScore）里，这里不再
+        // 重复乘，避免系数被平方放大；走位前瞻只负责用质量调制。
         ;(c as OffenseCandidate & { offenseScore: number }).offenseScore =
-          this.clearanceFactor(c) * score(c) * (0.7 + 0.3 * plan.quality)
+          this.clearanceFactor(c) *
+          score(c) *
+          (0.7 + 0.3 * plan.quality)
         ;(c as OffenseCandidate & { positionQuality: number }).positionQuality =
           plan.quality
       }

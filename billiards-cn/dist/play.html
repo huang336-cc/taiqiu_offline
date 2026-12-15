@@ -133,22 +133,24 @@
     <link rel="stylesheet" type="text/css" href="css/wood.css" />
     <link rel="stylesheet" type="text/css" href="css/ingame-cn.css" />
     <!-- v1.1.16: 底部栏改版 + 设置按钮右上角 -->
-    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=2.0.9" />
+    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=2.0.20" />
     <!-- v2.0.0：自由训练工具条（仅训练模式生效，样式自带显示条件） -->
     <link rel="stylesheet" type="text/css" href="css/training.css?v=2.0.4" />
     <!-- v1.1.18: 顶部计分板卡片（参考图2） -->
     <link rel="stylesheet" type="text/css" href="css/scoreboard-v2.css?v=1.14.2" />
     <!-- v1.2.9 #F5：回放进度条（可滑动 + 进球吸附点） -->
-    <link rel="stylesheet" type="text/css" href="css/replay-seek.css?v=1.20.3" />
+    <link rel="stylesheet" type="text/css" href="css/replay-seek.css?v=2.1.0" />
+    <!-- v2.0.35：回放左侧击球片段播放列表（跟随 UI 主题） -->
+    <link rel="stylesheet" type="text/css" href="css/replay-playlist.css?v=2.1.0" />
     <!-- v1.8.7 统一主题 token：最后引入以覆盖 notification.css 等的中性色默认值。
          纯变量层，不含任何布局规则，不会重染球台 3D 场景。 -->
     <link rel="stylesheet" type="text/css" href="css/theme-tokens.css" />
     <!-- v1.8.8：游戏内操作区（底部栏 / 比分卡 / 齿轮 / 回放条）主题落地 -->
-    <link rel="stylesheet" type="text/css" href="css/ui-theme-play.css?v=1.20.3" />
+    <link rel="stylesheet" type="text/css" href="css/ui-theme-play.css?v=2.0.24" />
     <!-- v1.23.20：局内主题深层表达（签名母题 / 轮廓语言 / 装饰纹理） -->
-    <link rel="stylesheet" type="text/css" href="css/theme-play-deep.css?v=1.23.19" />
+    <link rel="stylesheet" type="text/css" href="css/theme-play-deep.css?v=2.0.20" />
     <!-- v1.23.23：比分栏结构深化（主题化顶栏 / 中央分隔 / 球槽轨道 / 系列赛缎带） -->
-    <link rel="stylesheet" type="text/css" href="css/theme-scoreboard.css?v=2.0.13" />
+    <link rel="stylesheet" type="text/css" href="css/theme-scoreboard.css?v=2.0.34" />
   </head>
 
   <body>
@@ -376,10 +378,14 @@
           <div class="sc-player-balls" id="p2Balls"></div>
         </div>
       </div>
-      <!-- v1.3.66：系列赛总比分行（仅人机对战显示）。开局即展示「你 0 : 0 电脑」，
-           随每局结算累加，方便玩家随时看到整轮系列赛的总比分。 -->
-      <div class="sc-series" id="scSeries" hidden></div>
+      <!-- v2.0.26 底部信息行：左=难度胶囊 / 中=系列赛比分 / 右=时间。
+           三版式（classic/bar/rail）统一此布局。难度从对手名括号中拆出，
+           由 hud.ts 写入 #scDiff；系列赛/时间保持各自 id 与 JS 写入逻辑不变。 -->
       <div class="sc-meta" id="scMeta">
+        <span class="sc-diff" id="scDiff" hidden></span>
+        <!-- 系列赛总比分行（仅人机对战显示，v2.0.27 起只显示纯数字如「2 : 1」，
+             加粗大字，由 hud.ts 写入；打完一局后才出现）。 -->
+        <div class="sc-series" id="scSeries" hidden></div>
         <div class="sc-time" id="scTime">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
@@ -424,6 +430,31 @@
       <!-- v1.5.4（#70）：删除「视角切换（固定/俯视）」按钮 —— 回放改为自由视角，
            直接在画面上拖动即可转向、双指捏合/滚轮缩放，不需要按钮切换。 -->
     </div>
+
+    <!-- v2.0.35：回放模式左侧「击球片段播放列表」：每杆独立成片段，
+         顶部切换玩家/对手，点击播放本杆，长按进入多选导出。 -->
+    <aside id="replayPlaylist" class="replay-playlist" hidden aria-label="回放片段列表">
+      <div class="rp-head">
+        <div class="rp-tabs" role="tablist" aria-label="切换击球方">
+          <button type="button" class="rp-tab is-active" data-owner="player" role="tab" aria-selected="true">玩家</button>
+          <button type="button" class="rp-tab" data-owner="ai" role="tab" aria-selected="false">对手</button>
+        </div>
+        <button type="button" class="rp-toggle" id="replayPlaylistToggle" aria-label="收起片段列表" title="收起/展开">‹</button>
+      </div>
+      <div class="rp-select-bar" id="rpSelectBar" hidden>
+        <span class="rp-select-count" id="rpSelectCount">已选 0</span>
+        <button type="button" class="rp-btn rp-export" id="rpExportBtn" disabled>导出</button>
+        <button type="button" class="rp-btn rp-cancel" id="rpCancelBtn">取消</button>
+      </div>
+      <div class="rp-hint" id="rpHint">长按片段可多选导出</div>
+      <div class="rp-list" id="replayClipList"></div>
+      <!-- v2.1.0：左侧列表迷你滑杆（默认很细不挡视野；长按/拖动变大后可快速滑动定位片段） -->
+      <div class="rp-rail" id="replayPlaylistRail" aria-hidden="true">
+        <div class="rp-rail-track"></div>
+        <div class="rp-rail-thumb" id="replayRailThumb"></div>
+        <div class="rp-rail-tag" id="replayRailTag" hidden>第 1 杆</div>
+      </div>
+    </aside>
 
     <!-- v1.14.2：退出回放按钮移出进度条，改挂 body 顶层、固定在右上角。
          （进度条带 backdrop-filter，会在内部形成包含块，子元素 position:fixed
@@ -486,7 +517,7 @@
     <script defer src="three_examples.js"></script>
     <!-- v1.14.3：index.js 无 Cache-Control，浏览器会按 Last-Modified 启发式缓存；
          带版本参数强制换 URL，避免更新后仍跑旧包 -->
-    <script defer src="index.js?v=2.0.13"></script>
+    <script defer src="index.js?v=2.1.0"></script>
     <script defer src="back-confirm-cn.js"></script>
 
     <!-- v1.8.8：系统返回键的**兜底实现**。
@@ -684,36 +715,30 @@
           }
         }
 
-        // 比分栏标签由 hud.ts 在运行时写入（含电脑难度如「电脑(稳健)」）。
-        // play.html 这里仅做语言兜底：hud 已写入带难度括号的名字时不整段覆盖，
-        // 只把「电脑/稳健/激进/专业」四个词按当前语言替换（v1.21.3）。
+        // 比分栏标签由 hud.ts 在运行时写入。
+        // v2.0.26：难度括号已从对手名拆到独立胶囊 #scDiff，
+        // 所以这里 p2 只写主体名，难度词单独在胶囊里按语言替换。
         function applyScoreLabels(l) {
           var p1 = document.getElementById("scP1Label")
           var p2 = document.getElementById("scP2Label")
+          var diff = document.getElementById("scDiff")
           var isBot = /[?&]bot=/.test(location.search)
           if (p1) p1.textContent = l === "en" ? "You" : "玩家"
           if (p2) {
-            // v1.3.49：避免把「电脑(稳健)/电脑(激进)/电脑(专业)」覆盖回「电脑」
-            var cur = p2.textContent || ""
-            if (cur.indexOf("(") >= 0) {
-              // v1.21.3：难度括号翻译。中英来回切时按词替换，不丢难度信息。
-              if (l === "en") {
-                p2.textContent = cur
-                  .replace("电脑", "CPU")
-                  .replace("稳健", "Steady")
-                  .replace("激进", "Aggressive")
-                  .replace("专业", "Pro")
-              } else {
-                p2.textContent = cur
-                  .replace("CPU", "电脑")
-                  .replace("Steady", "稳健")
-                  .replace("Aggressive", "激进")
-                  .replace("Pro", "专业")
-              }
-              return
-            }
             p2.textContent =
               l === "en" ? (isBot ? "CPU" : "Opponent") : isBot ? "电脑" : "对手"
+          }
+          if (diff && diff.textContent) {
+            // v2.0.29：按“目标语言 l”单向翻译（不能用双向表——那会让中文环境
+            // 把「难度:专业」反向翻成「Level:Pro」）。中文只认英文词转回中文，
+            // 英文只认中文词转英文；本就符合目标语言的词保持不变。
+            var d = diff.textContent.trim()
+            var toEn = { "难度": "Level", "稳健": "Steady", "激进": "Aggressive", "专业": "Pro" }
+            var toZh = { "Level": "难度", "Steady": "稳健", "Aggressive": "激进", "Pro": "专业" }
+            var pair = l === "en" ? toEn : toZh
+            diff.textContent = d.replace(/难度|Level|稳健|Steady|激进|Aggressive|专业|Pro/g, function (m) {
+              return pair[m] || m
+            })
           }
         }
 

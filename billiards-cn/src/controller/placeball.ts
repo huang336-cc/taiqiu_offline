@@ -49,8 +49,19 @@ export class PlaceBall extends ControllerBase {
     this.container.table.cue.showHelper(false)
     this.container.table.cue.moveTo(this.container.table.cueball.pos)
     this.container.table.cue.aimInputs.setButtonText(t("placeBallButton"))
-    // v1.8.12：摆球阶段不清零击球点 —— 用户可能在进入摆球前就设好了打点，
-    // 整个摆球流程（进入 + 确认）都保留，直到 confirm 后的 Aim 继续保留。
+    // v2.0.32（反复复发的高杆残留闭环）：高杆击球极易让白球跟进落袋犯规，
+    // 犯规后下一轮就是自由球摆球（本控制器）。旧代码「进入摆球不清零击球点」
+    // + 摆球确认 `new Aim(container, true)` 保留击球点，于是上一杆的高杆一路
+    // 保留到下一杆 —— 玩家没碰打点直接出杆却仍是高杆，反复改反复犯。
+    // 修法：进入摆球阶段先把打点/抬杆清回中杆基准，让摆球从干净状态开始；
+    // 玩家若确实想在摆球阶段设打点，进入后照常可以拖（v1.8.12 的能力不丢）。
+    // 这样「上一杆残留」与「本轮主动设置」被明确区分。
+    const cueAim = this.container.table.cue.aim
+    if (cueAim.offset.x !== 0 || cueAim.offset.y !== 0) cueAim.offset.set(0, 0, 0)
+    if (cueAim.elevation !== 0) cueAim.elevation = 0
+    this.container.table.cue.updateAimInput()
+    // setDisabled(false, true) 的 skipSpinReset=true 保证上一步的清零不被
+    // 通用复位逻辑重复处理，同时保留摆球阶段后续可自由设点的能力。
     this.container.table.cue.aimInputs.setDisabled(false, true)
     this.addTableClickListener()
     if (!this.container.rules.allowsPlaceBall()) {

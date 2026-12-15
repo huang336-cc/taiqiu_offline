@@ -14,6 +14,12 @@ export class Hud {
   private readonly p2PlayerEl: HTMLElement | null
   private readonly p1LabelEl: HTMLElement | null
   private readonly p2LabelEl: HTMLElement | null
+  /**
+   * v2.0.26：对手难度胶囊（比分栏底部左侧）。
+   * 难度文字（如「专业」/「Pro」）从对手名括号中拆出单独显示，
+   * 使 #scP2Label 只保留「电脑/对手」主体，不再把「(专业)」挤在旁边。
+   */
+  private readonly scDiffEl: HTMLElement | null
   private readonly p1BallsEl: HTMLElement | null
   private readonly p2BallsEl: HTMLElement | null
   /** 系列赛总比分行（仅人机对战显示）：「系列赛 你 X : Y 电脑」 */
@@ -60,6 +66,7 @@ export class Hud {
     this.p2PlayerEl = document.querySelector<HTMLElement>(".sc-player[data-player='2']")
     this.p1LabelEl = id("scP1Label")
     this.p2LabelEl = id("scP2Label")
+    this.scDiffEl = id("scDiff")
     this.p1BallsEl = id("p1Balls")
     this.p2BallsEl = id("p2Balls")
 
@@ -93,16 +100,14 @@ export class Hud {
       return false
     })()
     if (this.p1LabelEl) this.p1LabelEl.textContent = isEn ? "You" : "玩家"
-    if (this.p2LabelEl) {
-      // 比分栏 p2 名字由 updateScoreHud → orderedNamesForHud().p2Name
-      // （即 Session.opponentName）决定，此处仅作构造时的初始值；
-      // 难度已随 opponentName 写入「电脑(稳健)」等格式（见 BrowserContainer）。
-      if (Session.isBotMode()) {
-        this.p2LabelEl.textContent =
-          Session.getInstance().opponentName ?? (isEn ? "CPU" : "电脑")
-      } else {
-        this.p2LabelEl.textContent = isEn ? "Opponent" : "对手"
-      }
+    // v2.0.26：对手名里的难度括号拆到胶囊单独显示，label 只留主体名。
+    // 比分栏 p2 名字最终由 updateScoreHud → orderedNamesForHud().p2Name 覆盖。
+    if (Session.isBotMode()) {
+      this.setOpponentName(
+        Session.getInstance().opponentName ?? (isEn ? "CPU" : "电脑")
+      )
+    } else {
+      this.setOpponentName(isEn ? "Opponent" : "对手")
     }
 
     // 训练模式 → body.train-mode（CSS 隐藏 p2 列与共享已进球区）
@@ -242,9 +247,31 @@ export class Hud {
     // 且 updateScoreHud 传入的 p2Name 原被 updateScores 直接忽略。此处随每次得分刷新写入，
     // 确保电脑难度稳定显示，不依赖构造时序。
     if (_p1Name && this.p1LabelEl) this.p1LabelEl.textContent = _p1Name
-    if (_p2Name && this.p2LabelEl) this.p2LabelEl.textContent = _p2Name
+    // v2.0.26：拆出难度括号写进胶囊（对手名如「电脑(专业)」/「CPU(Pro)」）
+    if (_p2Name) this.setOpponentName(_p2Name)
     // v1.3.66：每局得分刷新时同步系列赛总比分（人机对战下）
     this.refreshSeries()
+  }
+
+  /**
+   * v2.0.26：把对手名拆成「主体 + 难度括号」两部分分别显示。
+   * 「电脑(专业)」→ label「电脑」、胶囊「专业」；
+   * 「CPU(Pro)」→ label「CPU」、胶囊「Pro」；无括号（对手/局域网）→ 胶囊隐藏。
+   * 兼容中英文全角/半角括号。
+   */
+  private setOpponentName(raw: string): void {
+    const m = raw.match(/^(.*?)\s*[（(]\s*([^）)]+?)\s*[）)]\s*$/)
+    const name = m ? m[1].trim() : raw
+    const diff = m ? m[2].trim() : ""
+    if (this.p2LabelEl) this.p2LabelEl.textContent = name
+    if (this.scDiffEl) {
+      // v2.0.28：难度胶囊显示「难度:专业」形式（英文 Level:Pro）。
+      // 前缀按难度词本身的语言判断，得分刷新时也不依赖外部语言状态。
+      const zh = diff === "专业" || diff === "稳健" || diff === "激进"
+      const prefix = diff ? (zh ? "难度:" : "Level:") : ""
+      this.scDiffEl.textContent = diff ? prefix + diff : ""
+      this.scDiffEl.hidden = !diff
+    }
   }
 
   /**
@@ -272,11 +299,10 @@ export class Hud {
       this.scSeriesEl.textContent = ""
       return
     }
-    // v1.3.83：局域网对战的对手是对面玩家，不能叫「电脑」。
-    const label = Session.isBotMode()
-      ? (Session.getInstance().opponentName ?? "电脑")
-      : "对手"
-    this.scSeriesEl.textContent = `局比分　你 ${s.you} : ${s.cpu} ${label}`
+    // v2.0.27：用户要求系列赛「不用显示这么多，显示数字就行」——
+    // 去掉「局比分　你 …电脑/对手」文字，只留加粗大号的纯数字「2 : 1」。
+    // 左边是你、右边是对手，顺序与上方两列选手一致；字体/字号由 CSS 控制。
+    this.scSeriesEl.textContent = `${s.you} : ${s.cpu}`
     this.scSeriesEl.hidden = false
   }
 

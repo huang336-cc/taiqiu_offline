@@ -354,7 +354,9 @@ html[data-ui-theme="mist"] body .app .replay-item {
 }
 
 /* --------------------------------------------------------------------------
-   7. 回放列表 / 删除确认（.replay-modal）—— 原本固定深棕 + 金边
+   7. 回放列表 / 删除确认（.replay-modal）—— v2.0.37 重新设计：
+   结构样式已由 menu-cn.css 用 --ui-* token 驱动；这里只加固主题细节
+   （边框/文字/危险按钮/卡片层次），并让删除确认弹窗与新卡片风格一致。
    -------------------------------------------------------------------------- */
 html body .replay-backdrop {
   background: var(--ui-overlay);
@@ -366,12 +368,15 @@ html body .replay-modal {
     var(--ui-panel-top) 0%,
     var(--ui-panel-bottom) 100%
   );
-  border: 2px solid var(--ui-panel-border);
-  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--ui-panel-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 24px 64px rgba(0, 0, 0, 0.5);
 }
 
 html body .replay-modal-head {
   border-bottom: 1px solid var(--ui-line);
+  background: linear-gradient(180deg, var(--ui-accent-soft) 0%, transparent 100%);
 }
 
 html body .replay-modal-head h3,
@@ -379,8 +384,20 @@ html body .replay-del-modal h3 {
   color: var(--ui-title);
 }
 
+html body .replay-head-icon {
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-panel-border);
+  color: var(--ui-accent);
+}
+
+html body #replayListOverlay .replay-import-pill {
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-panel-border);
+  color: var(--ui-accent);
+}
+
 html body .replay-close {
-  border: 1px solid var(--ui-panel-border);
+  border: 1px solid var(--ui-line);
   background: transparent;
   color: var(--ui-panel-text);
 }
@@ -398,30 +415,36 @@ html body .replay-item {
   border-color: var(--ui-line);
 }
 
-/* 回放卡片里的文字与图标按钮
-   v1.17.8：旧规则写成 .replay-name/.replay-meta（项目里根本不存在这两个类，
-   是历史笔误），导致主题覆盖从未生效——回放项一直是 menu-cn.css 里的
-   rgba(0,0,0,.22) 深底 + #f3d79a 浅金字，象牙纸主题下对比度极低。
-   改用真实 DOM 类名，并显式指定浅色卡片底 + 深色文字，三主题统一。 */
-html body .replay-item .replay-info {
-  background: var(--ui-card-2);
-  border-color: var(--ui-line);
-  color: var(--ui-panel-text);
-}
 html body .replay-item .replay-label {
   color: var(--ui-title);
 }
+
 html body .replay-item .replay-date {
   color: var(--ui-panel-sub);
 }
+
+html body .replay-play-badge {
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-panel-border);
+  color: var(--ui-accent);
+}
+
+html body .replay-item .replay-duration {
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-line-soft);
+  color: var(--ui-accent);
+}
+
+html body .replay-item .replay-export {
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-line);
+  color: var(--ui-accent);
+}
+
 html body .replay-item .replay-del {
-  background: linear-gradient(
-    180deg,
-    var(--ui-danger-top) 0%,
-    var(--ui-danger-bottom) 100%
-  );
+  background: transparent;
   border-color: var(--ui-danger-border);
-  color: var(--ui-danger-ink);
+  color: var(--ui-danger-top);
 }
 
 html body .replay-del-actions .btn-danger {

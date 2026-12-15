@@ -267,12 +267,16 @@ html[data-sc-layout="bar"] body .score-card {
   --bar-ball: clamp(9px, 2.2vw, 13px);
   position: absolute;
   top: 0;
-  /* v1.23.44：按用户要求改回贴屏幕左上角（不再居中），沿用原有左侧 70px 让位 */
-  left: 0;
+  /* v2.0.33（用户第 N 次反馈「比分栏照样未靠左」）：此前这里写死
+     `left: calc(max(8px, safe) + 70px)` —— 那 70px 是历史遗留的「给左侧
+     某个按钮让位」，但该按钮早已不存在，结果比分栏永远被推到画面左侧
+     约 6~7% 处（真机截图实测），观感就是「没靠左」。用户明确要求贴左，
+     现删除 +70px 让位，直接贴屏幕左边缘（仅留安全区边距）。 */
+  left: max(6px, env(safe-area-inset-left, 0px));
   right: auto;
-  left: calc(max(8px, env(safe-area-inset-left, 0px)) + 70px);
   width: max-content;
-  max-width: calc(100vw - 78px - env(safe-area-inset-left, 0px) - 84px - env(safe-area-inset-right, 0px));
+  /* 左侧只留 6px 边距、右侧继续给齿轮/全屏按钮留 84px */
+  max-width: calc(100vw - max(6px, env(safe-area-inset-left, 0px)) - 84px - env(safe-area-inset-right, 0px));
   height: auto;
   /* v1.23.29 两行结构：上排比分对峙，下排时间胶囊居中贴在其正下方 */
   flex-direction: column;
@@ -361,23 +365,36 @@ html[data-sc-layout="bar"] body .score-card .sc-player.is-active .sc-player-scor
   color: var(--sc-gold-2);
   text-shadow: 0 0 10px rgba(232, 195, 122, 0.45);
 }
-/* v1.23.48：球串固定为「每行 3 球 + 自动换行」，避免 6~8 球时整条拉得过长。
-   宽度 = 3×球径 + 2×间距；两侧 1fr 槽仍严格等宽，换行后条高略增但长度大幅缩短。 */
+/* v2.0.34：球串改为「单行滑窗」，不再换行增高（保持比分栏高度 = 回合指示
+   那一行高度不变）。进球多了放不下时，超出宽度的球向外侧滑出隐藏，容器宽度
+   刻意落在 3.5 颗球处 —— 边缘露出半颗球，形成「还可以继续滑」的滑窗观感。
+   · justify-content:flex-end —— 最新进的球（DOM 末尾）贴可见侧，旧球从外侧
+     滑出被裁，保证刚进的球永远看得到；
+   · overflow:hidden —— 隐藏超出部分；高度锁死为一颗球径，绝不因进球变高。
+   回合指示（.sc-player.is-active .sc-player-score 变色发光）保持原样不动。 */
 html[data-sc-layout="bar"] body .score-card .sc-player-balls {
-  width: calc(var(--bar-ball) * 3 + 4px);
-  max-width: calc(var(--bar-ball) * 3 + 4px);
+  width: calc(var(--bar-ball) * 3.5 + 6px);
+  max-width: calc(var(--bar-ball) * 3.5 + 6px);
   min-width: 0;
   min-height: 0;
-  flex-wrap: wrap;
+  height: var(--bar-ball);
+  max-height: var(--bar-ball);
+  flex-wrap: nowrap;
+  justify-content: flex-end;
   align-content: center;
+  align-items: center;
   gap: 2px;
   background: transparent;
   box-shadow: none;
-  overflow: visible;
+  overflow: hidden;
 }
 html[data-sc-layout="bar"] body.replay-mode .score-card .sc-player-balls {
-  width: calc(var(--bar-ball) * 3 + 4px);
-  max-width: calc(var(--bar-ball) * 3 + 4px);
+  width: calc(var(--bar-ball) * 3.5 + 6px);
+  max-width: calc(var(--bar-ball) * 3.5 + 6px);
+  height: var(--bar-ball);
+  max-height: var(--bar-ball);
+  flex-wrap: nowrap;
+  overflow: hidden;
 }
 html[data-sc-layout="bar"] body .score-card .sc-ball {
   width: var(--bar-ball);
@@ -706,30 +723,46 @@ html body .score-card .sc-time {
 html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card {
   top: max(4px, env(safe-area-inset-top, 4px));
   left: max(4px, env(safe-area-inset-left, 4px));
-  padding: 3px 5px;
-  gap: 2px;
+  /* v2.0.20：classic 比分栏整体温和收窄约 10%，进一步让出台面 */
+  padding: 2px 5px;
+  gap: 1px;
   /* 宽度随屏幕动态：小屏更窄、宽屏也不超过 200px，尽量让出台面 */
-  max-width: min(200px, 34vw);
+  max-width: min(190px, 32vw);
+  /* v2.0.24：底色改回跟随主题。此前写死木棕渐变，导致亮色主题（象牙纸/雾霭
+     青灰）深墨字压在棕底上看不清，深色主题也丢掉了各自的底色语言。这里用
+     主题面板色 + 86% 不透明度，保留一点透出台面的感觉。 */
   background: linear-gradient(
     180deg,
-    rgba(107, 74, 34, 0.72) 0%,
-    rgba(74, 48, 20, 0.72) 100%
+    var(--sc-wood-1, #fffdf7) 0%,
+    var(--sc-wood-2, #f4eee2) 100%
+  );
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sc-wood-1, #fffdf7) 86%, transparent) 0%,
+    color-mix(in srgb, var(--sc-wood-2, #f4eee2) 86%, transparent) 100%
   );
   border-width: 1px;
   border-radius: 8px;
   box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.3);
 }
+/* v2.0.24：classic 卡片很小，主题签名角标（印 / 菱形 / 声呐 / SYS）会压住
+   比分与时间文字；同 bar / rail 一并隐藏，底纹交给卡片本身与 sc-brand。 */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card::after {
+  display: none;
+}
 /* 两列选手：去掉嵌套方框，紧贴排布 */
 html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player {
   min-width: 0;
-  padding: 0;
+  padding: 1px 2px;
   border: none;
   background: transparent;
+  border-radius: 4px;
   gap: 1px;
 }
 html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player.is-active {
   border: none;
-  background: rgba(255, 255, 255, 0.06);
+  /* v2.0.24：原来写死白色 6% 底，在亮色主题上几乎看不见；改用主题强调色浅底 */
+  background: var(--ui-accent-soft, rgba(255, 255, 255, 0.08));
   filter: none;
 }
 /* 进球球串：单行不换行，取消固定 46px 球槽宽，随屏幕缩放球径 */
@@ -743,24 +776,29 @@ html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .
   border-radius: 0;
   box-shadow: none;
 }
+/* v2.0.24：classic 字号 / 球径修正。
+   v2.0.13 起用 vmin 缩放，但横屏手机 vmin 取的是屏幕短边（高约 390px），
+   1vmin 只有 3.9px —— clamp 一律落到下限，实测标签 6px、计时 7px、整卡仅
+   61px 宽，几乎看不清。现在抬高下限到正常可读档（标签 9px / 比分 14px /
+   球 10px / 计时 9px），上限略收，横屏手机与宽屏都保持紧凑但清晰。 */
 html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-ball {
-  width: clamp(9px, 1.55vmin, 13px);
-  height: clamp(9px, 1.55vmin, 13px);
-  font-size: clamp(5px, 0.9vmin, 8px);
+  width: clamp(10px, 1.55vmin, 13px);
+  height: clamp(10px, 1.55vmin, 13px);
+  font-size: clamp(6px, 0.95vmin, 8px);
 }
 html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-ball-num {
-  font-size: clamp(5px, 0.78vmin, 7px);
+  font-size: clamp(6px, 0.85vmin, 7px);
 }
 html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player-score {
-  font-size: clamp(12px, 2.05vmin, 18px);
+  font-size: clamp(14px, 2.3vmin, 18px);
 }
 html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player-label {
-  font-size: clamp(7px, 1.15vmin, 10px);
+  font-size: clamp(9px, 1.3vmin, 11px);
 }
 /* 时钟：去掉独立深色胶囊（少一层嵌套），改为卡片内一行浅色文字，缩小贴底。
    原 html body .score-card .sc-time 用了 !important 设胶囊背景，这里同优先级覆盖。 */
 html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-time {
-  font-size: clamp(8px, 1.25vmin, 11px) !important;
+  font-size: clamp(9px, 1.4vmin, 11px) !important;
   padding: 0 !important;
   background: transparent !important;
   border-color: transparent !important;
@@ -772,4 +810,252 @@ html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .
   width: 10px;
   height: 10px;
   opacity: 0.8;
+}
+
+/* ==========================================================================
+   v2.0.26 统一「底部信息行」—— 难度胶囊(左) / 系列赛比分(中) / 时间(右)
+   --------------------------------------------------------------------------
+   用户诉求：难度「(专业)」别挤在电脑名字旁，改成一个胶囊放到比分栏左下角；
+   时间放右下角；系列赛比分放底部中间。其余版式(classic/bar/rail)一律照此摆放。
+   数据节点与 JS 写入逻辑不变：#scDiff 的难度由 hud.ts 从对手名括号拆出写入，
+   #scSeries / #scTimeText 仍由原逻辑写入。本层只管摆放与皮肤。
+   ========================================================================== */
+
+/* 难度胶囊：从对手名拆出的难度词（专业/Steady…），小圆角胶囊 */
+html body .score-card .sc-diff {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border: 1px solid var(--sc-time-bd, rgba(200, 149, 52, 0.7));
+  border-radius: 999px;
+  background: var(--sc-time-bg, rgba(0, 0, 0, 0.4));
+  color: var(--sc-time-fg, #fff6e2);
+  font-size: clamp(9px, 1.25vmin, 11px);
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-shadow: none;
+}
+html body .score-card .sc-diff[hidden] { display: none; }
+
+/* 信息行：左难度 / 中系列赛 / 右时间，横向三分布局 */
+html body .score-card .sc-meta {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  width: 100%;
+  margin: 0;
+}
+
+/* 系列赛：并入信息行居中，紧凑小字，不再单独成缎带/绝对定位 */
+html body .score-card .sc-series {
+  position: static;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-size: clamp(9px, 1.15vmin, 10px);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.9;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+html body .score-card .sc-series[hidden] { display: none; }
+
+/* 时间固定在信息行最右 */
+html body .score-card .sc-time {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+/* ---- bar 转播条：信息行回到条内底部，三分布局（保持原有贴左位置不变） ---- */
+html[data-sc-layout="bar"] body .score-card .sc-meta {
+  position: static;
+  justify-content: space-between;
+}
+html[data-sc-layout="bar"] body .score-card .sc-series {
+  position: static;
+  top: auto;
+  left: auto;
+}
+/* ---- rail 侧挂卷轴：信息行保持顶部中央（两侧竖牌之间），内部仍是左/中/右 ---- */
+html[data-sc-layout="rail"] body .score-card .sc-meta {
+  position: absolute;
+  left: 50%;
+  top: max(8px, env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 150px);
+}
+html[data-sc-layout="rail"] body .score-card .sc-series {
+  position: static;
+  top: auto;
+  left: auto;
+  transform: none;
+}
+
+/* 当前回合高亮：v2.0.24 用的 --ui-accent-soft 在亮色主题下解析成朱红块底，
+   用户嫌其刺眼。改为中性的细描边 + 极淡底，保留可读的轮次提示但不再是一条红杠。 */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player.is-active {
+  background: rgba(128, 128, 128, 0.10);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc-gold, #c89534) 45%, transparent);
+}
+
+/* v2.0.26：classic 卡片里两名选手之间的主题竖缝（ivory 朱红装裱缝等）
+   在紧凑卡片上显成一条红色细条，视觉突兀；一并隐藏，保留干净的两列对峙。 */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-players::after {
+  display: none;
+}
+
+/* ==========================================================================
+   v2.0.27 恢复「精致卡片版」比分栏 —— 撤销 v2.0.13/20/24/26 的层层扁平化
+   --------------------------------------------------------------------------
+   用户反馈：当前比分栏被改成了「一行字」，没有卡片感、没有球槽、没有时间
+   胶囊，越看越丑，怀念此前带金边/选手内框/球槽/缎带的精致版。
+
+   本层只作用于 classic（默认）版式，把基础层 scoreboard-v2.css 的精致结构
+   用主题变量重新落地；bar 转播条 / rail 侧挂本就是独立精致设计，不受影响。
+   信息行沿用 v2.0.26 的三段布局（难度胶囊左 / 系列赛数字中 / 时间胶囊右）。
+   数据节点与所有 JS 写入逻辑一概不碰。
+   ========================================================================== */
+
+/* ---- 卡片本体：主题金边 + 主题实底渐变 + 阴影 + 圆角 ---- */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card {
+  gap: 5px;
+  padding: 6px 8px;
+  max-width: min(214px, 34vw);
+  background: linear-gradient(180deg, var(--sc-wood-1, #fffdf7) 0%, var(--sc-wood-2, #f4eee2) 100%) !important;
+  border: 1.5px solid var(--sc-gold, #c89534) !important;
+  border-radius: var(--sc-radius, 12px);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.15), var(--sc-shadow, 0 6px 18px rgba(0,0,0,.3));
+}
+
+/* ---- 两列选手之间留白略微拉开 ---- */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-players {
+  gap: 6px;
+}
+
+/* ---- 选手内框：恢复半透明槽底 + 主题金边 + 圆角（撤销 v2.0.13 的 border:none） ---- */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player {
+  min-width: 0;
+  padding: 4px 6px;
+  gap: 3px;
+  border: 1px solid color-mix(in srgb, var(--sc-gold, #c89534) 55%, transparent) !important;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sc-wood-2, #f4eee2) 62%, rgba(0, 0, 0, 0.28)) !important;
+}
+
+/* ---- 当前回合：主题金边高亮 + 极淡主题底，杜绝刺眼红条 ---- */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player.is-active {
+  border: 1.5px solid var(--sc-gold-2, var(--sc-gold, #c89534)) !important;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sc-gold, #c89534) 20%, var(--sc-wood-1, #fffdf7)) 0%,
+    var(--sc-wood-2, #f4eee2) 100%
+  ) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sc-gold, #c89534) 28%, transparent), 0 2px 8px rgba(0,0,0,.22);
+  filter: none;
+}
+
+/* ---- 进球球槽：固定宽 46px（3 球换行），不另铺底色，直接用比分栏卡片底色 ---- */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player-balls {
+  width: 46px;
+  max-width: 46px;
+  min-height: 14px;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 0;
+  box-sizing: border-box;
+  background: transparent;
+  border-radius: 5px;
+}
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-ball {
+  width: 13px;
+  height: 13px;
+  font-size: 8px;
+}
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-ball-num {
+  font-size: 7px;
+}
+
+/* ---- 标签 / 比分：清晰可读字号，比分走全局衬线数字字体 ---- */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player-label {
+  font-size: clamp(10px, 1.4vmin, 12px);
+  color: var(--sc-cream, #f3d79a);
+}
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-player-score {
+  font-size: clamp(18px, 2.5vmin, 22px);
+  font-family: var(--font-num, Georgia, "Times New Roman", serif);
+  /* v2.0.27：大比分跟随主题强调色（各主题不同：象牙金/雾霭绿/深蓝/翡翠金/午夜紫） */
+  color: var(--sc-gold-2, var(--sc-gold, #c89534));
+}
+
+/* ---- 时间胶囊：恢复主题色底/字/边 + 圆角（撤销 v2.0.13 的 transparent !important） ---- */
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px !important;
+  border: 1px solid var(--sc-time-bd, rgba(200,149,52,.7)) !important;
+  border-radius: 999px;
+  background: var(--sc-time-bg, rgba(0,0,0,.4)) !important;
+  color: var(--sc-time-fg, #fff6e2) !important;
+  font-family: var(--font-num, Georgia, "Times New Roman", serif);
+  font-size: clamp(10px, 1.4vmin, 12px) !important;
+  font-weight: 700;
+  opacity: 1 !important;
+  justify-content: center;
+}
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-time svg {
+  width: 11px;
+  height: 11px;
+  opacity: 0.85;
+}
+
+/* ---- 系列赛比分：纯数字（JS 只写「2 : 1」），加粗大字 + 全局衬线数字字体 ---- */
+html body .score-card .sc-series {
+  padding: 0 3px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-family: var(--font-num, Georgia, "Times New Roman", serif);
+  font-size: clamp(20px, 3vmin, 28px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  color: var(--sc-cream, #f3d79a);
+  opacity: 1;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* ==========================================================================
+   v2.0.28 难度胶囊「难度:专业」+ 左右胶囊等宽 → 系列赛严格居中
+   --------------------------------------------------------------------------
+   用户诉求：难度胶囊显示成「难度:专业」形式；并让难度胶囊与时间胶囊长度
+   一致，这样空间用 space-between 排布时，中间的系列赛比分就自然居中。
+   两个胶囊统一固定宽度 + 内容居中；前缀文字由 JS 写入（hud.ts），此处只管摆放。
+   数据节点与写入逻辑不变。
+   ========================================================================== */
+html body .score-card .sc-diff,
+html body .score-card .sc-time {
+  box-sizing: border-box;
+  width: 66px !important;
+  min-width: 66px !important;
+  max-width: 66px !important;
+  justify-content: center;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  gap: 2px;
+}
+/* 难度词变长（难度:专业 / Level:Aggressive），字号略收以防溢出 */
+html body .score-card .sc-diff {
+  font-size: clamp(9px, 1.15vmin, 10px);
 }

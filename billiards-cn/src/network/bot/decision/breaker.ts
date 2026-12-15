@@ -27,11 +27,26 @@ import { lineClearance } from "./offense"
  */
 
 /** 炸球评估结果 */
+/**
+ * v2.0.33：开球高杆强度（offset.y，0~offCenterLimit=0.45）。
+ *
+ * 用户实证 + 克隆台 A/B（tools/harness/breakspin-ab.ts，24 局）确认：
+ *   中杆满力开球 平均散开 81.5R、进球 0.21；
+ *   高杆满力（+0.4）平均散开 104.8R（+28.6%）、进球 1.25（6 倍）。
+ * 满力中杆撞堆后母球「停住/回缩」，动能没法持续压进球堆；高杆（跟进）
+ * 让母球撞后继续前顶，把整堆彻底撞开并顺带冲进袋口。此前开球出杆与
+ * 试打都被写死成 Vector3(0,0,0)（中杆），正是「AI 开球撞不散、不进球」
+ * 的根因 —— 与玩家「高杆力度拉满就能开散」的体验完全吻合。
+ */
+export const BREAK_SPIN_Y = 0.4
+
 export interface BreakPlan {
   /** 瞄准点（世界坐标，喂给 generateShot） */
   aimPoint: Vector3
   /** 计划力度（m/s） */
   power: number
+  /** v2.0.33：击球点（高低杆）—— 开球用高杆跟进把堆撞散，试打与出杆共用 */
+  spin: Vector3
   /** 收益 0~1：打散之后本方「有球可打」的期望程度 */
   reward: number
   /** 摔袋风险 0~1：母球反冲进袋的概率（越低越好） */
@@ -151,7 +166,13 @@ export function evaluateBreak(
    * 但开局送自由球的代价远大于少散两颗球。
    */
   const lateral = new Vector3(-toCenter.y, toCenter.x, 0).normalize()
-  const aimPoint = baseAim.clone().addScaledVector(lateral, 0.4 * R)
+  /**
+   * v2.0.32：侧偏 0.4R → 0.15R。用户明确「开球就是需要进球、把球撞散，
+   * 不需要避免落袋」。旧侧偏是为了保母球不滚进中袋，但代价是只擦到球堆
+   * 一侧、撞不透 —— 观感就是「没撞散」。现在以厚撞为主，只保留极小的
+   * 侧偏避免完全刚性正碰的死板回弹，把散开与进球放在首位。
+   */
+  const aimPoint = baseAim.clone().addScaledVector(lateral, 0.15 * R)
 
   // 收益：堆的紧凑度（越紧越值得炸） × 本方球离母球的距离分布
   //   · 紧凑度高 → 一杆能散开更多球，值
@@ -185,20 +206,24 @@ export function evaluateBreak(
   // 摔袋风险：母球撞堆后从**球堆处**沿入射反向弹回，看回弹线是否指向袋口
   const inbound = cluster.center.clone().sub(cue.pos).normalize()
   /**
-   * v1.20.0：开球力度上限 159R → 120R。
+   * v2.0.30：开球力度上限 120R → 满力档 158R（用户要求「大力开球、把球开散」）。
    *
-   * 实测数据（8 球电脑开球，专业档，真实对局）：
-   *   · 157R 满力正碰 → 母球落袋 5/6；
-   *   · 138R + 侧偏 0.4R → 仍 3/5，回弹行程依旧横穿头区；
-   *   · 120R 约等于真实开球的 4m/s，散开度足够（球堆一次撞开的能量阈值远低
-   *     于此），回弹行程缩短近一半，母球才真正「留得住」。
+   * 历史：v1.20.0 为压低母球摔袋率，把力度从 159R 砍到 120R，并把试打评分
+   * 改成「可打球数为主、散开度为辅」+ 全摔袋时降到 75%。代价是球堆经常只
+   * 被轻轻碰开一角——用户实测反馈「AI 开球没把球开散」。
+   *
+   * v2.0.30 重新定标：开球的价值首先是**把球堆彻底打散**，散得开才有后续
+   * 可打的球；母球安全改由下面的克隆台试打（probeBreak）挑瞄点来保证，
+   * 而不是靠牺牲力度。力度钉在接近满力的 158R（maxPower=160R 留 2R 余量，
+   * 避免被物理上限截断后力度抖动失效）。
    */
-  const power = Math.min(120 * R, Math.max(104 * R, distToCluster * 26))
+  const power = Math.min(158 * R, Math.max(146 * R, distToCluster * 34))
   const scratchRisk = reboundScratchRisk(cluster.center, inbound, power)
 
   return {
     aimPoint,
     power,
+    spin: new Vector3(0, BREAK_SPIN_Y, 0),
     reward,
     scratchRisk,
     score: reward - 1.6 * scratchRisk,
@@ -326,58 +351,56 @@ export function planBreak(dctx: DecisionContext): BreakPlan | null {
    * 时母球回弹行程最长、最容易进袋。用 power×1.06 试打，通过则实际出杆
    * （力度在 ±5% 内浮动）也安全。
    */
-  const PROBE_POWER = thick.power * 1.06
+  /**
+   * v2.0.30：满力档（158R）下 ×1.06 会越过物理上限 160R 被 clamp，失去意义；
+   * 试打直接用满力即可——真正要验证的是「大力冲堆后母球留不留得住」。
+   */
+  const PROBE_POWER = thick.power
   for (const k of OFFSETS) {
     const aimPoint = base.clone().addScaledVector(lateral, k * R)
     const probes = [0, PROBE_NOISE, -PROBE_NOISE].map((n) =>
-      probeBreak(dctx, aimPoint, PROBE_POWER, n)
+      probeBreak(dctx, aimPoint, PROBE_POWER, n, thick.spin)
     )
-    if (probes.some((p) => !p || !p.onTable)) continue
-    if (mustHit !== null && probes.some((p) => p!.firstLabel !== mustHit)) continue
-    const minPocket = Math.min(...probes.map((p) => p!.pocketDist))
-    const minSpread = Math.min(...probes.map((p) => p!.spread))
-    // 三次含噪试打里「最少」能打的球数（保守口径：真打会更难，只有三次都
-    // 成立的线路才算数）。
-    const minPlayable = Math.min(...probes.map((p) => p!.playable))
-    const safe = minPocket >= 6 * R
-    // v1.20.1：评分 = 可打球数为主、散开度为辅。一颗「开球后能直接打的球」
-    // 价值远大于多散开几十 R —— 散得再开但没球可打 = 开球后立刻防守，正是
-    // 本次要修的观感。散开度保留为次级项，确保「可打球数相同」时仍选更散的。
-    const score = minPlayable * 1000 + minSpread / R
-    if (safe && score > bestScore) {
+    // v2.0.32：旧代码在这里 `if (probes.some(p => !p || !p.onTable)) continue`
+    // ——只要任一含噪试打让母球落袋，就整条线路弃用。这正是「开球撞不散、
+    // 不进球」的根源：为了把摔袋率压到 0，AI 只会挑那些「母球能安全退回」
+    // 的擦边瞄点，球堆只被蹭开一角。用户明确要求「开球就是需要进球，
+    // 不需要避免落袋」，因此这里不再因母球落袋而弃用线路。
+    // 仍保留九球「必须先碰最小号球」的规则硬约束（犯规会直接送球权）。
+    const valid = probes.filter((p): p is NonNullable<typeof p> => !!p)
+    if (valid.length === 0) continue
+    if (mustHit !== null && valid.some((p) => p.firstLabel !== mustHit)) continue
+    // 进球取「三次里最好」（追求进球，含噪下有一次打进就算机会）；
+    // 散开也取最好（观感是「有没有撞散」）。
+    const maxPotted = Math.max(...valid.map((p) => p.potted))
+    const maxSpread = Math.max(...valid.map((p) => p.spread))
+    const maxPlayable = Math.max(...valid.map((p) => p.playable))
+    // 评分：进球为主（每颗权重最大），散开次之，可打球数兜底。
+    // 这样 AI 会优先选「能把球撞进袋」的瞄点，其次才是「散得最开」。
+    const score = maxPotted * 400 + maxSpread / R * 12 + maxPlayable * 15
+    if (score > bestScore) {
       bestScore = score
       best = {
         ...thick,
         aimPoint,
-        note: `${thick.note}｜含噪试打可打球 ${minPlayable}、散开 ${(minSpread / R).toFixed(1)}R`,
+        note: `${thick.note}｜试打进球 ${maxPotted}、散开 ${(maxSpread / R).toFixed(1)}R`,
       }
     }
-    if (!safe && minPocket > fallbackDist) {
-      fallbackDist = minPocket
+    // 兜底记录散开最大的线路（即使没进球、母球落袋也比厚撞不动强）
+    const spreadScore = maxSpread
+    if (spreadScore > fallbackDist) {
+      fallbackDist = spreadScore
       fallback = {
         ...thick,
         aimPoint,
-        note: `${thick.note}｜试打停位贴近袋口，取最远者`,
+        note: `${thick.note}｜试打散开最大（未进球），取之`,
       }
     }
   }
+  // v2.0.32：不再因为「怕母球落袋」降到 92% —— 用户明确要大力冲、追求进球。
+  // Cam 里厚撞满力是首选；若所有试打都因首碰不符规则被弃，退回几何厚撞方案。
   if (best) return best
   if (fallback) return fallback
-
-  // 五个瞄点全摔袋：降到 75% 力再试三个瞄点（薄推散堆，母球更难回弹进袋）
-  for (const k of [0, 0.35, -0.35]) {
-    const aimPoint = base.clone().addScaledVector(lateral, k * R)
-    const probe = probeBreak(dctx, aimPoint, thick.power * 0.75)
-    if (probe && probe.onTable) {
-      return {
-        ...thick,
-        aimPoint,
-        power: thick.power * 0.75,
-        note: `${thick.note}｜试打降力保母球`,
-      }
-    }
-  }
-
   return thick
 }
 
@@ -391,7 +414,8 @@ function probeBreak(
   dctx: DecisionContext,
   aimPoint: Vector3,
   power: number,
-  noise = 0
+  noise = 0,
+  spin: Vector3 = new Vector3(0, BREAK_SPIN_Y, 0)
 ): {
   onTable: boolean
   spread: number
@@ -403,6 +427,8 @@ function probeBreak(
    * 母球→ghost 与 球→袋口两段净空都 ≥ 2R。
    */
   playable: number
+  /** v2.0.32：本杆直接打进的球数 —— 用户明确「开球就是需要进球」 */
+  potted: number
   /** 母球首碰球的号码；null 表示空杆/无法判定 */
   firstLabel: number | null
 } | null {
@@ -412,7 +438,7 @@ function probeBreak(
       noise,
       power,
       aimPoint,
-      new Vector3(0, 0, 0)
+      spin
     )
     const sim = simulateAim(dctx, (hit.tablejson as { aim: never }).aim)
     if (!sim) return null
@@ -420,6 +446,14 @@ function probeBreak(
       Outcome.cueBallFirst(sim.cueball, sim.table.outcome)
     )
     const firstLabel = first?.ballB?.label ?? null
+    // v2.0.32：本杆进球数 = 试打前在台目标球数 − 试打后在台目标球数
+    const beforeCount = dctx.allBalls.filter(
+      (b) => (b.label ?? 0) > 0 && b.onTable()
+    ).length
+    const afterCount = sim.table.balls.filter(
+      (b) => (b.label ?? 0) > 0 && b.onTable()
+    ).length
+    const potted = Math.max(0, beforeCount - afterCount)
     // v1.20.1：统计散开后可进攻球数（克隆台上按 dctx.targets 的 label 找回球）
     const playable = (() => {
       const cue = sim.cueball
@@ -447,10 +481,10 @@ function probeBreak(
       return count
     })()
     if (!sim.cueball.onTable())
-      return { onTable: false, spread: 0, pocketDist: 0, playable, firstLabel }
+      return { onTable: false, spread: 0, pocketDist: 0, playable, potted, firstLabel }
     const objs = sim.table.balls.filter((b) => (b.label ?? 0) > 0 && b.onTable())
     if (objs.length === 0)
-      return { onTable: true, spread: 0, pocketDist: 0, playable, firstLabel }
+      return { onTable: true, spread: 0, pocketDist: 0, playable, potted, firstLabel }
     const xs = objs.map((b) => b.pos.x)
     const ys = objs.map((b) => b.pos.y)
     const spread =
@@ -460,7 +494,7 @@ function probeBreak(
       (m, p) => Math.min(m, p.distanceTo(stop)),
       Infinity
     )
-    return { onTable: true, spread, pocketDist, playable, firstLabel }
+    return { onTable: true, spread, pocketDist, playable, potted, firstLabel }
   } catch (e) {
     return null
   }

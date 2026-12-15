@@ -1450,6 +1450,7 @@ kbd {
 
 /* ==========================================================================
    v1.2.4：「我的回放」浮层
+   v2.0.37：整体重新设计 —— 主题 token 驱动的卡片式弹窗、图标列、主题专属入场动画。
    ========================================================================== */
 .replay-overlay {
   position: fixed;
@@ -1458,7 +1459,7 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 18px;
   box-sizing: border-box;
 }
 .replay-overlay[hidden] {
@@ -1467,50 +1468,146 @@ kbd {
 .replay-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(2px);
+  background: var(--ui-overlay, rgba(0, 0, 0, 0.62));
+  backdrop-filter: blur(4px) saturate(0.92);
+  -webkit-backdrop-filter: blur(4px) saturate(0.92);
+}
+@keyframes rpBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .replay-modal {
   position: relative;
-  width: min(420px, 92vw);
-  max-height: 80vh;
+  width: min(440px, 92vw);
+  max-height: min(84vh, 660px);
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, #2a1c10 0%, #1a1208 100%);
-  border: 2px solid #c89534;
-  border-radius: 14px;
-  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6);
+  background: linear-gradient(
+    180deg,
+    var(--ui-panel-top, #2a1c10) 0%,
+    var(--ui-panel-bottom, #1a1208) 100%
+  );
+  color: var(--ui-panel-text, #f3ede0);
+  border: 1px solid var(--ui-panel-border, #c89534);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 24px 64px rgba(0, 0, 0, 0.52);
   overflow: hidden;
+  font-family: var(--font-family-primary, system-ui, -apple-system, "PingFang SC", sans-serif);
+}
+.replay-modal::before {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: 0;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(90deg, transparent, var(--ui-accent, #c89534), transparent);
+  opacity: 0.8;
+  pointer-events: none;
 }
 .replay-modal-head {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px;
-  border-bottom: 1px solid rgba(200, 149, 52, 0.35);
+  gap: 8px;
+  padding: 15px 12px 13px 16px;
+  border-bottom: 1px solid var(--ui-line, rgba(200, 149, 52, 0.28));
+  background: linear-gradient(
+    180deg,
+    var(--ui-accent-soft, rgba(200, 149, 52, 0.12)) 0%,
+    transparent 100%
+  );
+}
+.replay-head-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.replay-head-icon {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ui-accent-soft, rgba(200, 149, 52, 0.16));
+  border: 1px solid var(--ui-panel-border, #c89534);
+  color: var(--ui-accent, #f3d79a);
+}
+.replay-head-titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 .replay-modal-head h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
-  color: #f3d79a;
-  font-family: var(--font-family-primary, sans-serif);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  color: var(--ui-title, #f3d79a);
+  white-space: nowrap;
+}
+.replay-sub {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--ui-panel-sub, rgba(243, 215, 154, 0.62));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 胶囊导入按钮（颜色跟随主题） */
+.replay-import-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-panel-border, #c89534);
+  background: var(--ui-accent-soft, rgba(200, 149, 52, 0.16));
+  color: var(--ui-accent, #f3d79a);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.replay-import-pill:active {
+  transform: scale(0.94);
+  filter: brightness(1.08);
 }
 .replay-close {
-  width: 32px;
-  height: 32px;
-  border: 1px solid rgba(200, 149, 52, 0.4);
-  background: rgba(0, 0, 0, 0.25);
-  color: #f3d79a;
-  border-radius: 8px;
-  font-size: 20px;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--ui-line, rgba(200, 149, 52, 0.35));
+  background: transparent;
+  color: var(--ui-panel-text, #f3d79a);
+  font-size: 19px;
   line-height: 1;
   cursor: pointer;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 .replay-close:active {
-  transform: scale(0.94);
+  transform: scale(0.92);
 }
 /* v1.5.5（#75）：删除回放的二次确认弹窗 */
 .replay-del-modal {
@@ -1519,22 +1616,22 @@ kbd {
   gap: 6px;
 }
 .replay-del-modal h3 {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   font-size: 16px;
   font-weight: 800;
-  color: #f3d79a;
+  color: var(--ui-title, #f3d79a);
   font-family: var(--font-family-primary, sans-serif);
 }
 .replay-del-text {
   margin: 0;
-  color: rgba(243, 243, 243, 0.92);
+  color: var(--ui-panel-text, #f3f3f3);
   font-size: 14px;
   line-height: 1.5;
   word-break: break-all;
 }
 .replay-del-warn {
   margin: 2px 0 14px;
-  color: rgba(255, 122, 100, 0.9);
+  color: var(--ui-danger-top, #ff7a64);
   font-size: 12px;
 }
 .replay-del-actions {
@@ -1546,24 +1643,40 @@ kbd {
   min-height: 44px;
 }
 .btn-danger {
-  background: linear-gradient(180deg, #b8402e 0%, #8f2c1e 100%);
-  border: 1px solid rgba(255, 150, 130, 0.5);
-  color: #fff2ee;
+  background: linear-gradient(
+    180deg,
+    var(--ui-danger-top, #b8402e) 0%,
+    var(--ui-danger-bottom, #8f2c1e) 100%
+  );
+  border: 1px solid var(--ui-danger-border, rgba(255, 150, 130, 0.5));
+  color: var(--ui-danger-ink, #fff2ee);
 }
 .replay-list {
-  padding: 10px 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px 12px 14px;
   overflow-y: auto;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
+  scrollbar-width: thin;
+}
+.replay-list::-webkit-scrollbar {
+  width: 5px;
+}
+.replay-list::-webkit-scrollbar-thumb {
+  background: var(--ui-line, rgba(200, 149, 52, 0.35));
+  border-radius: 999px;
 }
 .replay-empty {
-  padding: 22px 16px;
+  padding: 34px 18px 38px;
   text-align: center;
-  color: rgba(243, 215, 154, 0.6);
+  color: var(--ui-panel-sub, rgba(243, 215, 154, 0.6));
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 .replay-empty[hidden] {
   display: none !important;
@@ -1572,69 +1685,204 @@ kbd {
   display: flex;
   align-items: stretch;
   gap: 8px;
+  padding: 9px 9px 9px 10px;
+  border-radius: 14px;
+  background: var(--ui-card-2, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--ui-line, rgba(200, 149, 52, 0.25));
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
 }
 .replay-info {
   flex: 1 1 auto;
+  min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 9px 11px;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(200, 149, 52, 0.35);
+  align-items: center;
+  gap: 10px;
+  padding: 2px;
+  border: none;
   border-radius: 10px;
-  color: #f3d79a;
-  font-family: var(--font-family-primary, sans-serif);
-  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
   text-align: left;
+  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .replay-info:active {
-  background: rgba(200, 149, 52, 0.18);
+  opacity: 0.82;
+}
+.replay-play-badge {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ui-accent-soft, rgba(200, 149, 52, 0.16));
+  border: 1px solid var(--ui-panel-border, #c89534);
+  color: var(--ui-accent, #f3d79a);
+  transition: transform 0.12s ease;
+}
+.replay-play-badge svg {
+  margin-left: 2px;
+}
+.replay-info:active .replay-play-badge {
+  transform: scale(0.93);
+}
+.replay-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 .replay-label {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ui-title, #f3d79a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-/* v2.0.13：保存日期 + 游戏时长并排，格式不同（日期带年月日 / 时长 mm:ss），
-   颜色与前缀区分，避免用户把两个时间混淆。 */
 .replay-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 5px 7px;
 }
 .replay-date {
   font-size: 11px;
-  color: rgba(243, 215, 154, 0.55);
-  font-family: var(--font-family-mono, monospace);
+  line-height: 1.2;
+  color: var(--ui-panel-sub, rgba(243, 215, 154, 0.6));
+  font-family: var(--font-family-mono, ui-monospace, monospace);
 }
 .replay-duration {
-  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
   font-weight: 700;
-  color: #9fd6c2;
-  font-family: var(--font-family-mono, monospace);
+  line-height: 1.1;
+  font-family: var(--font-family-mono, ui-monospace, monospace);
+  background: var(--ui-accent-soft, rgba(159, 214, 194, 0.12));
+  color: var(--ui-accent, #9fd6c2);
+  border: 1px solid var(--ui-line-soft, rgba(200, 149, 52, 0.2));
   white-space: nowrap;
 }
 .replay-duration::before {
-  content: "时长 ";
-  color: rgba(159, 214, 194, 0.6);
-  font-weight: 400;
+  content: "时长";
+  font-family: var(--font-family-primary, sans-serif);
+  font-weight: 500;
+  opacity: 0.65;
+  margin-right: 3px;
+}
+.replay-actions {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+.replay-export,
+.replay-del {
+  width: 50px;
+  height: 27px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+.replay-export {
+  background: var(--ui-accent-soft, rgba(200, 149, 52, 0.14));
+  border: 1px solid var(--ui-line, rgba(200, 149, 52, 0.42));
+  color: var(--ui-accent, #f3d79a);
 }
 .replay-del {
-  flex: 0 0 auto;
-  width: 52px;
-  border: 1px solid rgba(200, 60, 52, 0.5);
-  background: rgba(120, 30, 26, 0.25);
-  color: #ffb4ad;
-  border-radius: 10px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  background: transparent;
+  border: 1px solid var(--ui-danger-border, rgba(200, 60, 52, 0.5));
+  color: var(--ui-danger-top, #ff9d92);
 }
+.replay-export:active,
 .replay-del:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
+}
+
+/* --------------------------------------------------------------------------
+   v2.0.37：弹窗入场动画 —— 每套主题有自己的动效语言（形态/质感），
+   配合主题色 token 一起切换，不再是一套通用动画走天下。
+   -------------------------------------------------------------------------- */
+@keyframes rpModalIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rpIvoryIn {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rpMistIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.94); filter: blur(7px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes rpFeltIn {
+  from { opacity: 0; transform: translateY(-16px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rpAbyssIn {
+  from { opacity: 0; transform: translateY(10px) scaleY(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rpMidnightIn {
+  from { opacity: 0; transform: translateY(12px) scale(1.02); clip-path: inset(44% 0 44% 0); }
+  to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
+}
+#replayListOverlay:not([hidden]) > .replay-backdrop {
+  animation: rpBackdropIn 0.22s ease both;
+}
+#replayListOverlay:not([hidden]) .replay-modal {
+  animation: rpModalIn 0.24s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+html[data-ui-theme="ivory"] #replayListOverlay:not([hidden]) .replay-modal {
+  animation-name: rpIvoryIn;
+  animation-duration: 0.28s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html[data-ui-theme="mist"] #replayListOverlay:not([hidden]) .replay-modal {
+  animation-name: rpMistIn;
+  animation-duration: 0.34s;
+  animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+}
+html[data-ui-theme="felt"] #replayListOverlay:not([hidden]) .replay-modal {
+  animation-name: rpFeltIn;
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+html[data-ui-theme="abyss"] #replayListOverlay:not([hidden]) .replay-modal {
+  animation-name: rpAbyssIn;
+  animation-duration: 0.26s;
+  animation-timing-function: cubic-bezier(0.2, 1, 0.3, 1);
+}
+html[data-ui-theme="midnight"] #replayListOverlay:not([hidden]) .replay-modal {
+  animation-name: rpMidnightIn;
+  animation-duration: 0.28s;
+  animation-timing-function: cubic-bezier(0.15, 1.1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  #replayListOverlay:not([hidden]) > .replay-backdrop,
+  #replayListOverlay:not([hidden]) .replay-modal {
+    animation: none !important;
+  }
 }
 
 /* ---------------- v1.3.65：局域网对战面板 ----------------
@@ -1919,4 +2167,130 @@ kbd {
 html,
 body {
   touch-action: manipulation;
+}
+
+
+/* ==========================================================================
+   v2.0.36：设置页右侧快速滑动条（长按/拖动经过每个分组，弹出分组标题标签）
+   颜色全部走主题 token，五个主题自动同步。
+   ========================================================================== */
+#screen-settings {
+  position: relative;
+}
+#screen-settings > .scroll {
+  /* v2.1.0：设置页已有右侧自绘快速滑杆，隐藏原生滚动条避免出现两条滑杆 */
+  padding-right: 34px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+#screen-settings > .scroll::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+.settings-index {
+  position: absolute;
+  right: 7px;
+  top: 62px;
+  bottom: 68px;
+  width: 26px;
+  z-index: 8;
+  touch-action: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.settings-index-track {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: 4px;
+  width: 4px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--ui-line, var(--border));
+}
+.settings-index-tick {
+  position: absolute;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--ui-panel-sub, var(--text-dim));
+  opacity: 0.45;
+  pointer-events: none;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.settings-index-tick.is-active {
+  background: var(--ui-accent, var(--gold));
+  opacity: 1;
+  transform: scale(1.6);
+}
+.settings-index-thumb {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 10px;
+  height: 38px;
+  margin-left: -5px;
+  margin-top: -19px;
+  border-radius: 999px;
+  background: var(--ui-accent, var(--gold));
+  border: 1px solid var(--ui-panel-border, var(--border));
+  box-shadow:
+    0 0 0 2px var(--ui-accent-soft, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.settings-index.is-dragging .settings-index-thumb {
+  transform: scale(1.15);
+  box-shadow:
+    0 0 0 4px var(--ui-accent-soft, transparent),
+    0 3px 12px rgba(0, 0, 0, 0.45);
+}
+.settings-index-tag {
+  position: absolute;
+  right: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ui-panel-top, #fffdf7);
+  color: var(--ui-title, var(--gold));
+  border: 1px solid var(--ui-panel-border, var(--border));
+  box-shadow:
+    0 0 0 2px var(--ui-accent-soft, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.32);
+  font-family: var(--font-family-primary, inherit);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 9;
+}
+.settings-index-tag[hidden] {
+  display: none !important;
+}
+.settings-index-tag::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  transform: rotate(45deg);
+  background: var(--ui-panel-top, #fffdf7);
+  border-top: 1px solid var(--ui-panel-border, var(--border));
+  border-right: 1px solid var(--ui-panel-border, var(--border));
+}
+
+/* v2.0.36：导出路径提示可能较长，允许 toast 自动换行 */
+.menu-toast {
+  word-break: break-all;
 }
