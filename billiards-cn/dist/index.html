@@ -131,6 +131,18 @@
         background: linear-gradient(180deg, var(--gold-2), var(--gold));
         box-shadow: 0 6px 18px rgba(217,178,90,.3);
       }
+      .qr {
+        display: flex; align-items: center; gap: 14px;
+        margin-top: 12px; padding: 12px;
+        background: #0f1622; border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      .qr img {
+        flex: 0 0 auto; width: 108px; height: 108px;
+        padding: 4px; border-radius: 8px; background: #fff;
+      }
+      .qr .qr-t { font-size: 14px; font-weight: 600; color: var(--text); }
+      .qr .qr-s { margin-top: 4px; font-size: 12px; line-height: 1.6; color: var(--dim); }
       .note {
         font-size: 12.5px; color: var(--dim); line-height: 1.6;
         background: #0f1622; border: 1px solid var(--line);
@@ -185,6 +197,13 @@
           请点上面的<b>「复制下载链接」</b>，粘贴到系统浏览器（Chrome / 夸克 / Safari）的地址栏打开即可。
         </div>
         <a class="play" href="menu.html">▶ 进入网页版游戏</a>
+        <div class="qr">
+          <img src="share-qr.png" alt="在线发布页二维码" width="108" height="108" />
+          <div>
+            <div class="qr-t">扫码打开本页 · 分享给好友</div>
+            <div class="qr-s">手机扫码即可试玩或下载；分享时直接发送这张二维码图片，避免聊天软件截断链接查询串。</div>
+          </div>
+        </div>
       </div>
 
       <div class="card">

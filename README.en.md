@@ -73,7 +73,12 @@ A fully Chinese, ad-free Android billiards game. Built on a realistic three.js p
 
 **Online Play Page**: <https://a7b9dc0cd0da80587.app.workbuddy.host/?sharecode=I67DJCFW6E>
 
-> The link carries an access token `?sharecode=I67DJCFW6E` — copy it **as a whole**, including the query string. Sharing a QR code image avoids chat apps truncating the URL.
+> The link carries an access token `?sharecode=I67DJCFW6E` — copy it **as a whole**, including the query string.
+
+<p align="center">
+  <img src="docs/screenshots/share-qr.png" alt="Online play page QR code" width="190" />
+</p>
+<p align="center"><em>Scan with a phone to open the online play page: play in the browser or download the latest APK; share this QR image directly with friends</em></p>
 
 No installation needed — **play online** right in your browser, or download the latest APK from that page.
 

@@ -73,7 +73,12 @@
 
 **在线发布页**：<https://a7b9dc0cd0da80587.app.workbuddy.host/?sharecode=I67DJCFW6E>
 
-> 在线链接末尾带访问凭据 `?sharecode=I67DJCFW6E`，转发时请**整条复制**，勿删末尾参数（删掉会显示「链接不完整」）；给他人分享可发二维码图片，避免聊天软件截断查询串。
+> 在线链接末尾带访问凭据 `?sharecode=I67DJCFW6E`，转发时请**整条复制**，勿删末尾参数（删掉会显示「链接不完整」）。
+
+<p align="center">
+  <img src="docs/screenshots/share-qr.png" alt="在线发布页二维码" width="190" />
+</p>
+<p align="center"><em>手机扫码打开在线发布页：浏览器直接试玩，或下载最新版 APK；分享给好友可直接发送这张二维码图片</em></p>
 
 无需安装即可在浏览器中**在线试玩**，也可以在页面上直接下载最新版 APK。
 
