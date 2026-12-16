@@ -281,8 +281,17 @@ export class Professional extends TheFarJaw {
    * 累加，用于触发「强制换打法」（贴库球改沿库切向、加大力度、轮换目标）。
    */
   private stagnationStreak = 0
-  /** 上一次决策时的台面球位签名（见 ballSignature） */
-  private prevBallSignature: string | null = null
+  /**
+   * v2.1.1：上一次决策时的目标球位快照（label + 坐标）。
+   *
+   * v2.0.13 的旧实现用「R/2 网格量化签名完全相等」判断停滞。实测（用户
+   * 2026-12-15 回放，8 球专业档反复蹭 2 号袋口球）每杆其实都把球蹭动了
+   * 0.2R~0.7R —— 对局面毫无意义，却足以让量化坐标跨格、签名变化 →
+   * stagnationStreak 永远归零，破局杆从未触发，死循环复发。现在改为直接
+   * 比较球位位移（容差 1.5R，且要求球数不变＝没进球），微小挪蹭也算停滞。
+   */
+  private prevBallPositions: { key: string; x: number; y: number }[] | null =
+    null
   /** 上一杆兜底直击打的是哪颗球（label），用于停滞时强制换目标 */
   private lastFallbackTargetLabel: number | null = null
 
@@ -291,21 +300,40 @@ export class Professional extends TheFarJaw {
   }
 
   /**
-   * v2.0.13：局面签名 —— 只统计**目标球**（排除母球）的 label + 量化球心。
-   * 关键：无效击球的特征是「目标球原地不动、没进球」，而母球即便空杆也会
-   * 小幅滚走。若把母球算进来，母球一动签名就变，死循环永远检测不到。
-   * 量化到 R/2：真实进球/推开远超这个量级，必然改变签名；浮点磨蹭不算。
+   * v2.1.1：目标球位快照（排除母球、排除已离台球）。
+   * 停滞判定只看目标球是否有**有意义的移动**（位移 ≥ 1.5R）或进球；
+   * 母球走位不算局面变化，故不纳入。
    */
-  private static ballSignature(table: Table): string {
-    const q = R / 2
-    const parts: string[] = []
-    for (const b of table.balls) {
-      if (!b.onTable() || b.isCue) continue
-      parts.push(
-        `${b.label}:${Math.round(b.pos.x / q)},${Math.round(b.pos.y / q)}`
-      )
+  private static snapshotBallPositions(
+    table: Table
+  ): { key: string; x: number; y: number }[] {
+    const out: { key: string; x: number; y: number }[] = []
+    table.balls.forEach((b, idx) => {
+      if (!b.onTable() || b.isCue) return
+      out.push({
+        key: String(b.label ?? `i${idx}`),
+        x: b.pos.x,
+        y: b.pos.y,
+      })
+    })
+    out.sort((a, b) => a.key.localeCompare(b.key))
+    return out
+  }
+
+  /** v2.1.1：相比上一杆，目标球是否几乎没动（球数不变且最大位移 < 1.5R） */
+  private static isStagnantMove(
+    prev: { key: string; x: number; y: number }[] | null,
+    cur: { key: string; x: number; y: number }[]
+  ): boolean {
+    if (!prev || prev.length !== cur.length) return false
+    const EPS = 1.5 * R
+    for (let i = 0; i < cur.length; i++) {
+      if (prev[i].key !== cur[i].key) return false
+      if (Math.hypot(prev[i].x - cur[i].x, prev[i].y - cur[i].y) >= EPS) {
+        return false
+      }
     }
-    return parts.join("|")
+    return true
   }
 
   /**
@@ -399,13 +427,13 @@ export class Professional extends TheFarJaw {
     // 这是「贴库球反复无效击球」死循环的兜底信号：正常对局每杆球位都有
     // 明显变化（进球 / 母球走位），streak 恒为 0，零回归；只有真的陷入
     // 「打完回到原点」的循环时才会 >0，从而触发换打法。
-    const sig = Professional.ballSignature(context.table)
-    if (this.prevBallSignature !== null && sig === this.prevBallSignature) {
+    const snapshot = Professional.snapshotBallPositions(context.table)
+    if (Professional.isStagnantMove(this.prevBallPositions, snapshot)) {
       this.stagnationStreak++
     } else {
       this.stagnationStreak = 0
     }
-    this.prevBallSignature = sig
+    this.prevBallPositions = snapshot
 
     // v2.0.13：连续 ≥2 杆目标球位不变 = 陷进无效击球死循环（典型是只剩一颗
     // 贴库球、直击球心把球压库弹回原地）。此时绕过常规决策，强制打一记
@@ -529,6 +557,7 @@ export class Professional extends TheFarJaw {
       this.candidateMinCutCos(dctx, strictVeto),
       { strict: strictVeto }
     )
+    let strictFallback = false
     if (strictVeto && candidates.length === 0) {
       // 降级：硬否决把候选全否掉时，回到 v1.3.94 的宽松口径。
       // 并对这批候选抬高难度到阈值之上，让上层 tooHard 闸门自然倾向防守
@@ -537,9 +566,7 @@ export class Professional extends TheFarJaw {
       // v1.3.95：降级 = **回到旧口径**（同源阈值 + 球心夹角），
       // 而不是放宽标准 —— 放宽会放进极薄球，实测摔袋翻倍越过红线。
       candidates = enumerateCandidates(dctx, this.candidateMinCutCos(dctx))
-      for (const c of candidates) {
-        c.difficulty = Math.max(c.difficulty, this.offenseThreshold(dctx))
-      }
+      strictFallback = true
     }
     if (candidates.length === 0) {
       // 没有任何几何上可进的球。
@@ -571,6 +598,18 @@ export class Professional extends TheFarJaw {
     // 必须在 rankPlans **之前**做：rankPlans 正是拿 stop / scratchRisk 来
     // 排序候选的，晚一步就等于没修。
     refineStopsPhysics(dctx, candidates, remainingCenter(dctx.targets))
+
+    // v2.1.1：降级口径的难度封顶必须放在 refineStopsPhysics **之后**。
+    // refineStopsPhysics 会用真实物理重算 difficulty，把上面 max(difficulty,
+    // 阈值) 的封顶整个覆盖掉 —— 用户实录里 86° 极薄切的贴袋口锚点球因此
+    // 被算回 0.34「容易球」，AI 当作进攻机会反复去蹭（本应被 tooHard 拦下
+    // 转防守/破局）。这里重算完再补一次封顶，保证降级候选永远不会被当进攻。
+    if (strictFallback) {
+      const clamp = this.offenseThreshold(dctx)
+      for (const c of candidates) {
+        c.difficulty = Math.max(c.difficulty, clamp)
+      }
+    }
 
     // v1.3.91 阶段4：先应用清台顺序（难点球优先、压舱石留后），
     // 再交给 rankPlans 决定这一杆的具体打法。

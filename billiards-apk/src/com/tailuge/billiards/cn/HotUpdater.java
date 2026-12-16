@@ -13,6 +13,7 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -360,12 +361,18 @@ public class HotUpdater implements ApkInstaller.Host {
 
     // ---------------------------------------------------------------- 内部实现
 
-    private void runCheck(boolean manual) throws Exception {
+    /** v2.1.6：强制拉取最新清单（每次请求带新的时间戳 + no-cache 头，避免旧清单/缓存） */
+    private OtaCore.Manifest fetchRemoteManifest() throws Exception {
         String json = OtaCore.httpGetString(
                 OtaCore.withQuery(UPDATE_URL, SHARECODE, String.valueOf(System.currentTimeMillis())),
                 8000, 15000);
-        OtaCore.Manifest remote = OtaCore.parseManifest(json);
-        if (!remote.valid()) throw new Exception("清单内容无效（缺 version 或 files）");
+        OtaCore.Manifest m = OtaCore.parseManifest(json);
+        if (!m.valid()) throw new Exception("清单内容无效（缺 version 或 files）");
+        return m;
+    }
+
+    private void runCheck(boolean manual) throws Exception {
+        OtaCore.Manifest remote = fetchRemoteManifest();
 
         latest = remote.version;
         String cur = effectiveVersion();
@@ -383,7 +390,7 @@ public class HotUpdater implements ApkInstaller.Host {
             if (!heal.isEmpty()) {
                 state = "healing";
                 message = "正在修复更新完整性（" + heal.need.size() + " 个文件）";
-                doApply(remote, real, heal, false);
+                doApply(false);
                 return;
             }
             // 极端情况：服务端清单也拿不到修复（例如版本回退），退回内置版本兜底
@@ -435,18 +442,45 @@ public class HotUpdater implements ApkInstaller.Host {
         askThenDownload(remote, local, plan, manual);
     }
 
-    private void doApply(OtaCore.Manifest remote, Map<String, OtaCore.Entry> local,
-                         OtaCore.Plan plan, boolean manual) throws Exception {
-        OtaCore.apply(remote, local, otaRoot, null, logger());
+    private void doApply(final boolean manual) throws Exception {
+        // v2.1.6：每次尝试都重新拉最新清单 + 按本地真实文件重算差量；下载遇到
+        // size/sha1 不匹配（发布切换窗口里「旧清单 + 新文件」）时自动重试跟随，
+        // 不再直接失败报「size header mismatch」。
+        OtaCore.ApplyResult res = OtaCore.applyResilient(
+                new OtaCore.ManifestSource() {
+                    @Override
+                    public OtaCore.Manifest fetch() throws IOException {
+                        try {
+                            return fetchRemoteManifest();
+                        } catch (IOException e) {
+                            throw e;
+                        } catch (Exception e) {
+                            String msg = e.getMessage();
+                            throw new IOException(msg == null || msg.length() == 0 ? e.toString() : msg);
+                        }
+                    }
+                },
+                new OtaCore.LocalSource() {
+                    @Override
+                    public Map<String, OtaCore.Entry> local() {
+                        return localHashes();
+                    }
+                },
+                otaRoot, null, logger(), 5);
+        latest = res.version;
         // 只保留当前版本，其余（含上次残留的 .tmp）清掉；回滚走 resetToBuiltin
-        OtaCore.prune(otaRoot, remote.version, null);
+        OtaCore.prune(otaRoot, res.version, null);
         cachedVersion = "";
         cachedManifest = null;
         currentCache = null;
         state = "ready";
-        message = "已更新到 v" + remote.version + "（" + OtaCore.human(plan.bytes) + "），重启后生效";
+        if (res.uptodate) {
+            message = "内容与本地一致，已标记为 v" + res.version;
+        } else {
+            message = "已更新到 v" + res.version + "（" + OtaCore.human(res.bytes) + "），重启后生效";
+        }
         log(message);
-        onUpdated(remote.version, plan.bytes, manual);
+        onUpdated(res.version, res.bytes, manual);
     }
 
     private void onUpdated(final String ver, final long bytes, final boolean manual) {
@@ -626,45 +660,11 @@ public class HotUpdater implements ApkInstaller.Host {
                 try {
                     busy = true;
                     state = "downloading";
-                    // v1.23.33：挂起的更新可能跨了很多个版本 —— 从「对局中发现新版本」到
-                    // 「回到主菜单点立即更新」往往隔了几小时甚至几天，期间服务端可能又发过
-                    // 若干版。旧实现直接用挂起时的 plan 下载，plan 里的 size/sha1 是当时那版的，
-                    // 而服务器上的文件早已更新，于是 downloadFile 的 Content-Length 校验失败
-                    // （典型报错：size header mismatch: 685523 != 685168），且版本指针没推进，
-                    // 每次检查都重演 —— 表现为「经常更新失败、一直卡在旧版」。
-                    // 修复：真正下载前强制重拉一次最新清单（带时间戳防缓存），用当前本地状态
-                    // 重建 plan。这样下载目标永远是「此刻的最新版」，与服务器文件严格同版。
-                    // 复核失败（断网等）时退回原 plan，保持旧行为不至于更糟。
-                    OtaCore.Manifest useRemote = remote;
-                    Map<String, OtaCore.Entry> useLocal = local;
-                    OtaCore.Plan usePlan = plan;
-                    try {
-                        String json = OtaCore.httpGetString(
-                                OtaCore.withQuery(UPDATE_URL, SHARECODE,
-                                        String.valueOf(System.currentTimeMillis())),
-                                8000, 15000);
-                        OtaCore.Manifest fresh = OtaCore.parseManifest(json);
-                        if (fresh.valid()) {
-                            useRemote = fresh;
-                            useLocal = localHashes();
-                            usePlan = OtaCore.plan(fresh, useLocal);
-                            log("下载前复核：清单 " + remote.version + " → " + fresh.version
-                                    + "，需下载 " + usePlan.need.size() + " 个文件");
-                            // 复核期间已更新到该版（或更高）：本地内容与服务器一致，无需下载，
-                            // 直接把指针推进到最新版即可，不要弹出「已更新到 v旧版（0）」。
-                            if (usePlan.need.isEmpty()
-                                    && OtaCore.compareVersion(fresh.version, effectiveVersion()) <= 0) {
-                                state = "ready";
-                                message = "已是最新版本 v" + effectiveVersion();
-                                onUpdated(fresh.version, 0, true);
-                                return;
-                            }
-                        }
-                    } catch (Throwable recheck) {
-                        log("下载前复核失败，沿用原计划：" + shortMsg(recheck));
-                    }
-                    message = "正在下载 v" + useRemote.version + "（" + OtaCore.human(usePlan.bytes) + "）";
-                    doApply(useRemote, useLocal, usePlan, true);
+                    message = "正在下载更新…";
+                    // v2.1.6：旧的「下载前复核」并入 doApply —— 每次尝试都会重新拉最新清单、
+                    // 重建差量计划；下载校验不匹配（发布切换窗口「旧清单 + 新文件」）会自动
+                    // 跟随最新清单重试，直到服务器文件与清单一致，不再直接报 size mismatch。
+                    doApply(true);
                 } catch (Throwable e) {
                     state = "error";
                     message = shortMsg(e);

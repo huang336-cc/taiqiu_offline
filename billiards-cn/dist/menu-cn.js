@@ -3872,6 +3872,9 @@ $("setKeepViews").checked = settings.keepAllViews !== false
      因此「游戏内保存」与「主菜单我的回放」共享同一数据源。 */
   var REPLAY_DB = "billiards_replays"
   var REPLAY_STORE = "replays"
+  // v2.1.5：大回放经 IndexedDB 交接的固定记录 key（与 src/utils/replay-store.ts 一致），
+  // 不属于真实回放，列表必须过滤掉。
+  var REPLAY_HANDOFF_ID = "__handoff__"
 
   function replayOpenDB() {
     return new Promise(function (resolve, reject) {
@@ -3902,7 +3905,9 @@ $("setKeepViews").checked = settings.keepAllViews !== false
         var req = tx.objectStore(REPLAY_STORE).getAll()
         req.onsuccess = function () {
           db.close()
-          var arr = req.result || []
+          var arr = (req.result || []).filter(function (r) {
+            return r && r.id !== REPLAY_HANDOFF_ID
+          })
           arr.sort(function (a, b) {
             return b.createdAt - a.createdAt
           })
@@ -4372,6 +4377,21 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     }
   }
 
+  // v2.1.5：清掉历史 bcr: 会话键 —— 此前每次打开回放都会新增一条且从不清理，
+  // 累积占满 sessionStorage 配额后，连短局回放都写入失败（报「回放数据过大」）。
+  function clearReplaySessionKeys() {
+    try {
+      var keys = []
+      for (var i = 0; i < sessionStorage.length; i++) {
+        var k = sessionStorage.key(i)
+        if (k && k.indexOf("bcr:") === 0) keys.push(k)
+      }
+      keys.forEach(function (k) {
+        sessionStorage.removeItem(k)
+      })
+    } catch (e) {}
+  }
+
   // v1.2.5：经 sessionStorage 传递完整回放数据，再跳转回放页。
   // 规避 Android WebView 对 URL 长度的限制（之前 ?state= 超长被截断，
   // 只回放出前几个球）。与游戏内 src/utils/replay-nav.ts 同方案。
@@ -4379,6 +4399,8 @@ $("setKeepViews").checked = settings.keepAllViews !== false
   // 空 replayId 跳到 play.html，回放页读不到数据只能 alert（部分 WebView 会
   // 吞掉 alert），用户看到的就是「进入回放模式后一动不动」。写失败时就地
   // 提示并留在菜单。compressed 为空/损坏的记录同样就地拦截。
+  // v2.1.5：先清理旧 bcr: 键再写入；仍写不下时改用 IndexedDB 交接（回放页
+  // 启动时异步读回），只有 IndexedDB 也失败才提示无法打开。
   function navigateToReplay(compressed, rule) {
     if (typeof compressed !== "string" || compressed.length === 0) {
       console.error("replay data is empty or corrupted")
@@ -4386,18 +4408,36 @@ $("setKeepViews").checked = settings.keepAllViews !== false
       return
     }
     var id = "bcr_" + Date.now() + "_" + Math.floor(Math.random() * 1e9)
+    clearReplaySessionKeys()
+    var stored = false
     try {
       sessionStorage.setItem("bcr:" + id, compressed)
+      stored = true
     } catch (e) {
-      console.error("replay sessionStorage 写入失败", e)
-      try { window.alert("回放数据过大，无法在本机打开。") } catch (e2) {}
-      return
+      console.error("replay sessionStorage 写入失败，改用 IndexedDB 交接", e)
     }
-    location.href =
+    var url =
       "play.html?replayId=" +
       encodeURIComponent(id) +
       "&ruletype=" +
       encodeURIComponent(rule || "nineball")
+    if (stored) {
+      location.href = url
+      return
+    }
+    replayPut({
+      id: REPLAY_HANDOFF_ID,
+      forId: id,
+      compressed: compressed,
+      createdAt: Date.now(),
+    })
+      .then(function () {
+        location.href = url
+      })
+      .catch(function (err) {
+        console.error("replay handoff failed", err)
+        try { window.alert("回放数据过大，无法在本机打开。") } catch (e2) {}
+      })
   }
 
   // v1.5.5（#75）：删除回放的二次确认弹窗。

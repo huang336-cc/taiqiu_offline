@@ -149,42 +149,100 @@
       <div class="brand">
         <div class="logo"></div>
         <h1>台球大师 · 中文离线版</h1>
-        <div class="ver">v2.1.0 · 2026-12-15</div>
+        <div class="ver">v2.1.6 · 2026-12-16</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v2.1.0.apk" download
-           data-file="billiards-cn-v2.1.0.apk">
+        <a class="dl" href="billiards-cn-v2.1.6.apk" download
+           data-file="billiards-cn-v2.1.6.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v2.1.0.apk · 约 16.9 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v2.1.6.apk · 约 16.9 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v2.1.0.zip" download
-           data-file="release-v2.1.0.zip">
+        <a class="dl" href="release-v2.1.6.zip" download
+           data-file="release-v2.1.6.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v2.1.0.zip · 约 37.6 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v2.1.6.zip · 约 37.6 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v2.1.0.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v2.1.0.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v2.1.6.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v2.1.6.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
           请点上面的<b>「复制下载链接」</b>，粘贴到系统浏览器（Chrome / 夸克 / Safari）的地址栏打开即可。
         </div>
         <a class="play" href="menu.html">▶ 进入网页版游戏</a>
+      </div>
+
+      <div class="card">
+        <h2>v2.1.6 更新要点</h2>
+        <ul class="log">
+          <li><b>更新失败彻底修复</b>：下载遇到文件与清单短暂不一致时自动重拉最新清单并重试最多 5 次，不再直接弹出 size header mismatch</li>
+          <li><b>清单请求禁用缓存</b>：检查更新与下载均加 no-cache/no-store 请求头并禁用连接缓存，避免复用旧清单</li>
+          <li><b>版本指针推进修复</b>：内容与本地一致但版本号变化时正确写入新清单并推进版本，不再反复提示同一版本</li>
+          <li><b>安装包升级提示</b>：本次修复位于安装包内，检查更新会提示下载并安装新版安装包，装完即可恢复内容自动更新</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.1.5 更新要点</h2>
+        <ul class="log">
+          <li><b>回放打不开修复</b>：清理历史会话缓存并新增 IndexedDB 大回放交接通道，超过 sessionStorage 配额的回放也能正常打开</li>
+          <li><b>转播条回合对比</b>：对手回合的比分数字收小压暗，当前回合数字放大高亮，双方主次更分明</li>
+          <li><b>比分栏稳定</b>：比分数字固定行高与占位宽度，回合切换时整条转播条不会跳动</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.1.4 更新要点</h2>
+        <ul class="log">
+          <li><b>回放列表直接滑动修复</b>：修复片段包裹层继承全局 touch-action:none 导致触摸滑不动的问题，手指可直接上下滑动列表</li>
+          <li><b>多选选中残留修复</b>：长按进入多选时只选中本次长按项并隐藏原播放高亮，不再出现先前选中项仍被勾选</li>
+          <li><b>侧挂牌布局调整</b>：侧挂牌移至左上角并排，回放列表紧贴其右侧顶部对齐，球台中央视野不再被遮挡</li>
+          <li><b>回放弹窗主题与按钮优化</b>：导入图标改为上传样式，导入/导出改为主题强调色实心按钮、删除为危险色浅底按钮，五套主题各配卡片形状与光效</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.1.3 更新要点</h2>
+        <ul class="log">
+          <li><b>侧挂牌游戏界面虚线修复</b>：侧挂版式下隐藏主题中央分隔装饰，球台中间不再出现贯穿球台的虚线</li>
+          <li><b>回放左侧列表定位修复</b>：原版比分栏高度变化时列表自动下移不再重叠，侧挂牌下列表显示在左牌右侧不再跑出屏幕</li>
+          <li><b>转播条回合高亮跟随主题</b>：当前回合比分的数字颜色与光晕改用主题强调色，回放模式下五套主题也各自同步</li>
+          <li><b>比分数字更醒目</b>：转播条比分数字由 21px 放大到 24px 并加粗，与 10px 标签形成更清晰的层级对比</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.1.2 更新要点</h2>
+        <ul class="log">
+          <li><b>新增回放片段标记</b>：列表每杆右下角新增轻量书签按钮，点击即可标记或取消，不触发播放；标记按录像特征全局保存在本地，重进回放仍保留</li>
+          <li><b>标记与多选互不干扰</b>：长按进入多选后标记不会被清除，仍可点书签增删标记而不误选片段，清除标记也不改动已选片段</li>
+          <li><b>多选操作条紧凑化</b>：已选计数、清除标记、导出、取消改为 10px 小号按钮与更窄间距，窄列表下不换行不溢出</li>
+          <li><b>多选内新增清除标记按钮</b>：进入多选即可一键清除本局全部片段标记，无标记时自动置灰</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.1.1 更新要点</h2>
+        <ul class="log">
+          <li><b>修复专业AI袋口球反复蹭球</b>：袋口球瞄准方向改对真实袋心，AI 不再对贴袋口的目标球打近 90° 擦边线</li>
+          <li><b>修复降级候选进攻误判</b>：物理停位精化后的难度不再把严格候选全灭时降级出来的极薄球重新算成容易球</li>
+          <li><b>停滞检测改用球位位移判定</b>：目标球只被蹭动零点几 R 也会累计停滞并触发破局杆，杜绝反复蹭球死循环</li>
+        </ul>
       </div>
 
       <div class="card">

@@ -582,9 +582,13 @@ public final class OtaCore {
         c.setConnectTimeout(connectMs);
         c.setReadTimeout(readMs);
         c.setInstanceFollowRedirects(true);
+        // v2.1.6：禁止任何一层缓存复用旧的 update.json / 旧文件，
+        // 否则发布切换期间容易拿到「旧清单 + 新文件」→ 大小/哈希不匹配。
+        c.setUseCaches(false);
         c.setRequestProperty("User-Agent", UA);
         c.setRequestProperty("Accept", "*/*");
-        c.setRequestProperty("Cache-Control", "no-cache");
+        c.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate");
+        c.setRequestProperty("Pragma", "no-cache");
         return c;
     }
 
@@ -711,7 +715,12 @@ public final class OtaCore {
             log.line("版本 " + remote.version + "：共 " + remote.files.size()
                     + " 个文件，需要下载 " + plan.need.size() + " 个，" + human(plan.bytes));
         }
-        if (plan.isEmpty()) return 0;
+        if (plan.isEmpty()) {
+            // v2.1.6：内容一致但版本号/清单变了（例如只改文案）时，也要落盘新清单并推进
+            // current 指针；旧实现直接 return 0，指针永远停在旧版本，每次检查都重复提示。
+            advancePointer(remote, otaRoot, log);
+            return 0;
+        }
 
         if (!otaRoot.exists() && !otaRoot.mkdirs()) {
             throw new IOException("cannot create " + otaRoot);
@@ -785,6 +794,149 @@ public final class OtaCore {
             throw e;
         }
         return plan.bytes;
+    }
+
+    /**
+     * v2.1.6：内容与本地一致时，只继承当前覆盖集并写新版本清单 + current 指针。
+     * 这样「仅版本号/文案变化」的版本也能正常推进，不会每次检查都重复提示更新。
+     */
+    private static void advancePointer(Manifest remote, File otaRoot, Log log) throws IOException {
+        String cur = currentVersion(otaRoot);
+        if (remote.version.equals(cur)) return;
+        if (!otaRoot.exists() && !otaRoot.mkdirs()) {
+            throw new IOException("cannot create " + otaRoot);
+        }
+        File tmp = new File(otaRoot, ".tmp-" + remote.version);
+        if (tmp.exists()) deleteTree(tmp);
+        if (!tmp.mkdirs()) throw new IOException("cannot create " + tmp);
+        try {
+            if (cur.length() > 0) {
+                File curDir = new File(otaRoot, cur);
+                if (curDir.isDirectory()) copyTree(curDir, tmp);
+            }
+            String raw = remote.rawJson;
+            if (raw == null || raw.length() == 0) raw = serialize(remote);
+            writeText(new File(tmp, "_manifest.json"), raw);
+            File target = new File(otaRoot, remote.version);
+            if (target.exists()) deleteTree(target);
+            if (!tmp.renameTo(target)) {
+                copyTree(tmp, target);
+                deleteTree(tmp);
+            }
+            writeText(new File(otaRoot, CURRENT), remote.version);
+            if (log != null) log.line("已标记为 " + remote.version + "（内容一致，仅更新指针）");
+        } catch (IOException e) {
+            deleteTree(tmp);
+            throw e;
+        }
+    }
+
+    // ---------------------------------------------------------------- 自愈重试
+
+    /** 供 {@link #applyResilient} 拉取最新清单（每次重试都会重新拉一次，跟随服务端变化） */
+    public interface ManifestSource {
+        Manifest fetch() throws IOException;
+    }
+
+    /** 供 {@link #applyResilient} 重新计算本地生效状态（重试时本地可能已被前一次部分改变） */
+    public interface LocalSource {
+        Map<String, Entry> local();
+    }
+
+    public static final class ApplyResult {
+        public final String version;
+        public final long bytes;
+        /** true = 内容与本地一致（无需下载），version 已写入 current 指针 */
+        public final boolean uptodate;
+
+        ApplyResult(String version, long bytes, boolean uptodate) {
+            this.version = version;
+            this.bytes = bytes;
+            this.uptodate = uptodate;
+        }
+    }
+
+    /**
+     * 判断异常是否属于「清单与服务器文件暂时不一致 / 发布进行中」的可重试错误。
+     * 典型：size header mismatch（旧清单 + 新文件）、sha1 mismatch、HTTP 5xx/404。
+     */
+    public static boolean isRetryable(Throwable e) {
+        if (e == null) return false;
+        String m = e.getMessage();
+        if (m == null) return false;
+        if (m.startsWith("size header mismatch")
+                || m.startsWith("size mismatch")
+                || m.startsWith("sha1 mismatch")
+                || m.startsWith("missing/short after download")) {
+            return true;
+        }
+        return m.startsWith("HTTP 404 ")
+                || m.startsWith("HTTP 500 ")
+                || m.startsWith("HTTP 502 ")
+                || m.startsWith("HTTP 503 ")
+                || m.startsWith("HTTP 504 ");
+    }
+
+    /**
+     * v2.1.6 彻底修复「size header mismatch / 更新失败」：
+     * 每次尝试都重新拉取最新清单并按当前本地真实状态重建差量计划；如果下载校验
+     * 失败（典型为发布切换窗口内「旧清单 + 新文件」），等待片刻后重新跟随最新清单
+     * 重试，而不是把错误直接抛给用户。发布脚本在几秒内就会刷新清单，重试即可自动恢复。
+     *
+     * @param maxAttempts 总尝试次数（建议 5；间隔 0.8s / 1.5s / 1.5s / 1.5s）
+     */
+    public static ApplyResult applyResilient(ManifestSource source, LocalSource localSource,
+                                             File otaRoot, Progress prog, Log log,
+                                             int maxAttempts) throws IOException {
+        if (maxAttempts < 1) maxAttempts = 1;
+        IOException last = null;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            if (attempt > 1) {
+                try {
+                    Thread.sleep(attempt == 2 ? 800L : 1500L);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+            Manifest m;
+            try {
+                m = source.fetch();
+            } catch (IOException fe) {
+                last = fe;
+                if (log != null) {
+                    log.line("获取最新清单失败（" + attempt + "/" + maxAttempts + "）：" + fe.getMessage());
+                }
+                continue;
+            }
+            if (m == null || !m.valid()) {
+                last = new IOException("清单内容无效（缺 version 或 files）");
+                if (log != null) {
+                    log.line("清单无效（" + attempt + "/" + maxAttempts + "）");
+                }
+                continue;
+            }
+            Map<String, Entry> local = localSource.local();
+            Plan p = plan(m, local);
+            if (p.isEmpty()) {
+                advancePointer(m, otaRoot, log);
+                return new ApplyResult(m.version, 0, true);
+            }
+            try {
+                long bytes = apply(m, local, otaRoot, prog, log);
+                if (attempt > 1 && log != null) {
+                    log.line("第 " + attempt + " 次尝试成功：已更新到 " + m.version);
+                }
+                return new ApplyResult(m.version, bytes, false);
+            } catch (IOException e) {
+                last = e;
+                if (log != null) {
+                    log.line("下载校验失败（" + attempt + "/" + maxAttempts + "）：" + e.getMessage());
+                }
+                if (!isRetryable(e)) throw e;
+            }
+        }
+        throw last != null ? last : new IOException("更新失败：服务器文件与清单不同步");
     }
 
     /** 读取 current 指向的版本号；无更新返回 "" */

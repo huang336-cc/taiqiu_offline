@@ -96,11 +96,12 @@
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 4px;
-  border-radius: 8px;
+  gap: 3px;
+  padding: 2px 3px;
+  border-radius: 7px;
   background: var(--hud-track, rgba(25, 29, 26, 0.12));
-  font-size: 11px;
+  font-size: 10px;
+  flex-wrap: nowrap;
 }
 
 .replay-playlist .rp-select-bar[hidden] {
@@ -119,19 +120,24 @@
 
 .replay-playlist .rp-btn {
   flex: 0 0 auto;
-  padding: 4px 7px;
-  border-radius: 6px;
+  padding: 2px 4px;
+  border-radius: 5px;
   border: 1px solid var(--hud-border, #8c6822);
   background: transparent;
   color: var(--hud-ink, #191d1a);
   font: inherit;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+}
+
+.replay-playlist .rp-btn.rp-clear-marks {
+  border-color: var(--ui-danger-border, #d0745c);
+  color: var(--ui-danger-top, #b4402c);
 }
 
 .replay-playlist .rp-btn.rp-export {
@@ -141,7 +147,7 @@
 }
 
 .replay-playlist .rp-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: default;
 }
 
@@ -157,6 +163,9 @@
 .replay-playlist .rp-list {
   flex: 1 1 auto;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
@@ -165,16 +174,12 @@
   overscroll-behavior: contain;
   /* v2.1.0：列表自身不再绘制滚动条，统一由右侧迷你滑杆代替（更细、可按需放大） */
   scrollbar-width: none;
-  padding-right: 9px;
+  padding: 1px 9px 1px 1px;
 }
 .replay-playlist .rp-list::-webkit-scrollbar {
   width: 0;
   height: 0;
   display: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 1px;
 }
 
 .replay-playlist .rp-empty {
@@ -185,6 +190,17 @@
   color: var(--hud-ink-dim, #3b453f);
 }
 
+.replay-playlist .rp-item {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  width: 100%;
+  /* v2.1.4：index.css 全局 `div { touch-action: none }` 会作用到 v2.1.2 新增的
+     包裹层 div 上；触摸落在片段按钮时浏览器会取「目标 + 祖先」touch-action 的
+     交集 = none，导致列表彻底滑不动、只能靠右侧小滑杆（用户反馈）。显式放开纵向。 */
+  touch-action: pan-y;
+}
+
 .replay-playlist .rp-clip {
   position: relative;
   flex: 0 0 auto;
@@ -193,7 +209,8 @@
   gap: 6px;
   width: 100%;
   box-sizing: border-box;
-  padding: 5px 6px;
+  /* v2.1.2：右侧留出标记按钮位置（右下角小书签，不与右上角多选对勾冲突） */
+  padding: 5px 20px 5px 6px;
   border-radius: 8px;
   border: 1px solid var(--ui-line-soft, rgba(74, 58, 30, 0.14));
   background: var(--hud-track, rgba(25, 29, 26, 0.1));
@@ -237,6 +254,53 @@
   color: var(--hud-accent-ink, #fffdf7);
   font-size: 10px;
   font-weight: 900;
+}
+
+.replay-playlist .rp-mark {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 2;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--hud-ink-dim, #3b453f);
+  opacity: 0.5;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: opacity 0.12s ease, color 0.12s ease, transform 0.12s ease;
+}
+.replay-playlist .rp-mark svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+}
+.replay-playlist .rp-mark svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.replay-playlist .rp-mark:active {
+  transform: scale(0.9);
+}
+.replay-playlist .rp-mark.is-on {
+  opacity: 1;
+  color: var(--hud-accent, #6a4e15);
+}
+.replay-playlist .rp-mark.is-on svg path {
+  fill: currentColor;
+}
+
+.replay-playlist .rp-clip.is-marked {
+  border-color: var(--ui-accent-soft, rgba(140, 104, 34, 0.16));
 }
 
 .replay-playlist .rp-clip-no {

@@ -383,3 +383,9 @@ python3 /root/.codebuddy/skills/taiqiu-release/scripts/verify-release-zip.py \
   `line.split("v"+oldVer).join("v"+newVer)`，把更新要点正文里的「与 v1.18.17 完全一致」
   改成了「与 v1.18.18 完全一致」。现改为只替换 `billiards-cn-vX.Y.Z.apk` 与
   `release-vX.Y.Z.zip` 两种文件名形态，并按实际文件大小刷新「约 XX MB」标注。
+
+## OTA 发布窗口一致性（v2.1.6 约束，最高优先级）
+
+- **`dist/` 就是线上目录**：任何对 dist 现有文件的修改（手改 CSS/JS/HTML、webpack 重建）都会立刻被线上访问到，而 `update.json` 仍是上一版清单；OTA 客户端在这段时间更新会下载到「新文件 + 旧清单」，报 `size header mismatch: 新大小 != 旧大小`。因此改完 dist 必须**立即**执行 `publish.sh`，把修改与发布之间的空档压到最短；需要长时间调试/对比时先在副本目录做，不要在线上目录长时间停留半成品。
+- 发布顺序不可乱：bump → webpack → **立即 make-ota 投放新清单** → 构建 APK/ZIP；`sync-download-links.js` 改动 `index.html` 后必须立刻重跑 make-ota（publish.sh 已内置）。
+- 客户端壳 v2.1.6 起已内置「下载失败自动重拉最新清单并重试」；后续若再修改清单/文件协议，必须同步提高 `minShell` 强制旧壳升级。

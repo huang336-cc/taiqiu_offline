@@ -5,12 +5,16 @@ import { VERSION } from "./utils/version"
 import { Settings } from "./utils/settings"
 import { PocketGeometry } from "./view/pocketgeometry"
 import { restartGame as restartMatch } from "./view/notification"
+import { primeReplayCache, readReplayFromStorage } from "./utils/replay-nav"
+import { readReplayHandoff } from "./utils/replay-store"
 
 customElements.define("angle-input", AngleInput)
 
-initialise()
+initialise().catch((err) => {
+  console.error("[boot] 初始化失败", err)
+})
 
-function initialise() {
+async function initialise() {
   console.log("奥特曼的台球 离线版", VERSION)
 
   // 预读设置，确保渲染器创建前画质档位已就绪
@@ -19,6 +23,16 @@ function initialise() {
 
   const canvas3d = getCanvas("viewP1")!
   const params = new URLSearchParams(location.search)
+  // v2.1.5：大回放走 IndexedDB 交接（sessionStorage 写不下），启动前异步预载
+  const replayId = params.get("replayId")
+  if (replayId && !readReplayFromStorage(replayId)) {
+    try {
+      const handoff = await readReplayHandoff(replayId)
+      if (handoff) primeReplayCache(replayId, handoff)
+    } catch (err) {
+      console.error("[replay] IndexedDB 交接数据读取失败", err)
+    }
+  }
   const browserContainer = new BrowserContainer(canvas3d, params)
   browserContainer.start()
   // v1.4.6：暴露「卸载游戏、释放 WebGL/Audio 资源」钩子。

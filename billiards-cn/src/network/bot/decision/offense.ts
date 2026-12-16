@@ -212,7 +212,10 @@ export function enumerateCandidates(
   for (const ball of ctx.targets) {
     for (const pocket of ctx.pockets) {
       const toTarget = ball.pos.clone().sub(cue.pos).normalize()
-      const toPocket = pocket.clone().sub(ball.pos).normalize()
+      // v2.1.1：袋口球（球心距袋口 ≤ 6R）方向改用真实袋心，其余保持内缩点
+      // 标定不变（见 AimCalculator.pocketAimTarget）。
+      const aimPocket = ctx.calculator.pocketAimTarget(pocket, ball.pos)
+      const toPocket = aimPocket.clone().sub(ball.pos).normalize()
       /** 旧口径：母球→目标球**球心**夹角余弦（仅作诊断留存，不再用于判定） */
       const cutCosCenter = toTarget.dot(toPocket)
 
@@ -245,7 +248,7 @@ export function enumerateCandidates(
         //    同球打角袋 100%）。角袋**豁免**：贴库球沿库滚入角袋实测 100%
         //    （旧的「离库分量 ≥ 0.3」判据把这些 100% 线路全部误杀，导致
         //    strict 局面"无候选"→ 降级 → rankPlans 挑最近中袋）。
-        const mouthExcess = railMidMouthExcess(ball.pos, pocket)
+        const mouthExcess = railMidMouthExcess(ball.pos, aimPocket)
         if (mouthExcess !== null && mouthExcess > 0) continue
       }
       // v1.3.91：贴球场景的击球行程只有 0.02R，母球出发时几乎与目标球
@@ -268,7 +271,7 @@ export function enumerateCandidates(
         cue,
         ball
       )
-      const clearanceObj = lineClearance(ball.pos, pocket, ctx.allBalls, ball)
+      const clearanceObj = lineClearance(ball.pos, aimPocket, ctx.allBalls, ball)
       // 净空不足 2R = 有球挡在路上，物理上打不过去
       if (clearanceCue < 2 * R || clearanceObj < 2 * R) continue
 
@@ -278,6 +281,10 @@ export function enumerateCandidates(
       const trueCenter = pocket.clone().divideScalar(POCKET_INSET_FACTOR)
       const insetOffset = trueCenter.length() * (1 - POCKET_INSET_FACTOR)
       const ballToPocketTrue = ballToPocket + insetOffset
+      // v2.1.1：角袋判据改为「x、y 两方向都贴近球台外沿」。旧的
+      // `|trueCenter.x| ≈ TableGeometry.X` 判据与真实袋心坐标（PX=tableX+1.6R，
+      // 比 X=tableX+R 还外 0.6R）对不上，导致**所有角袋都被当成中袋**：
+      // 角袋球被套用中袋罚分、中袋半径与价值也全错。
       const isCorner =
         Math.abs(Math.abs(trueCenter.x) - TableGeometry.X) < 1e-6 &&
         Math.abs(Math.abs(trueCenter.y) - TableGeometry.Y) < 1e-6
@@ -397,7 +404,10 @@ export function scoreDifficulty(c: OffenseCandidate): number {
    * 非中袋 / 未贴库局面 excess 为 null，本项为 0，评分与 v1.3.104 一致。
    */
   const railMiddlePenalty = (() => {
-    const ex = railMidMouthExcess(c.ball.pos, c.pocket)
+    const ex = railMidMouthExcess(
+      c.ball.pos,
+      AimCalculator.pocketAimTargetFor(c.pocket, c.ball.pos)
+    )
     if (ex === null || ex <= 0) return 0
     return clamp01(ex / (4 * R)) * 0.3
   })()
@@ -414,23 +424,24 @@ export function scoreDifficulty(c: OffenseCandidate): number {
    *   1 = 正对袋口（最容易），0 = 沿库面掠过（几乎必撞袋角）。
    */
   const entryCos = (() => {
-    const ax = Math.abs(c.pocket.x)
-    const ay = Math.abs(c.pocket.y)
+    const aimPocket = AimCalculator.pocketAimTargetFor(c.pocket, c.ball.pos)
+    const ax = Math.abs(aimPocket.x)
+    const ay = Math.abs(aimPocket.y)
     let nx = 0
     let ny = 0
     if (ax > TableGeometry.X * 0.8 && ay > TableGeometry.Y * 0.8) {
       // 角袋：法线沿对角线指向台外
-      const inv = 1 / Math.hypot(c.pocket.x, c.pocket.y)
-      nx = c.pocket.x * inv
-      ny = c.pocket.y * inv
+      const inv = 1 / Math.hypot(aimPocket.x, aimPocket.y)
+      nx = aimPocket.x * inv
+      ny = aimPocket.y * inv
     } else if (ay > TableGeometry.Y * 0.8) {
-      ny = Math.sign(c.pocket.y)
+      ny = Math.sign(aimPocket.y)
     } else if (ax > TableGeometry.X * 0.8) {
-      nx = Math.sign(c.pocket.x)
+      nx = Math.sign(aimPocket.x)
     } else {
       return 1 // 认不出袋口（自定义台面）→ 不做惩罚，行为与旧版一致
     }
-    const toPocket = c.pocket.clone().sub(c.ball.pos).normalize()
+    const toPocket = aimPocket.clone().sub(c.ball.pos).normalize()
     return Math.max(0, Math.min(1, toPocket.x * nx + toPocket.y * ny))
   })()
   // 正对袋口不罚；越斜越难，掠射（entryCos < 0.35）额外重罚
@@ -497,7 +508,11 @@ export function pocketValue(c: OffenseCandidate, ctx: DecisionContext): number {
   if (c.ballToPocketTrue < 8 * R) v *= 1.15
   // v1.4.0：贴库进袋可行性（见上方说明）。用乘性因子而不是加减 ——
   // 可行度 0 的线路会被压到 0，任何难度优势都翻不回来。
-  const feas = railPocketSuitability(c.ball.pos, c.pocket, c.ghost)
+  const feas = railPocketSuitability(
+    c.ball.pos,
+    AimCalculator.pocketAimTargetFor(c.pocket, c.ball.pos),
+    c.ghost
+  )
   if (feas < 1) v *= feas
   // 停位方向与剩余球群方向的夹角越一致越好
   const next = remainingCenter(ctx.targets)

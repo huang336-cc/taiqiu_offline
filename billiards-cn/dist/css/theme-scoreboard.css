@@ -358,12 +358,24 @@ html[data-sc-layout="bar"] body .score-card .sc-player-label {
   opacity: 0.92;
 }
 html[data-sc-layout="bar"] body .score-card .sc-player-score {
-  font-size: 21px;
-  line-height: 1;
+  /* v2.1.5：对手（非当前回合）比分数字收小、压暗，与当前回合拉开字号/亮度对比。
+     固定行高与最小宽度，避免回合切换时整条比分栏跳动。 */
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 27px;
+  min-width: 34px;
+  text-align: center;
+  opacity: 0.58;
+  transition: font-size 0.16s ease, opacity 0.16s ease, color 0.16s ease;
 }
 html[data-sc-layout="bar"] body .score-card .sc-player.is-active .sc-player-score {
+  /* v2.1.3：高亮色与光晕都跟随主题强调色（不再写死金色光晕）
+     v2.1.5：当前回合数字放大一档，与对手数字形成主次对比 */
+  font-size: 27px;
+  opacity: 1;
   color: var(--sc-gold-2);
-  text-shadow: 0 0 10px rgba(232, 195, 122, 0.45);
+  text-shadow: 0 0 10px color-mix(in srgb, currentColor 45%, transparent);
 }
 /* v2.0.34：球串改为「单行滑窗」，不再换行增高（保持比分栏高度 = 回合指示
    那一行高度不变）。进球多了放不下时，超出宽度的球向外侧滑出隐藏，容器宽度
@@ -404,8 +416,11 @@ html[data-sc-layout="bar"] body .score-card .sc-ball {
 html[data-sc-layout="bar"] body .score-card .sc-ball-num {
   font-size: calc(var(--bar-ball) * 0.52);
 }
-/* 主题层的中央分隔装饰在 bar 版式下无意义，彻底隐藏（冒号由 .sc-vs 承担） */
-html[data-sc-layout="bar"] body .score-card .sc-players::after {
+/* 主题层的中央分隔装饰在 bar / rail 版式下无意义，彻底隐藏（冒号由 .sc-vs 承担）。
+   v2.1.3：rail 版式的 .score-card 铺满全屏、.sc-players 也 inset:0，若不隐藏，
+   felt/abyss/midnight 等主题的中央分隔竖线会变成贯穿整张球台的虚线（用户截图）。 */
+html[data-sc-layout="bar"] body .score-card .sc-players::after,
+html[data-sc-layout="rail"] body .score-card .sc-players::after {
   display: none;
 }
 /* 系列赛：条下方左侧一行小字（去掉缎带盒子，不占条宽） */
@@ -485,8 +500,10 @@ html[data-sc-layout="rail"] body .score-card .sc-players {
 }
 html[data-sc-layout="rail"] body .score-card .sc-player {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
+  /* v2.1.4：两块侧挂牌从左右居中挪到左上角并排，与回放列表一起靠左，
+     球台中央视野完全让出来（原先左右中部会压住球桌两侧）。 */
+  top: max(8px, env(safe-area-inset-top, 0px));
+  transform: none;
   width: var(--rail-w);
   min-width: 0;
   /* 基础 .sc-player 是 content-box；固定总宽，避免 padding 把牌撑成 76px */
@@ -511,9 +528,11 @@ html[data-sc-layout="rail"] body .score-card .sc-player {
 }
 html[data-sc-layout="rail"] body .score-card .sc-player[data-player="1"] {
   left: max(6px, env(safe-area-inset-left, 0px));
+  right: auto;
 }
 html[data-sc-layout="rail"] body .score-card .sc-player[data-player="2"] {
-  right: max(6px, env(safe-area-inset-right, 0px));
+  left: calc(max(6px, env(safe-area-inset-left, 0px)) + var(--rail-w) + 6px);
+  right: auto;
 }
 /* 轮次指示：左侧一条金色薄边，比整圈发光克制 */
 html[data-sc-layout="rail"] body .score-card .sc-player.is-active {
@@ -571,7 +590,7 @@ html[data-sc-layout="rail"] body .score-card .sc-player-score {
 }
 html[data-sc-layout="rail"] body .score-card .sc-player.is-active .sc-player-score {
   color: var(--sc-gold-2);
-  text-shadow: 0 0 10px rgba(232, 195, 122, 0.45);
+  text-shadow: 0 0 10px color-mix(in srgb, currentColor 45%, transparent);
 }
 /* 球串：3 列网格，13px 球可辨号码；7 球占 3 行，牌高稳定在 ~118px */
 html[data-sc-layout="rail"] body .score-card .sc-player-balls {
@@ -672,7 +691,12 @@ html[data-sc-layout="rail"] body.train-mode .score-card {
     padding-bottom: 3px;
   }
   html[data-sc-layout="bar"] body .score-card .sc-player-score {
-    font-size: 17px;
+    font-size: 16px;
+    line-height: 23px;
+    min-width: 29px;
+  }
+  html[data-sc-layout="bar"] body .score-card .sc-player.is-active .sc-player-score {
+    font-size: 23px;
   }
 }
 

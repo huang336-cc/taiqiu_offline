@@ -269,16 +269,53 @@ export class AimCalculator {
     targetPos: Vector3,
     pocket: Vector3
   ): number {
+    // v2.1.1：袋口球（距袋口 ≤ 6R）改用真实袋心方向，详见 pocketAimTargetFor。
+    const aimPocket = AimCalculator.pocketAimTargetFor(pocket, targetPos)
     const shotLine = this.getDirectionVector(cuePos, targetPos)
-    const pocketLine = this.getDirectionVector(targetPos, pocket)
-    return 1 - shotLine.dot(pocketLine) + railMidMouthPenalty(targetPos, pocket)
+    const pocketLine = this.getDirectionVector(targetPos, aimPocket)
+    return (
+      1 - shotLine.dot(pocketLine) + railMidMouthPenalty(targetPos, aimPocket)
+    )
+  }
+
+  /**
+   * v2.1.1：还原真实袋心（pockets 列表存的是袋心 × 0.94 的内缩瞄准点）。
+   * 方向类几何（ghost、切角、进袋角）对**袋口球**必须用真实袋心：
+   * 球恰好停在内缩点正上方时，内缩连线竖直向下、真实袋心却在斜下方，
+   * 二者方向可差 40°+，按内缩点算出的 ghost 让母球几乎 90° 擦边撞球
+   * （用户实录：8 球专业档对袋口球反复"蹭"却不进）。普通远球仍用内缩点
+   * —— 那是 potcalib 标定过的可靠瞄准线（改全量真实袋心会让切球命中率
+   * 大幅下降）。
+   */
+  static truePocketCenter(pocket: Vector3): Vector3 {
+    return pocket.clone().divideScalar(AimCalculator.POCKET_INSET_FACTOR)
+  }
+
+  /** v2.1.1：袋口球距袋口的内缩点阈值（≤ 6R 视为贴袋口/袋口球） */
+  static readonly NEAR_POCKET_DISTANCE = 6 * R
+
+  /**
+   * v2.1.1：给定目标球位置与袋口，返回算方向时应使用的瞄准点 ——
+   * 袋口球用真实袋心，其余用传入的内缩袋口点（保持原标定）。
+   */
+  static pocketAimTargetFor(pocket: Vector3, ballPos: Vector3): Vector3 {
+    return ballPos.distanceTo(pocket) <= AimCalculator.NEAR_POCKET_DISTANCE
+      ? AimCalculator.truePocketCenter(pocket)
+      : pocket
+  }
+
+  /** 实例包装，供决策层（offense.ts）调用 */
+  pocketAimTarget(pocket: Vector3, ballPos: Vector3): Vector3 {
+    return AimCalculator.pocketAimTargetFor(pocket, ballPos)
   }
 
   /**
    * Calculates the position where the cue ball should be to hit the target ball towards the pocket.
    */
   private calculateGhostBallPos(targetPos: Vector3, pocket: Vector3): Vector3 {
-    const incidentVector = this.getDirectionVector(pocket, targetPos)
+    // v2.1.1：袋口球用真实袋心方向（见 pocketAimTargetFor）
+    const aimPocket = AimCalculator.pocketAimTargetFor(pocket, targetPos)
+    const incidentVector = this.getDirectionVector(aimPocket, targetPos)
     return targetPos
       .clone()
       .add(

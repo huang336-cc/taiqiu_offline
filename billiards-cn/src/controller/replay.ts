@@ -35,6 +35,9 @@ import { Settings } from "../utils/settings"
 const CUE_THICK = 1.4
 
 export class Replay extends ControllerBase {
+  /** v2.1.2：回放片段标记本地存储键（按时间线签名分桶） */
+  private static readonly MARK_STORE_KEY = "billiards_cn_replay_marks_v1"
+
   override get name() {
     return "Replay"
   }
@@ -90,6 +93,10 @@ export class Replay extends ControllerBase {
   private selectCountEl: HTMLElement | null = null
   private clipExportBtn: HTMLButtonElement | null = null
   private clipCancelBtn: HTMLButtonElement | null = null
+  private clipClearMarksBtn: HTMLButtonElement | null = null
+  /** v2.1.2：片段标记（全局持久化，key 为时间线签名，value 为杆下标集合）。 */
+  private clipMarked = new Set<number>()
+  private clipMarkStoreKey: string | null = null
   private playlistToggleBtn: HTMLButtonElement | null = null
   /** 当前页签：玩家 / 对手。 */
   private clipOwner: "player" | "ai" = "player"
@@ -123,6 +130,9 @@ export class Replay extends ControllerBase {
     this.positionPlaylistRail()
     this.syncPlaylistRail()
   }
+  /** v2.1.3：监听比分栏尺寸变化（进球水串/文字换行会让卡片变高），实时下移列表避免重叠 */
+  private scoreCardEl: HTMLElement | null = null
+  private scoreCardRO: ResizeObserver | null = null
 
   private exitHandler = () => this.leaveReplay()
   private onPauseClick = () => {
@@ -732,6 +742,9 @@ export class Replay extends ControllerBase {
     if (this.clipExportBtn) {
       this.clipExportBtn.disabled = this.clipSelected.size === 0
     }
+    if (this.clipClearMarksBtn) {
+      this.clipClearMarksBtn.disabled = this.clipMarked.size === 0
+    }
     const hint = document.getElementById("rpHint")
     if (hint) hint.style.visibility = this.clipSelecting ? "hidden" : "visible"
     if (typeof requestAnimationFrame === "function") {
@@ -747,9 +760,103 @@ export class Replay extends ControllerBase {
     if (!listEl) return
     listEl.querySelectorAll(".rp-clip").forEach((el) => {
       const idx = Number(el.getAttribute("data-idx"))
-      el.classList.toggle("is-active", idx === this.clipActiveIndex)
+      // 多选状态下不再显示「正在播放」高亮，避免与已选中的卡片混淆
+      el.classList.toggle(
+        "is-active",
+        idx === this.clipActiveIndex && !this.clipSelecting
+      )
       el.classList.toggle("is-selected", this.clipSelected.has(idx))
+      el.classList.toggle("is-marked", this.clipMarked.has(idx))
     })
+    listEl.querySelectorAll(".rp-mark").forEach((el) => {
+      const idx = Number(el.getAttribute("data-mark-idx"))
+      const on = this.clipMarked.has(idx)
+      el.classList.toggle("is-on", on)
+      el.setAttribute("aria-pressed", on ? "true" : "false")
+      el.setAttribute("aria-label", on ? "取消标记" : "标记片段")
+    })
+  }
+
+  /* ---------------- v2.1.2：片段标记（全局可标记、轻量、不干扰多选） ---------------- */
+  private computeClipMarkKey(): string {
+    const tl = this.timeline
+    if (!tl) return "empty"
+    let rule = "game"
+    try {
+      rule = this.container.rules?.rulename || "game"
+    } catch {
+      /* 忽略 */
+    }
+    let sig = ""
+    for (const shot of tl.shots) {
+      sig += `${shot.owner === "ai" ? "a" : "p"}${shot.frameCount},`
+    }
+    let h = 5381
+    for (let i = 0; i < sig.length; i++) {
+      h = ((h << 5) + h + sig.charCodeAt(i)) >>> 0
+    }
+    return `${rule}:${tl.shots.length}:${tl.totalFrames}:${h.toString(36)}`
+  }
+
+  private loadClipMarks(key: string | null): number[] {
+    if (!key) return []
+    try {
+      const raw = localStorage.getItem(Replay.MARK_STORE_KEY)
+      if (!raw) return []
+      const map = JSON.parse(raw) as Record<string, unknown>
+      const arr = map?.[key]
+      if (!Array.isArray(arr)) return []
+      return arr.filter((n) => Number.isFinite(n)).map((n) => Number(n))
+    } catch {
+      return []
+    }
+  }
+
+  private saveClipMarks() {
+    const key = this.clipMarkStoreKey
+    if (!key) return
+    try {
+      const raw = localStorage.getItem(Replay.MARK_STORE_KEY)
+      let map: Record<string, number[]> = {}
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, unknown>
+        if (parsed && typeof parsed === "object") {
+          for (const k of Object.keys(parsed)) {
+            const v = parsed[k]
+            if (Array.isArray(v)) {
+              map[k] = v.filter((n) => Number.isFinite(n)).map((n) => Number(n))
+            }
+          }
+        }
+      }
+      if (this.clipMarked.size) {
+        map[key] = [...this.clipMarked].sort((a, b) => a - b)
+      } else {
+        delete map[key]
+      }
+      localStorage.setItem(Replay.MARK_STORE_KEY, JSON.stringify(map))
+    } catch {
+      /* localStorage 不可用时仅本次会话生效 */
+    }
+  }
+
+  private toggleClipMark(idx: number) {
+    if (!Number.isFinite(idx)) return
+    if (this.clipMarked.has(idx)) this.clipMarked.delete(idx)
+    else this.clipMarked.add(idx)
+    this.saveClipMarks()
+    this.syncClipItemClasses()
+    this.updateClipSelectUI()
+  }
+
+  private onClipClearMarksClick = () => {
+    if (!this.clipMarked.size) return
+    const n = this.clipMarked.size
+    this.clipMarked.clear()
+    this.saveClipMarks()
+    this.syncClipItemClasses()
+    this.updateClipSelectUI()
+    this.showClipToast(`已清除 ${n} 个标记`, 1200)
   }
 
   private syncActiveClip() {
@@ -783,12 +890,16 @@ export class Replay extends ControllerBase {
       return
     }
     for (const { idx, shot } of pairs) {
+      const item = document.createElement("div")
+      item.className = "rp-item"
+
       const btn = document.createElement("button")
       btn.type = "button"
       btn.className = `rp-clip is-${shot.owner}`
       btn.setAttribute("data-idx", String(idx))
       if (idx === this.clipActiveIndex) btn.classList.add("is-active")
       if (this.clipSelected.has(idx)) btn.classList.add("is-selected")
+      if (this.clipMarked.has(idx)) btn.classList.add("is-marked")
 
       const no = document.createElement("span")
       no.className = "rp-clip-no"
@@ -809,7 +920,25 @@ export class Replay extends ControllerBase {
 
       btn.appendChild(no)
       btn.appendChild(main)
-      listEl.appendChild(btn)
+
+      const mark = document.createElement("button")
+      mark.type = "button"
+      mark.className = "rp-mark"
+      if (this.clipMarked.has(idx)) {
+        mark.classList.add("is-on")
+        mark.setAttribute("aria-pressed", "true")
+        mark.setAttribute("aria-label", "取消标记")
+      } else {
+        mark.setAttribute("aria-pressed", "false")
+        mark.setAttribute("aria-label", "标记片段")
+      }
+      mark.setAttribute("data-mark-idx", String(idx))
+      mark.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>'
+
+      item.appendChild(btn)
+      item.appendChild(mark)
+      listEl.appendChild(item)
     }
     this.refreshPlaylistRail()
   }
@@ -997,8 +1126,13 @@ export class Replay extends ControllerBase {
 
   private enterClipSelect(idx: number) {
     this.clipSelecting = true
+    // v2.1.4：长按进入多选时，只选中本次长按的这一项；此前点选播放留下的
+    // active 高亮（与多选同色）也一并从视觉上清掉，避免「第一项仍被选中」。
+    this.clipSelected.clear()
     this.clipSelected.add(idx)
-    this.renderClipList()
+    // v2.1.2：仅同步样式，不重建列表（重建会让长按松手后的 click 落空，
+    // clipLpFired 残留吞掉进入多选后的第一次点击，也会重置滚动位置）。
+    this.syncClipItemClasses()
     this.updateClipSelectUI()
   }
 
@@ -1042,6 +1176,7 @@ export class Replay extends ControllerBase {
 
   private onClipListPointerDown = (e: PointerEvent) => {
     if (this.clipSelecting) return
+    if ((e.target as HTMLElement)?.closest?.(".rp-mark")) return
     const item = (e.target as HTMLElement)?.closest?.(".rp-clip") as HTMLElement | null
     if (!item) return
     const idx = Number(item.getAttribute("data-idx"))
@@ -1072,9 +1207,22 @@ export class Replay extends ControllerBase {
 
   private onClipListPointerUp = () => {
     if (this.clipLpTimer !== undefined) this.cancelClipLongPress()
+    if (this.clipLpFired) {
+      // 长按触发多选后，松手时的合成 click 由 clipLpFired 吞掉；再兜底清一次，
+      // 避免极端情况下 click 未到达导致后续第一次点击失效。
+      setTimeout(() => {
+        this.clipLpFired = false
+      }, 120)
+    }
   }
 
   private onClipListClick = (e: Event) => {
+    const mark = (e.target as HTMLElement)?.closest?.(".rp-mark") as HTMLElement | null
+    if (mark) {
+      const midx = Number(mark.getAttribute("data-mark-idx"))
+      if (Number.isFinite(midx)) this.toggleClipMark(midx)
+      return
+    }
     const item = (e.target as HTMLElement)?.closest?.(".rp-clip") as HTMLElement | null
     if (!item) return
     if (this.clipLpFired) {
@@ -1164,11 +1312,53 @@ export class Replay extends ControllerBase {
   private positionPlaylist() {
     const el = this.playlistEl
     if (!el) return
+    const layout =
+      document.documentElement.getAttribute("data-sc-layout") || "classic"
+    const card =
+      this.scoreCardEl || (document.getElementById("scoreCard") as HTMLElement | null)
     let top = 64
-    const card = document.getElementById("scoreCard")
-    if (card) {
-      const r = card.getBoundingClientRect()
-      if (r.height > 0) top = Math.max(8, r.bottom + 8)
+    // v2.1.3：rail 侧挂牌的 #scoreCard 是铺满全屏的透明层（inset:0），
+    // getBoundingClientRect 高度等于整屏，旧逻辑据此把列表顶到屏幕外
+    // （用户反馈「侧挂牌下左侧列表完全不显示」）。改为按左侧挂牌实际位置
+    // 把列表放到挂右边，既恢复显示又不遮住玩家/对手牌。
+    if (layout === "rail") {
+      // v2.1.4：侧挂牌改到左上角后，列表也跟着贴左上（两块牌右侧、与牌顶对齐），
+      // 不再从屏幕中部开始压住球台视野。
+      let left = 8
+      let plateTop = 8
+      let plateBottom = 0
+      for (const sel of [
+        '.sc-player[data-player="1"]',
+        '.sc-player[data-player="2"]',
+      ]) {
+        const pl = card?.querySelector(sel) as HTMLElement | null
+        const r = pl?.getBoundingClientRect()
+        if (r && r.width > 0) {
+          left = Math.max(left, Math.round(r.right + 8))
+          plateTop = Math.max(8, Math.round(r.top))
+          plateBottom = Math.max(plateBottom, Math.round(r.bottom))
+        }
+      }
+      const maxLeft = Math.max(
+        8,
+        Math.round(window.innerWidth - (el.offsetWidth || 178) - 8)
+      )
+      if (plateBottom > 0) {
+        el.style.left = `${Math.max(8, Math.min(left, maxLeft))}px`
+        top = plateTop
+      } else {
+        el.style.left = "8px"
+        top = 8
+      }
+    } else {
+      el.style.left = ""
+      if (card) {
+        const r = card.getBoundingClientRect()
+        // 忽略异常满屏高度（防御未知版式），只接受正常的顶部卡片
+        if (r.height > 0 && r.height < window.innerHeight * 0.5) {
+          top = Math.max(8, r.bottom + 8)
+        }
+      }
     }
     el.style.top = `${Math.round(top)}px`
   }
@@ -1185,6 +1375,9 @@ export class Replay extends ControllerBase {
     this.selectCountEl = document.getElementById("rpSelectCount")
     this.clipExportBtn = document.getElementById("rpExportBtn") as HTMLButtonElement | null
     this.clipCancelBtn = document.getElementById("rpCancelBtn") as HTMLButtonElement | null
+    this.clipClearMarksBtn = document.getElementById(
+      "rpClearMarksBtn"
+    ) as HTMLButtonElement | null
     this.playlistToggleBtn = document.getElementById(
       "replayPlaylistToggle"
     ) as HTMLButtonElement | null
@@ -1216,13 +1409,26 @@ export class Replay extends ControllerBase {
     }
     if (this.clipExportBtn) this.clipExportBtn.addEventListener("click", this.onClipExportClick)
     if (this.clipCancelBtn) this.clipCancelBtn.addEventListener("click", this.onClipCancelClick)
+    if (this.clipClearMarksBtn) {
+      this.clipClearMarksBtn.addEventListener("click", this.onClipClearMarksClick)
+    }
     window.addEventListener("resize", this.playlistOnResize)
+    this.scoreCardEl = document.getElementById("scoreCard")
+    if (this.scoreCardEl && typeof ResizeObserver !== "undefined") {
+      this.scoreCardRO = new ResizeObserver(() => this.positionPlaylist())
+      this.scoreCardRO.observe(this.scoreCardEl)
+    }
 
     this.clipOwner = "player"
     this.clipSelecting = false
     this.clipSelected.clear()
+    this.clipMarkStoreKey = this.computeClipMarkKey()
+    this.clipMarked = new Set(this.loadClipMarks(this.clipMarkStoreKey))
     this.clipActiveIndex = -1
     this.positionPlaylist()
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => this.positionPlaylist())
+    }
     this.syncClipTabs()
     this.updateClipSelectUI()
     this.renderClipList()
@@ -1245,6 +1451,11 @@ export class Replay extends ControllerBase {
       this.clipToastEl = null
     }
     window.removeEventListener("resize", this.playlistOnResize)
+    if (this.scoreCardRO) {
+      this.scoreCardRO.disconnect()
+      this.scoreCardRO = null
+    }
+    this.scoreCardEl = null
     if (this.clipTabsEl) this.clipTabsEl.removeEventListener("click", this.onClipTabClick)
     if (this.playlistToggleBtn) {
       this.playlistToggleBtn.removeEventListener("click", this.onClipToggleClick)
@@ -1284,6 +1495,11 @@ export class Replay extends ControllerBase {
       this.clipCancelBtn.removeEventListener("click", this.onClipCancelClick)
       this.clipCancelBtn = null
     }
+    if (this.clipClearMarksBtn) {
+      this.clipClearMarksBtn.removeEventListener("click", this.onClipClearMarksClick)
+      this.clipClearMarksBtn = null
+    }
+    this.clipMarkStoreKey = null
     this.clipTabsEl = null
     this.selectBarEl = null
     this.selectCountEl = null

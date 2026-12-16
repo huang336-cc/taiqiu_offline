@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v2.1.0-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v2.1.6-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. It also includes a **match replay mode**: per-shot clip list, pot-point snapping on the timeline, and replay import/export. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v2.1.0** (2026-12-15)
+- Current version: **v2.1.6** (2026-12-16)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training (place balls freely, no opponent, no scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -83,8 +83,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v2.1.0.apk` | Android installer, ~17 MB, Android 5.0+ |
-| `release-v2.1.0.zip` | Full release bundle: APK + frontend source + build output + release notes, ~38 MB |
+| `billiards-cn-v2.1.6.apk` | Android installer, ~17 MB, Android 5.0+ |
+| `release-v2.1.6.zip` | Full release bundle: APK + frontend source + build output + release notes, ~38 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -106,7 +106,7 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 | **Five UI themes** | Ivory (light, brass), Mist (light, stone green), Felt green (dark green, gold), Abyss (deep blue, steel cyan) and Neon night (violet-black, electric violet), switched instantly, applied globally and remembered, from the home screen to the in-game HUD |
 | **20+ cue themes** | Dragon Slayer, Azure Dragon, Fire Qilin, Ultraman, Ink Cloud Dragon, Star Core, Green Bamboo (sculpted nodes) and more, plus an "auto match the table" option |
 | **Five 3D scenes** | Minimal (default, beige walls and wood floor), indoor pool hall, Chinese tea room, cell culture pod, and seed embryo — indoor and tea room are realistic PBR models, the rest are procedural environments. Your pick is saved and restored on the next launch |
-| **Multi-view and replay** | Aim / top-down / far view, the far view supports orbit and zoom; the **replay mode** lists every shot by player/opponent, plays a clip until the balls stop, snaps to pot points on the timeline, exports multi-selected shots as JSON for analysis, imports/exports full match recordings, and offers a mini rail for quick navigation |
+| **Multi-view and replay** | Aim / top-down / far view, the far view supports orbit and zoom; the **replay mode** lists every shot by player/opponent, plays a clip until the balls stop, snaps to pot points on the timeline, supports bookmarking clips (kept while multi-selecting) and direct list scrolling, exports multi-selected shots as JSON for analysis, imports/exports full match recordings, and offers a mini rail for quick navigation |
 | **Delta auto-update** | The APK pulls a SHA-1 delta on launch, typically 1–2 MB, applied on the next start; can be disabled in settings |
 
 ---
@@ -236,6 +236,16 @@ automatic device performance detection, notched-screen safe-area adaptation, lan
 an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN play: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server).
+
+**Replay, AI & OTA fixes (v2.1.1 – v2.1.6)**
+
+- **OTA update failures thoroughly fixed (v2.1.6)**: for the recurring "size header mismatch" error, the updater now re-fetches the latest manifest on every attempt and rebuilds the delta plan from real files on disk; when a download hits a size/hash mismatch or HTTP 404/5xx, it waits and retries (up to 5 times), so it follows a release in progress and recovers automatically. All update requests disable caching (`no-cache/no-store`, connection cache off), and the version pointer now advances correctly when content matches but the version changed. The fix lives in the native shell, and `minShell` is raised to 2.1.6 — older builds prompt for a one-time APK reinstall, after which content updates are fully automatic again.
+- **Oversized replays no longer fail to open (v2.1.5)**: stale accumulated `bcr:` sessionStorage keys are cleared before opening a replay; if it still exceeds quota, the data is staged in a fixed IndexedDB handoff record and read back asynchronously on the replay page, so it survives a refresh; the replay list filters out the handoff record. The in-game "View replay" uses the same fallback path.
+- **Turn-number contrast in the broadcast bar (v2.1.5)**: the active player's score number grows to 27px with the theme accent and glow, while the opponent's shrinks to 18px at 58% opacity; the short-landscape tier uses 23px / 16px, with fixed line height and reserved width so the bar never jumps when the turn changes.
+- **Direct list scrolling and themed replay dialog (v2.1.4)**: list items explicitly allow vertical scrolling instead of relying on the right-side rail; entering multi-select by long-pressing after selecting a clip clears the old selection; the side-rail scoreboard moves to the top-left beside the list without covering the table; the import icon changes from download to upload; the "View Replays" dialog is redesigned with distinct shapes and button hierarchy for all five themes.
+- **Replay list positioning and scoreboard fixes (v2.1.3)**: fixed the dashed line appearing in the middle of the screen under the side-rail scoreboard layout; the replay playlist now positions itself from the actual score card / side rail and no longer overlaps, and shows correctly with the rail layout; turn-number highlights in the broadcast bar follow the active theme colour, with stronger score-number size contrast.
+- **Global clip bookmarks in replays (v2.1.2)**: shots in the left playlist can be bookmarked with a lightweight badge, remembered globally, preserved when entering multi-select, and a "Clear marks" button is added to the selection bar; the selection bar is compacted to cover less of the list.
+- **Pro AI stops nudging near-pocket balls (v2.1.1)**: balls near a pocket now aim at the true pocket centre (the inset aim point caused large direction errors), the difficulty cap on fallback candidates is no longer overridden by physics filtering, and stall detection switched from grid quantisation to a ball-displacement threshold (1.5 ball radii). Over 30 fixed-seed racks, pot rate went 82.9% → 84.0%, average shots 11.77 → 11.53, and scratch rate 3.1% → 2.3%.
 
 **Replay, themes & settings polish (v2.0.33 – v2.1.0)**
 

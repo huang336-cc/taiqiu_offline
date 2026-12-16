@@ -406,3 +406,393 @@ html[data-ui-theme="abyss"] #screen-home #btnStart::after {
   html[data-ui-theme="abyss"] #screen-home #btnStart::after { display: none; }
   #themeWipe { display: none; }
 }
+
+/* ==========================================================================
+   v2.1.4：首页「查看回放」弹窗 —— 分主题精致化 + 按钮重做
+   --------------------------------------------------------------------------
+   结构仍由 menu-cn.css / ui-theme-pages.css 提供，这里在最后加载的主题层
+   补齐：更清楚的按钮层级（导入/导出=主题强调色实心主按钮，删除=危险色浅底）、
+   更柔和的卡片层次、悬停/按压反馈，以及每套主题各自的形状语言（象牙纸方正 /
+   雾霭圆润药丸 / 墨绿金线 / 深海切角蓝条 / 午夜赛博切角）。
+   ========================================================================== */
+html body #replayListOverlay .replay-modal {
+  border-radius: 16px;
+}
+html body #replayListOverlay .replay-modal-head {
+  padding: 14px 12px 14px 16px;
+  gap: 10px;
+}
+html body #replayListOverlay .replay-head-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.16);
+}
+html body #replayListOverlay .replay-modal-head h3 {
+  font-size: 17.5px;
+  letter-spacing: 0.04em;
+}
+html body #replayListOverlay .replay-sub {
+  margin-top: 1px;
+  opacity: 0.92;
+}
+html body #replayListOverlay .replay-import-pill {
+  padding: 7px 13px;
+  min-height: 30px;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ui-accent) 88%, #ffffff) 0%,
+    var(--ui-accent) 100%
+  );
+  border-color: var(--ui-accent);
+  color: var(--ui-accent-ink);
+  font-weight: 800;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 3px 12px color-mix(in srgb, var(--ui-accent) 34%, transparent);
+}
+html body #replayListOverlay .replay-import-pill svg {
+  width: 14px;
+  height: 14px;
+}
+html body #replayListOverlay .replay-close {
+  width: 30px;
+  height: 30px;
+  background: color-mix(in srgb, var(--ui-panel-text) 7%, transparent);
+  border-color: var(--ui-line);
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+html body #replayListOverlay .replay-list {
+  padding: 12px 12px 14px;
+  gap: 9px;
+}
+html body #replayListOverlay .replay-item {
+  padding: 10px 10px 10px 11px;
+  gap: 10px;
+  border-radius: 14px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ui-card-2) 88%, var(--ui-panel-top)) 0%,
+    var(--ui-card-2) 100%
+  );
+  border: 1px solid var(--ui-line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.12);
+  transition: border-color 0.15s ease, background 0.15s ease,
+    transform 0.12s ease, box-shadow 0.15s ease;
+}
+html body #replayListOverlay .replay-info {
+  gap: 11px;
+}
+html body #replayListOverlay .replay-play-badge {
+  width: 38px;
+  height: 38px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 2px 10px color-mix(in srgb, var(--ui-accent) 22%, transparent);
+}
+html body #replayListOverlay .replay-label {
+  font-size: 14.5px;
+  letter-spacing: 0.01em;
+}
+html body #replayListOverlay .replay-meta {
+  gap: 5px 8px;
+}
+html body #replayListOverlay .replay-duration {
+  padding: 2px 7px;
+  background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--ui-accent) 26%, transparent);
+}
+html body #replayListOverlay .replay-actions {
+  gap: 6px;
+}
+html body #replayListOverlay .replay-export,
+html body #replayListOverlay .replay-del {
+  width: 56px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  transition: transform 0.1s ease, filter 0.12s ease,
+    background 0.15s ease, box-shadow 0.15s ease;
+}
+html body #replayListOverlay .replay-item .replay-export {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ui-accent) 88%, #ffffff) 0%,
+    var(--ui-accent) 100%
+  );
+  border: 1px solid var(--ui-accent);
+  color: var(--ui-accent-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 1px 6px color-mix(in srgb, var(--ui-accent) 24%, transparent);
+}
+html body #replayListOverlay .replay-item .replay-del {
+  background: color-mix(in srgb, var(--ui-danger-top) 10%, transparent);
+  border: 1px solid var(--ui-danger-border);
+  color: var(--ui-danger-top);
+}
+html body #replayListOverlay .replay-close:hover,
+html body #replayListOverlay .replay-export:hover,
+html body #replayListOverlay .replay-del:hover {
+  filter: brightness(1.06);
+}
+html body #replayListOverlay .replay-info:hover .replay-play-badge {
+  transform: scale(1.04);
+}
+@media (hover: hover) {
+  html body #replayListOverlay .replay-item:hover {
+    border-color: color-mix(in srgb, var(--ui-accent) 46%, var(--ui-line));
+  }
+}
+html body #replayListOverlay .replay-import-pill:active,
+html body #replayListOverlay .replay-export:active,
+html body #replayListOverlay .replay-del:active,
+html body #replayListOverlay .replay-close:active {
+  transform: scale(0.95);
+}
+html body #replayListOverlay .replay-del-actions .btn:focus-visible,
+html body #replayListOverlay .replay-import-pill:focus-visible,
+html body #replayListOverlay .replay-export:focus-visible,
+html body #replayListOverlay .replay-del:focus-visible,
+html body #replayListOverlay .replay-close:focus-visible,
+html body #replayListOverlay .replay-info:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+html body #replayListOverlay .replay-del-actions .btn-danger {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ui-danger-top) 88%, #ffffff) 0%,
+    var(--ui-danger-bottom) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 3px 10px color-mix(in srgb, var(--ui-danger-top) 26%, transparent);
+}
+html body #replayListOverlay .replay-del-actions .btn-ghost {
+  background: color-mix(in srgb, var(--ui-panel-text) 7%, transparent);
+  border: 1px solid var(--ui-line);
+  color: var(--ui-panel-text);
+}
+
+/* ---- ivory｜象牙纸：方正纸卡、细线装帧 ---- */
+html[data-ui-theme="ivory"] body #replayListOverlay .replay-modal {
+  border-radius: 2px;
+}
+html[data-ui-theme="ivory"] body #replayListOverlay .replay-head-icon {
+  border-radius: 2px;
+  background: rgba(140, 104, 34, 0.10);
+  border-color: rgba(140, 104, 34, 0.45);
+  color: #7a5a1c;
+}
+html[data-ui-theme="ivory"] body #replayListOverlay .replay-import-pill,
+html[data-ui-theme="ivory"] body #replayListOverlay .replay-export,
+html[data-ui-theme="ivory"] body #replayListOverlay .replay-del,
+html[data-ui-theme="ivory"] body #replayListOverlay .replay-close,
+html[data-ui-theme="ivory"] body #replayListOverlay .replay-play-badge {
+  border-radius: 2px;
+}
+html[data-ui-theme="ivory"] body #replayListOverlay .replay-item {
+  border-radius: 2px;
+  background: linear-gradient(180deg, #fffefb 0%, #f8f2e6 100%);
+  border-color: rgba(74, 58, 30, 0.16);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.75),
+    0 1px 0 rgba(74, 58, 30, 0.05);
+}
+html[data-ui-theme="ivory"] body #replayListOverlay .replay-modal-head {
+  border-bottom-color: rgba(74, 58, 30, 0.16);
+  background: linear-gradient(180deg, rgba(140, 104, 34, 0.09), transparent);
+}
+html[data-ui-theme="ivory"] body #replayListOverlay .replay-item .replay-del {
+  background: rgba(180, 64, 44, 0.06);
+  border-color: rgba(180, 64, 44, 0.38);
+  color: #a53a28;
+}
+html[data-ui-theme="ivory"] body #replayListOverlay .replay-close {
+  background: rgba(140, 104, 34, 0.07);
+}
+
+/* ---- mist｜雾霭：圆润药丸、柔雾玻璃卡 ---- */
+html[data-ui-theme="mist"] body #replayListOverlay .replay-modal {
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fbfdfb 0%, #eef4f0 100%);
+  box-shadow:
+    0 24px 60px -24px rgba(26, 35, 32, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+html[data-ui-theme="mist"] body #replayListOverlay .replay-modal-head {
+  border-bottom-color: rgba(74, 117, 104, 0.12);
+  background: linear-gradient(180deg, rgba(74, 117, 104, 0.08), transparent);
+}
+html[data-ui-theme="mist"] body #replayListOverlay .replay-head-icon,
+html[data-ui-theme="mist"] body #replayListOverlay .replay-import-pill,
+html[data-ui-theme="mist"] body #replayListOverlay .replay-export,
+html[data-ui-theme="mist"] body #replayListOverlay .replay-del,
+html[data-ui-theme="mist"] body #replayListOverlay .replay-close,
+html[data-ui-theme="mist"] body #replayListOverlay .replay-play-badge {
+  border-radius: 999px;
+}
+html[data-ui-theme="mist"] body #replayListOverlay .replay-item {
+  border-radius: 24px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 255, 255, 0.68) 100%
+  );
+  border-color: rgba(74, 117, 104, 0.16);
+  box-shadow:
+    0 8px 22px -18px rgba(26, 35, 32, 0.55),
+    inset 0 1px 0 #ffffff;
+}
+html[data-ui-theme="mist"] body #replayListOverlay .replay-item .replay-del {
+  background: rgba(176, 66, 52, 0.06);
+  border-color: rgba(176, 66, 52, 0.32);
+  color: #a53a2c;
+}
+
+/* ---- felt｜墨绿绒布：金色细线、沉稳木牌 ---- */
+html[data-ui-theme="felt"] body #replayListOverlay .replay-modal {
+  border-radius: 12px;
+  background: linear-gradient(180deg, #0f261f 0%, #081611 100%);
+}
+html[data-ui-theme="felt"] body #replayListOverlay .replay-head-icon,
+html[data-ui-theme="felt"] body #replayListOverlay .replay-import-pill,
+html[data-ui-theme="felt"] body #replayListOverlay .replay-export,
+html[data-ui-theme="felt"] body #replayListOverlay .replay-del,
+html[data-ui-theme="felt"] body #replayListOverlay .replay-close {
+  border-radius: 8px;
+}
+html[data-ui-theme="felt"] body #replayListOverlay .replay-item {
+  border-radius: 10px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.055) 0%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  border-color: rgba(217, 178, 100, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+html[data-ui-theme="felt"] body #replayListOverlay .replay-item .replay-del {
+  background: rgba(224, 106, 80, 0.08);
+}
+
+/* ---- abyss｜深海：直角、左侧蓝色能量条 ---- */
+html[data-ui-theme="abyss"] body #replayListOverlay .replay-modal {
+  border-radius: 3px;
+  background: linear-gradient(180deg, #0e1b2b 0%, #08111c 100%);
+}
+html[data-ui-theme="abyss"] body #replayListOverlay .replay-head-icon,
+html[data-ui-theme="abyss"] body #replayListOverlay .replay-import-pill,
+html[data-ui-theme="abyss"] body #replayListOverlay .replay-export,
+html[data-ui-theme="abyss"] body #replayListOverlay .replay-del,
+html[data-ui-theme="abyss"] body #replayListOverlay .replay-close,
+html[data-ui-theme="abyss"] body #replayListOverlay .replay-play-badge {
+  border-radius: 2px;
+}
+html[data-ui-theme="abyss"] body #replayListOverlay .replay-item {
+  border-radius: 2px;
+  border-color: rgba(79, 143, 208, 0.24);
+  border-left: 2px solid color-mix(in srgb, var(--ui-accent) 75%, transparent);
+  background: linear-gradient(
+    90deg,
+    rgba(79, 143, 208, 0.13) 0%,
+    rgba(255, 255, 255, 0.025) 55%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+html[data-ui-theme="abyss"] body #replayListOverlay .replay-item .replay-del {
+  background: rgba(224, 106, 80, 0.08);
+}
+
+/* ---- midnight｜午夜赛博：切角、霓虹紫青描边 ---- */
+html[data-ui-theme="midnight"] body #replayListOverlay .replay-modal {
+  border-radius: 0;
+  background: linear-gradient(180deg, #110f28 0%, #080814 100%);
+  border-color: rgba(70, 230, 196, 0.42);
+  box-shadow:
+    0 0 44px -8px rgba(139, 114, 255, 0.55),
+    inset 0 0 0 1px rgba(70, 230, 196, 0.10);
+}
+html[data-ui-theme="midnight"] body #replayListOverlay .replay-head-icon,
+html[data-ui-theme="midnight"] body #replayListOverlay .replay-import-pill,
+html[data-ui-theme="midnight"] body #replayListOverlay .replay-export,
+html[data-ui-theme="midnight"] body #replayListOverlay .replay-del,
+html[data-ui-theme="midnight"] body #replayListOverlay .replay-close,
+html[data-ui-theme="midnight"] body #replayListOverlay .replay-play-badge {
+  border-radius: 0;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    0 100%
+  );
+}
+html[data-ui-theme="midnight"] body #replayListOverlay .replay-play-badge {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    8px 100%,
+    0 calc(100% - 8px)
+  );
+  border-color: rgba(70, 230, 196, 0.45);
+  color: #8ff5e2;
+}
+html[data-ui-theme="midnight"] body #replayListOverlay .replay-item {
+  border-radius: 0;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%
+  );
+  border-color: rgba(139, 114, 255, 0.32);
+  background: linear-gradient(
+    180deg,
+    rgba(139, 114, 255, 0.12) 0%,
+    rgba(139, 114, 255, 0.035) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(70, 230, 196, 0.08);
+}
+html[data-ui-theme="midnight"] body #replayListOverlay .replay-item .replay-del {
+  background: rgba(255, 95, 80, 0.10);
+  border-color: rgba(255, 120, 105, 0.5);
+  color: #ff9d92;
+}
+html[data-ui-theme="midnight"] body #replayListOverlay .replay-sub,
+html[data-ui-theme="midnight"] body #replayListOverlay .replay-date {
+  color: rgba(200, 195, 234, 0.86);
+}
+
+/* 小屏：弹窗更紧凑，按钮宽度略收 */
+@media (max-width: 420px) {
+  html body #replayListOverlay .replay-export,
+  html body #replayListOverlay .replay-del {
+    width: 50px;
+    height: 27px;
+    font-size: 11px;
+  }
+  html body #replayListOverlay .replay-play-badge {
+    width: 34px;
+    height: 34px;
+  }
+  html body #replayListOverlay .replay-item {
+    padding: 9px 8px 9px 9px;
+    gap: 7px;
+  }
+  html body #replayListOverlay .replay-import-pill {
+    padding: 6px 10px;
+    min-height: 28px;
+    font-size: 11.5px;
+  }
+}

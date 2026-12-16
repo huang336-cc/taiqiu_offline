@@ -7,6 +7,8 @@
 const DB_NAME = "billiards_replays"
 const STORE = "replays"
 const DB_VERSION = 1
+/** v2.1.5：回放数据超过 sessionStorage 配额时的交接记录（同库固定 key，列表过滤掉） */
+export const REPLAY_HANDOFF_ID = "__handoff__"
 
 export interface SavedReplay {
   id: string
@@ -63,6 +65,61 @@ export async function listReplaysFromDB(): Promise<SavedReplay[]> {
       const list = (req.result as SavedReplay[]) || []
       list.sort((a, b) => b.createdAt - a.createdAt)
       resolve(list)
+    }
+    req.onerror = () => {
+      db.close()
+      reject(req.error)
+    }
+  })
+}
+
+/**
+ * v2.1.5：把待播放的回放数据暂存到 IndexedDB（覆盖固定 key）。
+ * sessionStorage 配额仅 ~5MB，长局回放（或历史 bcr: 键累积占满）写入会抛
+ * QuotaExceededError；IndexedDB 配额大得多，用它作为大回放的交接通道。
+ */
+export async function saveReplayHandoff(
+  forId: string,
+  compressed: string
+): Promise<void> {
+  const db = await openReplayDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite")
+    tx.objectStore(STORE).put({
+      id: REPLAY_HANDOFF_ID,
+      forId,
+      compressed,
+      createdAt: Date.now(),
+    })
+    tx.oncomplete = () => {
+      db.close()
+      resolve()
+    }
+    tx.onerror = () => {
+      db.close()
+      reject(tx.error)
+    }
+  })
+}
+
+/** v2.1.5：读取与 forId 匹配的交接回放数据；不匹配/不存在返回 null */
+export async function readReplayHandoff(
+  forId: string
+): Promise<string | null> {
+  const db = await openReplayDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readonly")
+    const req = tx.objectStore(STORE).get(REPLAY_HANDOFF_ID)
+    req.onsuccess = () => {
+      db.close()
+      const rec = req.result as
+        | { id: string; forId?: string; compressed?: string }
+        | undefined
+      resolve(
+        rec && rec.forId === forId && typeof rec.compressed === "string"
+          ? rec.compressed
+          : null
+      )
     }
     req.onerror = () => {
       db.close()
