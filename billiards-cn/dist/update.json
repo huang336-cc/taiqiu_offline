@@ -1,20 +1,20 @@
 {
   "app": "billiards-cn",
-  "version": "2.1.11",
-  "build": "261216.1638",
-  "generated": "2026-12-16T08:38:11.110Z",
-  "releaseDate": "2026-12-16 14:51:34",
+  "version": "2.1.12",
+  "build": "261216.1941",
+  "generated": "2026-12-16T11:41:20.055Z",
+  "releaseDate": "2026-12-16 19:41:06",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.1.6",
   "apk": {
-    "version": "2.1.11",
-    "name": "billiards-cn-v2.1.11.apk",
-    "size": 17726053,
-    "sha1": "443d9b0e218e93a05baf92555cc9abc4003b2284"
+    "version": "2.1.12",
+    "name": "billiards-cn-v2.1.12.apk",
+    "size": 17730233,
+    "sha1": "5b7a37de1aa6bb89a393f45b3ee1d879854e645a"
   },
-  "notes": "· 修复集球盘重复排序\n· 固定球位序号\n· 保持物理堆积",
-  "totalBytes": 33705350,
+  "notes": "· 修复回放列表滑杆长度\n· 拖动位置同步换算\n· 长按放大态同步适配",
+  "totalBytes": 33707091,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -53,8 +53,8 @@
       "h": "f4dfbc1e3f93795dd3770ad7ed66b5a644e9ad1d"
     },
     "changelog-data.js": {
-      "s": 674502,
-      "h": "f0be4723f244511ff297768b0e6e3c875dea2c5b"
+      "s": 675071,
+      "h": "36719ddef7aa3fa11da4276af4e643c58755cb59"
     },
     "css/aiminputs.css": {
       "s": 11206,
@@ -113,8 +113,8 @@
       "h": "4ae979572ecd03beb10af1a2aa4c1f18a90da9ec"
     },
     "css/replay-playlist.css": {
-      "s": 12294,
-      "h": "b59047a4a6d42c1cb75e91fdebc857a3c677b132"
+      "s": 12519,
+      "h": "d680fc6eeee3392a77368a62b0d73b93eabd3e63"
     },
     "css/replay-seek.css": {
       "s": 11215,
@@ -197,12 +197,12 @@
       "h": "d69121cfd84e80dad761079824e36cd610fca474"
     },
     "index.html": {
-      "s": 192913,
-      "h": "5048a6c31eedc6c443e6c311225f68ef46923cb9"
+      "s": 193509,
+      "h": "6f4ee81e9cd15606a571da5e041d5234f611cdcc"
     },
     "index.js": {
-      "s": 763669,
-      "h": "fd3ae7de724fbaf04b988a09a72cf721630d7aa9"
+      "s": 764020,
+      "h": "63965fb5b327e1f6050ff15ef783cd0ff272ae3e"
     },
     "js/home-v2.js": {
       "s": 16679,
@@ -214,7 +214,7 @@
     },
     "menu.html": {
       "s": 69137,
-      "h": "bda6a3d1b80404afbf85c47103648f2cfccf3b3c"
+      "h": "c7cef31134345ac83c3b3b68a9b337b23a8bbf16"
     },
     "models/background.bin": {
       "s": 992,

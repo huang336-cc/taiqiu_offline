@@ -122,6 +122,8 @@ export class Replay extends ControllerBase {
   private railDown = false
   private railFrac = 0
   private railThumbY = 0
+  /** v2.1.12：当前滑块长度（px），随列表条目数变化 */
+  private railThumbLen = 22
   private railStartY = 0
   private railStartFrac = 0
   private railPressTimer: ReturnType<typeof setTimeout> | undefined
@@ -993,9 +995,9 @@ export class Replay extends ControllerBase {
     const thumb = this.railThumbEl
     if (rail && thumb) {
       const h = rail.clientHeight
-      const maxTop = Math.max(0, h - thumb.offsetHeight)
+      const maxTop = Math.max(0, h - this.railThumbLen)
       const y = Math.max(0, Math.min(maxTop, this.railThumbY))
-      tag.style.top = `${Math.round(y + thumb.offsetHeight / 2)}px`
+      tag.style.top = `${Math.round(y + this.railThumbLen / 2)}px`
     }
   }
 
@@ -1019,7 +1021,15 @@ export class Replay extends ControllerBase {
       : Math.max(0, Math.min(1, list.scrollTop / max))
     this.railFrac = frac
     const h = rail.clientHeight
-    const th = thumb.offsetHeight
+    // v2.1.12：滑块长度按「可见区域 / 全部内容」比例计算 —— 片段越多滑块越短。
+    // 保留最小可抓长度，避免几十条时细到长按/拖动都点不中；放大态再额外加长。
+    const ratio = Math.max(0.04, Math.min(1, list.clientHeight / Math.max(1, list.scrollHeight)))
+    const minLen = this.railActive ? 28 : 12
+    const len = Math.min(h, Math.max(minLen, Math.round(h * ratio)))
+    const dragLen = Math.min(h, Math.max(28, len + 16))
+    this.railThumbLen = this.railActive ? dragLen : len
+    thumb.style.height = `${this.railThumbLen}px`
+    const th = this.railThumbLen
     const maxTop = Math.max(0, h - th)
     this.railThumbY = Math.round(frac * maxTop)
     thumb.style.transform = `translateY(${this.railThumbY}px)`
@@ -1082,9 +1092,11 @@ export class Replay extends ControllerBase {
     if (e.cancelable) e.preventDefault()
     const h = rail.clientHeight || 1
     const max = list.scrollHeight - list.clientHeight
+    // v2.1.12：按可滚动的轨道长度（减去滑块自身长度）换算，和可变滑块匹配
+    const track = Math.max(1, h - this.railThumbLen)
     const frac = Math.max(
       0,
-      Math.min(1, this.railStartFrac + (e.clientY - this.railStartY) / h)
+      Math.min(1, this.railStartFrac + (e.clientY - this.railStartY) / track)
     )
     this.railFrac = frac
     list.scrollTop = frac * max
