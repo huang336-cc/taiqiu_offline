@@ -147,6 +147,12 @@ botName === "TheFarJaw"
       return
     }
     const foulReason = this.botRules.foulReason(outcome, botType)
+    // v2.1.7：把 AI 本杆犯规判定回填进回放录制，导出时可分析 AI 犯规原因。
+    try {
+      ;(this.container as any)?.recorder?.annotateLastShot?.(foulReason ?? null)
+    } catch {
+      /* 忽略 */
+    }
     if (foulReason) {
       this.logs.info(`Bot foul: ${foulReason}`)
       if (this.handleEightBallFoul(outcome)) {

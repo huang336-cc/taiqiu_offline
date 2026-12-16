@@ -206,7 +206,19 @@ export function buildTimeline(
     let durationMs: number
     let potFrames: PotMarker[]
     /** v2.0.11：本杆音效事件（局部帧，下面统一回填全局帧）。 */
-    let sfxLocal: Array<{ f: number; t: number; s: number; x: number; y: number }> = []
+    let sfxLocal: Array<{
+      f: number
+      t: number
+      s: number
+      x: number
+      y: number
+      b?: number
+      b2?: number
+      cu?: string
+    }> = []
+    /** v2.1.7：本杆规则犯规原因（写入 AIM 事件的扩展字段）。 */
+    const foulReason =
+      typeof (shot as any).foulReason === "string" ? (shot as any).foulReason : null
 
     if (rec && rec.frameCount > 0 && rec.ballCount === sim.balls.length) {
       // ===== 录像式：直接解码真实帧 =====
@@ -220,16 +232,25 @@ export function buildTimeline(
       state.set(qstate.subarray(0, frameIdx * bc))
       durationMs = rec.durationMs
       // 进球帧：来自录制时的真实 state diff（球号/颜色/花色都是真实快照）。
-      potFrames = rec.pots.map((p) => ({
-        globalFrame: 0, // 下面用 startFrame 回填
-        ballIdx: p.ballIdx,
-        ballLabel: p.ballLabel,
-        ballColor: p.ballColor,
-        striped: p.striped,
-        pocketIdx: -1,
-        owner,
-        _localFrame: p.localFrame,
-      } as any)) as PotMarker[]
+      // v2.1.7：旧录像把「本杆开始前就已经在袋里的球」也记成了本杆进球
+      // （localFrame=0）。这里按第 0 帧状态再兜底过滤一次，老录像重新导出也正确。
+      const isOutAtStart = (ballIdx: number): boolean => {
+        if (ballIdx < 0 || ballIdx >= bc) return true
+        const code0 = state[ballIdx]
+        return (code0 & 0x07) === 5 || (code0 & 0x80) !== 0
+      }
+      potFrames = rec.pots
+        .filter((p) => !isOutAtStart(p.ballIdx))
+        .map((p) => ({
+          globalFrame: 0, // 下面用 startFrame 回填
+          ballIdx: p.ballIdx,
+          ballLabel: p.ballLabel,
+          ballColor: p.ballColor,
+          striped: p.striped,
+          pocketIdx: p.pocketIdx ?? -1,
+          owner,
+          _localFrame: p.localFrame,
+        } as any)) as PotMarker[]
       // v2.0.11：回放音效事件来自录制时抓取的 outcome（老录像无 sfx 字段 → 静音兜底）。
       sfxLocal = (rec.sfx ?? []).map((e) => ({
         f: e.f,
@@ -237,6 +258,9 @@ export function buildTimeline(
         s: e.s,
         x: e.x,
         y: e.y,
+        b: typeof e.b === "number" ? e.b : undefined,
+        b2: typeof e.b2 === "number" ? e.b2 : undefined,
+        cu: typeof e.cu === "string" ? e.cu : undefined,
       }))
     } else {
       // ===== 回退：旧物理重演（老回放数据无录像时兼容）=====
@@ -310,12 +334,17 @@ export function buildTimeline(
                   ? 3
                   : -1
         if (code >= 0) {
+          const fbBallIdx = ball ? sim.balls.indexOf(ball) : -1
+          const fbBall2Idx = o.ballB ? sim.balls.indexOf(o.ballB) : -1
           sfxLocal.push({
             f: localFrame,
             t: code,
             s: Number(o.incidentSpeed) || 0,
             x: Number(ball?.pos?.x) || 0,
             y: Number(ball?.pos?.y) || 0,
+            b: fbBallIdx >= 0 ? fbBallIdx : undefined,
+            b2: fbBall2Idx >= 0 ? fbBall2Idx : undefined,
+            cu: typeof o.cushion === "string" && o.cushion ? o.cushion : undefined,
           })
         }
         if (o.type !== OutcomeType.Pot) continue
@@ -350,13 +379,19 @@ export function buildTimeline(
     }
 
     // v2.0.11：音效事件局部帧 → 全局帧。
-    const sfxEvents: ReplaySfxEvent[] = sfxLocal.map((e) => ({
-      frame: startFrame + Math.min(frameIdx - 1, Math.max(0, e.f)),
-      typeCode: e.t,
-      speed: e.s,
-      x: e.x,
-      y: e.y,
-    }))
+    const sfxEvents: ReplaySfxEvent[] = sfxLocal.map((e) => {
+      const ev: ReplaySfxEvent = {
+        frame: startFrame + Math.min(frameIdx - 1, Math.max(0, e.f)),
+        typeCode: e.t,
+        speed: e.s,
+        x: e.x,
+        y: e.y,
+      }
+      if (e.b !== undefined) ev.ball = e.b
+      if (e.b2 !== undefined) ev.ball2 = e.b2
+      if (e.cu !== undefined) ev.cushion = e.cu
+      return ev
+    })
 
     // 本杆的 scoreAfter 由紧随其后的 SCORE 事件通过 commitScoreToLastShot()
     // 回填（SCORE 在事件流中位于本 AIM 之后）。这里先置 null。
@@ -371,6 +406,7 @@ export function buildTimeline(
       potFrames,
       scoreAfter: null,
       sfxEvents,
+      foulReason,
     })
   }
 

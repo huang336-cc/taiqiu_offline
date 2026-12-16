@@ -36,6 +36,18 @@ export class PlayShot extends ControllerBase {
         speedrunNoPot = true
       }
     }
+    // v2.1.7：回放导出需要本杆犯规判定（同样在 rules.update 改变状态前读）。
+    let shotFoul: string | null = null
+    try {
+      shotFoul = this.container.rules.foulReason(outcome)
+    } catch {
+      shotFoul = null
+    }
+    try {
+      this.container.recorder.annotateLastShot(shotFoul)
+    } catch {
+      /* 录制器不可用时忽略 */
+    }
 
     const nextController = this.container.rules.update(outcome)
     const { p1: s1, p2: s2 } = Session.getInstance().orderedScoresForHud()

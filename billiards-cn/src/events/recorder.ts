@@ -66,6 +66,27 @@ export class Recorder {
     }
   }
 
+  /**
+   * v2.1.7：把本杆结算结果（犯规原因）回填到刚录制的那一杆 AIM 事件上，
+   * 供回放导出做分析。只改内存对象，不额外发网络事件、不影响对局行为。
+   */
+  annotateLastShot(foulReason: string | null) {
+    for (let i = this.entries.length - 1; i >= 0; i--) {
+      const ev: any = this.entries[i]?.event
+      if (!ev) continue
+      if (ev.type === EventType.AIM || ev.type === EventType.HIT) {
+        try {
+          ev.foulReason = foulReason ?? null
+        } catch {
+          /* 冻结对象等异常情况下忽略 */
+        }
+        return
+      }
+      if (ev.type === EventType.SCORE) continue
+      return
+    }
+  }
+
   private recordHitEvent(hitEvent: HitEvent, recordOrigin: "local" | "remote") {
     const tablejson = hitEvent.tablejson
     // recordedAim is tablejson.aim which never contains stateCheck,

@@ -101,6 +101,12 @@ export interface ReplaySfxEvent {
   /** 发声球桌面坐标（空间音频定位）。 */
   x: number
   y: number
+  /** v2.1.7：发声球（ballA）在 balls 数组中的下标；老数据/未知省略。 */
+  ball?: number
+  /** v2.1.7：碰撞另一方（ballB）下标；非碰撞或老数据省略。 */
+  ball2?: number
+  /** v2.1.7：撞库库边名（Outcome.cushion）；非撞库省略。 */
+  cushion?: string
 }
 
 /** 单杆的逐帧数据。 */
@@ -125,6 +131,8 @@ export interface ShotTimeline {
   scoreAfter: ReplayScore | null
   /** v2.0.11：本杆的音效事件（全局帧已换算，回放逐帧触发）。 */
   sfxEvents?: ReplaySfxEvent[]
+  /** v2.1.7：本杆规则判定的犯规原因（无犯规为 null；老回放数据无此字段）。 */
+  foulReason?: string | null
 }
 
 /** 保存回放时的场景/外观设置，供回放时还原（需求5）。 */

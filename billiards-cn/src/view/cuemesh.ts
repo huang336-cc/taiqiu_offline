@@ -33,6 +33,8 @@ import {
   MeshBasicMaterial,
   ConeGeometry,
   AdditiveBlending,
+  TorusGeometry,
+  SphereGeometry,
   LatheGeometry,
   Vector2,
   BufferGeometry,
@@ -289,6 +291,8 @@ export class CueMesh {
      * 否则开局头两百毫秒会「没有球杆」。
      */
     const cueBody = this.cueGeometry(tip, but, length)
+    // v2.1.8：把杆长记在 cueBody 上，供主题专属立体件（小黄人）按真实尺度构建
+    cueBody.userData.cueLength = length
     const tiltGroup = new Group()
     const mesh = new Group()
 
@@ -618,6 +622,79 @@ export class CueMesh {
   }
 
   /**
+   * v2.1.8：主题专属立体建模（试点：minions 小黄人）。
+   *
+   * 与 v1.22.5 青竹竹节同一条「真几何」路线，但做成独立 Group 叠加到 cueBody，
+   * 随主题切换显示/隐藏 —— 不改动底层杆体几何，也不影响 GLB 异步替换链路。
+   * 坐标系与 cueGeometry() 完全一致：杆身沿 +Y 居中，杆尾 −length/2、杆头 +length/2。
+   *
+   * v2.1.9：端盖（底部）的立体眼睛 / 猪鼻子观感瘆人，已移除；
+   * 杆身改为印完整角色贴图，故杆身立体环一并移除以免遮挡贴图。
+   * 仅在握把保留贴合角色的小点缀（不在底部、不遮挡杆身主体）。
+   */
+  static buildThemeExtras(themeId: string, length: number): Group {
+    const g = new Group()
+    g.name = "cueThemeExtras"
+    if (themeId !== "minions" && themeId !== "peppa") return g
+
+    const buttR = (R * 0.23) / 0.5
+    const buttLength = length * 0.28
+    const buttY = -length / 2
+
+    const mat = (color: number, roughness = 0.4, metalness = 0) =>
+      new MeshStandardMaterial({ color, roughness, metalness })
+    const blue = mat(0x1f6fb2, 0.5, 0)
+    const yellow = mat(0xf4d000, 0.45, 0.1)
+    const white = mat(0xffffff, 0.2, 0)
+
+    if (themeId === "peppa") {
+      const buttonY = buttY + buttLength * 0.5
+      for (const s of [-1, 1]) {
+        const heartDot = new Mesh(new SphereGeometry(buttR * 0.13, 12, 8), white)
+        heartDot.position.set(s * buttR * 0.5, buttonY, buttR * 0.8)
+        g.add(heartDot)
+      }
+      return g
+    }
+
+    // 小黄人：握把背带裤背带 + 黄色钮扣
+    const strapY0 = buttY + buttLength * 0.12
+    const strapLen = buttLength * 0.5
+    const strapR = buttR * 1.02
+    for (const s of [-1, 1]) {
+      const strap = new Mesh(
+        new CylinderGeometry(buttR * 0.1, buttR * 0.1, strapLen, 12),
+        blue
+      )
+      strap.position.set(s * strapR * 0.55, strapY0 + strapLen / 2, strapR * 0.72)
+      g.add(strap)
+      const button = new Mesh(new SphereGeometry(buttR * 0.13, 12, 8), yellow)
+      button.position.set(s * strapR * 0.55, strapY0 + strapLen * 0.86, strapR * 0.78)
+      g.add(button)
+    }
+
+    return g
+  }
+
+  /** 按主题把专属立体件同步到 cueBody（换主题 / GLB 替换后都会调用） */
+  static syncThemeExtras(cueBody: Group, themeId: string) {
+    const old = cueBody.getObjectByName("cueThemeExtras")
+    if (old) {
+      old.traverse((o: any) => {
+        if (!o.isMesh) return
+        o.geometry?.dispose?.()
+        const m = o.material
+        if (Array.isArray(m)) m.forEach((x: any) => x?.dispose?.())
+        else m?.dispose?.()
+      })
+      cueBody.remove(old)
+    }
+    const length = (cueBody.userData && cueBody.userData.cueLength) || R * 43
+    const extras = this.buildThemeExtras(themeId, length)
+    if (extras.children.length) cueBody.add(extras)
+  }
+
+  /**
    * 实时更换皮肤：遍历球杆各段 mesh，按名称重设材质颜色。
    * 不需要重建几何体，避免内存泄漏。
    */
@@ -737,6 +814,8 @@ export class CueMesh {
       }
       mat.needsUpdate = true
     })
+    // v2.1.8：同步主题专属立体件（小黄人等）；GLB 替换后调用本方法也会重建。
+    this.syncThemeExtras(group, themeId)
   }
 
   /**

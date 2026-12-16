@@ -27,6 +27,7 @@ import { ReplayTraceLayer } from "../replay/ReplayTraceLayer"
 import { ReplaySettingsRestore } from "../replay/replaySettings"
 import { ReplayTimeline, PotMarker } from "../replay/ReplayTimeline"
 import { buildReplayExport, collectBallMeta } from "../replay/replay-export"
+import { TableConfig } from "../view/tableconfig"
 import { saveTextFile } from "../utils/download"
 import { Session } from "../network/client/session"
 import { isSceneEnvironmentReady } from "../view/sceneenvironment"
@@ -1276,6 +1277,7 @@ export class Replay extends ControllerBase {
         timeline: this.timeline,
         init: this.init,
         rule,
+        tableSize: TableConfig.tableSizeFromUrl(rule),
         players: this.currentPlayers(),
         ballMeta: collectBallMeta(this.container.table),
         shotIndices: indices,

@@ -1,20 +1,20 @@
 {
   "app": "billiards-cn",
-  "version": "2.1.6",
-  "build": "261216.0240",
-  "generated": "2026-12-15T18:40:24.517Z",
-  "releaseDate": "2026-12-16 02:40:04",
+  "version": "2.1.11",
+  "build": "261216.1451",
+  "generated": "2026-12-16T06:51:48.046Z",
+  "releaseDate": "2026-12-16 14:51:34",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.1.6",
   "apk": {
-    "version": "2.1.6",
-    "name": "billiards-cn-v2.1.6.apk",
-    "size": 17713764,
-    "sha1": "7cc6d20a9ed9b06399e981b2644ca7e9c983c41e"
+    "version": "2.1.11",
+    "name": "billiards-cn-v2.1.11.apk",
+    "size": 17726053,
+    "sha1": "443d9b0e218e93a05baf92555cc9abc4003b2284"
   },
-  "notes": "· 更新失败彻底修复\n· 清单请求禁用缓存\n· 版本指针推进修复\n· 安装包升级提示",
-  "totalBytes": 33657634,
+  "notes": "· 修复集球盘重复排序\n· 固定球位序号\n· 保持物理堆积",
+  "totalBytes": 33701723,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -53,8 +53,8 @@
       "h": "f4dfbc1e3f93795dd3770ad7ed66b5a644e9ad1d"
     },
     "changelog-data.js": {
-      "s": 670978,
-      "h": "80288629be997af6d9ac5285e779963f66b9069b"
+      "s": 674502,
+      "h": "f0be4723f244511ff297768b0e6e3c875dea2c5b"
     },
     "css/aiminputs.css": {
       "s": 11206,
@@ -177,12 +177,12 @@
       "h": "84606602492bac5c1c8499daf404100e06896d04"
     },
     "cue-preview-3d.js": {
-      "s": 49892,
-      "h": "d178b231f28920ae4a913282c2ff8159e3361f53"
+      "s": 51306,
+      "h": "265948dbe7faef6e50f204791ceb172e25de776e"
     },
     "cue-texture-factory.js": {
-      "s": 57969,
-      "h": "e00f7031d1d2e942f4dc8c872d4d5df98a27eae4"
+      "s": 60954,
+      "h": "f60572f166e65de2fffba1507a09d78e18ab2a27"
     },
     "favicon.png": {
       "s": 6008,
@@ -197,24 +197,24 @@
       "h": "d69121cfd84e80dad761079824e36cd610fca474"
     },
     "index.html": {
-      "s": 188309,
-      "h": "f6d54a9aaa028004b2c851ca3515789cde45a4f4"
+      "s": 192005,
+      "h": "4c7ea8154fedcbe2e3c160219b04fbfa2b3334f5"
     },
     "index.js": {
-      "s": 749550,
-      "h": "706d09fbec616177098a50736509d7e828c0a2dc"
+      "s": 763669,
+      "h": "fd3ae7de724fbaf04b988a09a72cf721630d7aa9"
     },
     "js/home-v2.js": {
       "s": 16679,
       "h": "02f629d95de57d7ca27390603967c43e91d0d19a"
     },
     "menu-cn.js": {
-      "s": 211414,
-      "h": "c61154b97ded7adbaa2e91ccd9501ae2e2e19316"
+      "s": 229752,
+      "h": "cad13f60f1f35e7bc5e86fa0de701c212c9df682"
     },
     "menu.html": {
-      "s": 69124,
-      "h": "757f743da95f720d53991e42b3e4d6864f945dc6"
+      "s": 69137,
+      "h": "bda6a3d1b80404afbf85c47103648f2cfccf3b3c"
     },
     "models/background.bin": {
       "s": 992,

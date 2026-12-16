@@ -253,6 +253,119 @@ function drawWrapped(
   }
 }
 
+/** 圆角矩形路径（完整角色绘制用） */
+function rrPath(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number, w: number, h: number, r: number
+) {
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.lineTo(x + w - r, y)
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r)
+  ctx.lineTo(x + w, y + h - r)
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h)
+  ctx.lineTo(x + r, y + h)
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r)
+  ctx.lineTo(x, y + r)
+  ctx.quadraticCurveTo(x, y, x + r, y)
+  ctx.closePath()
+}
+
+/** 完整小黄人卡通形象（cx,cy 为中心；沿杆长竖直，宽约 116px 适配半周） */
+function drawMinionFigure(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
+  ctx.save()
+  ctx.translate(cx, cy)
+  const bw = 92, bh = 188
+  // 胶囊身体
+  const g = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0)
+  g.addColorStop(0, "#e8bf00")
+  g.addColorStop(0.4, "#ffe23a")
+  g.addColorStop(0.72, "#fff275")
+  g.addColorStop(1, "#e0b400")
+  ctx.fillStyle = g
+  rrPath(ctx, -bw / 2, -bh / 2, bw, bh, bw / 2)
+  ctx.fill()
+  ctx.strokeStyle = "rgba(120,82,0,0.45)"; ctx.lineWidth = 2; ctx.stroke()
+  // 乱发
+  ctx.strokeStyle = "#3a2a10"; ctx.lineWidth = 3
+  for (let i = 0; i < 5; i++) {
+    const hx = -30 + i * 15
+    ctx.beginPath(); ctx.moveTo(hx, -bh / 2 + 5)
+    ctx.lineTo(hx + (i % 2 ? 4 : -4), -bh / 2 - 12); ctx.stroke()
+  }
+  // 背带裤：蓝色下半 + 背带 + 口袋
+  ctx.fillStyle = "#1f6fb2"
+  rrPath(ctx, -bw / 2 + 4, 26, bw - 8, bh / 2 - 26 + 72, 16); ctx.fill()
+  ctx.fillStyle = "#185a94"
+  ctx.fillRect(-30, -12, 14, 52); ctx.fillRect(16, -12, 14, 52)
+  ctx.fillStyle = "#2b82c4"; rrPath(ctx, -19, 62, 38, 32, 6); ctx.fill()
+  // 护目镜黑带
+  ctx.fillStyle = "#141414"; ctx.fillRect(-bw / 2, -48, bw, 32)
+  const eye = (ex: number) => {
+    ctx.fillStyle = "#d2dbe3"; ctx.beginPath(); ctx.arc(ex, -32, 20, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = "#8f9aa5"; ctx.beginPath(); ctx.arc(ex, -32, 17, 0, Math.PI * 2); ctx.fill()
+    const lg = ctx.createRadialGradient(ex - 5, -37, 3, ex, -32, 14)
+    lg.addColorStop(0, "#eaf7ff"); lg.addColorStop(1, "#1f6fb2")
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(ex, -32, 14, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = "#0a1a2a"; ctx.beginPath(); ctx.arc(ex, -32, 6, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex - 6, -38, 3, 0, Math.PI * 2); ctx.fill()
+  }
+  eye(-24); eye(24)
+  // 微笑
+  ctx.strokeStyle = "#7a2010"; ctx.lineWidth = 3
+  ctx.beginPath(); ctx.arc(0, 6, 15, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke()
+  // 手
+  ctx.fillStyle = "#ffd400"
+  ctx.beginPath(); ctx.arc(-bw / 2 - 2, 44, 10, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.arc(bw / 2 + 2, 44, 10, 0, Math.PI * 2); ctx.fill()
+  // 鞋
+  ctx.fillStyle = "#2a2a2a"
+  rrPath(ctx, -28, bh / 2 - 6, 24, 14, 6); ctx.fill()
+  rrPath(ctx, 4, bh / 2 - 6, 24, 14, 6); ctx.fill()
+  ctx.restore()
+}
+
+/** 完整小猪佩奇卡通形象（cx,cy 为中心；吹风机侧脸 + 红裙） */
+function drawPeppaFigure(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
+  ctx.save()
+  ctx.translate(cx, cy)
+  // 红裙
+  ctx.fillStyle = "#e8386a"
+  ctx.beginPath()
+  ctx.moveTo(-34, 28); ctx.lineTo(34, 28); ctx.lineTo(52, 110); ctx.lineTo(-52, 110)
+  ctx.closePath(); ctx.fill()
+  ctx.strokeStyle = "#b82452"; ctx.lineWidth = 2; ctx.stroke()
+  // 粉头
+  ctx.fillStyle = "#ffa9cd"
+  ctx.beginPath(); ctx.ellipse(-6, -44, 46, 40, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.strokeStyle = "#e0709c"; ctx.lineWidth = 2; ctx.stroke()
+  // 突出鼻（向右）
+  ctx.fillStyle = "#ffb9d6"
+  ctx.beginPath(); ctx.ellipse(34, -40, 23, 17, -0.15, 0, Math.PI * 2); ctx.fill()
+  ctx.stroke(); 
+  ctx.fillStyle = "#d9507f"
+  ctx.beginPath(); ctx.arc(45, -44, 3.5, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.arc(47, -33, 3.5, 0, Math.PI * 2); ctx.fill()
+  // 眼睛（白+黑+高光）
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(4, -60, 13, 0, Math.PI * 2); ctx.fill()
+  ctx.strokeStyle = "#e0709c"; ctx.lineWidth = 1.5; ctx.stroke()
+  ctx.fillStyle = "#1a1a1a"; ctx.beginPath(); ctx.arc(7, -60, 6, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(5, -63, 2.2, 0, Math.PI * 2); ctx.fill()
+  // 腮红 + 微笑
+  ctx.fillStyle = "rgba(230,60,110,0.5)"; ctx.beginPath(); ctx.arc(-14, -34, 9, 0, Math.PI * 2); ctx.fill()
+  ctx.strokeStyle = "#b82452"; ctx.lineWidth = 2.5
+  ctx.beginPath(); ctx.arc(20, -28, 10, 0.1 * Math.PI, 0.8 * Math.PI); ctx.stroke()
+  // 手
+  ctx.fillStyle = "#ffa9cd"
+  ctx.beginPath(); ctx.arc(-54, 60, 10, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.arc(54, 60, 10, 0, Math.PI * 2); ctx.fill()
+  // 脚
+  ctx.fillStyle = "#e8386a"
+  rrPath(ctx, -30, 110, 22, 12, 5); ctx.fill()
+  rrPath(ctx, 8, 110, 22, 12, 5); ctx.fill()
+  ctx.restore()
+}
+
 /** 连绵云纹：沿杆身环绕分布（横向波浪线 = 环绕一周）。
  *  v1.4.3：终点 y 与起点 y 相同（周期化），保证接缝处云纹连续 */
 function cloudRibbon(
@@ -1009,91 +1122,6 @@ function capGoldMedallion(ctx: CanvasRenderingContext2D, y: number) {
   capBase(ctx, discY + discH, "rgba(8,6,3,0.5)")
 }
 
-/** 主色环 + 细鳞纹端盖（屠龙斩 / 青龙 / 火麒麟共用，颜色参数化） */
-function capScaleRing(
-  ctx: CanvasRenderingContext2D,
-  y: number,
-  baseDark: string,
-  scaleA: string,
-  scaleB: string,
-  ringColor: string
-) {
-  vBand(ctx, y, H, [
-    [0, baseDark],
-    [0.6, "rgba(0,0,0,0.35)"],
-    [1, "rgba(0,0,0,0.5)"],
-  ])
-  const h = H - y
-  // 主色金属环
-  ring(ctx, y + h * 0.24, h * 0.14, ringColor, { edge: "rgba(255,255,255,0.4)" })
-  // 端面细鳞（呼应杆身母题）
-  drawScales(
-    ctx,
-    5,
-    8,
-    (r, c) => ((r + c) % 2 ? scaleA : scaleB),
-    "rgba(0,0,0,0.45)",
-    y + h * 0.46,
-    H
-  )
-  capBase(ctx, y + h * 0.88, "rgba(0,0,0,0.4)")
-}
-
-/** 护目镜圆盘端盖（小黄人）：黑带 + 蓝圈白睛 + 高光点 */
-function capGoggleDisc(ctx: CanvasRenderingContext2D, y: number) {
-  vBand(ctx, y, H, [
-    [0, "#1a1a1a"],
-    [1, "#0d0d0d"],
-  ])
-  const h = H - y
-  band(ctx, y, y + h * 0.16, "#1f6fb2")
-  const cy = y + h * 0.55
-  ctx.fillStyle = "#1f6fb2"
-  ctx.beginPath()
-  ctx.arc(W / 2, cy, W * 0.3, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = "#bfe3ff"
-  ctx.beginPath()
-  ctx.arc(W / 2, cy, W * 0.2, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = "#0a1a2a"
-  ctx.beginPath()
-  ctx.arc(W / 2, cy, W * 0.1, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = "rgba(255,255,255,0.55)"
-  ctx.beginPath()
-  ctx.arc(W / 2 - W * 0.08, cy - W * 0.07, W * 0.035, 0, Math.PI * 2)
-  ctx.fill()
-  capBase(ctx, y + h * 0.9, "rgba(0,0,0,0.4)")
-}
-
-/** 爱心粉盖（小猪佩奇）：粉色端面 + 居中大爱心 + 珠光点 */
-function capHeartCap(ctx: CanvasRenderingContext2D, y: number) {
-  vBand(ctx, y, H, [
-    [0, "#ff8fbb"],
-    [1, "#e86a9c"],
-  ])
-  const h = H - y
-  const heart = (cx: number, cy: number, s: number) => {
-    ctx.save()
-    ctx.translate(cx, cy)
-    ctx.scale(s, s)
-    ctx.fillStyle = "#ffffff"
-    ctx.beginPath()
-    ctx.moveTo(0, 8)
-    ctx.bezierCurveTo(-12, -6, -22, 8, 0, 24)
-    ctx.bezierCurveTo(22, 8, 12, -6, 0, 8)
-    ctx.closePath()
-    ctx.fill()
-    ctx.restore()
-  }
-  heart(W / 2, y + h * 0.42, 1.7)
-  heart(W * 0.18, y + h * 0.16, 0.7)
-  heart(W * 0.84, y + h * 0.2, 0.6)
-  capBase(ctx, y + h * 0.88, "rgba(0,0,0,0.22)")
-}
-
-/** 六边形护甲银盖（奥特曼）：银底 + 红色能量环 + 六角块阵 */
 function capHexPlates(ctx: CanvasRenderingContext2D, y: number) {
   vBand(ctx, y, H, [
     [0, "#c9d3da"],
@@ -1124,100 +1152,83 @@ function capHexPlates(ctx: CanvasRenderingContext2D, y: number) {
   capBase(ctx, y + h * 0.92, "rgba(0,0,0,0.35)")
 }
 
-// ==================== 主题构建（杆身） ====================
-
-function build(themeId: string): Texture | null {
-  const kind = getCueTheme(themeId).kind
-  switch (kind) {
-    case "dragon":
-      return buildDragon()
-    case "azure":
-      return buildAzure()
-    case "minions":
-      return buildMinions()
-    case "peppa":
-      return buildPeppa()
-    case "qilin":
-      return buildQilin()
-    case "ultraman":
-      return buildUltraman()
-    case "moyunlongque":
-      return buildMoyunlongqueShaft()
-    case "qingzhutingfeng":
-      return buildQingzhutingfengShaft()
-    case "fengyuliujin":
-      return buildFengyuliujinShaft()
-    case "qianliyanshan":
-      return buildQianliyanshanShaft()
-    case "xinghedanmang":
-      return buildXinghedanmangShaft()
-    case "nihongsuguang":
-      return buildNihongsuguangShaft()
-    case "xukonglilie":
-      return buildXukonglilieShaft()
-    case "youciyeying":
-      return buildYouciyeyingShaft()
-    case "jinhuofengfeng":
-      return buildJinhuofengfengShaft()
-    case "yuntianghuanmeng":
-      return buildYuntianghuanmengShaft()
-    case "bingjingxuepo":
-      return buildBingjingxuepoShaft()
-    case "wanxiangquanzhang":
-      return buildWanxiangquanzhangShaft()
-    default:
-      return null
-  }
+/** 主色环 + 细鳞纹端盖（屠龙斩 / 青龙 / 火麒麟共用，颜色参数化） */
+function capScaleRing(
+  ctx: CanvasRenderingContext2D,
+  y: number,
+  baseDark: string,
+  scaleA: string,
+  scaleB: string,
+  ringColor: string
+) {
+  vBand(ctx, y, H, [
+    [0, baseDark],
+    [0.6, "rgba(0,0,0,0.35)"],
+    [1, "rgba(0,0,0,0.5)"],
+  ])
+  const h = H - y
+  // 主色金属环
+  ring(ctx, y + h * 0.24, h * 0.14, ringColor, { edge: "rgba(255,255,255,0.4)" })
+  // 端面细鳞（呼应杆身母题）
+  drawScales(
+    ctx,
+    5,
+    8,
+    (r, c) => ((r + c) % 2 ? scaleA : scaleB),
+    "rgba(0,0,0,0.45)",
+    y + h * 0.46,
+    H
+  )
+  capBase(ctx, y + h * 0.88, "rgba(0,0,0,0.4)")
 }
 
-/** 主题构建（杆尾：握把 + 装饰 + 端盖）。19 款全部有独立杆尾（v1.4.3 补齐遗留 6 款）。 */
-function buildButt(themeId: string): Texture | null {
-  const kind = getCueTheme(themeId).kind
-  switch (kind) {
-    case "dragon":
-      return buildDragonButt()
-    case "azure":
-      return buildAzureButt()
-    case "minions":
-      return buildMinionsButt()
-    case "peppa":
-      return buildPeppaButt()
-    case "qilin":
-      return buildQilinButt()
-    case "ultraman":
-      return buildUltramanButt()
-    case "moyunlongque":
-      return buildMoyunlongqueButt()
-    case "qingzhutingfeng":
-      return buildQingzhutingfengButt()
-    case "fengyuliujin":
-      return buildFengyuliujinButt()
-    case "qianliyanshan":
-      return buildQianliyanshanButt()
-    case "xinghedanmang":
-      return buildXinghedanmangButt()
-    case "nihongsuguang":
-      return buildNihongsuguangButt()
-    case "xukonglilie":
-      return buildXukonglilieButt()
-    case "youciyeying":
-      return buildYouciyeyingButt()
-    case "jinhuofengfeng":
-      return buildJinhuofengfengButt()
-    case "yuntianghuanmeng":
-      return buildYuntianghuanmengButt()
-    case "bingjingxuepo":
-      return buildBingjingxuepoButt()
-    case "wanxiangquanzhang":
-      return buildWanxiangquanzhangButt()
-    default:
-      return null
-  }
+/** 小黄人端盖（v2.1.9）：简洁工装风——黄底 + 一圈蓝色饰环，不放眼睛造型（观感瘆人） */
+function capGoggleDisc(ctx: CanvasRenderingContext2D, y: number) {
+  vBand(ctx, y, H, [
+    [0, "#f4d000"],
+    [1, "#d9b400"],
+  ])
+  const h = H - y
+  // 双蓝饰环（呼应背带裤）
+  band(ctx, y + h * 0.06, y + h * 0.13, "#1f6fb2")
+  band(ctx, y + h * 0.86, y + h * 0.92, "#1f6fb2")
+  // 中央简洁金属圆牌
+  ctx.fillStyle = "rgba(210,219,227,0.85)"
+  ctx.beginPath(); ctx.arc(W / 2, y + h * 0.5, W * 0.22, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = "rgba(143,154,165,0.85)"
+  ctx.beginPath(); ctx.arc(W / 2, y + h * 0.5, W * 0.18, 0, Math.PI * 2); ctx.fill()
+  capBase(ctx, y + h * 0.9, "rgba(0,0,0,0.35)")
 }
 
-// ==================== 遗留 6 款主题（保持原样） ====================
+/** 小猪佩奇端盖（v2.1.9）：简洁粉色端面 + 小爱心胸牌，不放鼻子造型（观感瘆人） */
+function capHeartCap(ctx: CanvasRenderingContext2D, y: number) {
+  vBand(ctx, y, H, [
+    [0, "#ffa9cd"],
+    [1, "#f275a4"],
+  ])
+  const h = H - y
+  const cy = y + h * 0.5
+  // 白色圆牌
+  ctx.fillStyle = "rgba(255,255,255,0.9)"
+  ctx.beginPath(); ctx.arc(W / 2, cy, W * 0.24, 0, Math.PI * 2); ctx.fill()
+  // 中央小爱心（平面胸牌，不是立体鼻）
+  ctx.save()
+  ctx.translate(W / 2, cy)
+  ctx.scale(1.05, 1.05)
+  ctx.beginPath()
+  ctx.moveTo(0, 8)
+  ctx.bezierCurveTo(-12, -6, -22, 8, 0, 24)
+  ctx.bezierCurveTo(22, 8, 12, -6, 0, 8)
+  ctx.closePath()
+  const hg = ctx.createLinearGradient(0, -8, 0, 26)
+  hg.addColorStop(0, "#ff8fbb")
+  hg.addColorStop(1, "#e2618e")
+  ctx.fillStyle = hg
+  ctx.fill()
+  ctx.restore()
+  capBase(ctx, y + h * 0.88, "rgba(0,0,0,0.22)")
+}
 
-/** 屠龙斩：暗红木底 + 金色龙鳞 + 剑光斜纹 */
 function buildDragon(): Texture {
   srand(11)
   const { cv, ctx } = newCanvas()
@@ -1235,24 +1246,21 @@ function buildDragon(): Texture {
       (r + c) % 2 ? "#caa23a" : "#9c7a1e",
     "rgba(40,20,0,0.5)"
   )
-  // 剑光斜纹（wrap 安全：跨接缝自动补画）
-  drawWrapped(ctx, () => {
-    ctx.strokeStyle = "rgba(255,240,200,0.55)"
-    ctx.lineWidth = 6
-    for (let i = -1; i < 4; i++) {
-      ctx.beginPath()
-      ctx.moveTo(i * 90, 0)
-      ctx.lineTo(i * 90 + H * 0.32, H)
-      ctx.stroke()
-    }
-  })
+  // 剑光斜纹
+  ctx.strokeStyle = "rgba(255,240,200,0.55)"
+  ctx.lineWidth = 6
+  for (let i = -1; i < 4; i++) {
+    ctx.beginPath()
+    ctx.moveTo(i * 90, 0)
+    ctx.lineTo(i * 90 + H * 0.32, H)
+    ctx.stroke()
+  }
   // 尾部金属金箍
   ctx.fillStyle = "#e8c878"
   ctx.fillRect(0, H - 60, W, 60)
   return toTexture(cv)
 }
 
-/** 青龙：青蓝渐变 + 龙鳞 + 青色高光 */
 function buildAzure(): Texture {
   srand(22)
   const { cv, ctx } = newCanvas()
@@ -1270,7 +1278,7 @@ function buildAzure(): Texture {
       (r + c) % 2 ? "#5fd0e0" : "#2f9fc0",
     "rgba(5,30,45,0.55)"
   )
-  // 青色流光（左右对称，天然 wrap 安全）
+  // 青色流光
   ctx.strokeStyle = "rgba(180,255,255,0.4)"
   ctx.lineWidth = 4
   ctx.beginPath()
@@ -1282,68 +1290,52 @@ function buildAzure(): Texture {
   return toTexture(cv)
 }
 
-/** 小黄人：亮黄底 + 蓝色护目镜环 */
+/** 小黄人（v2.1.9）：黄底 + 周向正反两组完整小黄人角色贴图 */
 function buildMinions(): Texture {
   srand(33)
   const { cv, ctx } = newCanvas()
-  ctx.fillStyle = "#f4d000"
+  const bg = ctx.createLinearGradient(0, 0, W, 0)
+  bg.addColorStop(0, "#d9b400")
+  bg.addColorStop(0.28, "#ffe23a")
+  bg.addColorStop(0.5, "#fff36e")
+  bg.addColorStop(0.72, "#ffe23a")
+  bg.addColorStop(1, "#d9b400")
+  ctx.fillStyle = bg
   ctx.fillRect(0, 0, W, H)
-  // 护目镜带
-  ctx.fillStyle = "#1a1a1a"
-  ctx.fillRect(0, H * 0.32, W, H * 0.16)
-  ctx.fillRect(0, H * 0.66, W, H * 0.16)
-  // 护目镜环
-  const drawGoggle = (cy: number) => {
-    ctx.fillStyle = "#1f6fb2"
-    ctx.beginPath()
-    ctx.arc(W / 2, cy, 70, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = "#bfe3ff"
-    ctx.beginPath()
-    ctx.arc(W / 2, cy, 46, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = "#0a1a2a"
-    ctx.beginPath()
-    ctx.arc(W / 2, cy, 22, 0, Math.PI * 2)
-    ctx.fill()
+  const figure = () => {
+    drawMinionFigure(ctx, W * 0.25, H * 0.3)
+    drawMinionFigure(ctx, W * 0.75, H * 0.72)
   }
-  drawGoggle(H * 0.4)
-  drawGoggle(H * 0.74)
+  drawWrapped(ctx, figure)
   return toTexture(cv)
 }
 
-/** 小猪佩奇：粉色底 + 白色爱心 */
+/** 小猪佩奇（v2.1.9）：粉底 + 周向正反两组完整佩奇角色贴图 */
 function buildPeppa(): Texture {
   srand(44)
   const { cv, ctx } = newCanvas()
-  ctx.fillStyle = "#ff9ec4"
+  const bg = ctx.createLinearGradient(0, 0, W, 0)
+  bg.addColorStop(0, "#f275a4")
+  bg.addColorStop(0.3, "#ffa9cd")
+  bg.addColorStop(0.5, "#ffc4de")
+  bg.addColorStop(0.7, "#ffa9cd")
+  bg.addColorStop(1, "#f275a4")
+  ctx.fillStyle = bg
   ctx.fillRect(0, 0, W, H)
-  const heart = (x: number, y: number, s: number) => {
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.scale(s, s)
-    ctx.fillStyle = "#ffffff"
-    ctx.beginPath()
-    ctx.moveTo(0, 8)
-    ctx.bezierCurveTo(-12, -6, -22, 8, 0, 24)
-    ctx.bezierCurveTo(22, 8, 12, -6, 0, 8)
-    ctx.closePath()
-    ctx.fill()
-    ctx.restore()
+  const figure = () => {
+    drawPeppaFigure(ctx, W * 0.25, H * 0.3)
+    drawPeppaFigure(ctx, W * 0.75, H * 0.72)
   }
-  drawWrapped(ctx, () => {
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 3; c++) {
-        const x = 50 + c * 80 + (r % 2 ? 40 : 0)
-        const y = 60 + r * 110
-        heart(x, y, 1.1)
-      }
-    }
-  })
-  ctx.fillStyle = "#ff6fa8"
-  ctx.fillRect(0, H - 60, W, 60)
+  drawWrapped(ctx, figure)
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 71 + 13) % W
+    const y = (i * 137 + 29) % H
+    ctx.fillStyle = "rgba(255,255,255,0.45)"
+    ctx.beginPath(); ctx.arc(x, y, 1.1, 0, Math.PI * 2); ctx.fill()
+  }
   return toTexture(cv)
 }
+
 
 /** 火麒麟：橙红火焰渐变 + 金色火舌 */
 function buildQilin(): Texture {
@@ -3002,3 +2994,92 @@ function enhance(
   tex.needsUpdate = true
   return tex
 }
+
+function build(themeId: string): Texture | null {
+  const kind = getCueTheme(themeId).kind
+  switch (kind) {
+    case "dragon":
+      return buildDragon()
+    case "azure":
+      return buildAzure()
+    case "minions":
+      return buildMinions()
+    case "peppa":
+      return buildPeppa()
+    case "qilin":
+      return buildQilin()
+    case "ultraman":
+      return buildUltraman()
+    case "moyunlongque":
+      return buildMoyunlongqueShaft()
+    case "qingzhutingfeng":
+      return buildQingzhutingfengShaft()
+    case "fengyuliujin":
+      return buildFengyuliujinShaft()
+    case "qianliyanshan":
+      return buildQianliyanshanShaft()
+    case "xinghedanmang":
+      return buildXinghedanmangShaft()
+    case "nihongsuguang":
+      return buildNihongsuguangShaft()
+    case "xukonglilie":
+      return buildXukonglilieShaft()
+    case "youciyeying":
+      return buildYouciyeyingShaft()
+    case "jinhuofengfeng":
+      return buildJinhuofengfengShaft()
+    case "yuntianghuanmeng":
+      return buildYuntianghuanmengShaft()
+    case "bingjingxuepo":
+      return buildBingjingxuepoShaft()
+    case "wanxiangquanzhang":
+      return buildWanxiangquanzhangShaft()
+    default:
+      return null
+  }
+}
+
+function buildButt(themeId: string): Texture | null {
+  const kind = getCueTheme(themeId).kind
+  switch (kind) {
+    case "dragon":
+      return buildDragonButt()
+    case "azure":
+      return buildAzureButt()
+    case "minions":
+      return buildMinionsButt()
+    case "peppa":
+      return buildPeppaButt()
+    case "qilin":
+      return buildQilinButt()
+    case "ultraman":
+      return buildUltramanButt()
+    case "moyunlongque":
+      return buildMoyunlongqueButt()
+    case "qingzhutingfeng":
+      return buildQingzhutingfengButt()
+    case "fengyuliujin":
+      return buildFengyuliujinButt()
+    case "qianliyanshan":
+      return buildQianliyanshanButt()
+    case "xinghedanmang":
+      return buildXinghedanmangButt()
+    case "nihongsuguang":
+      return buildNihongsuguangButt()
+    case "xukonglilie":
+      return buildXukonglilieButt()
+    case "youciyeying":
+      return buildYouciyeyingButt()
+    case "jinhuofengfeng":
+      return buildJinhuofengfengButt()
+    case "yuntianghuanmeng":
+      return buildYuntianghuanmengButt()
+    case "bingjingxuepo":
+      return buildBingjingxuepoButt()
+    case "wanxiangquanzhang":
+      return buildWanxiangquanzhangButt()
+    default:
+      return null
+  }
+}
+

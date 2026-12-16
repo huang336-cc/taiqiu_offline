@@ -312,6 +312,32 @@
     tipPts.push(new V2(0.0001, tipY + tipH)) // 顶端封盖
     lathe(tipPts, phong(skin.tipColor, GEO.tipShininess), "cueTip")
 
+    // ── v2.1.9 主题握把小点缀（端盖眼睛/鼻子与杆身立体环已移除，改用完整角色贴图）──
+    // 与 src/view/cuemesh.ts 同步：仅在握把保留贴合角色的小装饰，不遮挡杆身贴图。
+    if (themeId === "minions" || themeId === "peppa") {
+      var extras = new THREE.Group()
+      extras.name = "cueThemeExtras"
+      var white = phong(0xffffff, 130)
+      var blue = phong(0x1f6fb2, 50)
+      var yellow = phong(0xf4d000, 60)
+      if (themeId === "peppa") {
+        var buttonY = buttY + buttL * 0.5
+        ;[-1, 1].forEach(function (s) {
+          var heartDot = new THREE.Mesh(new THREE.SphereGeometry(buttR * 0.13, 12, 8), white)
+          heartDot.position.set(s * buttR * 0.5, buttonY, buttR * 0.8); extras.add(heartDot)
+        })
+      } else {
+        var strapY0 = buttY + buttL * 0.12, strapLen = buttL * 0.5, strapR = buttR * 1.02
+        ;[-1, 1].forEach(function (s) {
+          var strap = new THREE.Mesh(new THREE.CylinderGeometry(buttR * 0.10, buttR * 0.10, strapLen, 12), blue)
+          strap.position.set(s * strapR * 0.55, strapY0 + strapLen / 2, strapR * 0.72); extras.add(strap)
+          var button = new THREE.Mesh(new THREE.SphereGeometry(buttR * 0.13, 12, 8), yellow)
+          button.position.set(s * strapR * 0.55, strapY0 + strapLen * 0.86, strapR * 0.78); extras.add(button)
+        })
+      }
+      group.add(extras)
+    }
+
     return group
   }
 

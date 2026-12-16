@@ -149,42 +149,91 @@
       <div class="brand">
         <div class="logo"></div>
         <h1>台球大师 · 中文离线版</h1>
-        <div class="ver">v2.1.6 · 2026-12-16</div>
+        <div class="ver">v2.1.11 · 2026-12-16</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v2.1.6.apk" download
-           data-file="billiards-cn-v2.1.6.apk">
+        <a class="dl" href="billiards-cn-v2.1.11.apk" download
+           data-file="billiards-cn-v2.1.11.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v2.1.6.apk · 约 16.9 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v2.1.11.apk · 约 16.9 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v2.1.6.zip" download
-           data-file="release-v2.1.6.zip">
+        <a class="dl" href="release-v2.1.11.zip" download
+           data-file="release-v2.1.11.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v2.1.6.zip · 约 37.6 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v2.1.11.zip · 约 37.7 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v2.1.6.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v2.1.6.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v2.1.11.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v2.1.11.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
           请点上面的<b>「复制下载链接」</b>，粘贴到系统浏览器（Chrome / 夸克 / Safari）的地址栏打开即可。
         </div>
         <a class="play" href="menu.html">▶ 进入网页版游戏</a>
+      </div>
+
+      <div class="card">
+        <h2>v2.1.11 更新要点</h2>
+        <ul class="log">
+          <li><b>修复集球盘重复排序</b>：槽位改为固定三角表，第几颗球停在哪个位置由入场顺序唯一决定，新球入盘不再移动已停稳的球</li>
+          <li><b>固定球位序号</b>：每颗球登记时绑定独立空槽，从落球口滑入自己的位置，已有球保持原位不动</li>
+          <li><b>保持物理堆积</b>：仍按斜面重力从底部中心向两侧铺开、逐行向上堆叠，多球进袋互不干扰</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.1.10 更新要点</h2>
+        <ul class="log">
+          <li><b>修复进球二次下落</b>：球进入袋口后统一由回球代理球完成一次连续下落，不再出现“掉一半后消失、再从袋口重新掉一次”</li>
+          <li><b>统一实时与回放</b>：实时对局与历史回放共用同一套 Falling→InPocket 交接逻辑，旧录像缺少 Falling 帧时也能兜底衔接</li>
+          <li><b>修复多球进袋延迟</b>：新进球不再累计等待之前已入盘球的错开时间，避免进球后消失过长</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.1.9 更新要点</h2>
+        <ul class="log">
+          <li><b>球杆贴图升级</b>：小黄人与小猪佩奇主题改为杆身完整角色贴图，正反两面与轴向重复排布，接缝处自动环绕衔接，不再只靠端面小元素识别</li>
+          <li><b>端盖简化</b>：移除底部立体眼睛与猪鼻元素，避免观感突兀；端盖改为护目镜圆牌与爱心圆牌，保留主题辨识度的更耐看</li>
+          <li><b>首页 3D 预览同步</b>：杆身完整贴图与端盖新样式在首页预览里一并生效，选杆时即可看到最终效果</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.1.8 更新要点</h2>
+        <ul class="log">
+          <li><b>小黄人专属立体建模</b>：从平面黄黑条纹升级为真几何——杆尾护目镜眼、杆身立体护目镜带、握把背带裤钮扣</li>
+          <li><b>端盖护目镜眼</b>：银色金属圈+圆顶镜片+瞳孔+高光凸起造型，端盖正对镜头时可见，辨识度大幅提升</li>
+          <li><b>杆身护目镜带</b>：黑带+蓝边立体凸起环，与贴图对齐，对局瞄准视角下清晰可见</li>
+          <li><b>握把背带裤</b>：蓝色背带+黄色钮扣立体件，强化小黄人工装特征</li>
+          <li><b>局内与预览同步</b>：立体件随主题切换自动增删，GLB替换后自动重建，其余18款球杆不受影响</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>v2.1.7 更新要点</h2>
+        <ul class="log">
+          <li><b>修复导出假进球</b>：每杆开始前已落袋的球不再被算进本杆 potted，旧录像重新导出也会自动过滤并标出落袋袋口</li>
+          <li><b>纠正坐标单位</b>：坐标实际为米、球半径约 0.0328m（斯诺克 0.02625m），新增球台尺寸、袋口坐标与帧时间基准</li>
+          <li><b>新增首撞与瞄准分析</b>：记录真实首撞球/帧/间距，并按出杆角预测首撞球、偏离量 contactRatio、切角与出球方向</li>
+          <li><b>新增轨迹与事件明细</b>：30Hz 球轨迹与行程距离，以及击球/碰撞/撞库/落袋事件的帧号、速度、双方球号与库边</li>
+          <li><b>新增局面与结果摘要</b>：杆前比分/剩余球/台面布局、母球落袋或出界、是否换手与犯规原因，整局导出同步升级 schema 2</li>
+        </ul>
       </div>
 
       <div class="card">

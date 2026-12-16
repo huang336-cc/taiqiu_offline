@@ -4124,16 +4124,332 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     return REPLAY_RULE_LABELS[rule] || rule || "台球"
   }
 
-  // 把整局回放数据整理成面向 AI 行为分析的 JSON（与回放页片段导出同一 schema）
+  // v2.1.7：回放导出的几何/轨迹分析辅助函数（与回放页 replay-export.ts 同算法）
+  function replayBallRadius(rule) {
+    return rule === "snooker" ? 0.02625 : 0.03275
+  }
+
+  function replayTableInfo(rule, tableSize) {
+    var R = replayBallRadius(rule)
+    var defaultSize = rule === "snooker" ? 12 : 10
+    var size = tableSize != null ? Number(tableSize) : defaultSize
+    if (!Number.isFinite(size) || size <= 0) size = defaultSize
+    var X, Y, tableX, tableY
+    if (rule === "snooker") {
+      X = 3.569 / 2
+      Y = 1.778 / 2
+      tableX = X - R
+      tableY = Y - R
+    } else {
+      var scale = size / 10
+      if (rule === "threecushion" || rule === "sagu") {
+        tableX = R * (92.36 / 2 - 1) * scale
+        tableY = R * (46.18 / 2 - 1) * scale
+      } else {
+        tableX = R * 43 * scale
+        tableY = R * 21 * scale
+      }
+      X = tableX + R
+      Y = tableY + R
+    }
+    var PX = tableX + R * 1.6
+    var PY = tableY + R * 1.6
+    var pockets = [
+      { x: replayR4(-PX), y: replayR4(PY) },
+      { x: replayR4(-PX), y: replayR4(-PY) },
+      { x: 0, y: replayR4(PY + R * 1.4) },
+      { x: 0, y: replayR4(-(PY + R * 1.4)) },
+      { x: replayR4(PX), y: replayR4(PY) },
+      { x: replayR4(PX), y: replayR4(-PY) },
+    ]
+    return {
+      tableSize: size,
+      ballRadius: replayR4(R),
+      tableX: replayR4(tableX),
+      tableY: replayR4(tableY),
+      X: replayR4(X),
+      Y: replayR4(Y),
+      pockets: pockets,
+    }
+  }
+
+  function replayDecodeRec(rec) {
+    var pos = replayDecodePos(rec.posB64)
+    var state = replayB64Bytes(rec.stateB64)
+    var bc = rec.ballCount || 0
+    var n = rec.frameCount || 0
+    return { pos: pos, state: state, bc: bc, n: n }
+  }
+
+  function replayIsOutCode(code) {
+    return ((code & 0x07) === 5) || ((code & 0x80) !== 0)
+  }
+
+  function replayReadBallRaw(dec, frame, b) {
+    var f = Math.max(0, Math.min(dec.n - 1, frame))
+    var base = (f * dec.bc + b) * 3
+    var code = dec.state[f * dec.bc + b] || 0
+    var st = REPLAY_STATE_NAMES[code & 0x07] || "Stationary"
+    var off = (code & 0x80) !== 0
+    return {
+      x: (dec.pos[base] || 0) / 10000,
+      y: (dec.pos[base + 1] || 0) / 10000,
+      z: (dec.pos[base + 2] || 0) / 10000,
+      code: code,
+      state: st,
+      inPlay: !off && st !== "InPocket",
+      offTable: off,
+    }
+  }
+
+  function replayReadFrameDec(dec, frame, ballMeta) {
+    var f = Math.max(0, Math.min(dec.n - 1, frame))
+    var balls = []
+    for (var b = 0; b < dec.bc; b++) {
+      var code = dec.state[f * dec.bc + b] || 0
+      var st = REPLAY_STATE_NAMES[code & 0x07] || "Stationary"
+      var off = (code & 0x80) !== 0
+      var base = (f * dec.bc + b) * 3
+      var meta = ballMeta[b] || {}
+      balls.push({
+        index: b,
+        label: meta.label != null ? meta.label : null,
+        pos: [
+          replayR4((dec.pos[base] || 0) / 10000),
+          replayR4((dec.pos[base + 1] || 0) / 10000),
+          replayR4((dec.pos[base + 2] || 0) / 10000),
+        ],
+        state: st,
+        inPlay: !off && st !== "InPocket",
+        offTable: off,
+      })
+    }
+    return balls
+  }
+
+  function replayFindFirstContact(dec, startFrame, cueIdx, before, ballMeta, R) {
+    if (dec.n < 2) return null
+    var moveThresh = Math.max(0.001, R * 0.03)
+    var starts = []
+    for (var b = 0; b < dec.bc; b++) {
+      var p0 = replayReadBallRaw(dec, 0, b)
+      starts.push([p0.x, p0.y])
+    }
+    var cueStart = replayReadBallRaw(dec, 0, cueIdx)
+    for (var f = 1; f < dec.n; f++) {
+      var cands = []
+      for (var bi = 0; bi < dec.bc; bi++) {
+        if (bi === cueIdx) continue
+        var bef = before[bi]
+        if (!bef || !bef.inPlay) continue
+        var cur = replayReadBallRaw(dec, f, bi)
+        var moved = Math.hypot(cur.x - starts[bi][0], cur.y - starts[bi][1]) > moveThresh
+        if (!moved) continue
+        var prev = replayReadBallRaw(dec, f - 1, bi)
+        var cuePrev = replayReadBallRaw(dec, f - 1, cueIdx)
+        var distPrev = Math.hypot(cuePrev.x - prev.x, cuePrev.y - prev.y)
+        cands.push({ ballIdx: bi, distPrev: distPrev })
+      }
+      if (cands.length) {
+        cands.sort(function (a, b2) { return a.distPrev - b2.distPrev })
+        var hit = cands[0]
+        var bp = replayReadBallRaw(dec, f - 1, hit.ballIdx)
+        var cp = replayReadBallRaw(dec, f - 1, cueIdx)
+        var meta = ballMeta[hit.ballIdx] || {}
+        return {
+          ballIndex: hit.ballIdx,
+          label: meta.label != null ? meta.label : null,
+          localFrame: f,
+          frame: (startFrame || 0) + f,
+          timeMs: replayR4(f * 16.6666666667),
+          cueBallPos: [replayR4(cp.x), replayR4(cp.y)],
+          objectBallPos: [replayR4(bp.x), replayR4(bp.y)],
+          cueBallStartPos: [replayR4(cueStart.x), replayR4(cueStart.y)],
+          centerDistanceBeforeContact: replayR4(hit.distPrev),
+          gapBeforeContact: replayR4(hit.distPrev - 2 * R),
+          note: "首撞帧 = 第一颗目标球开始移动的帧；位置取撞击前一帧",
+        }
+      }
+    }
+    return null
+  }
+
+  function replayPredictAim(aimPos, angle, before, cueIdx, ballMeta, pockets, R) {
+    var cue = null
+    for (var i = 0; i < before.length; i++) {
+      if (before[i].index === cueIdx) { cue = before[i]; break }
+    }
+    if (!cue) return null
+    var cx = aimPos && aimPos.x != null ? Number(aimPos.x) : cue.pos[0]
+    var cy = aimPos && aimPos.y != null ? Number(aimPos.y) : cue.pos[1]
+    var ang = Number(angle) || 0
+    var dx = Math.cos(ang)
+    var dy = Math.sin(ang)
+    var best = null
+    for (var j = 0; j < before.length; j++) {
+      var b = before[j]
+      if (b.index === cueIdx || !b.inPlay) continue
+      var rx = b.pos[0] - cx
+      var ry = b.pos[1] - cy
+      var along = rx * dx + ry * dy
+      if (along <= 0) continue
+      var perp = Math.abs(rx * dy - ry * dx)
+      var contactDist = 2 * R
+      if (perp > contactDist) continue
+      var halfChord = Math.sqrt(Math.max(0, contactDist * contactDist - perp * perp))
+      var dist = along - halfChord
+      if (dist < -R) continue
+      if (!best || dist < best.dist) best = { ball: b, dist: Math.max(0, dist), perp: perp }
+    }
+    if (!best) return null
+    var ghostX = cx + dx * best.dist
+    var ghostY = cy + dy * best.dist
+    var ox = best.ball.pos[0] - ghostX
+    var oy = best.ball.pos[1] - ghostY
+    var oLen = Math.hypot(ox, oy) || 1
+    var outX = ox / oLen
+    var outY = oy / oLen
+    var cutCos = Math.max(-1, Math.min(1, dx * outX + dy * outY))
+    var bLabel = best.ball.label != null ? best.ball.label : null
+    var bestPocket = null
+    if (bLabel !== null && bLabel !== 0) {
+      for (var k = 0; k < pockets.length; k++) {
+        var px = pockets[k].x - best.ball.pos[0]
+        var py = pockets[k].y - best.ball.pos[1]
+        var len = Math.hypot(px, py) || 1
+        var cos = (outX * px + outY * py) / len
+        if (!bestPocket || cos > bestPocket.alignmentCos) {
+          bestPocket = { pocketIndex: k, alignmentCos: replayR4(cos), distance: replayR4(len) }
+        }
+      }
+    }
+    return {
+      ballIndex: best.ball.index,
+      label: bLabel,
+      distance: replayR4(best.dist),
+      ghostBallPos: [replayR4(ghostX), replayR4(ghostY)],
+      impactParameter: replayR4(best.perp),
+      contactRatio: replayR4(best.perp / (2 * R)),
+      cutAngleDeg: Math.round((Math.acos(cutCos) * 180 / Math.PI) * 100) / 100,
+      objectBallOutgoingDir: [replayR4(outX), replayR4(outY)],
+      bestPocket: bestPocket,
+    }
+  }
+
+  function replayBuildTrajectory(dec, cueIdx, before, ballMeta, R, step) {
+    var stepFrames = Math.max(1, Math.floor(step || 2))
+    var moved = {}
+    if (cueIdx >= 0 && cueIdx < dec.bc) moved[cueIdx] = true
+    var starts = []
+    for (var b = 0; b < dec.bc; b++) {
+      var p0 = replayReadBallRaw(dec, 0, b)
+      starts.push([p0.x, p0.y])
+    }
+    for (var bi = 0; bi < dec.bc; bi++) {
+      if (bi === cueIdx) continue
+      var bef = before[bi]
+      if (!bef || !bef.inPlay) continue
+      for (var f = 1; f < dec.n; f++) {
+        var p = replayReadBallRaw(dec, f, bi)
+        if (Math.hypot(p.x - starts[bi][0], p.y - starts[bi][1]) > Math.max(0.001, R * 0.03)) {
+          moved[bi] = true
+          break
+        }
+      }
+    }
+    var indices = Object.keys(moved).map(Number).sort(function (a, b2) { return a - b2 })
+    var balls = []
+    for (var ii = 0; ii < indices.length; ii++) {
+      var idx = indices[ii]
+      var samples = []
+      var dist = 0
+      var prevX = 0, prevY = 0, prevZ = 0, hasPrev = false
+      var lastFrame = -1
+      var potted = false
+      var finalState = "Stationary"
+      for (var fi = 0; fi < dec.n; fi++) {
+        var q = replayReadBallRaw(dec, fi, idx)
+        if (!q.inPlay) {
+          potted = true
+          finalState = q.state
+          if (lastFrame !== fi) {
+            samples.push([fi, replayR4(q.x), replayR4(q.y), replayR4(q.z)])
+            lastFrame = fi
+          }
+          break
+        }
+        finalState = q.state
+        if (hasPrev) dist += Math.hypot(q.x - prevX, q.y - prevY, q.z - prevZ)
+        prevX = q.x; prevY = q.y; prevZ = q.z; hasPrev = true
+        if (fi % stepFrames === 0 && lastFrame !== fi) {
+          samples.push([fi, replayR4(q.x), replayR4(q.y), replayR4(q.z)])
+          lastFrame = fi
+        }
+        if (fi === dec.n - 1 && lastFrame !== fi) {
+          samples.push([fi, replayR4(q.x), replayR4(q.y), replayR4(q.z)])
+          lastFrame = fi
+        }
+      }
+      var meta = ballMeta[idx] || {}
+      balls.push({
+        ballIndex: idx,
+        label: meta.label != null ? meta.label : null,
+        role: idx === cueIdx ? "cue" : "object",
+        movedDistance: replayR4(dist),
+        potted: potted,
+        finalState: finalState,
+        samples: samples,
+      })
+    }
+    return {
+      sampleStepFrames: stepFrames,
+      frameMs: replayR4(1000 / 60),
+      format: "samples = [localFrame, x, y, z]",
+      balls: balls,
+    }
+  }
+
+  function replayCopyScore(ev) {
+    if (!ev) return null
+    return {
+      p1: ev.p1 != null ? ev.p1 : 0,
+      p2: ev.p2 != null ? ev.p2 : 0,
+      b: ev.b != null ? ev.b : 0,
+      active: ev.active != null ? ev.active : 0,
+      p1Balls: ev.p1Balls || [],
+      p2Balls: ev.p2Balls || [],
+    }
+  }
+
+  // 把整局回放数据整理成面向 AI 行为分析的 JSON（与回放页片段导出同一 schema v2）
   function replayBuildExport(state, record) {
     var events = Array.isArray(state.shots) ? state.shots : []
     var recs = Array.isArray(state.recordedShots) ? state.recordedShots : []
     var aimCursor = 0
     var globalFrameCursor = 0
     var ballCount = recs.length ? recs[0].ballCount || 0 : 0
+    var rule = (record && record.rule) || state.rule || ""
+    var tableSize =
+      state.tableSize != null ? Number(state.tableSize) : (rule === "snooker" ? 12 : 10)
+    var R = replayBallRadius(rule)
+    var tableInfo = replayTableInfo(rule, tableSize)
+    var pockets = tableInfo.pockets
 
     var ballMetaMap = {}
     for (var ri = 0; ri < recs.length; ri++) {
+      var rm = recs[ri] && recs[ri].meta
+      if (Array.isArray(rm)) {
+        for (var mi = 0; mi < rm.length; mi++) {
+          var mmMeta = rm[mi]
+          if (mmMeta && mmMeta.label != null) {
+            ballMetaMap[mi] = {
+              label: mmMeta.label,
+              color: mmMeta.color || "#cccccc",
+              striped: !!mmMeta.striped,
+            }
+          }
+        }
+      }
       var rp = (recs[ri] && recs[ri].pots) || []
       for (var pi = 0; pi < rp.length; pi++) {
         var p = rp[pi]
@@ -4146,14 +4462,19 @@ $("setKeepViews").checked = settings.keepAllViews !== false
         }
       }
     }
+    // 兜底：已落袋球在 later 杆 rec.pots 不再出现时，也保留球色元数据。
     var ballMeta = []
+    var orderedRack = rule === "eightball" || rule === "nineball" || rule === "duya"
     for (var b = 0; b < ballCount; b++) {
       var mm = ballMetaMap[b]
+      // 老录像无 rec.meta：八球/九球球号与数组下标一致，可安全回填球号。
+      var fbLabel = orderedRack && b >= 1 && b <= 15 ? b : null
+      var label = mm ? mm.label : fbLabel
       ballMeta.push({
         index: b,
-        label: mm ? mm.label : null,
+        label: label,
         color: mm ? mm.color : "#cccccc",
-        striped: mm ? mm.striped : false,
+        striped: mm ? !!mm.striped : label != null && label > 8,
       })
     }
 
@@ -4194,6 +4515,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
         owner: owner,
         startFrame: rec ? globalFrameCursor : null,
         frameCount: rec ? rec.frameCount : null,
+        frameMs: replayR4(1000 / 60),
         durationMs: rec ? replayR4(rec.durationMs || 0) : null,
         aim: {
           cueBallIndex: Number(aimEv.i) || 0,
@@ -4207,42 +4529,192 @@ $("setKeepViews").checked = settings.keepAllViews !== false
         after: null,
         potted: [],
         scoreAfter: null,
+        result: {
+          pottedLabels: [],
+          cueBallPotted: false,
+          cueBallOffTable: false,
+          cueBallInPlayAfter: false,
+          cueBallFinalPos: null,
+          cueBallFinalState: null,
+          firstContact: null,
+          objectBallsMoved: [],
+          eventCounts: { cueHit: 0, collision: 0, cushion: 0, pot: 0 },
+          foulReason:
+            typeof aimEv.foulReason === "string"
+              ? aimEv.foulReason
+              : typeof ev.foulReason === "string"
+                ? ev.foulReason
+                : null,
+          turnChanged: null,
+          activeBefore: null,
+          activeAfter: null,
+        },
+        aimPrediction: null,
+        events: [],
+        trajectory: null,
+        context: {
+          scoreBefore: replayCopyScore(scoreSnap),
+          tableBefore: null,
+        },
       }
       if (rec && rec.frameCount > 0) {
+        var dec = replayDecodeRec(rec)
         shotObj.before = {
           frame: globalFrameCursor,
-          balls: replayReadFrame(rec, 0, ballMeta, rec.ballCount),
+          balls: replayReadFrameDec(dec, 0, ballMeta),
         }
         shotObj.after = {
           frame: globalFrameCursor + rec.frameCount - 1,
-          balls: replayReadFrame(rec, rec.frameCount - 1, ballMeta, rec.ballCount),
+          balls: replayReadFrameDec(dec, rec.frameCount - 1, ballMeta),
         }
+        var beforeBalls = shotObj.before.balls
+        var afterBalls = shotObj.after.balls
+        var beforeByIdx = {}
+        for (var bbi = 0; bbi < beforeBalls.length; bbi++) beforeByIdx[beforeBalls[bbi].index] = beforeBalls[bbi]
+        var cueIdx = Number(aimEv.i) || 0
+
+        // v2.1.7：过滤掉第 0 帧就已经在袋里/台外的球（旧录像会误记为本杆进球）。
         var pots = Array.isArray(rec.pots) ? rec.pots : []
-        shotObj.potted = pots.map(function (pp) {
+        for (var ppi = 0; ppi < pots.length; ppi++) {
+          var pp = pots[ppi]
+          if (pp.ballIdx == null || pp.ballIdx < 0 || pp.ballIdx >= dec.bc) continue
+          var code0 = dec.state[pp.ballIdx] || 0
+          if (replayIsOutCode(code0)) continue
+          if (beforeByIdx[pp.ballIdx] && !beforeByIdx[pp.ballIdx].inPlay) continue
           var lf = Number(pp.localFrame) || 0
-          return {
+          var pocketIndex = typeof pp.pocketIdx === "number" ? pp.pocketIdx : -1
+          if (pocketIndex < 0 && pockets.length) {
+            var ppos = replayReadBallRaw(dec, lf, pp.ballIdx)
+            var bestD = Infinity
+            for (var pk = 0; pk < pockets.length; pk++) {
+              var dd = Math.hypot(ppos.x - pockets[pk].x, ppos.y - pockets[pk].y)
+              if (dd < bestD) { bestD = dd; pocketIndex = pk }
+            }
+            if (bestD > R * 6) pocketIndex = -1
+          }
+          shotObj.potted.push({
             ballIndex: pp.ballIdx,
             label: pp.ballLabel,
             color: pp.ballColor,
             striped: !!pp.striped,
             localFrame: lf,
             globalFrame: globalFrameCursor + lf,
-          }
+            timeMs: replayR4(lf * (1000 / 60)),
+            pocketIndex: pocketIndex,
+          })
+        }
+
+        var cueBefore = beforeByIdx[cueIdx] || null
+        var cueAfter = afterBalls[cueIdx] || null
+        shotObj.result.pottedLabels = shotObj.potted
+          .map(function (x) { return x.label })
+          .filter(function (l) { return l > 0 })
+        shotObj.result.cueBallPotted = shotObj.potted.some(function (x) {
+          return x.ballIndex === cueIdx || x.label === -1
         })
+        shotObj.result.cueBallOffTable = !!(cueAfter && cueAfter.offTable)
+        shotObj.result.cueBallInPlayAfter = !!(cueAfter && cueAfter.inPlay)
+        shotObj.result.cueBallFinalPos = cueAfter ? cueAfter.pos : null
+        shotObj.result.cueBallFinalState = cueAfter ? cueAfter.state : null
+
+        shotObj.result.firstContact = replayFindFirstContact(
+          dec,
+          globalFrameCursor,
+          cueIdx,
+          beforeBalls,
+          ballMeta,
+          R
+        )
+        shotObj.aimPrediction = replayPredictAim(
+          posObj,
+          aimEv.angle,
+          beforeBalls,
+          cueIdx,
+          ballMeta,
+          pockets,
+          R
+        )
+        shotObj.trajectory = replayBuildTrajectory(dec, cueIdx, beforeBalls, ballMeta, R, 2)
+        shotObj.result.objectBallsMoved = shotObj.trajectory.balls
+          .filter(function (x) { return x.role === "object" && x.movedDistance > 0 })
+          .map(function (x) {
+            return { ballIndex: x.ballIndex, label: x.label, movedDistance: x.movedDistance }
+          })
+
+        var sfx = Array.isArray(rec.sfx) ? rec.sfx : []
+        for (var si = 0; si < sfx.length; si++) {
+          var se = sfx[si]
+          var slf = Number(se.f) || 0
+          var stype = ["cueHit", "collision", "cushion", "pot"][se.t] || String(se.t)
+          var eBall = typeof se.b === "number" && se.b >= 0 ? se.b : null
+          var eBall2 = typeof se.b2 === "number" && se.b2 >= 0 ? se.b2 : null
+          var evObj = {
+            frame: globalFrameCursor + slf,
+            localFrame: slf,
+            timeMs: replayR4(slf * (1000 / 60)),
+            type: stype,
+            speed: replayR4(Number(se.s) || 0),
+            ballIndex: eBall,
+            ballLabel: eBall != null && ballMeta[eBall] ? ballMeta[eBall].label : null,
+            ball2Index: eBall2,
+            ball2Label: eBall2 != null && ballMeta[eBall2] ? ballMeta[eBall2].label : null,
+            cushion: typeof se.cu === "string" ? se.cu : null,
+            pos: [replayR4(Number(se.x) || 0), replayR4(Number(se.y) || 0)],
+          }
+          shotObj.events.push(evObj)
+          if (evObj.type === "cueHit" || evObj.type === "hit") shotObj.result.eventCounts.cueHit++
+          else if (evObj.type === "collision") shotObj.result.eventCounts.collision++
+          else if (evObj.type === "cushion") shotObj.result.eventCounts.cushion++
+          else if (evObj.type === "pot") shotObj.result.eventCounts.pot++
+        }
+
+        var remaining = beforeBalls
+          .filter(function (x) { return x.inPlay && x.label != null && x.label > 0 })
+          .map(function (x) { return x.label })
+          .sort(function (a, b2) { return a - b2 })
+        var allObjectsOn =
+          ballMeta.length > 0 &&
+          ballMeta
+            .filter(function (x) { return x.label != null && x.label !== 0 })
+            .every(function (x) {
+              return !beforeByIdx[x.index] || beforeByIdx[x.index].inPlay
+            })
+        shotObj.context.tableBefore = {
+          cueBallPos: cueBefore ? cueBefore.pos : null,
+          ballsOnTable: beforeBalls
+            .filter(function (x) { return x.inPlay })
+            .map(function (x) { return { ballIndex: x.index, label: x.label, pos: x.pos } }),
+          remainingObjectLabels: remaining,
+          objectBallsOnTableCount: remaining.length,
+          allObjectBallsOnTable: allObjectsOn,
+        }
         globalFrameCursor += rec.frameCount
       }
       outShots.push(shotObj)
       lastShot = shotObj
     }
 
+    // 回合是否换手：按杆前/杆后比分快照的 active 对比。
+    for (var oi = 0; oi < outShots.length; oi++) {
+      var so = outShots[oi]
+      var sb = so.context.scoreBefore
+      var sa = so.scoreAfter
+      so.context.scoreBefore = replayCopyScore(sb)
+      so.scoreAfter = replayCopyScore(sa)
+      so.result.activeBefore = sb ? sb.active : null
+      so.result.activeAfter = sa ? sa.active : null
+      so.result.turnChanged =
+        sb && sa && sb.active && sa.active ? sb.active !== sa.active : null
+    }
+
     return {
       format: "billiards-cn-replay-export",
-      schemaVersion: 1,
+      schemaVersion: 2,
       generator: "Ultraman Billiards (menu-export)",
       mode: "full",
       exportedAt: new Date().toISOString(),
-      rule: (record && record.rule) || state.rule || "",
-      tableSize: state.tableSize != null ? state.tableSize : null,
+      rule: rule,
+      tableSize: tableSize,
       ballCount: ballCount,
       players: {
         player:
@@ -4250,14 +4722,25 @@ $("setKeepViews").checked = settings.keepAllViews !== false
         opponent: (state.players && state.players.player2) || "对手",
       },
       coordinateSystem: {
-        units: "table world units (ball radius R = 1)",
+        units: "meters (table world coordinates)",
         plane: "x/y horizontal table plane, z vertical",
+        ballRadiusUnit: "meter",
         spinConvention:
           "aim.offset: x = side spin (left/right), y > 0 = topspin/follow, y < 0 = backspin/draw",
+        angleConvention:
+          "aim.angle is direction of cue-ball velocity: (cos(angle), sin(angle)) on x/y plane",
         powerUnit: "m/s",
         angleUnit: "radian",
         owner: "player = 保存回放的一方（玩家），ai = 对手/电脑",
+        note:
+          "v2.1.7 纠正：坐标单位为米，球半径并非 1（见 table.ballRadius，球直径=2×ballRadius）；旧版本此处误写为 R=1。",
       },
+      timeBasis: {
+        frameMs: replayR4(1000 / 60),
+        frameOrigin: "每杆 localFrame 0 = 出杆瞬间；帧号为 60fps 物理采样",
+      },
+      ballRadius: replayR4(R),
+      table: tableInfo,
       ballMeta: ballMeta,
       shotCount: outShots.length,
       totalShotsInGame: outShots.length,

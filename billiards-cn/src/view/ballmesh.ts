@@ -153,9 +153,11 @@ export class BallMesh {
   }
 
   updateAll(ball, t) {
-    // v1.2.8 #E8：球进洞（State.InPocket）后立刻隐藏 mesh 与接触阴影，
-    // 不再残留在袋口可见。复位：若球被重新摆回台面，则恢复可见。
-    if (ball.state === State.InPocket) {
+    // v2.1.10：球进洞（State.InPocket）或刚开始下落（State.Falling）后立刻隐藏
+    // mesh 与接触阴影，不再残留在袋口可见。下落过程统一交给 BallReturn 代理球
+    // 做一次连续下落，避免「物理球掉一半 → 隐藏 → 代理球从袋口重新掉一次」。
+    // 复位：若球被重新摆回台面，则恢复可见。
+    if (ball.state === State.InPocket || ball.state === State.Falling) {
       this.mesh.visible = false
       this.shadow.visible = false
       return

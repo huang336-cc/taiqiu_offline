@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v2.1.6-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v2.1.11-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. It also includes a **match replay mode**: per-shot clip list, pot-point snapping on the timeline, and replay import/export. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v2.1.6** (2026-12-16)
+- Current version: **v2.1.11** (2026-12-16)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training (place balls freely, no opponent, no scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -83,8 +83,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v2.1.6.apk` | Android installer, ~17 MB, Android 5.0+ |
-| `release-v2.1.6.zip` | Full release bundle: APK + frontend source + build output + release notes, ~38 MB |
+| `billiards-cn-v2.1.11.apk` | Android installer, ~17 MB, Android 5.0+ |
+| `release-v2.1.11.zip` | Full release bundle: APK + frontend source + build output + release notes, ~38 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -236,6 +236,14 @@ automatic device performance detection, notched-screen safe-area adaptation, lan
 an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN play: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server).
+
+**Replay export, cue customization & ball-drop animation (v2.1.7 – v2.1.11)**
+
+- **Fixed slots in the ball tray (v2.1.11)**: the slot table is now a fixed triangle independent of the ball count, and each ball binds its own slot index on registration; a newly potted ball slides from the mouth into an empty slot while settled balls never shift or re-centre, keeping the gravity piling order on the sloped tray.
+- **Single continuous drop into the pocket (v2.1.10)**: as soon as a ball enters `Falling` it is taken over by the return proxy ball, with live play and replays sharing the same hand-off; this removes the "drop halfway, vanish, drop again from the pocket" double fall and fixes accumulated delay when several balls pot in a row.
+- **Full character artwork on the cue shaft (v2.1.9)**: Minions and Peppa Pig now wrap complete character art around the shaft, repeated front/back and along the axis with seamless edges; the butt cap drops the jarring eyes and snout in favour of a goggle medallion / heart medallion.
+- **3D themed cue details (v2.1.8)**: piloting true-geometry pieces on the Minions cue (goggle bands, overall buttons), mounted consistently in-game and in the home 3D preview and cleaned up when switching themes.
+- **Richer replay exports (v2.1.7)**: fixed phantom pots in exports, switched coordinates to metres and added table / ball-radius metadata; each shot now includes aim prediction and first contact, 30 Hz trajectory samples, shot/collision/cushion/pot event details, foul reasons and match context, with full-match export upgraded to schema 2.
 
 **Replay, AI & OTA fixes (v2.1.1 – v2.1.6)**
 

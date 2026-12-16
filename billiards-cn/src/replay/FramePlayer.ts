@@ -51,6 +51,8 @@ export interface FramePlayerHost {
 export interface FramePlayerBallReturn {
   update: (dt: number, balls: any[], replayMode: boolean) => boolean
   registerFromReplay: (ball: any, at?: { x: number; y: number; z: number }) => boolean
+  /** v2.1.10：该球是否已由代理球接管（决定原 mesh 在 Falling 阶段是否隐藏）。 */
+  hasAnim?: (ball: any) => boolean
   resetReplay: () => void
   /** seek 后把「当前帧已在袋里」的球静态摆进集球盘 */
   syncTraySnapshot: (balls: any[]) => void
@@ -280,20 +282,26 @@ export class FramePlayer {
         this.pos.set(shot.pos[base], shot.pos[base + 1], shot.pos[base + 2])
         const code = shot.state[lf * ballCount + i]
         const decoded = decodeBallState(code)
-        visible = !decoded.offTable && decoded.state !== State.InPocket
         ball.state = decoded.state
         ball.offTable = decoded.offTable
 
         // v1.18.19：刚跨过入袋帧 → 播「网兜 → 金色斜通道 → 发夹弯 → 落球口 → 集球盘」。
         // 袋口用**上一帧**的球位匹配：入袋这一帧球已在网兜里，按它就近匹配会
         // 偏到邻袋（尤其中袋与底袋只差 0.3m）。
-        // 注意必须写在 ball.state 落盘之后 —— BallReturn 会校验球确实在袋中。
-        if (canHook && decoded.state === State.InPocket && !decoded.offTable) {
-          const was = decodeBallState(this.prevStates[i])
-          if (was.state !== State.InPocket) {
-            this.host.ballReturn?.registerFromReplay(ball, this.prevPos[i])
-          }
+        // v2.1.10：从 State.Falling 就开始登记代理球并隐藏原 mesh，由代理球完成
+        // 唯一一次连续下落 —— 避免「物理球先掉一半 → 隐藏 → 代理球从袋口再掉一次」。
+        // 若录像里没有 Falling 帧（旧数据/采样跳过），在 InPocket 帧兜底登记。
+        const inHole =
+          decoded.state === State.Falling || decoded.state === State.InPocket
+        if (canHook && inHole && !decoded.offTable) {
+          this.host.ballReturn?.registerFromReplay(ball, this.prevPos[i])
         }
+        const proxyOwnsFall =
+          decoded.state === State.InPocket ||
+          (decoded.state === State.Falling &&
+            canHook &&
+            !!this.host.ballReturn?.hasAnim?.(ball))
+        visible = !decoded.offTable && !proxyOwnsFall
 
         this.prevStates[i] = code
         const pv = this.prevPos[i] ?? (this.prevPos[i] = new Vector3())

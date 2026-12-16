@@ -229,8 +229,13 @@ interface ReturnAnim {
   prev: Vector3
   phase: "route" | "tray"
   body: TrayBody | null
-  /** v1.20.4：入盘顺序（越小越靠三角尖端），槽位按它分配 */
+  /** v1.20.4：入盘顺序（越小越靠三角尖端） */
   seq: number
+  /**
+   * v2.1.11：固定槽位序号。登记时一次性分配，之后即使盘里球数变化也不变，
+   * 保证已停稳的球不会被重新居中/重排（固定槽位表见 traySlots）。
+   */
+  slot: number
   /** v1.20.6：所在叠层高度 */
   dz: number
   done: boolean
@@ -397,9 +402,19 @@ export class BallReturn {
    *   - 第 0 行（底边）贴住低侧壁，最多 5 颗，从中间向两侧排；
    *   - 满了进第 1 行（+x 方向一个密堆行距），中心对齐，天然落在底边的凹处；
    *   - 依次递减到 1 颗，15 颗正好 5+4+3+2+1。
-   * 单颗球时槽位就是最低点，符合「先进袋的球滚到底部」；球越多越往上叠，
-   * 不会有整组重排的跳变（第 k 颗球的位置只由 k 决定）。
+   * 单颗球时槽位就是最低点，符合「先进袋的球滚到底部」；球越多越往上叠。
    * 行距取 2R·cos30° 的六方密堆，5 行跨度 0.227×0.262，盘内可用 0.284×0.268。
+   *
+   * ## v2.1.11：槽位表必须与 n 无关（已有球不再重排）
+   *
+   * 之前每行的实际颗数取 `min(容量, 剩余)`，并按「当前颗数」行内居中：
+   * 1 颗时在 y=0，2 颗时变成 y=±R，5 颗时又是 −4R..+4R。于是新球每进一颗，
+   * 整行已停稳的球都要横向挪一次重新居中 —— 用户反馈「掉进集球盘后又把
+   * 已有球重新排序一遍」。
+   *
+   * 现在一次性构造**完整三角**（15 槽），行内按完整容量居中并按
+   * 「从中心向两侧」排序；第 k 颗球永远取第 k 个槽。球数增加只是多取后面
+   * 的槽，前面槽的坐标恒定，已停稳的球一动不动。
    */
   private traySlots(n: number): TrayDock[] {
     const slots: TrayDock[] = []
@@ -411,24 +426,25 @@ export class BallReturn {
     const xDeep = TRAY_CENTER_X - TRAY_HALF_X + 0.003
     const rowStep = TRAY_ROW_STEP
 
-    let left = n
-    let row = 0
-    while (left > 0 && row < cols) {
+    // 与 n 无关的完整底层三角槽位表
+    const base: TrayDock[] = []
+    for (let row = 0; row < cols; row++) {
       const cap = Math.max(1, cols - row)
-      const count = Math.min(cap, left)
-      left -= count
       const x = xDeep + row * rowStep
-      // v1.20.6：行内居中（偶数行天然落在下一行的凹处），但**填充顺序从中间向两侧**
-      // （0, +2R, −2R, +4R, −4R…）。球滚到最低点先停在中间，后续球才向两侧铺，
-      // 这才是斜面上的真实堆积；若从一侧开始排，第一颗球会贴着侧壁停在角落，
-      // 看起来像被吸过去。
-      const ys = Array.from({ length: count }, (_, j) => (j - (count - 1) / 2) * 2 * R)
+      // 行内按完整容量居中（偶数行天然落在下一行的凹处），填充顺序保持
+      // 「从中间向两侧」（0, +2R, −2R, +4R, −4R…）—— 球滚到最低点先停在
+      // 中间，后续球才向两侧铺，这才是斜面上的真实堆积。
+      const ys = Array.from({ length: cap }, (_, j) => (j - (cap - 1) / 2) * 2 * R)
       ys.sort((a, b) => Math.abs(a) - Math.abs(b) || b - a)
-      for (const y of ys) slots.push({ x, y, dz: 0 })
-      row++
+      for (const y of ys) base.push({ x, y, dz: 0 })
     }
+
+    // 前 n 颗球只取固定的前 n 个槽（n ≤ 15 时槽坐标不随球数变化）
+    const take = Math.min(n, base.length)
+    for (let i = 0; i < take; i++) slots.push(base[i])
+
     // 盘内放不下（斯诺克 22 颗）：剩余球压在底层已有球上，逐层往上叠
-    const base = slots.slice()
+    let left = n - base.length
     let k = 0
     while (left > 0 && base.length) {
       const src = base[k % base.length]
@@ -438,6 +454,17 @@ export class BallReturn {
       left--
     }
     return slots
+  }
+
+  /** v2.1.11：为新入盘的球分配一个固定槽位序号（取最小未占用，已有球不变）。 */
+  private allocSlot(): number {
+    const used = new Set<number>()
+    for (const a of this.anims.values()) {
+      if (a.slot >= 0) used.add(a.slot)
+    }
+    let i = 0
+    while (used.has(i)) i++
+    return i
   }
 
   private register(ball: any, at?: Vector3) {
@@ -459,6 +486,14 @@ export class BallReturn {
       acc += d
     }
 
+    // v2.1.10：错开延迟只按「仍在走路径段」的球计数。旧版用 anims.size，
+    // 会把之前所有已停进集球盘的球也算进去，导致后面进袋的球延迟越来越长
+    // （看起来像球消失一会儿、再从袋口重新掉）。
+    let activeRoute = 0
+    for (const a of this.anims.values()) {
+      if (a.phase === "route") activeRoute++
+    }
+
     this.anims.set(ball, {
       ball,
       mesh,
@@ -469,13 +504,13 @@ export class BallReturn {
       eases,
       starts,
       total: acc,
-      // 按登记顺序轻微错开，避免多球完全重叠进入同一段
-      delay: this.anims.size * T_STAGGER,
+      delay: activeRoute * T_STAGGER,
       t: 0,
       prev: pocket.clone(),
       phase: "route",
       body: null,
       seq: this.seqCounter++,
+      slot: this.allocSlot(),
       dz: 0,
       done: false,
     })
@@ -494,10 +529,16 @@ export class BallReturn {
    * 入袋前一帧的球位，袋口匹配比用落袋后的球位可靠。
    */
   registerFromReplay(ball: any, at?: { x: number; y: number; z: number }): boolean {
-    if (!ball || this.anims.has(ball) || ball.state !== State.InPocket) return false
+    if (!ball || this.anims.has(ball)) return false
+    if (ball.state !== State.InPocket && ball.state !== State.Falling) return false
     const before = this.anims.size
     this.register(ball, at ? new Vector3(at.x, at.y, at.z) : undefined)
     return this.anims.size > before
+  }
+
+  /** 该球是否已由代理球接管（用于回放层决定原 mesh 是否隐藏）。 */
+  hasAnim(ball: any): boolean {
+    return this.anims.has(ball)
   }
 
   /** v1.18.19：回放 seek / 退出时清掉所有代理球，避免残影留在台边。 */
@@ -522,25 +563,19 @@ export class BallReturn {
       if (!live.has(ball)) this.removeAnim(ball, a)
     }
     // v1.20.4：快照直接按三角槽位落位，不再用旧的行列网格
-    const pending: any[] = []
+    // v2.1.11：已有代理球不动，只为新出现的球分配剩余槽位（固定槽位表）
     for (const ball of balls) {
-      if (live.has(ball) && !this.anims.has(ball)) pending.push(ball)
-    }
-    if (!pending.length) return
-    const slots = this.traySlots(live.size)
-    let at = 0
-    for (const ball of balls) {
-      if (!live.has(ball)) continue
-      // v1.20.6：与 stepTrayDocks 同一套顺序（第 i 颗取第 i 个槽），快照与连续播放一致
-      if (pending.includes(ball)) this.addSettled(ball, slots[at])
-      at++
+      if (live.has(ball) && !this.anims.has(ball)) this.addSettled(ball)
     }
   }
 
   /** 在集球盘里摆一颗「已经停稳」的球（seek 快照用，无动画）。 */
-  private addSettled(ball: any, dock: TrayDock): void {
+  private addSettled(ball: any): void {
     const src: Mesh | undefined = ball.ballmesh?.mesh
     if (!src) return
+    const slot = this.allocSlot()
+    const dock = this.traySlots(slot + 1)[slot]
+    if (!dock) return
     const mesh = new Mesh(src.geometry, src.material)
     mesh.name = `ReturnBall_${ball.label ?? "cue"}`
     mesh.visible = true
@@ -564,6 +599,7 @@ export class BallReturn {
       phase: "tray",
       body: { x, y },
       seq: this.seqCounter++,
+      slot,
       dz: dock.dz ?? 0,
       done: true,
     })
@@ -607,13 +643,19 @@ export class BallReturn {
     }
     if (!list.length) return false
     list.sort((p, q) => p.seq - q.seq)
-    const slots = this.traySlots(list.length)
+    // v2.1.11：每颗球使用登记时固定的槽位序号（不是当前排序的 i）。
+    // 槽位表固定后，球数增加只会启用后续新槽，已有球目标坐标保持不变，
+    // 新球由落球口滑向自己的空槽，不会把已停稳的球推走重排。
+    let maxSlot = 0
+    for (const a of list) {
+      if (a.slot > maxSlot) maxSlot = a.slot
+    }
+    const slots = this.traySlots(maxSlot + 1)
 
     let moving = false
-    for (let i = 0; i < list.length; i++) {
-      const b = list[i].body!
-      // v1.20.6：slots 已按「从最深底边往上」排好，第 i 颗直接取第 i 个槽。
-      const s = slots[i]
+    for (const a of list) {
+      const b = a.body!
+      const s = slots[a.slot]
       if (!s) continue
       const dx = s.x - b.x
       const dy = s.y - b.y
@@ -640,8 +682,11 @@ export class BallReturn {
   update(dt: number, balls: any[], replayMode: boolean): boolean {
     // 复位自愈（两种模式共用）：球被重新摆回台面（respot / 新一局 / 回放 seek
     // 倒退）就撤掉它的代理球，否则会有一颗球同时出现在台面和通道里。
+    // v2.1.10：State.Falling 阶段也由代理球接管（统一一次连续下落），不能移除。
     for (const [ball, a] of this.anims) {
-      if (ball.state !== State.InPocket) this.removeAnim(ball, a)
+      if (ball.state !== State.InPocket && ball.state !== State.Falling) {
+        this.removeAnim(ball, a)
+      }
     }
 
     // v1.18.19：回放里**不自动扫描登记**。回放 seek 到中后段时，十几颗球在同一
@@ -650,7 +695,10 @@ export class BallReturn {
     // 跨过入袋帧时逐颗调用 registerFromReplay()，这里只负责推进。
     if (!replayMode) {
       for (const ball of balls) {
-        if (ball.state === State.InPocket && !this.anims.has(ball)) this.register(ball)
+        // v2.1.10：从 State.Falling 开始就登记代理球，接管整段下落（见 ballmesh.ts）。
+        const inHole =
+          ball.state === State.InPocket || ball.state === State.Falling
+        if (inHole && !this.anims.has(ball)) this.register(ball)
       }
     }
 
