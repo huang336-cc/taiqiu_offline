@@ -11,10 +11,12 @@ const raycaster = new Raycaster()
 export function cueIntersectsAnything(
   table: Table,
   aim: AimEvent,
-  offset: Vector3
+  offset: Vector3,
+  /** 可选：覆盖球杆仰角（纯视觉避让探测用，不改 aim.elevation） */
+  thetaOverride?: number
 ): boolean {
   const origin = tempVec.copy(table.cueball.pos).add(offset)
-  const theta = CueMesh.baseTilt + aim.elevation
+  const theta = thetaOverride ?? CueMesh.baseTilt + aim.elevation
   const direction = unitAtAngle(aim.angle + Math.PI, tempVec2)
   direction.multiplyScalar(Math.cos(theta))
   direction.z = Math.sin(theta)

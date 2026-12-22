@@ -292,6 +292,8 @@
       "Applies immediately across the whole app (menu, in-game UI and settings); your choice is remembered.",
     // v1.21.3：设置页此前缺译的分组与标签（英文模式下仍显示中文）
     "界面主题": "Interface theme",
+    "转播条支持左右滑窗查看已进球（含下方时间胶囊）":
+      "Swipe left/right on the broadcast bar (including the time capsule) to browse pocketed balls",
     "象牙纸": "Ivory",
     "雾霭青灰": "Mist",
     "墨绿绒": "Felt green",
@@ -1011,6 +1013,9 @@
         btns[i].setAttribute("aria-selected", "false")
       }
     }
+    // v2.3.10：仅选中「转播条」时显示滑窗小字备注（颜色随主题强调色）
+    var layoutHint = $("scLayoutHint")
+    if (layoutHint) layoutHint.hidden = cur !== "bar"
   }
 
   /** 版式按钮绑定 —— 写存档 + 立即生效 + 同步高亮 */
@@ -3956,6 +3961,31 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     })
   }
 
+  // v2.3.10：更新整局回放的小字备注（只改 note 字段，保留原回放数据）
+  function replayUpdateNote(id, note) {
+    return replayOpenDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(REPLAY_STORE, "readwrite")
+        var store = tx.objectStore(REPLAY_STORE)
+        var req = store.get(id)
+        req.onsuccess = function () {
+          var rec = req.result
+          if (!rec) return
+          rec.note = typeof note === "string" ? note : ""
+          store.put(rec)
+        }
+        tx.oncomplete = function () {
+          db.close()
+          resolve(true)
+        }
+        tx.onerror = function () {
+          db.close()
+          reject(tx.error)
+        }
+      })
+    })
+  }
+
   function replayDownloadText(filename, text, mime) {
     try {
       var blob = new Blob([text], { type: mime || "application/json" })
@@ -4999,6 +5029,96 @@ $("setKeepViews").checked = settings.keepAllViews !== false
       countEl.textContent = n > 0 ? "共 " + n + " 条回放" : "暂无回放记录"
     }
 
+    // v2.3.10：整局回放小字备注（分数右侧，点击备注直接编辑，无新增按钮）
+    var REPLAY_NOTE_MAX = 12
+    function paintReplayNote(noteEl, r) {
+      if (!noteEl) return
+      var text = typeof r.note === "string" ? r.note.slice(0, REPLAY_NOTE_MAX) : ""
+      r.note = text
+      noteEl.classList.remove("is-editing")
+      if (text) {
+        noteEl.textContent = text
+        noteEl.classList.add("has-note")
+        noteEl.title = text
+      } else {
+        noteEl.textContent = curLang() === "en" ? "+ Note" : "＋ 备注"
+        noteEl.classList.remove("has-note")
+        noteEl.title = curLang() === "en" ? "Tap to add a note" : "点击添加备注"
+      }
+    }
+    function editReplayNote(noteEl, r) {
+      if (!noteEl || noteEl.classList.contains("is-editing")) return
+      var oldVal = typeof r.note === "string" ? r.note : ""
+      noteEl.classList.add("is-editing")
+      noteEl.classList.remove("has-note")
+      noteEl.textContent = ""
+      var input = document.createElement("input")
+      input.type = "text"
+      input.className = "replay-note-input"
+      input.maxLength = REPLAY_NOTE_MAX
+      input.value = oldVal
+      input.placeholder = curLang() === "en" ? "Note…" : "备注…"
+      input.setAttribute("aria-label", curLang() === "en" ? "Replay note" : "回放备注")
+      noteEl.appendChild(input)
+      try {
+        input.focus()
+        input.setSelectionRange(oldVal.length, oldVal.length)
+      } catch (e) {}
+      var done = false
+      function commit(save) {
+        if (done) return
+        done = true
+        var val = save ? input.value.trim().slice(0, REPLAY_NOTE_MAX) : oldVal
+        r.note = val
+        paintReplayNote(noteEl, r)
+        if (save && val !== oldVal) {
+          replayUpdateNote(r.id, val).catch(function (err) {
+            console.error("save replay note failed", err)
+          })
+        }
+      }
+      input.addEventListener("click", function (ev) {
+        ev.stopPropagation()
+      })
+      input.addEventListener("pointerdown", function (ev) {
+        ev.stopPropagation()
+      })
+      input.addEventListener("blur", function () {
+        commit(true)
+      })
+      input.addEventListener("keydown", function (ev) {
+        ev.stopPropagation()
+        if (ev.key === "Enter") {
+          ev.preventDefault()
+          commit(true)
+          input.blur()
+        } else if (ev.key === "Escape") {
+          ev.preventDefault()
+          commit(false)
+          input.blur()
+        }
+      })
+    }
+    function bindReplayNote(noteEl, r) {
+      if (!noteEl) return
+      paintReplayNote(noteEl, r)
+      noteEl.addEventListener("click", function (ev) {
+        ev.stopPropagation()
+        ev.preventDefault()
+        editReplayNote(noteEl, r)
+      })
+      noteEl.addEventListener("pointerdown", function (ev) {
+        ev.stopPropagation()
+      })
+      noteEl.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault()
+          ev.stopPropagation()
+          editReplayNote(noteEl, r)
+        }
+      })
+    }
+
     Array.prototype.forEach.call(
       overlay.querySelectorAll("[data-close-replay]"),
       function (el) {
@@ -5024,17 +5144,23 @@ $("setKeepViews").checked = settings.keepAllViews !== false
             // v2.0.17：老回放从 compressed 兜底还原对局时长，确保每条都显示时间。
             var durationMs = replayDurationOf(r)
 
-            var info = document.createElement("button")
-            info.type = "button"
+            // v2.3.10：info 改 div（内含可编辑备注，不能把 input 嵌进 button）；
+            // 保留 role=button / tabindex 与键盘 Enter/Space 行为。
+            var info = document.createElement("div")
             info.className = "replay-info"
+            info.setAttribute("role", "button")
+            info.tabIndex = 0
             info.innerHTML =
               '<span class="replay-play-badge" aria-hidden="true">' +
               '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">' +
               '<path d="M8 5.2v13.6a1 1 0 0 0 1.53.85l10.6-6.8a1 1 0 0 0 0-1.7L9.53 4.35A1 1 0 0 0 8 5.2z"/>' +
               "</svg></span>" +
               '<span class="replay-text">' +
+              '<span class="replay-headline">' +
               '<span class="replay-label">' +
               replayEscape(r.label || r.rule) +
+              "</span>" +
+              '<span class="replay-note" role="button" tabindex="0"></span>' +
               "</span>" +
               '<span class="replay-meta">' +
               '<span class="replay-date">' +
@@ -5051,6 +5177,15 @@ $("setKeepViews").checked = settings.keepAllViews !== false
               overlay.hidden = true
               navigateToReplay(r.compressed, r.rule)
             })
+            info.addEventListener("keydown", function (ev) {
+              if (ev.target !== info) return
+              if (ev.key === "Enter" || ev.key === " ") {
+                ev.preventDefault()
+                overlay.hidden = true
+                navigateToReplay(r.compressed, r.rule)
+              }
+            })
+            bindReplayNote(info.querySelector(".replay-note"), r)
 
             // v2.0.35：导出整个对局数据（JSON，供 AI 击球行为分析）
             var exp = document.createElement("button")
@@ -5167,6 +5302,10 @@ $("setKeepViews").checked = settings.keepAllViews !== false
         reader.readAsText(f)
       })
     }
+    // v2.3.7：回退「回放目录」跳转功能 —— 小米 HyperOS 上多次尝试（URI 编码 /
+    // createChooser / file:// 通道 / 指定包名）仍跳到发送面板或停根目录，做不好，
+    // 干脆移除按钮。存档路径改为在「共 x 条回放」旁直接显示（menu.html 静态文字，
+    // 主题色 --ui-accent 随主题同步），用户自行到「下载/奥特曼的台球」查看。
     // v1.5.5（#75）：绑定删除确认弹窗按钮（一次即可，重复绑定防抖由 DOM 初始化顺序保证）
     bindDeleteConfirm(renderList)
   }

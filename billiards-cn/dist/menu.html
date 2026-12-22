@@ -78,7 +78,7 @@
       })();
     </script>
     <link rel="icon" type="image/png" href="favicon.png" />
-    <link rel="stylesheet" href="css/menu-cn.css?v=2.1.12" />
+    <link rel="stylesheet" href="css/menu-cn.css?v=2.4.4" />
     <!-- v1.8.8 首页美学重构（设计准则：frontend-design + ui-ux-pro-max）：
          独立的表现层覆盖文件，不改动任何交互 id / class。 -->
     <!-- v1.23.1 统一主题：五套主题（ivory 象牙纸 / mist 雾霭青灰 / felt 墨绿绒 / abyss 深海靛蓝 / midnight 赛博霓虹）同时驱动首页与游戏内弹窗。
@@ -107,21 +107,21 @@
         root.setAttribute('data-home-theme', t);
       })();
     </script>
-    <link rel="stylesheet" href="css/home-redesign.css?v=2.1.12" />
+    <link rel="stylesheet" href="css/home-redesign.css?v=2.4.4" />
     <!-- 共用主题 token（在 home-redesign.css 之后引入以覆盖 --hr-* 别名） -->
-    <link rel="stylesheet" href="css/theme-tokens.css?v=2.1.12" />
+    <link rel="stylesheet" href="css/theme-tokens.css?v=2.4.4" />
     <!-- v1.8.8：二级屏 / 局域网面板的主题落地（纯覆盖层，变量来自 theme-tokens.css） -->
-    <link rel="stylesheet" href="css/ui-theme-pages.css?v=2.1.12" />
+    <link rel="stylesheet" href="css/ui-theme-pages.css?v=2.4.4" />
     <!-- v1.16.0 全新双栏大厅（1:1 复刻新 UI 设计，#screen-home 作用域隔离） -->
-    <link rel="stylesheet" href="css/home-v2.css?v=2.1.12" />
+    <link rel="stylesheet" href="css/home-v2.css?v=2.4.4" />
     <!-- v1.23.6：主题形态层（圆角 / 边框 / 切角 / 纹理，让五套主题不止换颜色） -->
-    <link rel="stylesheet" href="css/theme-shape.css?v=2.1.12" />
+    <link rel="stylesheet" href="css/theme-shape.css?v=2.4.4" />
     <!-- v1.23.7：主题装饰层（编号 / 角标 / 网格 / 刻度尺 / 折角，补足细节语言） -->
-    <link rel="stylesheet" href="css/theme-ornament.css?v=2.1.12" />
+    <link rel="stylesheet" href="css/theme-ornament.css?v=2.4.4" />
     <!-- v1.23.9：主题质感层（纸张纤维 / 绒面 / 拉丝 / 扫描线 + 微动效） -->
-    <link rel="stylesheet" href="css/theme-texture.css?v=2.1.12" />
+    <link rel="stylesheet" href="css/theme-texture.css?v=2.4.4" />
     <!-- v1.23.12：主题深层表达（专属背景场景 / 签名母题 / 排印节奏） -->
-    <link rel="stylesheet" href="css/theme-deep.css?v=2.1.12" />
+    <link rel="stylesheet" href="css/theme-deep.css?v=2.4.4" />
   </head>
   <body>
     <!-- v1.23.14：换肤转场光效遮罩（每套主题专属一次性动画，pointer-events:none 不挡交互） -->
@@ -464,7 +464,6 @@
             <h3>四、击球点面板（白球弹窗）</h3>
             <ul class="guide-list guide-list-ico">
               <li><span><b>白球圆盘</b>：点选或拖动盘上圆点设定落点——上=高杆（跟进）、下=低杆（缩杆）、左右=加塞；拖动时球桌上会实时显示母球路线</span></li>
-              <li><span><b>高杆 / 中杆 / 低杆</b>：面板内三个快捷档按钮，一键把落点设到上方 / 正中 / 下方，手机上微调不发飘</span></li>
               <li><svg class="gi" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-2.64-6.36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="21 3 21 9 15 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>加塞复位</b>（⟲ 圆形箭头按钮）：一键把左右加塞归零，落点回到中线</span></li>
               <li><span><b>抬杆高度</b>（面板右侧球杆）：拖动球杆调整抬杆角度，用于跳球与弧线</span></li>
             </ul>
@@ -590,6 +589,7 @@
               <button type="button" class="seg-btn" data-sc-layout-value="bar" role="tab">转播条</button>
               <button type="button" class="seg-btn" data-sc-layout-value="rail" role="tab">侧挂牌</button>
             </div>
+            <p class="seg-hint sc-layout-hint" id="scLayoutHint" hidden>转播条支持左右滑窗查看已进球（含下方时间胶囊）</p>
           </div>
 
           <div class="setting-group">
@@ -989,6 +989,8 @@
             <div class="replay-head-titles">
               <h3>查看回放</h3>
               <p class="replay-sub" id="replayListCount">本地保存的对局回放</p>
+              <!-- v2.3.7：回退「回放目录」跳转功能，改为在「共 x 条回放」旁直接显示存档路径（主题色） -->
+              <p class="replay-save-path">保存在：下载 / 奥特曼的台球</p>
             </div>
           </div>
           <button class="replay-import-pill" id="replayImportBtn" type="button" aria-label="导入回放">
@@ -1019,13 +1021,13 @@
     </div>
 
     <script>
-      window.__BILLIARDS_VERSION__ = "2.1.12-26121612";
+      window.__BILLIARDS_VERSION__ = "2.4.4-26122209";
     </script>
-    <script src="menu-cn.js?v=2.1.12"></script>
+    <script src="menu-cn.js?v=2.4.4"></script>
     <!-- v1.16.0 全新首页：球台线稿/文案/dock 摘要/新按钮接线（依赖 menu-cn.js 的 __menuShowScreen） -->
-    <script src="js/home-v2.js?v=2.1.12"></script>
+    <script src="js/home-v2.js?v=2.4.4"></script>
     <!-- v1.15.0：设置页「游戏更新」交互（仅在安卓壳内生效，浏览器自动降级） -->
-    <script defer src="ota-ui.js?v=2.1.12"></script>
+    <script defer src="ota-ui.js?v=2.4.4"></script>
     <script>
       // v1.3.2：iOS Safari / WebView 与 Android Chrome 的底部工具栏/地址栏常以 overlay
       // 形式盖在页面内容之上，导致菜单页底部“开始游戏”等按钮被压住。这里通过
@@ -1084,5 +1086,7 @@
     </div>
   </div>
 
+  <!-- v2.1.13：在线网页版竖屏游玩提示（非阻断，安卓壳内不生效） -->
+  <script src="js/landscape-tip.js?v=2.4.4"></script>
   </body>
 </html>

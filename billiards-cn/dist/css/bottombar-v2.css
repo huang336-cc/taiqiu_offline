@@ -77,6 +77,14 @@ body.replay-mode #menu {
   flex: 0 0 auto;
 }
 
+/* v2.1.16：iOS Safari 横屏底部留白修正
+   仅去掉安全区（home indicator）的底部 padding；真正的浏览器工具栏避让仍由
+   --vv-bottom 负责。安卓 APK WebView 不会带 ios-safari-landscape 类，行为完全不变。 */
+html.ios-safari-landscape .panel {
+  padding-bottom: var(--vv-bottom, 0px) !important;
+  height: calc(50px + var(--vv-bottom, 0px)) !important;
+}
+
 /* v1.1.37：gap 从 4px → 3px，进一步给 ④ 让出横向空间 */
 .bottom-bar {
   display: flex;
@@ -260,32 +268,33 @@ body.replay-mode #menu {
 /* ---------- 3. ② 白球击球点 popup：圆盘 + 图形化抬杆 ---------- */
 .cueball-popup {
   /* v1.2.4：改为相对【视口】固定定位，彻底根治「最外框超出屏幕尺寸」。
-     根因：此前 position:absolute 以 ② 按钮（距视口左约 87px、宽仅 ~74px）为
-     包含块，left:8px 实际是按钮内左缘 8px（≈ 视口 95px 处），256px 宽弹窗
-     右沿会越过窄屏右缘；之前 v1.2.2 的 left:50% 则反向溢出左缘。
-     改为 fixed + 视口安全区左锚 + max-width 后，无论按钮在何处、屏幕多窄，
-     弹窗都贴视口左安全区、宽度不超视口，不再溢出。 */
+     left/bottom 由 aiminputs.ts 的 positionCueBallPopup() 依据触发按钮实时计算并夹紧。 */
   position: fixed;
-  left: max(8px, env(safe-area-inset-left, 8px));
+  /* v2.4.3：默认也贴最左侧（JS 会按安全区再校准一次） */
+  left: env(safe-area-inset-left, 0px);
   right: auto;
   transform: none;
-  /* 紧贴底部栏上方（底部栏高 60px + 底部安全区 + iOS 工具栏高度），不再用 100% 相对按钮
+  /* 紧贴底部栏上方（底部栏高 60px + 底部安全区 + iOS 工具栏高度）
      v2.0.20：底栏 70→60px，弹窗锚点同步下移贴合 */
   bottom: calc(60px + var(--cn-safe-bottom, 0px) + var(--vv-bottom, 0px) + 12px);
-  width: 256px;
-  /* 极窄屏兜底：弹窗宽度不超过视口，避免右缘溢出 */
+  /* v2.4.2：回退 v2.4.1 挤成一团的双卡片样式，重新设计为一体化窄面板：
+     单一容器 + 细分隔线，宽 96px（原 256px），高约 210px。
+     竖屏/横屏统一单列，不再出现横屏右卡大片留白。 */
+  width: auto;
+  --cb-w: 86px;
   max-width: calc(100vw - 16px);
-  /* v1.1.33：限制最大高度并允许内部滚动，确保两块区域都不超出屏幕范围 */
   max-height: calc(100vh - 84px);
   max-height: calc(100dvh - 84px);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   /* v1.8.7：白球设置弹窗主题化（兜底保留原木棕） */
   background: linear-gradient(180deg, var(--ui-panel-top, #3a2818) 0%, var(--ui-panel-bottom, #241608) 100%);
-  border: 2px solid var(--ui-panel-border, #c89534);
+  border: 1.5px solid var(--ui-panel-border, #c89534);
   border-radius: 14px;
-  padding: 12px;
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.62);
+  padding: 8px 9px;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   /* v1.1.31：展开选项 = 最高层，盖在比分栏（z-index 1）之上 */
   z-index: 2000;
 }
@@ -296,49 +305,50 @@ body.replay-mode #menu {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  width: var(--cb-w);
 }
-/* 向下小箭头，指向 ② 按钮（弹窗改为视口左锚后，箭头改指到 ② 按钮大致水平位置） */
+/* 向下小箭头（JS 会覆盖 left 指向触发按钮） */
 .cueball-popup-arrow {
   position: absolute;
   left: 96px;
-  bottom: -11px;
+  bottom: -10px;
   transform: none;
   width: 0;
   height: 0;
-  border-left: 10px solid transparent;
-  border-right: 10px solid transparent;
-  border-top: 10px solid var(--ui-panel-border, #c89534);
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-top: 9px solid var(--ui-panel-border, #c89534);
 }
 
-/* v1.1.32：上下两块等宽区域，各自上方印操作指引 */
+/* v2.4.2：不再用「两张带框卡片」包裹，区域融进同一块面板，靠标题与分割线区分 */
 .cueball-popup .cb-area {
   position: relative;
   width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 6px;
-  border: 1px solid var(--ui-field-border, rgba(200, 149, 52, 0.45));
-  border-radius: 10px;
-  background: var(--ui-field-bg, rgba(0, 0, 0, 0.18));
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   box-sizing: border-box;
 }
-/* 区域上方标题 + 简洁操作指引 */
+/* 标题行：左标题 + 右复位圆钮 */
 .cueball-popup .cb-area-head {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 1px;
-  margin-bottom: 2px;
+  justify-content: space-between;
+  min-height: 20px;
+  margin-bottom: 4px;
 }
 .cueball-popup .cb-area-title {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
+  line-height: 1;
   color: var(--ui-panel-text, #f3d79a);
   font-family: var(--font-family-primary, sans-serif);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 .cueball-popup .cb-area-desc {
   font-size: 10px;
@@ -347,7 +357,23 @@ body.replay-mode #menu {
   text-align: center;
 }
 
-/* v1.8.12：击球点圆点透明度设置行 */
+/* 复位圆钮：收进标题行右侧，小一号、弱化阴影，不压标题不压圆盘 */
+.cueball-popup .resetSpin {
+  position: static;
+  top: auto;
+  left: auto;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-width: 1px;
+  box-shadow: none;
+}
+.cueball-popup .resetSpin svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* v1.8.12：击球点圆点透明度设置行（控件已迁至设置页，样式保留兼容） */
 .cueball-popup .cb-opacity-row {
   display: flex;
   align-items: center;
@@ -371,13 +397,13 @@ body.replay-mode #menu {
   font-family: var(--font-family-primary, sans-serif);
 }
 
-/* 击球点圆盘区域（保留相对定位，供复位按钮绝对定位） */
+/* 白球圆盘：86px，细边 + 内阴影，与面板同宽 */
 .cueball-popup .cb-disc-area {
   position: relative;
 }
 .cueball-popup .ballContainerWrapper {
   height: auto;
-  width: 112px;
+  width: var(--cb-w);
   flex: 0 0 auto;
 }
 .cueball-popup .ballContainer {
@@ -385,33 +411,92 @@ body.replay-mode #menu {
   left: auto;
   bottom: auto;
   top: auto;
-  width: 112px;
-  height: 112px;
-  border-radius: 12px;
-  border: 2px solid var(--ui-panel-border, #c89534);
+  width: var(--cb-w);
+  height: var(--cb-w);
+  border-radius: 11px;
+  border: 1px solid var(--ui-field-border, rgba(200, 149, 52, 0.45));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 14px rgba(0, 0, 0, 0.35);
+}
+/* v2.4.2：圆盘缩到 86px 后 90% 白球会贴死边框；白球与下方的贴球指示球
+   等比缩到 82% / 80% 并居中，留出一圈呼吸边，避免露月牙 */
+.cueball-popup .cueBall {
+  top: 9%;
+  left: 9%;
+  width: 82%;
+  height: 82%;
+}
+.cueball-popup .objectBall {
+  width: 80%;
+  height: 80%;
+  top: 10%;
+  left: 10%;
+}
+.cueball-popup .cueTip {
+  width: 19px;
+  height: 19px;
 }
 
-/* v1.1.18：图形化抬杆（拖动球杆调角度）；标题已上移到区域头，无需绝对定位 */
-.cb-tilt-area {
+/* 抬杆高度：与圆盘同宽的紧凑矮条，上方一条细分隔线 */
+.cueball-popup .cb-tilt-area {
   width: 100%;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ui-field-border, rgba(200, 149, 52, 0.45));
+}
+.cueball-popup .cb-tilt-area .cb-area-head {
+  margin-bottom: 4px;
 }
 .cueball-popup angle-input {
   display: block;
   width: 100%;
-  aspect-ratio: 3 / 1;           /* v1.1.34：进一步压低「抬杆高度」区块高度，避免其底部被弹窗裁切 */
-  border: 1.5px solid var(--ui-field-border, #8a6428);
-  border-radius: 10px;
-  /* v1.8.7：抬杆区底主题化；径向高光保留（随强调色微调） */
+  height: 30px;
+  aspect-ratio: auto;
+  border: 1px solid var(--ui-field-border, rgba(200, 149, 52, 0.45));
+  border-radius: 9px;
   background:
-    radial-gradient(ellipse at 50% 80%, var(--ui-accent-soft, rgba(232, 195, 122, 0.10)), transparent 70%),
+    radial-gradient(ellipse at 16% 45%, var(--ui-accent-soft, rgba(232, 195, 122, 0.10)), transparent 62%),
     linear-gradient(180deg, var(--ui-panel-top, #5a3d1c) 0%, var(--ui-panel-bottom, #3a2814) 100%);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35);
   touch-action: none;
   cursor: grab;
+  overflow: hidden;
 }
-/* v1.1.32：完整白球（去掉半白裁切） */
 .cueball-popup angle-input .ball {
-  aspect-ratio: 1;
-  height: auto;
+  aspect-ratio: auto;
+  width: 12px;
+  height: 12px;
+  left: 14px;
+  bottom: 38%;
+  transform: translate(-50%, 50%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.cueball-popup angle-input .rotator {
+  left: 14px;
+  bottom: 38%;
+  width: 300%;
+  height: 6px;
+  transform-origin: 0% 50%;
+  transform: translate(0, 50%) rotate(calc(-1deg * var(--angle, 0)));
+}
+.cueball-popup angle-input .stick {
+  margin-left: 7px;
+  width: calc(100% - 7px);
+  clip-path: polygon(0% 38%, 100% 20%, 100% 80%, 0% 62%);
+}
+.cueball-popup angle-input .tip {
+  width: 8px;
+}
+.cueball-popup angle-input .ferrule {
+  width: 9px;
+}
+.cueball-popup angle-input .shaft {
+  background: linear-gradient(180deg, #f8d3a3 0%, #e9b878 55%, #cf9a58 100%);
+}
+/* 只显示杆头前段，杆尾（黑色握把）不进入可见区域 */
+.cueball-popup angle-input .butt {
+  display: none;
 }
 .cueball-popup angle-input:active {
   cursor: grabbing;
@@ -623,7 +708,9 @@ body.replay-mode #menu {
    （Android WebView 上只在 thumb 附近 ±22px 响应触摸，触摸橙色填充区无反应）。
    真正的触摸由外层 .powerSliderContainer 上的 pointerdown/move/up 处理（aiminputs.ts），
    把 touchX → ratio → 写回 input.value，再走原 powerChanged 链路。 */
-.bb-seg-power .powerSlider {
+/* v2.1.15：选择器需与 powerinput.css 的 input[type="range"].powerSlider 同权重并靠后覆盖，
+   否则透明 range 会以 position:relative 占掉一半横向空间，把可见轨道挤短。 */
+.bb-seg-power input[type="range"].powerSlider {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -971,28 +1058,42 @@ body.replay-mode #menu {
   }
   .bottom-bar {
     height: 50px;
+    /* v2.1.15：横屏窄屏收紧段间距，给力度/瞄准条多留 4px */
+    gap: 2px;
   }
   .bb-seg {
     height: 50px;
   }
-  /* v1.1.37：横屏矮屏也同步缩小 123 按钮，从 clamp(72px,11vw,92px) → clamp(52px,7.5vw,68px) */
+  /* v2.1.15：横屏矮屏 123 按钮最小宽度 52→48，适配 667px / 568px 宽 */
   .bb-seg-cuehit,
   .bb-seg-cueball,
   .bb-seg-camera {
-    width: clamp(52px, 7.5vw, 68px);
+    width: clamp(48px, 7.5vw, 68px);
   }
-  /* v1.1.37：横屏图标同步稍大，从 26×26 → 30×30，保持高对比度但不挤
-     v1.1.39：横屏同步到 34×34，与竖屏 40×40 同比例缩放 */
+  /* v2.1.15：横屏图标 34→30，并收紧按钮内边距与行距，
+     避免 50px 高度下「摆球」文字被底部裁掉 */
   .seg-icon {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
   }
-  /* v1.1.38：横屏力度段 min-width 280 → 320，让凹轨不塌陷 */
+  .seg-trigger,
+  #camera {
+    padding: 2px 4px;
+    gap: 1px;
+  }
+  .bb-seg-cuehit .seg-label {
+    font-size: 10px;
+    line-height: 1.1;
+  }
+  /* v2.1.15：力度段旧 min-width 320 小于胶囊内容实际最小宽度（344），
+     小屏下会溢出压到瞄准条上。改为允许随剩余空间收缩，内部轨道同步降下限。 */
   .bb-seg-power {
-    min-width: 320px;
+    min-width: 0;
   }
   .bb-seg-aim {
-    min-width: 110px;
+    min-width: 90px;
+    max-width: 150px;
+    padding: 0 8px;
   }
   /* v1.1.38：横屏力度胶囊同步紧凑：height 44→48, gap 8→4, padding 收紧
    v1.1.43：右内边距 8→4，橙红渐变 fill 拉满到右边缘
@@ -1000,25 +1101,27 @@ body.replay-mode #menu {
   .bb-seg-power .powerSliderContainer {
     /* v1.1.61：横屏矮屏段 .bb-seg 高为 58px（见上方 .bb-seg 规则），
        力度条同步 48px → 58px，保证金色边框上下与按钮对齐（逻辑同默认段）。
-       v2.0.20：横屏 .bb-seg 已降到 50px，胶囊同步 58→50px。 */
+       v2.0.20：横屏 .bb-seg 已降到 50px，胶囊同步 58→50px。
+       v2.1.15：左内边距 12→8，小屏省 4px */
     height: 50px;
-    padding: 0 0 0 12px;
+    padding: 0 0 0 8px;
     gap: 4px;
   }
-  /* v1.1.38：横屏百分比 22→24，跟上稍大字号 */
+  /* v1.1.38：横屏百分比 22→24，紧跟稍大字号
+     v2.1.15：字号 24→22、宽度 64→58，适配 667px 窄横屏 */
   .bb-seg-power .powerPercent {
-    font-size: 24px;
-    /* v1.1.55：横屏同步固定宽度（24px 字号「100%」约需 ~58px，取 64px 兜底，
-       防止文字宽度变化挤压 .power-track → fill/ball 像素抖动） */
-    width: 64px;
-    min-width: 64px;
-    max-width: 64px;
+    font-size: 22px;
+    width: 58px;
+    min-width: 58px;
+    max-width: 58px;
     text-align: left;
   }
   /* v1.1.52：横屏凹轨也跟随 absolute 定位，高度保持
-   注意：min-width 已移除（absolute 不需要 min-width 兜底） */
+   注意：min-width 已移除（absolute 不需要 min-width 兜底）
+   v2.1.15：恢复 80px 下限并允许 flex 收缩，避免 667px 下胶囊内轨道溢出 */
   .bb-seg-power .power-track {
     height: 26px;
+    min-width: 80px;
   }
   /* v1.1.38：横屏 8 球 30→32，14→15 */
   .bb-seg-power .power-ball {
@@ -1037,53 +1140,5 @@ body.replay-mode #menu {
   #farViewBtn .gear {
     width: 46px;
     height: 46px;
-  }
-  .cueball-popup {
-    width: 240px;
-  }
-  .cueball-popup angle-input {
-    aspect-ratio: 2.6 / 1;       /* v1.1.34：横屏矮屏同步压低高度 */
-  }
-}
-
-/* v1.22.9：横屏矮屏的「白球击球点」展开面板改成左右两栏。
-   旧版竖排两张卡片总高约 380px，480 高的横屏里弹窗顶到屏幕上沿、
-   底边还要贴着底部栏 —— 用户截图反馈「展开页遮挡重叠」：弹窗压住
-   摆球/白球/相机三颗按钮，抬杆卡片底部也被裁掉。
-   改横排后高度降到约 190px：完整露出抬杆卡片，并与底部栏彻底脱开。 */
-@media (orientation: landscape) and (max-height: 560px) {
-  .cueball-popup {
-    width: auto;
-    max-width: calc(100vw - 24px);
-    padding: 8px;
-  }
-  .cueball-popup-body {
-    flex-direction: row;
-    align-items: stretch;
-    gap: 8px;
-  }
-  .cueball-popup .cb-disc-area {
-    flex: 0 0 auto;
-    width: 146px;
-    padding: 6px 6px 8px;
-    justify-content: flex-start;
-  }
-  .cueball-popup .cb-tilt-area {
-    flex: 1 1 auto;
-    width: 232px;
-    padding: 6px 6px 8px;
-    justify-content: flex-start;
-  }
-  .cueball-popup .ballContainerWrapper,
-  .cueball-popup .ballContainer {
-    width: 92px;
-    height: 92px;
-  }
-  .cueball-popup angle-input {
-    /* 横排后高度由卡片撑开：取消固定比例，让球杆区填满剩余高度 */
-    aspect-ratio: auto;
-    flex: 1 1 auto;
-    min-height: 84px;
-    height: auto;
   }
 }

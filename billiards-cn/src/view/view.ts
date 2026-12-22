@@ -21,6 +21,7 @@ import {
   NoToneMapping,
   ToneMapping,
   Object3D,
+  Vector3,
 } from "three"
 import { Camera } from "./camera"
 import { Drawing } from "./drawing"
@@ -495,7 +496,26 @@ export class View {
       cam.camera.aspect = width / height
     }
 
-    if (sizeChanged || cam.camera.fov !== this.lastFov) {
+    /**
+     * v2.3.4：横屏对局时把球台水平偏移到「左上比分栏」与「右上设置/全桌按钮」
+     * 之间的安全区。用相机 filmOffset 做投影层平移 —— 不改相机位置/朝向、不动
+     * 物理坐标，raycaster 点击映射自动与画面一致。
+     *
+     * 为什么不再写死 -3.5：filmOffset 是毫米单位，它造成的屏幕位移与 aspect、
+     * fov 成反比。固定值在普通 16:9 尚可，但在超宽屏（如 2048×920，aspect≈2.23）
+     * 位移过大，把台面右缘推到 96%+，被右上两个圆按钮压住 —— 用户实测反馈。
+     *
+     * 新算法：把当前相机（清零 filmOffset 后）下台面左右缘投影到 NDC，
+     *   主约束：左缘越过比分栏右缘（屏幕约 25%）；
+     *   上限保护：右缘不超过 91%（右上按钮左缘约 94%，留余量）+ 不裁切；
+     *   再按 three 的 filmOffset→NDC 关系反算所需毫米偏移。
+     * 结果：普通屏 offset≈0 居中；超宽屏自适应小幅右移，两边 HUD 都不压。
+     * 仅横屏（aspect>1）生效。
+     */
+    const targetFilmOffset = this.computeFilmOffset(cam)
+
+    if (sizeChanged || cam.camera.fov !== this.lastFov || cam.camera.filmOffset !== targetFilmOffset) {
+      cam.camera.filmOffset = targetFilmOffset
       cam.camera.updateProjectionMatrix()
       this.lastFov = cam.camera.fov
     }
@@ -509,6 +529,56 @@ export class View {
     }
 
     this.renderer?.render(this.scene, cam.camera)
+  }
+
+  /**
+   * v2.3.4：按台面在屏幕上的实际投影，自适应计算 filmOffset（毫米）。
+   * 详见 renderCamera 里的说明。纯几何计算，不改变相机位置/朝向/物理坐标。
+   */
+  private readonly _foLeft = new Vector3()
+  private readonly _foRight = new Vector3()
+  private computeFilmOffset(cam): number {
+    const camera = cam.camera
+    const aspect = camera.aspect
+    if (!(aspect > 1)) return 0 // 竖屏不偏移：画面窄，右移会把台面裁出屏幕
+
+    // 1) 清零 filmOffset，得到「自然构图」下台面左右缘（含木框外沿余量）的 NDC x。
+    //    project() 依赖当前 projectionMatrix 与 matrixWorldInverse。
+    const savedOffset = camera.filmOffset
+    const hadOffset = savedOffset !== 0
+    if (hadOffset) {
+      camera.filmOffset = 0
+      camera.updateProjectionMatrix()
+    }
+    camera.updateMatrixWorld()
+    const X = TableGeometry.X + 0.06
+    const leftNdc = this._foLeft.set(-X, 0, 0).project(camera).x
+    const rightNdc = this._foRight.set(X, 0, 0).project(camera).x
+    const centerNdc = (leftNdc + rightNdc) / 2
+    const tableW = rightNdc - leftNdc
+    // 恢复 offset 与投影矩阵：调用方只有在 target 变化时才会重设，
+    // 稳定态下这里必须自己把矩阵还原，否则画面会停在清零后的构图。
+    if (hadOffset) {
+      camera.filmOffset = savedOffset
+      camera.updateProjectionMatrix()
+    }
+
+    // 2) 安全约束（NDC）：左缘越过比分栏，右缘避开右上按钮 + 不裁切。
+    const leftSafe = -0.50    // 屏幕 25%
+    const rightSafe = 0.82    // 屏幕 91%
+    const screenSafeR = 0.96  // 不裁切硬上限
+    let targetCenter = leftSafe + tableW / 2
+    targetCenter = Math.min(targetCenter, rightSafe - tableW / 2)
+    targetCenter = Math.min(targetCenter, screenSafeR - tableW / 2)
+    targetCenter = Math.max(targetCenter, centerNdc) // 本就够左就不左移
+
+    // 3) NDC 位移 → filmOffset。three 横屏 getFilmWidth()=filmGauge(35)，
+    //    投影矩阵[8] 的位移量 = -filmOffset / (35 * aspect * tan(fov/2))。
+    const deltaNdc = targetCenter - centerNdc
+    const fovRad = (camera.fov * Math.PI) / 180
+    let offset = -deltaNdc * 35 * aspect * Math.tan(fovRad / 2)
+    offset = Math.max(-6, Math.min(0, offset))
+    return offset
   }
   /**
    * v1.1.10：供 index.ts 的 resize/orientationchange 监听器调用。

@@ -149,10 +149,10 @@ export class NineBall implements Rules {
     // table.cueball === balls[playerIndex] 在 playerIndex=0 时恒真，
     // 碰巧是正确结果——不要把电脑的胜负接到这个判定上。
     if (this.isEndOfGame(outcome)) {
-      const session = Session.getInstance()
-      const myCueBall = this.container.table.balls[session.playerIndex]
-      const amIWinner = this.container.table.cueball === myCueBall
-      return this.handleGameEnd(amIWinner)
+      // v2.2.1：与八球对称修复。走到 handlePot 的必然是本地出杆方，
+      // isEndOfGame 为真即本地合法打进 9 号球 → 本地获胜。
+      // 旧判据等价于 playerIndex===0，客机判反。详见 eightball.ts 同处注释。
+      return this.handleGameEnd(true)
     }
 
     this.container.sendEvent(new WatchEvent(table.serialise()))

@@ -2,6 +2,10 @@ export class AngleInput extends HTMLElement {
   private _elevation = 0
   private _disabled = false
   private area: HTMLElement | null = null
+  /** v2.4.1：拖拽原点（白球中心，视口坐标）。每次按下时按 .ball 实际位置重算，
+     兼容紧凑横条布局（球心不再固定为容器宽度的 12%）。 */
+  private originX = 0
+  private originY = 0
 
   constructor() {
     super()
@@ -68,6 +72,7 @@ export class AngleInput extends HTMLElement {
 
   private onPointerDown(e: PointerEvent) {
     if (this._disabled) return
+    this.captureOrigin()
     this.area?.setPointerCapture(e.pointerId)
     this.area?.addEventListener(
       "pointermove",
@@ -81,12 +86,30 @@ export class AngleInput extends HTMLElement {
     this.onPointerMove(e)
   }
 
+  /** 取白球图形中心作为球杆旋转原点；找不到球时退回旧的比例估算 */
+  private captureOrigin() {
+    const ball = this.querySelector(".ball") as HTMLElement | null
+    if (ball) {
+      const br = ball.getBoundingClientRect()
+      if (br.width > 0 && br.height > 0) {
+        this.originX = br.left + br.width / 2
+        this.originY = br.top + br.height / 2
+        return
+      }
+    }
+    if (this.area) {
+      const rect = this.area.getBoundingClientRect()
+      const offset = rect.width * 0.12
+      this.originX = rect.left + offset
+      this.originY = rect.bottom - offset
+    }
+  }
+
   private onPointerMove(e: PointerEvent) {
     if (!this.area) return
-    const rect = this.area.getBoundingClientRect()
-    const offset = rect.width * 0.12
-    const x = e.clientX - rect.left - offset
-    const y = rect.bottom - e.clientY - offset
+    // v2.4.1：指针相对白球球心的方向即抬杆方向；只取右上象限，向下/向左夹紧
+    const x = Math.max(0, e.clientX - this.originX)
+    const y = Math.max(0, this.originY - e.clientY)
 
     this.updateElevation(Math.atan2(y, x))
   }

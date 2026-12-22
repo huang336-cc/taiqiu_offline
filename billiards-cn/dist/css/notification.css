@@ -638,3 +638,110 @@
   border-radius: 50%;
   animation: view3d-spin 0.8s linear infinite;
 }
+
+/* ==========================================================================
+   6. 局域网对战弹窗（v2.2.1 · 按游戏主题设计）
+   --------------------------------------------------------------------------
+   旧版 LAN 房间/连接弹窗与普通 Info 提示共用一套深蓝卡片，和五套游戏主题
+   （felt / ivory / midnight / mist / abyss）毫无关系 —— 用户反馈「重新设计
+   弹窗按对应主题设计」。这里给 .is-lan-room 一套专属观感，全部由主题 token
+   驱动，随主题实时换肤：
+     · 顶部一条主题色信号栏 + 三格信号弧（连接感）
+     · banner 表面改主题 surface、文字用主题 ink
+     · 状态指示（转圈/对勾/警告/错误）统一用主题强调色
+   由于 extraClass 落在 #notification 根节点上，选择器以此为准；不改动既有
+   is-winner / is-loser / 普通 Info，互不影响。
+   ========================================================================== */
+#notification.is-lan-room {
+  --lan-accent: var(--ui-accent, #8c6822);
+  --lan-accent-ink: var(--ui-accent-ink, #fffdf7);
+  --lan-surface: var(--ui-surface, #fffdf7);
+  --lan-surface-2: var(--ui-surface-2, #f6efe1);
+  --lan-ink: var(--ui-ink, #191d1a);
+  --lan-ink-2: var(--ui-ink-2, #3b453f);
+  --lan-line: var(--ui-line, rgba(74, 58, 30, 0.2));
+}
+
+/* 主题色顶栏 + 信号弧（纯装饰，位于卡片最上方） */
+#notification.is-lan-room .notification-banner {
+  position: relative;
+}
+
+#notification.is-lan-room .notification-banner::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 5px;
+  flex: 0 0 auto;
+  background: linear-gradient(90deg, transparent 0%, var(--lan-accent) 18%, var(--lan-accent) 82%, transparent 100%);
+  box-shadow: 0 0 12px var(--lan-accent);
+}
+
+/* 右上角三格信号弧，传达「局域网连接」语义 */
+#notification.is-lan-room .notification-banner::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 22px;
+  height: 18px;
+  background:
+    linear-gradient(to top, var(--lan-accent) 100%, transparent 0) 0 100% / 4px 6px no-repeat,
+    linear-gradient(to top, var(--lan-accent) 100%, transparent 0) 7px 100% / 4px 11px no-repeat,
+    linear-gradient(to top, var(--lan-accent) 100%, transparent 0) 14px 100% / 4px 16px no-repeat;
+  opacity: 0.9;
+}
+
+/* 标题：主题强调色，字距拉开，像设备名 */
+#notification.is-lan-room .notification-title {
+  color: var(--lan-accent);
+  letter-spacing: 3px;
+}
+
+/* 详情区：主题化卡片，与主页面板同一套 surface / ink */
+#notification.is-lan-room .notification-detail {
+  margin: 4px 12px 12px;
+  padding: 10px 12px;
+  background: var(--lan-surface-2);
+  border: 1px solid var(--lan-line);
+  border-radius: 10px;
+}
+
+#notification.is-lan-room .notification-detail-label {
+  color: var(--lan-ink-2);
+}
+
+#notification.is-lan-room .notification-detail-value,
+#notification.is-lan-room .notification-detail-mono {
+  color: var(--lan-ink);
+}
+
+#notification.is-lan-room .notification-detail-hint {
+  color: var(--lan-ink-2);
+  border-top-color: var(--lan-line);
+}
+
+/* 状态图标：主题强调色（覆盖深色木纹下的默认金/绿） */
+#notification.is-lan-room .notification-detail-state-ok .notification-state-icon {
+  border-color: var(--lan-accent);
+}
+#notification.is-lan-room .notification-detail-state-ok .notification-state-icon::after {
+  border-color: var(--lan-accent);
+}
+#notification.is-lan-room .notification-detail-state-spin .notification-state-icon {
+  border-color: var(--lan-accent);
+  border-top-color: transparent;
+}
+#notification.is-lan-room .notification-detail-state-warn .notification-state-icon {
+  color: var(--lan-accent);
+}
+#notification.is-lan-room .notification-detail-state-warn .notification-state-icon::after {
+  color: var(--lan-accent);
+}
+
+/* 按钮：主题实心强调色 */
+#notification.is-lan-room .notification-btn {
+  background: var(--lan-accent);
+  color: var(--lan-accent-ink);
+  border-color: var(--lan-accent);
+}

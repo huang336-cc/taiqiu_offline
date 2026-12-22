@@ -8,6 +8,7 @@ import { PocketGeometry } from "../../view/pocketgeometry"
 import { Knuckle } from "../../model/physics/knuckle"
 import { TableGeometry } from "../../view/tablegeometry"
 import { Ball } from "../../model/ball"
+import { cornerAimDirection } from "../../view/pocketreach"
 
 /**
  * v1.4.0：「目标球 → 中袋」连线在库面上的穿越点超出中袋口多少（米）。
@@ -272,10 +273,49 @@ export class AimCalculator {
     // v2.1.1：袋口球（距袋口 ≤ 6R）改用真实袋心方向，详见 pocketAimTargetFor。
     const aimPocket = AimCalculator.pocketAimTargetFor(pocket, targetPos)
     const shotLine = this.getDirectionVector(cuePos, targetPos)
-    const pocketLine = this.getDirectionVector(targetPos, aimPocket)
+    // v2.1.20：角袋按「穿口最优方向」（避开两枚袋角）算切角与可行性；
+    // 中袋仍用原标定的袋心方向（见 pocketOutDirection）。
+    const outDir = AimCalculator.pocketOutDirection(targetPos, pocket)
+    const isCorner = Math.abs(pocket.x) > TableGeometry.tableX * 0.5
+    const pocketLine = outDir
+      ? outDir
+      : this.getDirectionVector(targetPos, aimPocket)
+    const cornerPenalty = isCorner && !outDir ? 2.0 : 0
     return (
-      1 - shotLine.dot(pocketLine) + railMidMouthPenalty(targetPos, aimPocket)
+      1 -
+      shotLine.dot(pocketLine) +
+      railMidMouthPenalty(targetPos, aimPocket) +
+      cornerPenalty
     )
+  }
+
+  /**
+   * v2.1.20：目标球出球方向（单位向量）。
+   *
+   *   中袋：沿用原 pocketAimTargetFor 标定方向（内缩袋心 / 袋口球真实袋心）；
+   *   角袋：交给 `cornerAimDirection` 在两枚袋角之间取「进袋心圆且余量最大」
+   *         的方向。旧做法朝内缩点（×0.94）或真实袋心瞄，路径斜穿袋口时会
+   *         先擦袋角弹回（用户实录八球专业档 4 杆角袋未进）。
+   * 角袋无可穿口方向（必撞袋角/库段）返回 null。
+   */
+  static pocketOutDirection(
+    targetPos: Vector3,
+    pocket: Vector3
+  ): Vector3 | null {
+    if (Math.abs(pocket.x) > TableGeometry.tableX * 0.5) {
+      const tc = AimCalculator.truePocketCenter(pocket)
+      const aim = cornerAimDirection(
+        targetPos.x,
+        targetPos.y,
+        tc.x,
+        tc.y,
+        PocketGeometry.cornerRadius
+      )
+      if (!aim) return null
+      return new Vector3(aim.dx, aim.dy, 0)
+    }
+    const aimPocket = AimCalculator.pocketAimTargetFor(pocket, targetPos)
+    return aimPocket.clone().sub(targetPos).normalize()
   }
 
   /**
@@ -313,9 +353,14 @@ export class AimCalculator {
    * Calculates the position where the cue ball should be to hit the target ball towards the pocket.
    */
   private calculateGhostBallPos(targetPos: Vector3, pocket: Vector3): Vector3 {
-    // v2.1.1：袋口球用真实袋心方向（见 pocketAimTargetFor）
-    const aimPocket = AimCalculator.pocketAimTargetFor(pocket, targetPos)
-    const incidentVector = this.getDirectionVector(aimPocket, targetPos)
+    // v2.1.20：角袋走穿口最优方向（见 pocketOutDirection）；退化时退回原标定方向。
+    const outDir = AimCalculator.pocketOutDirection(targetPos, pocket)
+    const incidentVector = outDir
+      ? outDir.clone().negate()
+      : this.getDirectionVector(
+          AimCalculator.pocketAimTargetFor(pocket, targetPos),
+          targetPos
+        )
     return targetPos
       .clone()
       .add(

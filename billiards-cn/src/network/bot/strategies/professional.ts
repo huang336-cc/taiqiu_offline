@@ -128,6 +128,7 @@ import {
   DefensePlan,
   buildDefensePlans,
   desperatePlan,
+  defensiveAimPoint,
 } from "../decision/defense"
 
 /**
@@ -1667,8 +1668,12 @@ export class Professional extends TheFarJaw {
         // 球心正撞（垂距 0）物理上几乎必先触到这颗球本身，把它纳入严格轮，可在
         // 不放松"首撞必须本方球"底线的前提下，把大量 safety:desp 犯规救成合法
         // 首撞。仅在 ghost 严格轮全灭后才试，正常局面零开销、行为逐位不变。
+        // v2.3.5：ghost 进球点做安全球时会打出极薄擦边（目标球不动、母球乱跑）。
+        // 加厚到最小碰撞厚度，保证首撞厚实、母球可控；center 模式本就是球心。
         const aimPoint =
-          aimMode === "center" ? t.pos.clone() : calculator.getAimPoint(cue.pos, t.pos)
+          aimMode === "center"
+            ? t.pos.clone()
+            : defensiveAimPoint(cue.pos, t.pos, calculator.getAimPoint(cue.pos, t.pos))
         // ① 含噪出杆（保留拟人误差）
         const noisy = makeShot(
           t,

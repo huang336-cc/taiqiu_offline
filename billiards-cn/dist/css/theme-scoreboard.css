@@ -290,6 +290,11 @@ html[data-sc-layout="bar"] body .score-card {
   background: linear-gradient(180deg, var(--sc-wood-1), var(--sc-wood-2));
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
   overflow: visible;
+  /* v2.3.10：整条转播比分栏（含下方时间胶囊）都是滑窗触摸区，
+     只禁横向 pan 与文字选区，纵向页面滚动仍交给浏览器 */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
 }
 html[data-sc-layout="bar"] body .score-card .sc-brand {
   display: none;
@@ -327,6 +332,11 @@ html[data-sc-layout="bar"] body .score-card .sc-player {
   border: none;
   background: transparent;
   border-radius: 0;
+  /* v2.2.1：跟手滚动的整个触发区（比分栏列）不让浏览器接管横向手势/选区，
+     避免拖拽球串时页面被一起滑动；纵向页面滚动仍保留（只禁横向 pan）。 */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
 }
 html[data-sc-layout="bar"] body .score-card .sc-player.is-active {
   border: none;
@@ -380,9 +390,11 @@ html[data-sc-layout="bar"] body .score-card .sc-player.is-active .sc-player-scor
 /* v2.0.34：球串改为「单行滑窗」，不再换行增高（保持比分栏高度 = 回合指示
    那一行高度不变）。进球多了放不下时，超出宽度的球向外侧滑出隐藏，容器宽度
    刻意落在 3.5 颗球处 —— 边缘露出半颗球，形成「还可以继续滑」的滑窗观感。
-   · justify-content:flex-end —— 最新进的球（DOM 末尾）贴可见侧，旧球从外侧
-     滑出被裁，保证刚进的球永远看得到；
-   · overflow:hidden —— 隐藏超出部分；高度锁死为一颗球径，绝不因进球变高。
+   v2.2.1：JS 恢复渲染全部球，改用 scrollLeft 跟手滚动。这里由 flex-end 改为
+   flex-start，并用「首球 margin-left:auto」兼顾两种状态：
+     · 球少（≤3.5 颗）时 auto 边距吸收空隙，球串仍贴右侧可见（原视觉不变）；
+     · 球多溢出时 auto 边距为 0，球串从左侧起排，scrollLeft 可滚到任意旧球。
+   默认滚到最右（最新球可见，左侧露半颗）。高度锁死一颗球径，绝不因进球变高。
    回合指示（.sc-player.is-active .sc-player-score 变色发光）保持原样不动。 */
 html[data-sc-layout="bar"] body .score-card .sc-player-balls {
   width: calc(var(--bar-ball) * 3.5 + 6px);
@@ -392,13 +404,16 @@ html[data-sc-layout="bar"] body .score-card .sc-player-balls {
   height: var(--bar-ball);
   max-height: var(--bar-ball);
   flex-wrap: nowrap;
-  justify-content: flex-end;
+  justify-content: flex-start;
   align-content: center;
   align-items: center;
   gap: 2px;
   background: transparent;
   box-shadow: none;
   overflow: hidden;
+}
+html[data-sc-layout="bar"] body .score-card .sc-player-balls .sc-ball:first-child {
+  margin-left: auto;
 }
 html[data-sc-layout="bar"] body.replay-mode .score-card .sc-player-balls {
   width: calc(var(--bar-ball) * 3.5 + 6px);
@@ -1082,4 +1097,43 @@ html body .score-card .sc-time {
 /* 难度词变长（难度:专业 / Level:Aggressive），字号略收以防溢出 */
 html body .score-card .sc-diff {
   font-size: clamp(9px, 1.15vmin, 10px);
+}
+
+/* ==========================================================================
+   v2.2.1：转播条（bar）比分牌已进球「跟手滑窗」
+   --------------------------------------------------------------------------
+   JS（hud.ts）渲染全部球，容器宽 3.5 球露半颗；用 scrollLeft 跟手滚动：
+     拖拽实时随动（带阻尼比例，不会一滑到底），松手吸附到最近整颗球；
+     点击按整个比分栏列左右均分（左半看旧球、右半看新球），一次滚动一颗。
+   这里只补交互所需的 CSS：禁止触摸时页面手势被浏览器接管 / 文本选区，
+   两侧有未显示球时加淡阴影提示。
+   仅限「转播积分条」bar 版式；classic 原版比分栏 / rail 侧挂牌显示全部进球，
+   不参与滑窗、不拦截触摸。
+   ========================================================================== */
+html[data-sc-layout="bar"] body .score-card .sc-player-balls {
+  position: relative;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html[data-sc-layout="bar"] body .score-card .sc-player-balls.sc-has-prev::before,
+html[data-sc-layout="bar"] body .score-card .sc-player-balls.sc-has-next::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.6;
+}
+html[data-sc-layout="bar"] body .score-card .sc-player-balls.sc-has-prev::before {
+  left: -1px;
+  border-radius: 2px 0 0 2px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+}
+html[data-sc-layout="bar"] body .score-card .sc-player-balls.sc-has-next::after {
+  right: -1px;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(270deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
 }

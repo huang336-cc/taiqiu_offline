@@ -276,35 +276,36 @@ export class Cue {
     this.updateAimInput()
   }
 
+  /**
+   * 球杆尾部（瞄准反方向）会被别的球挡住时的处理。
+   *
+   * v2.3.9：**绝不再改 aim.offset**（用户设的高/低杆/加塞）。
+   * 旧实现（v1.2.5 起）在相交时沿打点方向把 offset 朝球心收（每帧 −0.1）——
+   * 玩家转动瞄准角时，杆尾扫过附近球，每帧都被判定相交并收缩打点，
+   * 高杆很快被磨成 0（中杆）：用户实测「瞄准时高杆被无缘无故重置成中杆」。
+   * 而且高杆时 offset.y>0 抬高球杆、收缩反而让交变更严重，循环注定把打点归零。
+   *
+   * 正确处理：打点是物理输入，必须原样保留；挡杆只是视觉问题 ——
+   * 给球杆加一点**纯视觉**抬升角（不改 aim.elevation，不影响物理），
+   * 让杆尾从邻球上方越过。
+   */
   avoidCueTouchingOtherBall(table: Table) {
-    // v1.2.5：原逻辑无条件 `offset.y += 0.1`，会把击球点强行上移。
-    // 当白球贴着别的球、低杆（下半部分）打点会让球杆与邻球相交时，
-    // 用户选中的下半部分会被持续上推而无法保留，表现为「击球点选不中白球下半部分」。
-    // 改为沿当前打点方向「朝球心收半径」：保持上下/左右象限不变，仅在不相交的前提下
-    // 尽量靠近用户所选方向，从而既能避免球杆穿过邻球，又不锁死任何一侧打点。
-    let n = 0
-    while (n++ < 20 && this.intersectsAnything(table)) {
-      const o = this.aim.offset
-      const len = o.length()
-      if (len < 1e-4) {
-        // v1.20.13：球心（中杆）仍判定相交时，旧逻辑 o.y += 0.05 会在单帧内
-        // 循环 20 次把打点推到上限 —— 用户完全没碰击球点，却被强行变成强高杆，
-        // 击球后白球一路前滚。中杆相交是白球被遮挡的空间事实，不能靠改打点
-        // 规避；球杆尾部穿模只是视觉问题，不应改变物理。直接停止，保持中杆。
-        break
-      } else {
-        const newLen = Math.max(0, len - 0.1)
-        o.multiplyScalar(newLen / len)
-      }
-      if (o.length() > offCenterLimit) {
-        o.normalize().multiplyScalar(offCenterLimit)
+    this.avoidTilt = 0
+    if (!this.intersectsAnything(table)) return
+    const off = this.spinOffset(this.aim)
+    // 逐档加大视觉仰角，取第一个不再与球相交的角度（封顶 0.6rad）
+    for (let extra = 0.04; extra <= 0.6; extra += 0.04) {
+      const theta = CueMesh.baseTilt + this.aim.elevation + extra
+      if (!cueIntersectsAnything(table, this.aim, off, theta)) {
+        this.avoidTilt = extra
+        return
       }
     }
-
-    if (n > 1) {
-      this.updateAimInput()
-    }
+    this.avoidTilt = 0.6
   }
+
+  /** 纯视觉的杆身避让抬升（不参与物理/预测） */
+  private avoidTilt = 0
 
   updateAimInput() {
     this.aimInputs?.updateVisualState(this.aim.offset.x, this.aim.offset.y)
@@ -318,7 +319,8 @@ export class Cue {
   private updateCueRotation() {
     if (this.mesh) this.mesh.rotation.z = this.aim.angle
     if (this.tiltMesh)
-      this.tiltMesh.rotation.y = CueMesh.baseTilt + this.aim.elevation
+      this.tiltMesh.rotation.y =
+        CueMesh.baseTilt + this.aim.elevation + this.avoidTilt
     if (this.helperMesh) this.helperMesh.rotation.z = this.aim.angle
     if (this.shadowMesh) this.shadowMesh.rotation.z = this.aim.angle
   }

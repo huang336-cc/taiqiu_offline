@@ -26,6 +26,7 @@ import { VERSION } from "../utils/version"
 import * as physics from "../model/physics/constants"
 import { TableGeometry } from "../view/tablegeometry"
 import { PocketGeometry } from "../view/pocketgeometry"
+import { cornerPocketPotEntry, middleMouthPotEntry } from "../view/pocketreach"
 
 export interface ExportBall {
   index: number
@@ -216,6 +217,24 @@ function predictAim(
       const py = p.y - hitBall.pos[1]
       const len = Math.hypot(px, py) || 1
       const cos = (outX * px + outY * py) / len
+      if (cos <= 0) return
+      // v2.1.19：只有射线几何上真的能进这个袋才算候选。
+      // 之前纯按余弦选最佳袋口，会把「在库边线交点超出中袋口半宽、实际
+      // 会撞库弹回」的中袋误报为 bestPocket（用户实录 8 号球）。
+      const isMiddle = Math.abs(p.x) < TableGeometry.tableX * 0.5
+      const reachable = isMiddle
+        ? !!middleMouthPotEntry(
+            hitBall.pos[0],
+            hitBall.pos[1],
+            outX,
+            outY,
+            Math.sign(p.y)
+          )
+        : !!cornerPocketPotEntry(hitBall.pos[0], hitBall.pos[1], outX, outY, {
+            pos: { x: p.x, y: p.y },
+            radius: PocketGeometry.cornerRadius,
+          })
+      if (!reachable) return
       if (!bestPocket || cos > bestPocket.alignmentCos) {
         bestPocket = { pocketIndex: idx, alignmentCos: r4(cos), distance: r4(len) }
       }

@@ -4,6 +4,17 @@ import type { Ball } from "../model/ball"
 import { Session } from "../network/client/session"
 import { getSeries } from "../utils/series"
 
+/** 比分牌已进球「滑窗」视图：球号/颜色/花色 */
+type PocketedBallView = { label: number; color: string; striped: boolean }
+/**
+ * v2.2.1：转播条（bar）滑窗全部球都渲染进 DOM，靠容器 `overflow:hidden` +
+ * 宽度 3.5 球露出半颗球提示；跟手滚动用 `scrollLeft`，这里定义滚动手感参数。
+ */
+/** 跟手阻尼：手指移动 1px 球串移动 SCROLL_RATIO px，避免一滑到底 */
+const SCROLL_RATIO = 0.55
+/** 松手吸附动画时长（ms） */
+const SCROLL_SNAP_MS = 180
+
 export class Hud {
   p1Element: HTMLElement | null
   p2Element: HTMLElement | null
@@ -22,6 +33,8 @@ export class Hud {
   private readonly scDiffEl: HTMLElement | null
   private readonly p1BallsEl: HTMLElement | null
   private readonly p2BallsEl: HTMLElement | null
+  /** v2.1.19：已进球完整列表（滑窗数据源）与左右点击/滑动事件绑定 */
+  private readonly ballViews = new WeakMap<HTMLElement, PocketedBallView[]>()
   /** 系列赛总比分行（仅人机对战显示）：「系列赛 你 X : Y 电脑」 */
   private readonly scSeriesEl: HTMLElement | null
   /**
@@ -69,6 +82,10 @@ export class Hud {
     this.scDiffEl = id("scDiff")
     this.p1BallsEl = id("p1Balls")
     this.p2BallsEl = id("p2Balls")
+    // v2.1.19：已进球列表支持左右滑窗（点击区域左右均分：左半看旧球，右半看新球）
+    // v2.3.10：滑窗触摸区扩为整条转播比分栏并左右对半分（左半控玩家1、右半控玩家2），
+    // 包含下方时间胶囊区域；点击仍在各自半区内左右均分。
+    this.bindBallWindow(this.p1BallsEl, this.p2BallsEl)
 
     // v1.3.66：系列赛总比分行。仅在人机对战（系列赛）模式下显示，
     // 每局开局即展示「你 0 : 0 电脑」，随结算累加。
@@ -347,28 +364,252 @@ export class Hud {
     // 球落袋时按时间先后 add 进 playerPocketed，直接遍历即为进球顺序。
     // 旧实现 sort((a,b)=>a-b) 按球号重排，用户反馈「比分栏球体排列要
     // 以实际进球顺序为准，不要以球号大小排序」。
-    const ordered = Array.from(labels)
-    // 仅在内容变化时重建（按进球顺序序列作为 key）
-    const key = ordered.join(",")
-    if (container.dataset.key === key) return
-    container.dataset.key = key
-    container.innerHTML = ""
-    for (const label of ordered) {
+    const items = Array.from(labels).map((label) => {
       const ball = table.balls.find((b) => b.label === label)
-      const hex = ball?.ballmesh?.color
+      const color = ball?.ballmesh?.color
         ? "#" + ball.ballmesh.color.getHexString()
         : "#cccccc"
-      const striped = label > 8
-      const div = document.createElement("div")
-      div.className = "sc-ball" + (striped ? " striped" : "")
-      div.style.background = hex
-      div.title = String(label)
-      const num = document.createElement("span")
-      num.className = "sc-ball-num"
-      num.textContent = String(label)
-      div.appendChild(num)
-      container.appendChild(div)
+      return { label, color, striped: label > 8 }
+    })
+    this.ballViews.set(container, items)
+    this.paintBallWindow(container, items)
+  }
+
+  /**
+   * v2.1.20：滑窗仅用于转播积分条（data-sc-layout="bar"）。
+   * 原版比分栏（classic）与侧挂牌（rail）必须显示全部已进球球，保持原有体验。
+   */
+  private get isBallWindowLayout(): boolean {
+    return document.documentElement.getAttribute("data-sc-layout") === "bar"
+  }
+
+  /**
+   * v2.2.1：比分牌已进球列表渲染。
+   *
+   * 所有版式一律把全部球渲染进 DOM（还原 v2.0.34 原始设计）：bar 版式容器
+   * 宽度 3.5 球 + `justify-content:flex-end` + `overflow:hidden`，最新的球贴
+   * 右侧可见，左边露出半颗球提示「还能往旧球滑」；跟手滚动用 scrollLeft，
+   * 默认停在最新端，用户手动滑到旧球后新球入账时保持位置。
+   * classic / rail 不变（本来就是全部显示）。
+   */
+  private paintBallWindow(
+    container: HTMLElement | null,
+    items: PocketedBallView[]
+  ) {
+    if (!container) return
+    const key = items.map((b) => `${b.label}:${b.striped ? 1 : 0}`).join(",")
+    const isWindow = this.isBallWindowLayout
+    // 只在球序列变化或版式切换时重建 DOM
+    const mode = isWindow ? "window" : "all"
+    if (
+      container.dataset.key === key &&
+      container.dataset.mode === mode
+    ) {
+      this.updateBallHints(container)
+      return
     }
+    // 记录重建前的滚动状态：是否停在最新端 + 当时的像素位置
+    const prevMaxScroll = Math.max(0, container.scrollWidth - container.clientWidth)
+    const prevScroll = container.scrollLeft
+    const wasAtNewest = prevMaxScroll <= 1 || prevScroll >= prevMaxScroll - 2
+
+    container.dataset.key = key
+    container.dataset.mode = mode
+    container.dataset.total = String(items.length)
+    container.innerHTML = ""
+    for (const b of items) container.appendChild(Hud.ballEl(b))
+
+    if (!isWindow) {
+      container.classList.remove("sc-has-prev", "sc-has-next")
+      return
+    }
+    // bar：新球入账时若原本在最新端则跟随到最新，否则保留用户手动停留的位置
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth)
+    const target = wasAtNewest ? maxScroll : Math.min(prevScroll, maxScroll)
+    container.scrollLeft = target
+    this.updateBallHints(container)
+  }
+
+  /** 根据 scrollLeft 更新左右「还有球」的阴影提示 */
+  private updateBallHints(container: HTMLElement) {
+    if (!this.isBallWindowLayout) {
+      container.classList.remove("sc-has-prev", "sc-has-next")
+      return
+    }
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth)
+    container.classList.toggle("sc-has-prev", container.scrollLeft > 2)
+    container.classList.toggle("sc-has-next", container.scrollLeft < maxScroll - 2)
+  }
+
+  private static ballEl(b: PocketedBallView): HTMLElement {
+    const div = document.createElement("div")
+    div.className = "sc-ball" + (b.striped ? " striped" : "")
+    div.style.background = b.color || "#cccccc"
+    div.title = String(b.label)
+    const num = document.createElement("span")
+    num.className = "sc-ball-num"
+    num.textContent = String(b.label)
+    div.appendChild(num)
+    return div
+  }
+
+  /** 一颗球在滚动轴上占据的宽度（球径 + gap），用于吸附与点击步进 */
+  private ballStep(container: HTMLElement): number {
+    const first = container.querySelector<HTMLElement>(".sc-ball")
+    if (!first) return 0
+    const second = first.nextElementSibling as HTMLElement | null
+    if (second) {
+      const step = second.offsetLeft - first.offsetLeft
+      if (step > 0) return step
+    }
+    // 只有一颗球时用自身宽度 + CSS gap（2px）
+    return first.offsetWidth + 2
+  }
+
+  /** 把滚动位置平滑吸附到最近的整颗球边界 */
+  private snapBallScroll(container: HTMLElement) {
+    const step = this.ballStep(container)
+    if (step <= 0) return
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth)
+    const target = Math.max(0, Math.min(maxScroll, Math.round(container.scrollLeft / step) * step))
+    this.animateScrollTo(container, target)
+  }
+
+  /** 平滑滚动到指定位置（带首尾缓动，scrollLeft 动画） */
+  private animateScrollTo(container: HTMLElement, target: number) {
+    const from = container.scrollLeft
+    const delta = target - from
+    if (Math.abs(delta) < 0.5) return
+    const start = performance.now()
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / SCROLL_SNAP_MS)
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
+      container.scrollLeft = from + delta * eased
+      this.updateBallHints(container)
+      if (t < 1) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }
+
+  /** 点击/滑动一步：delta>0 看更新的球（向右滚），delta<0 看更旧的球 */
+  private shiftBallWindow(container: HTMLElement, delta: number) {
+    if (!this.isBallWindowLayout) return
+    const step = this.ballStep(container)
+    if (step <= 0) return
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth)
+    const target = Math.max(0, Math.min(maxScroll, container.scrollLeft + delta * step))
+    this.animateScrollTo(container, target)
+  }
+
+  /**
+   * v2.2.1：转播条球窗跟手滚动。
+   * - 触发范围扩大到整个转播条比分栏 `.score-card`（含下方时间胶囊），
+   *   并按整条水平中线左右对半分：左半控玩家 1 球窗、右半控玩家 2 球窗。
+   * - 拖拽时用 scrollLeft 实时跟手，位移乘以 SCROLL_RATIO 阻尼，避免一滑到底；
+   *   松手吸附到最近整颗球。
+   * - 点击（无位移）在该选手半区内再左右均分：左半看旧球、右半看新球（滚动一颗球）。
+   */
+  private bindBallWindow(
+    p1: HTMLElement | null,
+    p2: HTMLElement | null
+  ) {
+    if (!p1 || !p2) return
+    const card = p1.closest<HTMLElement>(".score-card")
+    if (!card || card.dataset.ballWindowBound === "1") return
+    card.dataset.ballWindowBound = "1"
+
+    const resolveTarget = (clientX: number) => {
+      const rect = card.getBoundingClientRect()
+      if (rect.width <= 0) return null
+      const leftHalf = clientX < rect.left + rect.width / 2
+      return {
+        container: leftHalf ? p1 : p2,
+        zoneLeft: leftHalf ? rect.left : rect.left + rect.width / 2,
+        zoneWidth: rect.width / 2,
+      }
+    }
+
+    let sx = 0
+    let sy = 0
+    let startScroll = 0
+    let activeId: number | null = null
+    let dragging = false
+    let target: HTMLElement | null = null
+    let zoneLeft = 0
+    let zoneWidth = 0
+
+    card.addEventListener("pointerdown", (e) => {
+      if (!this.isBallWindowLayout) return
+      if (e.pointerType === "mouse" && e.button !== 0) return
+      const hit = resolveTarget(e.clientX)
+      if (!hit) return
+      activeId = e.pointerId
+      target = hit.container
+      zoneLeft = hit.zoneLeft
+      zoneWidth = hit.zoneWidth
+      sx = e.clientX
+      sy = e.clientY
+      startScroll = target.scrollLeft
+      dragging = false
+      try {
+        card.setPointerCapture(e.pointerId)
+      } catch {
+        /* 忽略 */
+      }
+    })
+    card.addEventListener("pointermove", (e) => {
+      if (!this.isBallWindowLayout) return
+      if (activeId === null || e.pointerId !== activeId || !target) return
+      const dx = e.clientX - sx
+      const dy = e.clientY - sy
+      if (!dragging) {
+        if (Math.abs(dx) < 6 || Math.abs(dx) <= Math.abs(dy)) return
+        dragging = true
+      }
+      const maxScroll = Math.max(0, target.scrollWidth - target.clientWidth)
+      // 左滑(dx<0)看更新的球 → scrollLeft 增大；乘阻尼比例，手指滑一点不会滑完
+      target.scrollLeft = Math.max(
+        0,
+        Math.min(maxScroll, startScroll - dx * SCROLL_RATIO)
+      )
+      this.updateBallHints(target)
+    })
+    const finish = (e: PointerEvent) => {
+      if (!this.isBallWindowLayout) {
+        activeId = null
+        target = null
+        return
+      }
+      if (activeId === null || e.pointerId !== activeId) return
+      activeId = null
+      try {
+        card.releasePointerCapture(e.pointerId)
+      } catch {
+        /* 忽略 */
+      }
+      const hit = target
+      target = null
+      if (!hit) return
+      if (dragging) {
+        dragging = false
+        this.snapBallScroll(hit)
+        return
+      }
+      const dx = e.clientX - sx
+      const dy = e.clientY - sy
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+        // 点击语义：在所属半区（玩家列）内再左右均分
+        if (zoneWidth <= 0) return
+        const leftHalf = e.clientX < zoneLeft + zoneWidth / 2
+        this.shiftBallWindow(hit, leftHalf ? -1 : 1)
+      }
+    }
+    card.addEventListener("pointerup", finish)
+    card.addEventListener("pointercancel", () => {
+      activeId = null
+      target = null
+      dragging = false
+    })
   }
 
   /**
@@ -413,24 +654,11 @@ export class Hud {
 
   private renderBallList(
     container: HTMLElement | null,
-    balls: Array<{ label: number; color: string; striped: boolean }>
+    balls: PocketedBallView[]
   ) {
     if (!container) return
-    const key = balls.map((b) => `${b.label}:${b.striped ? 1 : 0}`).join(",")
-    if (container.dataset.key === key) return
-    container.dataset.key = key
-    container.innerHTML = ""
-    for (const b of balls) {
-      const div = document.createElement("div")
-      div.className = "sc-ball" + (b.striped ? " striped" : "")
-      div.style.background = b.color || "#cccccc"
-      div.title = String(b.label)
-      const num = document.createElement("span")
-      num.className = "sc-ball-num"
-      num.textContent = String(b.label)
-      div.appendChild(num)
-      container.appendChild(div)
-    }
+    this.ballViews.set(container, balls)
+    this.paintBallWindow(container, balls)
   }
 
   /** v1.2.6：新局开始时复位双方归因（Hud 重建时也会经构造函数重新初始化） */
@@ -438,13 +666,19 @@ export class Hud {
     this.playerPocketed[1].clear()
     this.playerPocketed[2].clear()
     this.prevPocketedAll.clear()
-    if (this.p1BallsEl) {
-      this.p1BallsEl.innerHTML = ""
-      delete this.p1BallsEl.dataset.key
-    }
-    if (this.p2BallsEl) {
-      this.p2BallsEl.innerHTML = ""
-      delete this.p2BallsEl.dataset.key
-    }
+    this.resetBallWindow(this.p1BallsEl)
+    this.resetBallWindow(this.p2BallsEl)
+  }
+
+  private resetBallWindow(container: HTMLElement | null) {
+    if (!container) return
+    container.innerHTML = ""
+    delete container.dataset.key
+    delete container.dataset.start
+    delete container.dataset.total
+    delete container.dataset.renderKey
+    delete container.dataset.mode
+    container.classList.remove("sc-has-prev", "sc-has-next")
+    this.ballViews.delete(container)
   }
 }

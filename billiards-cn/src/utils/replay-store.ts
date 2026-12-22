@@ -19,6 +19,8 @@ export interface SavedReplay {
   label: string
   /** v2.0.13：录像的游戏时长（毫秒，各杆物理时长累加），回放列表显示用。旧录像无此字段。 */
   durationMs?: number
+  /** v2.3.10：整局回放小字备注（菜单回放列表点击备注编辑，最多 12 字）。 */
+  note?: string
 }
 
 export function openReplayDB(): Promise<IDBDatabase> {

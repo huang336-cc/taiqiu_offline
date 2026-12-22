@@ -63,6 +63,15 @@ export class Replay extends ControllerBase {
   private delayTimer: ReturnType<typeof setTimeout> | undefined
   /** 场景就绪轮询间隔句柄（与 delayTimer 一并清理）。 */
   private sceneReadyPoll: ReturnType<typeof setInterval> | undefined
+  /** v2.3.10：点击片段后的起播延时（先定位到该杆首帧停顿一下，再开始播放）。 */
+  private static readonly CLIP_START_DELAY_MS = 320
+  private clipStartTimer: ReturnType<typeof setTimeout> | undefined
+  private cancelClipStart() {
+    if (this.clipStartTimer !== undefined) {
+      clearTimeout(this.clipStartTimer)
+      this.clipStartTimer = undefined
+    }
+  }
   /** 取消延迟启动（用户一旦主动操作就把播放权交还给用户）。 */
   private cancelDelay() {
     if (this.delayTimer !== undefined) {
@@ -73,6 +82,7 @@ export class Replay extends ControllerBase {
       clearInterval(this.sceneReadyPoll)
       this.sceneReadyPoll = undefined
     }
+    this.cancelClipStart()
   }
   /** v1.12.0：本局是否为真实录像回放；false = 老格式（物理重演，球路不准）。 */
   private usedRecording = true
@@ -1131,10 +1141,25 @@ export class Replay extends ControllerBase {
     const shot = timeline?.shots[idx]
     if (!shot || !this.player) return
     this.cancelDelay()
-    this.player.playClip(shot.startFrame, shot.startFrame + shot.frameCount)
-    this.syncPauseBtn()
+    // v2.3.10：点击片段后不要立刻起播（原实现同一事件里直接 playClip，画面
+    // 瞬间跳走并开始运动，太快看不清）。先定位定格在该杆首帧，停顿片刻后
+    // 再开始播放；期间再次点击其它片段会取消上一次定时器并重新计时。
     this.clipActiveIndex = idx
     this.syncClipItemClasses()
+    this.player.seekFrame(shot.startFrame)
+    this.clipStartTimer = setTimeout(() => {
+      this.clipStartTimer = undefined
+      const tl = this.timeline
+      const target = tl?.shots[idx]
+      if (!target || !this.player) return
+      this.player.playClip(
+        target.startFrame,
+        target.startFrame + target.frameCount
+      )
+      this.syncPauseBtn()
+      this.clipActiveIndex = idx
+      this.syncClipItemClasses()
+    }, Replay.CLIP_START_DELAY_MS)
   }
 
   private enterClipSelect(idx: number) {
@@ -1451,6 +1476,7 @@ export class Replay extends ControllerBase {
   }
 
   private teardownReplayPlaylist(restoreView: boolean) {
+    this.cancelClipStart()
     if (this.clipLpTimer !== undefined) {
       clearTimeout(this.clipLpTimer)
       this.clipLpTimer = undefined

@@ -13,6 +13,7 @@ import { cueToSpin } from "../model/physics/physics"
 import { upCross } from "../utils/three-utils"
 import { TableGeometry } from "./tablegeometry"
 import { PocketGeometry } from "./pocketgeometry"
+import { cornerPocketPotEntry, middleMouthPotEntry } from "./pocketreach"
 import type { Ball } from "../model/ball"
 import type { Table } from "../model/table"
 
@@ -716,6 +717,52 @@ export class AimLine {
     // 实线段（母球→碰撞点）保留几何准确性，虚线段按 maxLen 截断。
     let dashX = this.trace.x
     let dashY = this.trace.y
+    /**
+     * v2.3.9：恢复 v2.1.19 的「入袋交点」策略（终点随瞄准角沿袋口滑动）——
+     * v2.3.8 把终点钉到袋心（固定点）导致滑动瞄准时末端吸附不动、所有袋口
+     * 都失去偏移手感，本次回退。
+     *
+     * 中袋的入袋交点停在库边线内侧（y = tableY − 0.5R），与可见袋口仍隔一段
+     * 空白。仅对中袋把绘制终点沿射线延伸到「中袋袋口圆」的交点：
+     *   · 该点沿圆周随方向连续滑动（不吸附，保持微调手感）；
+     *   · 又落进袋口内，线末端真正接入袋口，不再悬在库内。
+     * 落袋判定本身（物理判据）完全不变，只改绘制终点；角袋沿用入袋交点。
+     */
+    const pc = this.trace.pocketCenter
+    if (pc && Math.abs(pc.x) < 1e-6) {
+      const bx = hitBall.pos.x
+      const by = hitBall.pos.y
+      const r = PocketGeometry.middleRadius
+      const rx = pc.x - bx
+      const ry = pc.y - by
+      const along = rx * ballDirX + ry * ballDirY
+      const perpSq = rx * rx + ry * ry - along * along
+      if (along > 0 && perpSq < r * r) {
+        const tMouth = along - Math.sqrt(r * r - perpSq)
+        if (tMouth > 0) {
+          dashX = bx + ballDirX * tMouth
+          dashY = by + ballDirY * tMouth
+        }
+      } else {
+        // 极斜入袋（射线擦着袋口边缘过、不穿过袋心圆）：延伸到口沿
+        // （库边线或侧唇），仍是随方向滑动的边界点
+        const side = Math.sign(pc.y)
+        const dySide = ballDirY * side
+        if (dySide > 1e-9) {
+          let tEnd = (side * TableGeometry.tableY - by) / ballDirY
+          if (Math.abs(ballDirX) > 1e-9) {
+            const inset = PocketGeometry.middleKnuckleInset
+            const tSide =
+              ((ballDirX > 0 ? inset : -inset) - bx) / ballDirX
+            if (tSide > 0 && tSide < tEnd) tEnd = tSide
+          }
+          if (tEnd > 0) {
+            dashX = bx + ballDirX * tEnd
+            dashY = by + ballDirY * tEnd
+          }
+        }
+      }
+    }
     const ddx = dashX - contactX
     const ddy = dashY - contactY
     const dlen = Math.sqrt(ddx * ddx + ddy * ddy)
@@ -859,24 +906,34 @@ export class AimLine {
     if (tCushion < 0) tCushion = 0
 
     // --- 落袋 ---
+    // v2.1.19：按实际物理几何判定可达（与 table.ts 中袋袋口带 / 库段 / 袋角一致）。
+    // 旧实现用「袋心圆 + 4R 容差」近似：球路在库边线交点已超出中袋口半宽
+    // （会撞长库弹回）时，仍可能被误判成进中袋。现在中袋必须真正进入袋口带，
+    // 角袋必须在不先撞库/袋角的前提下进入袋心圆。
     let tPocket = Infinity
     let pocketPos: Vector3 | null = null
     if (TableGeometry.hasPockets) {
+      const halfX = TableGeometry.tableX * 0.5
       for (const p of PocketGeometry.pocketCenters) {
-        const rx = p.pos.x - ox
-        const ry = p.pos.y - oy
-        const along = rx * dx + ry * dy
-        if (along <= 0) continue
-        const perpSq = rx * rx + ry * ry - along * along
-        if (perpSq > p.radius * p.radius) continue
-        // 袋口中心在库边线之外，只允许小幅越界，否则是被库边挡住的假命中
-        if (along > tCushion + 4 * R) continue
-        // 入袋交点 = 射线与袋口圆周的最先相交处 = along - sqrt(r² - perp²)
-        // 这才是「球实际落到袋口那一瞬间」的位置；用它做虚线终点，
-        // 微调角度时交点会沿袋口圆周移动，视觉上虚线跟着动。
-        const entryAlong = along - Math.sqrt(p.radius * p.radius - perpSq)
-        if (entryAlong < tPocket) {
-          tPocket = entryAlong
+        const isMiddle = Math.abs(p.pos.x) < halfX
+        if (isMiddle) {
+          // 中袋：必须真正进入袋口带（|x|<middleKnuckleInset 且 |y| 过
+          // tableY-0.5R，朝袋内分量足够）；否则会撞长库/袋唇弹回。
+          const entry = middleMouthPotEntry(ox, oy, dx, dy, Math.sign(p.pos.y))
+          if (entry && entry.t < tPocket) {
+            tPocket = entry.t
+            pocketPos = p.pos
+          }
+          continue
+        }
+        // 角袋（v2.1.20）：必须在不先撞库段、不先擦袋角的前提下进入袋心圆；
+        // 旧实现只看「袋心圆 + 4R 容差」，射线擦到袋角弹回也误判为进袋。
+        const entry = cornerPocketPotEntry(ox, oy, dx, dy, {
+          pos: { x: p.pos.x, y: p.pos.y },
+          radius: p.radius,
+        })
+        if (entry && entry.t < tPocket) {
+          tPocket = entry.t
           pocketPos = p.pos
         }
       }

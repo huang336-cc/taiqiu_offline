@@ -231,9 +231,20 @@ export class AimInputs {
     const pw = popup.offsetWidth || 256
 
     const tr = trigger.getBoundingClientRect()
-    // 水平：以触发按钮中心为基准居中，再夹紧到 [margin, vw-pw-margin]
-    let left = tr.left + tr.width / 2 - pw / 2
-    left = Math.max(margin, Math.min(left, vw - pw - margin))
+    // v2.4.3：面板直接贴视口最左侧（避让刘海安全区），不再以触发按钮为基准居中；
+    // 这样窄面板靠左停靠，不再压住球桌区域。极窄屏仍兜底夹紧到视口内。
+    let left = 0
+    try {
+      const probe = document.createElement("div")
+      probe.style.cssText =
+        "position:fixed;left:0;width:env(safe-area-inset-left,0px);visibility:hidden"
+      document.body.appendChild(probe)
+      left = probe.getBoundingClientRect().width || 0
+      probe.remove()
+    } catch {
+      left = 0
+    }
+    left = Math.max(0, Math.min(left, Math.max(0, vw - pw - margin)))
     // 垂直：弹窗底边贴触发按钮顶边上方 gap 处（fixed 的 bottom = 视口底到弹窗底距离）
     //
     // v1.22.9：这里**不再**因为「上方放不下」而把弹窗整体下移。

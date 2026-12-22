@@ -331,6 +331,7 @@ this.botName === "TheFarJaw"
           subtext: "局域网对战 · 等待对手加入",
           sticky: true,
           key: "lan-room",
+          extraClass: "is-lan-room", // v2.2.1：局域网专属主题化样式
           detail: initial,
         } as const,
         0
@@ -358,6 +359,7 @@ this.botName === "TheFarJaw"
           subtext: "局域网对战 · 正在连接…",
           sticky: true,
           key: "lan-room",
+          extraClass: "is-lan-room", // v2.2.1：局域网专属主题化样式
           detail: {
             label: "目标主机",
             value: this.lanPeer,
@@ -440,6 +442,7 @@ this.botName === "TheFarJaw"
             subtext: "局域网对战 · 等待对手加入",
             sticky: true,
             key: "lan-room",
+            extraClass: "is-lan-room", // v2.2.1：局域网专属主题化样式
             detail,
           } as const,
           0

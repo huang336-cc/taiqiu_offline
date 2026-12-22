@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v2.1.12-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v2.4.4-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. It also includes a **match replay mode**: per-shot clip list, pot-point snapping on the timeline, and replay import/export. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
 
-- Current version: **v2.1.12** (2026-12-16)
+- Current version: **v2.4.4** (2026-12-22)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training (place balls freely, no opponent, no scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -88,8 +88,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v2.1.12.apk` | Android installer, ~17 MB, Android 5.0+ |
-| `release-v2.1.12.zip` | Full release bundle: APK + frontend source + build output + release notes, ~38 MB |
+| `billiards-cn-v2.4.4.apk` | Android installer, ~17 MB, Android 5.0+ |
+| `release-v2.4.4.zip` | Full release bundle: APK + frontend source + build output + release notes, ~38 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -111,8 +111,9 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 | **Five UI themes** | Ivory (light, brass), Mist (light, stone green), Felt green (dark green, gold), Abyss (deep blue, steel cyan) and Neon night (violet-black, electric violet), switched instantly, applied globally and remembered, from the home screen to the in-game HUD |
 | **20+ cue themes** | Dragon Slayer, Azure Dragon, Fire Qilin, Ultraman, Ink Cloud Dragon, Star Core, Green Bamboo (sculpted nodes) and more, plus an "auto match the table" option |
 | **Five 3D scenes** | Minimal (default, beige walls and wood floor), indoor pool hall, Chinese tea room, cell culture pod, and seed embryo — indoor and tea room are realistic PBR models, the rest are procedural environments. Your pick is saved and restored on the next launch |
-| **Multi-view and replay** | Aim / top-down / far view, the far view supports orbit and zoom; the **replay mode** lists every shot by player/opponent, plays a clip until the balls stop, snaps to pot points on the timeline, supports bookmarking clips (kept while multi-selecting) and direct list scrolling, exports multi-selected shots as JSON for analysis, imports/exports full match recordings, and offers a mini rail for quick navigation |
-| **Delta auto-update** | The APK pulls a SHA-1 delta on launch, typically 1–2 MB, applied on the next start; can be disabled in settings |
+| **Multi-view and replay** | Aim / top-down / far view, the far view supports orbit and zoom; the **replay mode** lists every shot by player/opponent, pauses ~0.3 s on the shot’s first frame before playing a clip until the balls stop, snaps to pot points on the timeline, supports bookmarking clips (kept while multi-selecting) and direct list scrolling, exports multi-selected shots as JSON for analysis, imports/exports full match recordings, and offers a mini rail for quick navigation; saved replays take a 12-character inline note on the right of the score (tap to edit, stored locally) |
+| **Cue-ball panel & broadcast bar swipe** | The cue-ball panel is a single compact narrow panel docked to the far left: drag the 86px ball disc to set the hit point, adjust elevation in a same-width slim strip showing only the cue tip, and reset from the icon inside the title row; the whole broadcast score bar (including the time capsule) swipes left/right, split down the middle to scroll either player’s pocketed balls |
+| **Delta auto-update** | The APK pulls a SHA-1 delta on launch, typically 1–2 MB, applied on the next start; can be disabled in settings. If the render process is reclaimed or crashes, the app rebuilds the page and keeps the current OTA content; only repeated failures in a row fall back to the built-in version |
 
 ---
 
@@ -241,6 +242,14 @@ automatic device performance detection, notched-screen safe-area adaptation, lan
 an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN play: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server).
+
+**Cue-ball panel, broadcast-bar swipe & replay notes (v2.2.0 – v2.4.4)**
+
+- **Compact cue-ball panel redesign (v2.4.1 – v2.4.3)**: removed the high / mid / low shortcut buttons so the hit point is dragged directly on the ball disc; the disc shrinks to 88px, elevation becomes a same-width slim strip showing only the cue tip, and the reset icon moves into the title row — a ~106×200 single narrow panel docked to the far left edge of the screen (respecting the notch safe area), no longer covering the table.
+- **Whole-bar swipe & replay notes (v2.4.0)**: the broadcast score bar’s swipe area expands to the entire bar and splits down the middle (left half scrolls the player’s pocketed balls, right half the opponent’s; the time capsule below also drags and taps); selecting “Broadcast bar” in settings shows a theme-coloured hint; saved replays gain a tap-to-edit note right of the score (12 chars max, ellipsised without crossing the export button, themed and stored locally); tapping a replay clip pauses ~0.3 s before playback.
+- **Aim line & spin fixes (v2.3.8 – v2.3.9)**: the middle-pocket prediction dash now reaches the middle pocket mouth circle (sliding smoothly with the angle, no snapping), restoring fine-adjust feel; `avoidCueTouchingOtherBall` no longer shrinks `aim.offset`, so top spin is not ground down to centre.
+- **Pro AI & LAN multiplayer fixes (v2.2.0 – v2.3.5)**: a corner pocket mouth direction (`cornerAimDirection`) stops pro-tier corner pots from clipping the knuckle and bouncing out; defensive shots aim thicker to avoid extreme thin hits, `touchDefense` hits the ball centre and caps defensive power; 8-Ball LAN matches fix four issues — no ball-in-hand after a foul, inverted win/loss, stale colours after “continue match”, and a stuck reconnect dialog — with redesigned themed dialogs.
+- **OTA resilience (v2.4.4)**: when the render process is reclaimed or crashes, the app no longer wipes all downloaded OTA content but rebuilds the page and keeps the current version; only a second exit within 60 seconds on the same version falls back to the built-in version and skips it.
 
 **Replay export, cue customization & ball-drop animation (v2.1.7 – v2.1.12)**
 

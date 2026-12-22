@@ -1,20 +1,20 @@
 {
   "app": "billiards-cn",
-  "version": "2.1.12",
-  "build": "261216.1941",
-  "generated": "2026-12-16T11:41:20.055Z",
-  "releaseDate": "2026-12-16 19:41:06",
+  "version": "2.4.4",
+  "build": "261222.0941",
+  "generated": "2026-12-22T01:41:05.630Z",
+  "releaseDate": "2026-12-22 09:40:47",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
-  "minShell": "2.1.6",
+  "minShell": "2.4.4",
   "apk": {
-    "version": "2.1.12",
-    "name": "billiards-cn-v2.1.12.apk",
-    "size": 17730233,
-    "sha1": "5b7a37de1aa6bb89a393f45b3ee1d879854e645a"
+    "version": "2.4.4",
+    "name": "billiards-cn-v2.4.4.apk",
+    "size": 17754893,
+    "sha1": "be55b8307451d31141ee55463b401f37551991f0"
   },
-  "notes": "· 修复回放列表滑杆长度\n· 拖动位置同步换算\n· 长按放大态同步适配",
-  "totalBytes": 33707091,
+  "notes": "· 修复内存告警后 OTA 被整体…",
+  "totalBytes": 33783123,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -53,20 +53,20 @@
       "h": "f4dfbc1e3f93795dd3770ad7ed66b5a644e9ad1d"
     },
     "changelog-data.js": {
-      "s": 675071,
-      "h": "36719ddef7aa3fa11da4276af4e643c58755cb59"
+      "s": 688388,
+      "h": "b57765e13a9669917fce2ffdedef255ae47c0a85"
     },
     "css/aiminputs.css": {
-      "s": 11206,
-      "h": "e2e6ff52b1a35c0b7f2f07fd9d188d6687f434dd"
+      "s": 10044,
+      "h": "56f9dbf37b72044cdea1ad64e9b0020a62248e39"
     },
     "css/ball-colors.css": {
       "s": 3626,
       "h": "456107e345051468a8d5c7c8ee97f8babcf6d383"
     },
     "css/bottombar-v2.css": {
-      "s": 39529,
-      "h": "2aae8331628c4af5bed34f1d01c6301ce78a4d9a"
+      "s": 40612,
+      "h": "d293acd57d82dbf4efa5c7e57160b281332094a4"
     },
     "css/chat.css": {
       "s": 1342,
@@ -97,16 +97,16 @@
       "h": "820e5291f6d020b6bd4ec7bd18c7d160139f3c85"
     },
     "css/menu-cn.css": {
-      "s": 58375,
-      "h": "c491a791abe7e3e693e2eb7ca6fa2365f481e25d"
+      "s": 62986,
+      "h": "b126544a59d6d5960168e52630b367743e1acd78"
     },
     "css/menu.css": {
       "s": 1695,
       "h": "f0168d53765a930cafaf003d0f93f3dd668cc420"
     },
     "css/notification.css": {
-      "s": 19902,
-      "h": "1d6de6a26c0faf19b6d2cc99485f7a0d255fafba"
+      "s": 23928,
+      "h": "0a39820dc9b604e9aed7eb976f30d45ead091ac1"
     },
     "css/powerinput.css": {
       "s": 3205,
@@ -137,8 +137,8 @@
       "h": "ab413eeff0c1f66e29cab5d3b54935340ffdc605"
     },
     "css/theme-scoreboard.css": {
-      "s": 45020,
-      "h": "52a1321730c7739270f69270d974cb24838ab65d"
+      "s": 47662,
+      "h": "ef172da13e0ebda54b25ad4261ae43c9e7e8cf4d"
     },
     "css/theme-shape.css": {
       "s": 26970,
@@ -193,28 +193,32 @@
       "h": "cf1e378cbec26148570ad45919e478c7f2d55f12"
     },
     "help.html": {
-      "s": 13813,
-      "h": "d69121cfd84e80dad761079824e36cd610fca474"
+      "s": 13654,
+      "h": "b7b8909e79e1c3a58f11c5507d9992432761172a"
     },
     "index.html": {
-      "s": 193509,
-      "h": "6f4ee81e9cd15606a571da5e041d5234f611cdcc"
+      "s": 224271,
+      "h": "d4633d9b8b97419f0d583ab4ec9befb3333567a8"
     },
     "index.js": {
-      "s": 764020,
-      "h": "63965fb5b327e1f6050ff15ef783cd0ff272ae3e"
+      "s": 775294,
+      "h": "d4cc35735c29e4443dfb477cd99ab36d4e05a6e5"
     },
     "js/home-v2.js": {
       "s": 16679,
       "h": "02f629d95de57d7ca27390603967c43e91d0d19a"
     },
+    "js/landscape-tip.js": {
+      "s": 4163,
+      "h": "8dbaebf7ca2a33f418029d57c2503d4ccf63e5cc"
+    },
     "menu-cn.js": {
-      "s": 229752,
-      "h": "cad13f60f1f35e7bc5e86fa0de701c212c9df682"
+      "s": 235196,
+      "h": "fc30debd1b2c64eeb144a2922715cf210aebad60"
     },
     "menu.html": {
-      "s": 69137,
-      "h": "c7cef31134345ac83c3b3b68a9b337b23a8bbf16"
+      "s": 69472,
+      "h": "44e0e49990f1611df0bf21dad18c117fbe1a7bf0"
     },
     "models/background.bin": {
       "s": 992,
@@ -369,8 +373,8 @@
       "h": "18b9f6bd30d8424b42c1d273c23cf54b8cc7e3b1"
     },
     "play.html": {
-      "s": 41458,
-      "h": "20ce02dc517050ebbed3aa3b22ff6b641d64153d"
+      "s": 41154,
+      "h": "7b3d3224e2ac6b61fa41d66d890171114efcd410"
     },
     "preview-render.html": {
       "s": 1229,

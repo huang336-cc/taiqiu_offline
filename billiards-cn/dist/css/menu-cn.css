@@ -319,6 +319,19 @@ html.in-app .app {
   line-height: 1.3;
   min-height: 0;
 }
+/* v2.3.10：比分栏样式选「转播条」时的小字备注，颜色跟主题强调色同步 */
+.sc-layout-hint {
+  margin: 5px 2px 0;
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ui-accent, var(--gold, #c89534));
+  opacity: 0.95;
+}
+.sc-layout-hint[hidden] {
+  display: none !important;
+}
 
 /* ---------- 皮肤卡片 ---------- */
 .skin-cards {
@@ -1564,6 +1577,18 @@ kbd {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* v2.3.7：「共 x 条回放」旁的存档路径，颜色跟随主题强调色 */
+.replay-save-path {
+  margin: 1px 0 0;
+  font-size: 10px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ui-accent, #f3d79a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* 胶囊导入按钮（颜色跟随主题） */
 .replay-import-pill {
   flex: 0 0 auto;
@@ -1744,6 +1769,79 @@ kbd {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* v2.3.10：分数 + 小字备注同一行；备注可伸缩但绝不超过右侧导出按钮 */
+.replay-headline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+.replay-headline .replay-label {
+  /* 分数优先完整显示；超长标题才截断，剩余空间留给右侧备注 */
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 65%;
+}
+.replay-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px dashed var(--ui-line-soft, rgba(200, 149, 52, 0.25));
+  background: transparent;
+  color: var(--ui-panel-sub, rgba(243, 215, 154, 0.58));
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.replay-note.has-note {
+  color: var(--ui-accent, #f3d79a);
+  background: var(--ui-accent-soft, rgba(200, 149, 52, 0.12));
+  border: 1px solid var(--ui-line, rgba(200, 149, 52, 0.35));
+  font-weight: 700;
+}
+.replay-note:active {
+  filter: brightness(1.08);
+}
+.replay-note.is-editing {
+  flex: 1 1 auto;
+  padding: 0;
+  border: 1px solid var(--ui-accent, #c89534);
+  background: var(--ui-accent-soft, rgba(200, 149, 52, 0.12));
+  overflow: hidden;
+}
+.replay-note-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 1px 5px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ui-title, #f3d79a);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  caret-color: var(--ui-accent, #c89534);
+}
+.replay-note-input::placeholder {
+  color: var(--ui-panel-sub, rgba(243, 215, 154, 0.45));
+  font-weight: 500;
 }
 .replay-meta {
   display: flex;
@@ -2293,4 +2391,81 @@ body {
 /* v2.0.36：导出路径提示可能较长，允许 toast 自动换行 */
 .menu-toast {
   word-break: break-all;
+}
+
+/* ==========================================================================
+   v2.3.4 存档回放文件面板（App 内直接列出 + 一键发送，不经过系统文件管理器）
+   --------------------------------------------------------------------------
+   复用 .replay-overlay / .replay-modal 的主题 token，随五套主题自动换肤。
+   ========================================================================== */
+.archive-overlay {
+  z-index: 3200;
+}
+.archive-modal .archive-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.archive-modal .archive-list[hidden],
+.archive-modal .archive-empty[hidden] {
+  display: none !important;
+}
+.archive-item {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ui-accent-soft, rgba(200, 149, 52, 0.1));
+  border: 1px solid var(--ui-line, rgba(200, 149, 52, 0.28));
+}
+.archive-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.archive-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ui-title, var(--ui-accent, #f3d79a));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.archive-sub {
+  font-size: 11px;
+  color: var(--ui-panel-sub, rgba(243, 215, 154, 0.62));
+}
+.archive-send {
+  flex: 0 0 auto;
+  padding: 7px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-panel-border, #c89534);
+  background: var(--ui-accent, #c89534);
+  color: var(--ui-accent-ink, #1a1208);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.archive-send:active {
+  filter: brightness(1.1);
+}
+.archive-empty {
+  padding: 26px 18px 32px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ui-panel-sub, rgba(243, 215, 154, 0.7));
 }

@@ -60,6 +60,12 @@ public class HotUpdater implements ApkInstaller.Host {
     /** 自动检查的最小间隔：10 分钟（避免反复重启时刷请求） */
     private static final long CHECK_INTERVAL_MS = 10L * 60L * 1000L;
 
+    /** v2.4.4：渲染进程连续退出的判定窗口（60 秒内同一版本连续退出 2 次才回退） */
+    private static final long RENDER_GONE_CHAIN_MS = 60L * 1000L;
+    static final String K_RENDER_VER = "render_gone_ver";
+    static final String K_RENDER_AT = "render_gone_at";
+    static final String K_RENDER_N = "render_gone_n";
+
     private final Activity act;
     private final WebView webView;
     private final File otaRoot;
@@ -345,17 +351,55 @@ public class HotUpdater implements ApkInstaller.Host {
         return new Hit(null, false);
     }
 
-    /** 渲染进程崩溃时调用：清空 OTA 让用户回到能跑的内置版本 */
-    public void onRenderCrash() {
+    /**
+     * v2.4.4：渲染进程退出（被系统回收 / 崩溃）时调用。
+     *
+     * 旧实现（onRenderCrash）一见回调就 rollback 删光 OTA 目录 —— 一次内存吃紧
+     * 就会把用户下载好的全部更新清空，重开直接掉回装机版本。
+     * 现在：首次退出（或距上次超过 60 秒）只保留当前版本、由宿主重启页面；
+     * 同一版本 60 秒内连续第 2 次退出，才判定该版本异常、回退内置并跳过它，
+     * 避免「启动即崩」的死循环。
+     *
+     * @return true 表示本次已回退到内置版本
+     */
+    public boolean handleRenderProcessGone(boolean didCrash) {
         try {
-            OtaCore.rollback(otaRoot);
-            cachedVersion = "";
-            cachedManifest = null;
-            currentCache = null;
-            state = "rolled-back";
-            message = "上次更新后渲染异常，已自动回退到内置版本";
-            log("检测到渲染进程崩溃，已回滚 OTA");
-        } catch (Throwable ignored) {
+            String cur = effectiveVersion();
+            String builtin = baseVersion();
+            long now = System.currentTimeMillis();
+            SharedPreferences p = prefs();
+            boolean chained = now - p.getLong(K_RENDER_AT, 0L) < RENDER_GONE_CHAIN_MS
+                && cur.equals(p.getString(K_RENDER_VER, ""));
+            int n = chained ? p.getInt(K_RENDER_N, 0) + 1 : 1;
+            p.edit()
+                .putString(K_RENDER_VER, cur)
+                .putLong(K_RENDER_AT, now)
+                .putInt(K_RENDER_N, n)
+                .apply();
+
+            if (n >= 2 && !cur.equals(builtin)) {
+                log("渲染进程 60 秒内连续退出 " + n + " 次（version=" + cur
+                    + ", crash=" + didCrash + "），判定该版本异常并回退内置版本");
+                OtaCore.rollback(otaRoot);
+                cachedVersion = "";
+                cachedManifest = null;
+                currentCache = null;
+                // 记住跳过坏版本，避免自动检查立刻把它装回来再次崩溃
+                p.edit()
+                    .putString(K_SKIP, cur)
+                    .putString(K_RENDER_VER, "")
+                    .putInt(K_RENDER_N, 0)
+                    .apply();
+                state = "rolled-back";
+                message = "该更新版本渲染异常，已自动回退到内置版本";
+                return true;
+            }
+            log("渲染进程退出（version=" + cur + ", crash=" + didCrash
+                + "，连续 " + n + " 次），保留当前版本并重启页面");
+            return false;
+        } catch (Throwable t) {
+            log("处理渲染进程退出异常：" + t);
+            return false;
         }
     }
 

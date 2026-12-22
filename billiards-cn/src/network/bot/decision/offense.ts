@@ -4,6 +4,8 @@ import { R } from "../../../model/physics/constants"
 import { AimCalculator, railMidMouthExcess } from "../aimcalculator"
 import { POCKET_RADIUS_CORNER, POCKET_RADIUS_MIDDLE } from "../powerphysics"
 import { TableGeometry } from "../../../view/tablegeometry"
+import { PocketGeometry } from "../../../view/pocketgeometry"
+import { cornerAimDirection } from "../../../view/pocketreach"
 import { DecisionContext, clamp01 } from "./shotcontext"
 
 /**
@@ -215,7 +217,24 @@ export function enumerateCandidates(
       // v2.1.1：袋口球（球心距袋口 ≤ 6R）方向改用真实袋心，其余保持内缩点
       // 标定不变（见 AimCalculator.pocketAimTarget）。
       const aimPocket = ctx.calculator.pocketAimTarget(pocket, ball.pos)
-      const toPocket = aimPocket.clone().sub(ball.pos).normalize()
+      // v2.1.20：角袋出球方向改用「穿口最优方向」（同 AimCalculator.pocketOutDirection），
+      // 保证切角、ghost、遮挡线都用物理上真正避开袋角的同一条线。
+      const trueCenter = pocket.clone().divideScalar(POCKET_INSET_FACTOR)
+      const isCornerPocket = Math.abs(pocket.x) > TableGeometry.tableX * 0.5
+      let cornerDir: Vector3 | null = null
+      if (isCornerPocket) {
+        const aim = cornerAimDirection(
+          ball.pos.x,
+          ball.pos.y,
+          trueCenter.x,
+          trueCenter.y,
+          PocketGeometry.cornerRadius
+        )
+        if (aim) cornerDir = new Vector3(aim.dx, aim.dy, 0)
+      }
+      const toPocket = cornerDir
+        ? cornerDir.clone()
+        : aimPocket.clone().sub(ball.pos).normalize()
       /** 旧口径：母球→目标球**球心**夹角余弦（仅作诊断留存，不再用于判定） */
       const cutCosCenter = toTarget.dot(toPocket)
 
@@ -241,6 +260,8 @@ export function enumerateCandidates(
 
       // ---- v1.3.95：物理可行性硬否决（仅 strict 生效）----
       if (strict) {
+        // v2.1.20：角袋没有可行穿口方向（射线必先撞袋角/库段）→ 物理必失
+        if (isCornerPocket && !cornerDir) continue
         // ① ghost 必须落在球心可达区域内 —— 母球不可能跑到库外面去瞄准
         if (!ghostInsideTable(ghost)) continue
         // ② v1.4.0：中袋穿越点判据 —— 球→袋心连线与库面的交点落在中袋口
@@ -271,14 +292,26 @@ export function enumerateCandidates(
         cue,
         ball
       )
-      const clearanceObj = lineClearance(ball.pos, aimPocket, ctx.allBalls, ball)
+      const objAimPoint = cornerDir
+        ? ball.pos
+            .clone()
+            .addScaledVector(
+              cornerDir,
+              ball.pos.distanceTo(trueCenter)
+            )
+        : aimPocket
+      const clearanceObj = lineClearance(
+        ball.pos,
+        objAimPoint,
+        ctx.allBalls,
+        ball
+      )
       // 净空不足 2R = 有球挡在路上，物理上打不过去
       if (clearanceCue < 2 * R || clearanceObj < 2 * R) continue
 
       const cueToBall = cue.pos.distanceTo(ball.pos)
       const ballToPocket = ball.pos.distanceTo(pocket)
       // 内缩点 → 真实袋心（内缩是沿「袋心→台心」乘 0.94，可逆）
-      const trueCenter = pocket.clone().divideScalar(POCKET_INSET_FACTOR)
       const insetOffset = trueCenter.length() * (1 - POCKET_INSET_FACTOR)
       const ballToPocketTrue = ballToPocket + insetOffset
       // v2.1.1：角袋判据改为「x、y 两方向都贴近球台外沿」。旧的
@@ -441,7 +474,9 @@ export function scoreDifficulty(c: OffenseCandidate): number {
     } else {
       return 1 // 认不出袋口（自定义台面）→ 不做惩罚，行为与旧版一致
     }
-    const toPocket = aimPocket.clone().sub(c.ball.pos).normalize()
+    const toPocket =
+      AimCalculator.pocketOutDirection(c.ball.pos, c.pocket) ??
+      aimPocket.clone().sub(c.ball.pos).normalize()
     return Math.max(0, Math.min(1, toPocket.x * nx + toPocket.y * ny))
   })()
   // 正对袋口不罚；越斜越难，掠射（entryCos < 0.35）额外重罚
@@ -464,6 +499,24 @@ export function scoreDifficulty(c: OffenseCandidate): number {
   // 这与职业选手的实际处理一致：贴球能打就打，打不了就轻碰防守。
   const touchingPenalty = c.cueTouchingThis ? 0.3 : 0
 
+  /**
+   * v2.1.18：大角度薄切 + 远台的非线性追加惩罚（用户实录修正）。
+   *
+   * 问题实录：八球专业档在 6 颗花色球的可打局面下，选择一颗贴库球
+   * 55° 薄切、1.8~2.4 米的角袋，实际未进。旧公式里 55° 切角只通过
+   * `0.42 × (1 − cos55°)` 贡献约 0.18 难度，2.4 米远台只贡献 0.18，
+   * 合计 0.56 仍低于专业档 0.65 的进攻阈值 → 被当成「可打机会」。
+   * 但真实 55° 薄切长台的命中率远低于 50%，应判为「太困难 → 防守/换球」。
+   *
+   * 惩罚只作用于同时满足「切角大(>41°)」且「球到袋远(>12R)」的线路，
+   * 直球、小角度球、近袋薄球均不受影响（cut ≤ 0.25 时系数为 0）。
+   */
+  const thinCut = clamp01((cut - 0.25) / 0.45)
+  const longBall = clamp01(
+    (c.ballToPocketTrue - 12 * R) / (24 * R)
+  )
+  const thinLongPenalty = thinCut * (0.18 + 0.35 * longBall)
+
   const d =
     0.42 * cut +
     0.18 * dist +
@@ -475,7 +528,8 @@ export function scoreDifficulty(c: OffenseCandidate): number {
     railMiddlePenalty +
     railPenalty +
     scratchPenalty +
-    touchingPenalty
+    touchingPenalty +
+    thinLongPenalty
   return clamp01(d)
 }
 
@@ -540,7 +594,9 @@ export function estimateStop(
    */
   power: number = 0
 ): Vector3 {
-  const toPocket = pocket.clone().sub(targetPos).normalize()
+  const toPocket =
+    AimCalculator.pocketOutDirection(targetPos, pocket) ??
+    pocket.clone().sub(targetPos).normalize()
   const ghost = targetPos.clone().addScaledVector(toPocket, -2 * R)
   const tangent = AimCalculator.getTangentVector(cuePos, targetPos, ghost)
   const thin = 1 - Math.max(0, cutCos)

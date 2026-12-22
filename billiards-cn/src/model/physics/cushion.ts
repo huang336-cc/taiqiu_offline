@@ -150,6 +150,19 @@ export class Cushion {
     )
   }
 
+  /**
+   * v2.1.17：中袋袋唇（袋角内沿）反射。
+   * 贴库横向滚入中袋口的球不再直接判落袋，而是在袋口边沿按库边模型反弹；
+   * rotation 与库边一致（0 = 右侧被弹回，π = 左侧被弹回）。
+   */
+  static bounceMiddleJaw(
+    ball: Ball,
+    rotation: number,
+    cushionModel = bounceHanBlend
+  ): number {
+    return Cushion.bounceIn(rotation, ball, cushionModel)
+  }
+
   private static bounceIn(rotation, ball, cushionModel) {
     ball.ballmesh?.trace.forceTrace(ball.futurePos)
 

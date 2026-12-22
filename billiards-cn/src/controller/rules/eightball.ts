@@ -288,7 +288,20 @@ export class EightBall implements Rules {
         ? cueball.pos.clone()
         : this.placeBall()
     roundVec(startPos)
-    const placeBallEvent = new PlaceBallEvent(startPos, undefined, true)
+    // v2.2.1：犯规后由**被犯规方**摆自由球。
+    // 病灶：本函数在本地出杆方（犯规方）上运行。旧代码无条件发
+    //   PlaceBallEvent(startPos, undefined, true)，useStartPos=true 在对方
+    //   WatchShot.handlePlaceBall 里的语义是「位置已定、直接落位、跳过交互」，
+    //   于是局域网对战中被犯规的真人玩家拿不到自由球，白球被强制放到犯规方
+    //   算出的点直接开打（用户反馈「犯规后对方无法摆球」）。
+    // 对照 bot 侧 v1.3.102 的对称修复：电脑犯规 → 发 useStartPos=false 让玩家
+    //   进交互式 PlaceBall。这里补上「玩家犯规 → 对面是真人（局域网）」的对称分支：
+    //   · 人机对战（对面是 bot）：保留 true，让 bot 侧 canReposition 自己挑好点；
+    //   · 局域网对战（对面是真人）：改 false，让对方进交互式摆球；
+    //   · 单机练习：本地直接 return new PlaceBall，事件对端不存在，true 无影响。
+    const opponentIsBot = Session.isBotMode()
+    const useStartPos = opponentIsBot || this.container.isSinglePlayer
+    const placeBallEvent = new PlaceBallEvent(startPos, undefined, useStartPos)
     this.container.sendEvent(placeBallEvent)
 
     if (this.container.isSinglePlayer) {
@@ -357,9 +370,14 @@ export class EightBall implements Rules {
     // 别把电脑的胜负也接到这个判定上（v1.3.56 及之前 boteventhandler 正是
     // 照搬了这行，导致电脑赢也显示「你赢了」）。
     if (this.isEndOfGame(outcome)) {
-      const myCueBall = table.balls[session.playerIndex]
-      const amIWinner = table.cueball === myCueBall
-      return this.handleGameEnd(amIWinner)
+      // v2.2.1：走到 handlePot 的必然是**本地出杆方**（电脑出杆走
+      // BotEventHandler、观战方走 WatchShot，都不经 rules.update → handlePot）。
+      // isEndOfGame 为真 = 本地这一杆合法打进 8 号球 = 本地玩家获胜。
+      // 旧判据 `table.cueball === table.balls[session.playerIndex]` 实际等价于
+      // `playerIndex === 0`：主机(playerIndex=0)恒真判赢、客机(playerIndex=1)
+      // 恒假判输 —— 于是「客机合法打进黑8反被判负」，即用户反馈的「胜负判反」。
+      // 直接判 true：本地出杆方即胜方，与座位号无关。
+      return this.handleGameEnd(true)
     }
 
     if (myGroupBefore !== 0) {

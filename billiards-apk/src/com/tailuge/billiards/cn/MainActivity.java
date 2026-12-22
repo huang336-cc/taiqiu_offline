@@ -194,13 +194,45 @@ public class MainActivity extends Activity {
             // 故此处不加 @Override（否则 javac 报“未覆写”）。方法描述符与运行时框架一致，
             // ART 仍会正确把它当作对 WebViewClient.onRenderProcessGone 的覆写来分派。
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                String reason = (detail != null && detail.didCrash())
-                    ? "渲染进程已崩溃（多为 GPU / WebGL 在该机型上不兼容）"
-                    : "渲染进程被系统回收（可能内存不足）";
-                // v1.15.0：崩溃有可能来自刚热更新进来的新版资源。先回退到内置版本，
-                // 保证用户下次一定能进得去游戏，而不是反复崩溃。
-                try { if (hotUpdater != null) hotUpdater.onRenderCrash(); } catch (Throwable ignored) {}
-                showFatal(reason + "\n\n建议：\n1. 把『Android System WebView』和『Chrome』都更新到最新\n2. 关闭该游戏的省电/性能限制与安全防护拦截\n3. 重启手机后重试");
+                boolean didCrash = detail != null && detail.didCrash();
+                // v2.4.4：旧实现一见渲染进程退出就 rollback，把用户全部 OTA 内容删光
+                // （表现：弹一句内存不足，重开直接退回装机旧版）。现在改为「先恢复、
+                // 连续异常才回退」：普通内存回收/偶发崩溃只重启页面并保留当前 OTA；
+                // 同一版本 60 秒内连续第 2 次退出才回退内置版本。
+                boolean rolledBack = false;
+                try {
+                    if (hotUpdater != null) rolledBack = hotUpdater.handleRenderProcessGone(didCrash);
+                } catch (Throwable ignored) {}
+                final String tip = rolledBack
+                    ? "界面进程连续异常，已回退到内置版本并重启"
+                    : (didCrash
+                        ? "界面进程异常，正在自动恢复…"
+                        : "内存紧张，界面进程已自动重启…");
+                try {
+                    android.widget.Toast.makeText(
+                        getApplicationContext(), tip, android.widget.Toast.LENGTH_LONG
+                    ).show();
+                } catch (Throwable ignored) {}
+                // 渲染进程已退出的 WebView 无法继续渲染（表现为黑屏），必须销毁重建。
+                // 这里直接重建 Activity：onCreate 会重新创建 WebView、桥接与热更新实例。
+                try {
+                    if (webView != null) {
+                        try { webView.destroy(); } catch (Throwable ignored) {}
+                        webView = null;
+                    }
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    recreate();
+                                } catch (Throwable t) {
+                                    try { finish(); } catch (Throwable ignored) {}
+                                }
+                            }
+                        }, 350
+                    );
+                } catch (Throwable ignored) {}
                 return true;
             }
 
@@ -426,6 +458,24 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * v2.3.1：打开系统文件管理器（回放目录）前临时切竖屏。
+     * 与「导入回放」的 onShowFileChooser 同一套机制：横屏下系统文件列表被压扁，
+     * 临时切竖屏便于浏览；返回时由 onResume 的 restoreGameOrientation() 恢复横屏。
+     * 供 FileBridge.openFolder() 调用。
+     */
+    public void prepareFileManagerOrientation() {
+        try {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            restoreOrientationPending = true;
+        } catch (Throwable ignored) {}
+    }
+
+    /** v2.3.1：FileBridge 打开回放目录失败时立即恢复横屏，避免卡在竖屏。 */
+    public void restoreFileManagerOrientation() {
+        restoreGameOrientation();
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == REQUEST_FILE_CHOOSER) {
@@ -581,6 +631,11 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        // v2.4.4：销毁 WebView，释放渲染资源（也避免重建 Activity 时旧实例残留）
+        if (webView != null) {
+            try { webView.destroy(); } catch (Throwable ignored) {}
+            webView = null;
+        }
         // v1.3.65：页面/Activity 销毁时停掉局域网服务端，释放端口与线程
         if (lanBridge != null) {
             try { lanBridge.stopServer(); } catch (Throwable ignored) {}

@@ -102,6 +102,62 @@ const SNOOKER_BLOCKED_CLEARANCE = 2.6 * R
 const PUSHAWAY_MIN_TRAVEL = 6 * R
 
 /**
+ * v2.3.5（防守薄擦修复）：防守球**不能**用「进球 ghost 点」直接当瞄准点。
+ *
+ * 背景（用户实录：专业档第 6/17/20 杆的「极致薄球」）：
+ *   `getAimPoint()` 返回的是「把目标球打进袋的母球撞点」。当目标球到袋口的
+ *   线路是一颗薄球（切角 66~72°）时，这个 ghost 点几乎贴着目标球的侧缘 ——
+ *   拿它当防守瞄准点，母球就会极薄地擦过目标球：目标球只挪 0.02~0.19m、母球
+ *   沿切线冲到球台另一头。观感就是「打了个莫名其妙的薄球，什么都没防住」。
+ *
+ * 职业选手的防守是**厚实碰球**：宁可打厚（目标球走实、母球停在可控位置），
+ * 也不做这种既碰不实也藏不住的薄擦。做法是把 ghost 点朝母球→目标球球心
+ * 方向插值，直到碰撞达到「最小厚度」——即出杆方向与目标球出球方向的夹角
+ * 不超过 `MAX_DEFENSE_CUT_DEG`。这样既保留 ghost 的大致方向（仍是朝目标球
+ * 那侧打），又杜绝擦边。仅用于防守路径，进攻路径完全不调用，零回归面。
+ */
+const MAX_DEFENSE_CUT_DEG = 42
+export function defensiveAimPoint(
+  cuePos: Vector3,
+  targetPos: Vector3,
+  ghost: Vector3
+): Vector3 {
+  const minCutCos = Math.cos((MAX_DEFENSE_CUT_DEG * Math.PI) / 180)
+  const aimDir = ghost.clone().sub(cuePos).normalize()
+  // 目标球出球方向：球心 - ghost（ghost 在球心背离出球方向 2R 处）
+  const outDir = targetPos.clone().sub(ghost).normalize()
+  const cutCos = aimDir.dot(outDir)
+  if (cutCos >= minCutCos || outDir.lengthSq() < 1e-9) return ghost
+
+  // 朝「母球→球心」正撞方向插值，找到切角刚好达标的瞄准点。
+  // 正撞点：球心 + 指向母球方向 * 2R。
+  const straight = cuePos.clone().sub(targetPos).normalize()
+  const centerHit = targetPos.clone().addScaledVector(straight, 2.001 * R)
+  let lo = 0
+  let hi = 1
+  for (let i = 0; i < 18; i++) {
+    const t = (lo + hi) / 2
+    const test = ghost.clone().lerp(centerHit, t)
+    const a = test.clone().sub(cuePos).normalize()
+    const o = targetPos.clone().sub(test).normalize()
+    if (a.dot(o) >= minCutCos) hi = t
+    else lo = t
+  }
+  return ghost.clone().lerp(centerHit, hi)
+}
+
+/**
+ * 防守力度：职业轻碰只需要「碰到球、让两球都滚一小段（保证碰库合法）」。
+ * 旧公式 `dist * 22/26/30` 随母球到目标球的距离线性暴涨 —— 远距离
+ * （>1.5m）时冲到 43~48R，撞完母球直接跑到球台另一头，防守变进攻。
+ * 这里改为「够碰到球并推动目标球一小段」的有界力度：以距离定基准但封顶
+ * 到中等偏低区间，避免薄擦大力的低级观感。
+ */
+function boundedTouchPower(dist: number, maxR: number, minR: number, slope: number): number {
+  return Math.min(maxR * R, Math.max(minR * R, dist * slope))
+}
+
+/**
  * 评估「把母球放在 hypotheticalCuePos 时，对手的进攻威胁」。
  *
  * 这是防守决策的**唯一裁判**：不管用什么手段，最终都要落到
@@ -227,8 +283,15 @@ function touchDefense(
   calculator: { getAimPoint: (a: Vector3, b: Vector3) => Vector3 },
   ball: Ball
 ): DefensePlan | null {
+  void calculator // v2.3.5：改用球心厚撞后不再需要 ghost，保留签名以兼容调用方
   const cue = dctx.cue
-  const aimPoint = calculator.getAimPoint(cue.pos, ball.pos)
+  // v2.3.5：兑现注释意图「瞄准球心极轻推」。旧代码用 getAimPoint（进球 ghost），
+  // 薄球时 ghost 贴着目标球侧缘 → 薄擦、母球沿切线乱跑。改为朝球心的厚实撞点，
+  // 保证碰得实、母球停在目标球旁；再用 defensiveAimPoint 兜底限厚。
+  const centerHit = ball.pos
+    .clone()
+    .addScaledVector(cue.pos.clone().sub(ball.pos).normalize(), 2.001 * R)
+  const aimPoint = defensiveAimPoint(cue.pos, ball.pos, centerHit)
   // 母球停在目标球旁 → 用目标球位置近似评估对手威胁
   const stop = ball.pos
     .clone()
@@ -240,14 +303,15 @@ function touchDefense(
         .multiplyScalar(2.2 * R)
     )
   const threat = evalThreat(dctx, stop)
-  // 轻推力度：够碰到球、并让球滚一小段（保证碰库）
-  const power = Math.min(48 * R, Math.max(24 * R, cue.pos.distanceTo(ball.pos) * 22))
+  // v2.3.5：有界力度。旧公式 dist*22 在远距离冲到 48R，母球乱跑；
+  // 贴球防守只需碰实并让目标球滚一小段，封顶 30R。
+  const power = boundedTouchPower(cue.pos.distanceTo(ball.pos), 30, 18, 16)
   return {
     kind: "touch",
     aimPoint,
     power,
     tier: "touch",
-    spin: new Vector3(0, -0.2, 0),
+    spin: new Vector3(0, -0.15, 0),
     opponentThreat: threat,
     note: `贴球防守 #${ball.label}（母球停在目标球旁）`,
   }
@@ -318,10 +382,13 @@ function snookerDefense(
       continue
 
     const threat = evalThreat(dctx, stop)
+    // v2.3.5：斯诺克同样不能用薄擦 ghost。加厚瞄准保证碰实目标球，
+    // 否则母球沿切线滑走、根本到不了藏身点（观感就是薄球乱打）。
+    const aimPoint = defensiveAimPoint(cue.pos, ball.pos, realGhost)
     const plan: DefensePlan = {
       kind: "snooker",
-      aimPoint: realGhost,
-      power: Math.min(55 * R, Math.max(28 * R, cue.pos.distanceTo(ball.pos) * 26)),
+      aimPoint,
+      power: boundedTouchPower(cue.pos.distanceTo(ball.pos), 40, 24, 20),
       tier: "medium",
       spin: new Vector3(0, 0.1, 0),
       opponentThreat: threat,
@@ -645,7 +712,12 @@ export function desperatePlan(
       bestBall = b
     }
   }
-  const aimPoint = calculator.getAimPoint(cue.pos, bestBall.pos)
+  // v2.3.5：薄球兜底同样加厚，避免擦边乱打（观感低级且防不住）
+  const aimPoint = defensiveAimPoint(
+    cue.pos,
+    bestBall.pos,
+    calculator.getAimPoint(cue.pos, bestBall.pos)
+  )
   // v1.3.91：认命兜底是最后一道防线，但**依然不允许首撞犯规**。
   // 若连「最畅通的那颗」都会先撞到对方球，说明确实无解 —— 返回 null，
   // 让上层走一库解球；一库也解不到才真的认命。

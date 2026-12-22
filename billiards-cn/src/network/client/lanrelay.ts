@@ -366,6 +366,13 @@ export class LanRelay implements MessageRelay {
         if (env.epoch !== undefined) {
           this.epoch = env.epoch
         }
+        // v2.2.1：收到任意真实对局事件即精确关掉"局域网房间"sticky 弹窗。
+        // 旧实现只在 BrowserContainer.netEvent 里靠 notification.clear() 间接关窗，
+        // 且那条路径带 `!vsNotificationShown` 守卫；断线重连后主机若处于瞄准态
+        // 不换手、不下发事件，客机就一直停在"已连接…等待主机开球"弹窗（用户图2：
+        // 对方已正常瞄准击球，弹窗却常驻）。这里在事件层直接精确 dismiss，
+        // 与对局是否开局无关，弹窗只要收到任何对局事件就立即关闭。
+        this.dismissRoom()
         this.callback?.(env.d)
       }
     } catch (e) {
@@ -937,6 +944,7 @@ export class LanRelay implements MessageRelay {
             : "局域网对战 · 正在准备房间…",
           sticky: true,
           key: "lan-room",
+          extraClass: "is-lan-room", // v2.2.1：局域网专属主题化样式
           detail,
         },
         0
@@ -970,6 +978,7 @@ export class LanRelay implements MessageRelay {
           subtext: "局域网对战 · 对手已加入",
           sticky: true,
           key: "lan-room",
+          extraClass: "is-lan-room", // v2.2.1：局域网专属主题化样式
           detail: {
             label: "连接状态",
             value: "双方已连通，正在开局…",
@@ -1051,6 +1060,21 @@ export class LanRelay implements MessageRelay {
 
     if (sameSession) {
       this.pushSelfDiag(`对手链路重连（epoch=${peerEpoch}），沿用当前对局`)
+      // v2.2.1：同代重连补一条轻量心跳。客机重连时 setJoinConnected() 会把
+      // "已连接 · 等待主机开球"sticky 窗重新弹出来；若此刻主机正停在 Aim
+      // （只调整瞄准、没有击球事件），客机将永远收不到能关窗的 ev —— 这正是
+      // 图2「对方已正常瞄准、弹窗却常驻」。补发一条 ScoreEvent（比分不变），
+      // 客机 handleEnvelope 收到即 dismissRoom，且不干扰当前球局与回合。
+      try {
+        const s = Session.getInstance()
+        const { p1, p2 } = s.orderedScoresForHud()
+        this.send({
+          k: "ev",
+          d: EventUtil.serialise(new ScoreEvent(p1, p2, s.currentBreak)),
+        })
+      } catch (e) {
+        this.pushSelfDiag("重连心跳下发失败：" + String(e))
+      }
       return
     }
 
@@ -1064,11 +1088,36 @@ export class LanRelay implements MessageRelay {
       return
     }
 
+    // v2.2.1：对局已结束（End 残局态）时，绝不能把这份残局当快照发给刚重载
+    // 的客机 —— 病灶正是「对局结束后点继续对战，出现一颗白球一颗彩球」：
+    //   · 双方点「继续对战」各自 location.replace 重载，时序有先后；
+    //   · 客机新页面先连上、发 hello(epoch=0)，打到主机**还没重载的旧页面**
+    //     （仍停在 End，begun=true，table 是上一局残局）；
+    //   · 旧页面 onHello 判定「对手换页面」→ sendSnapshot() 把残局球位 + 上一局
+    //     比分发给客机新页面 → 客机完整 rack 被残局覆盖，进袋球没有 InPocket
+    //     状态（serialise 只传 pos/id），全部堆在袋口，看起来就是「一白一彩」。
+    // 修复：End 态下不发残局快照，直接等本端也重载后走干净的首次握手（firstEver
+    // → BeginEvent）。客机侧的 hello 重发（最多 8 次 / 约 10s）足以覆盖重载窗口。
+    if (this.isGameEnded()) {
+      this.pushSelfDiag(
+        `本端对局已结束，忽略新页面 hello(epoch=${peerEpoch})，等待双方重载开新局`
+      )
+      return
+    }
     this.pushSelfDiag(
       `对手换了新页面（epoch=${peerEpoch}），下发当前局面快照 epoch=${this.epoch}`
     )
     this.notify("局域网对战", "对手已重新连接，正在同步当前局面")
     this.sendSnapshot()
+  }
+
+  /** v2.2.1：本端对局是否已结束（End / 结算态）。用于阻止残局快照污染新页面。 */
+  private isGameEnded(): boolean {
+    try {
+      return this.container?.controller?.name === "End"
+    } catch {
+      return false
+    }
   }
 
   /** v1.8.4：生成对局代数（不依赖随机源，取时间戳即可） */
@@ -1403,6 +1452,7 @@ export class LanRelay implements MessageRelay {
           subtext,
           sticky: true,
           key: "lan-room",
+          extraClass: "is-lan-room", // v2.2.1：局域网专属主题化样式
           detail,
           extra,
         },
