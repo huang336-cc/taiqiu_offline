@@ -219,8 +219,6 @@
       "：屏幕上方左右两块卡片显示双方局分、剩余球与局数（系列赛），随时看到整轮累计比分": ": the two cards at the top show each player’s frame score, remaining balls and series progress, so you can see the running total any time",
       "计时": "Timer",
       "（比分栏时钟图标）：本局已用时间": "(clock icon on the scoreboard): time elapsed this frame",
-      "聊天": "Chat",
-      "（联机对局）：底部聊天区显示双方消息": "(online matches): the chat area at the bottom shows both players’ messages",
       "认输本局": "Concede frame",
       "：菜单中提供认输入口，确认后本局判负": ": available from the menu; confirm to lose the current frame",
       "六、对局结束 · 回放控制": "6. Post-game · replay controls",

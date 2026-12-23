@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20%2B%20APK%20install%20update-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v2.4.10-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v2.5.0-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting only `INTERNET` and `REQUEST_INSTALL_PACKAGES` (installing APK updates; granted at install time, not a runtime permission). It also includes a **match replay mode**: per-shot clip list, pot-point snapping on the timeline, and replay import/export. Single-player makes no network requests at all — the only outbound access is the optional delta-update check (RSA-signed, SHA-256-verified), which can be switched off in settings. Settings expands the current version inline and links to the [full online changelog](https://a7b9dc0cd0da80587.app.workbuddy.host/changelog.html?sharecode=I67DJCFW6E).
 
-- Current version: **v2.4.10** (2026-12-23)
+- Current version: **v2.5.0** (2026-12-23)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training (place balls freely, no opponent, no scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -88,8 +88,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v2.4.10.apk` | Android installer, ~10.9 MB, Android 5.0+ |
-| `release-v2.4.10.zip` | Full release bundle: APK + frontend source + build output + release notes, ~25.5 MB |
+| `billiards-cn-v2.5.0.apk` | Android installer, ~10.9 MB, Android 5.0+ |
+| `release-v2.5.0.zip` | Full release bundle: APK + frontend source + build output + release notes, ~25.5 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -241,7 +241,11 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Android Wrapper** — Native Android WebView shell that declares only `INTERNET` (LAN play and optional content update) and `REQUEST_INSTALL_PACKAGES` (in-app installation of a newer APK). LAN play listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server.
 
-**Cue-ball panel, broadcast-bar swipe & quality/security hardening (v2.2.0 – v2.4.10)**
+**Cue-ball panel, broadcast-bar swipe & quality/security hardening (v2.2.0 – v2.5.0)**
+
+- **Rendering & physics optimisation (v2.5.0)**: a sub-step remainder accumulator removes frame-rate drift between 60/90/144 Hz displays; low quality levels turn off MSAA with restored dynamic resolution, while anisotropy and shadows follow the selected level and apply immediately when changed in the overlay; camera interpolation, particle activity and scene readiness now gate idle rendering so the renderer stops when the view is static.
+
+- **Removed obsolete chat description (v2.4.11)**: deleted the retired LAN chat entry from the in-game help, main-menu guide and bilingual strings so help text matches actual features.
 
 - **Faster full online changelog (v2.4.10)**: the 666 KB inline archive is split into a 3.7 KB shell plus a separate data file; virtual scrolling mounts only nearby groups (DOM 8,342 → 65 nodes), with native `content-visibility`, collapsed summaries, keyword search and version filters. The full history since v1.0.4 remains intact.
 
