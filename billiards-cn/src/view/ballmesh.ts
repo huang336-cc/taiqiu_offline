@@ -26,22 +26,41 @@ import { Settings } from "../utils/settings"
 import { createPoolBallMaterial } from "./poolassets"
 
 export class BallMesh {
-  private static _ballGeometry: IcosahedronGeometry
-  private static _shadowGeometry: CircleGeometry
-  private static _shadowMaterial: MeshBasicMaterial
+  private static _ballGeometry: IcosahedronGeometry | undefined
+  private static _shadowGeometry: CircleGeometry | undefined
+  private static _shadowMaterial: MeshBasicMaterial | undefined
   private static readonly _dottedGeometryCache = new Map<
     number | string,
     IcosahedronGeometry
   >()
 
-  private static getBallGeometry() {
-    if (!this._ballGeometry) {
-      this._ballGeometry = new IcosahedronGeometry(
-        R,
-        BallMesh.ballGeometryDetail()
-      )
+  private static getBallGeometry(): IcosahedronGeometry {
+    let g = this._ballGeometry
+    if (!g) {
+      g = new IcosahedronGeometry(R, BallMesh.ballGeometryDetail())
+      this._ballGeometry = g
     }
-    return this._ballGeometry
+    return g
+  }
+
+  /**
+   * 画质档位变更后清掉按档位缓存的几何体与材质。
+   *
+   * 球体细分度 / 接触阴影分段 / 材质类型都随档位变（见 ballGeometryDetail、
+   * getShadowGeometry、BallMaterialFactory），而这些资源是**静态缓存**的 ——
+   * 不清掉的话改档位不会生效。调用方（View.applyQuality）随后会对每颗球调
+   * `applyQuality()` 原地重建，旧的 GPU 资源随 dispose 释放。
+   */
+  static resetQualityCaches(): void {
+    BallMesh._ballGeometry?.dispose()
+    BallMesh._ballGeometry = undefined
+    BallMesh._poolBallGeometry?.dispose()
+    BallMesh._poolBallGeometry = undefined
+    BallMesh._shadowGeometry?.dispose()
+    BallMesh._shadowGeometry = undefined
+    BallMesh._dottedGeometryCache.forEach((g) => g.dispose())
+    BallMesh._dottedGeometryCache.clear()
+    BallMaterialFactory.clearCache()
   }
 
   /**
@@ -52,15 +71,17 @@ export class BallMesh {
    * 贴图只会采样到 (0,0)。细分度按画质档给（低端 32×20 ≈ 1.2k 面，
    * 默认 48×32 ≈ 3k 面），单颗比资源包的 5k 面更省。
    */
-  private static _poolBallGeometry: SphereGeometry
-  private static getPoolBallGeometry() {
-    if (!this._poolBallGeometry) {
+  private static _poolBallGeometry: SphereGeometry | undefined
+  private static getPoolBallGeometry(): SphereGeometry {
+    let g = this._poolBallGeometry
+    if (!g) {
       const lod = Session.getLod()
       const ws = lod <= 1 ? 32 : 48
       const hs = lod <= 1 ? 20 : 32
-      this._poolBallGeometry = new SphereGeometry(R, ws, hs)
+      g = new SphereGeometry(R, ws, hs)
+      this._poolBallGeometry = g
     }
-    return this._poolBallGeometry
+    return g
   }
 
   /**
@@ -100,31 +121,30 @@ export class BallMesh {
     return 5
   }
 
-  private static getShadowGeometry() {
-    if (!this._shadowGeometry) {
-      this._shadowGeometry = new CircleGeometry(
-        R * 0.9,
-        Session.getLod() <= 1 ? 9 : 24
-      )
-      this._shadowGeometry.applyMatrix4(
-        new Matrix4().makeTranslation(0, 0, -R * 0.99)
-      )
+  private static getShadowGeometry(): CircleGeometry {
+    let g = this._shadowGeometry
+    if (!g) {
+      g = new CircleGeometry(R * 0.9, Session.getLod() <= 1 ? 9 : 24)
+      g.applyMatrix4(new Matrix4().makeTranslation(0, 0, -R * 0.99))
+      this._shadowGeometry = g
     }
-    return this._shadowGeometry
+    return g
   }
 
-  private static getShadowMaterial() {
-    if (!this._shadowMaterial) {
+  private static getShadowMaterial(): MeshBasicMaterial {
+    let m = this._shadowMaterial
+    if (!m) {
       // v1.7.0：新台呢更亮，原来的不透明深蓝圆盘像一块硬色斑。
       // 改成半透明中性黑（略偏冷），保留「接地」而不抢视觉。
-      this._shadowMaterial = new MeshBasicMaterial({
+      m = new MeshBasicMaterial({
         color: 0x0b100c,
         transparent: true,
         opacity: 0.55,
         depthWrite: false,
       })
+      this._shadowMaterial = m
     }
-    return this._shadowMaterial
+    return m
   }
 
   mesh: Mesh
@@ -149,8 +169,16 @@ export class BallMesh {
   }
   constructor(color, label?: number, appearance?: BallAppearance) {
     this.color = new Color(color)
-    this.initialiseMesh(this.color, label, appearance)
+    this.initColor = this.color
+    this.initLabel = label
+    this.initAppearance = appearance
+    this.initialiseMesh()
   }
+
+  /** 构造参数快照：画质档位变更后据此原地重建几何与材质（见 applyQuality）。 */
+  private readonly initColor: Color
+  private readonly initLabel?: number
+  private readonly initAppearance?: BallAppearance
 
   updateAll(ball, t) {
     // v2.1.10：球进洞（State.InPocket）或刚开始下落（State.Falling）后立刻隐藏
@@ -242,12 +270,20 @@ export class BallMesh {
     }
   }
 
-  initialiseMesh(color: Color, label?: number, appearance?: BallAppearance) {
-    let geometry: IcosahedronGeometry | SphereGeometry
-    let material:
-      MeshPhongMaterial | MeshStandardMaterial | MeshPhysicalMaterial
+  /**
+   * 按当前画质档位挑选球体几何与材质。
+   *
+   * 抽成独立方法是为了支持「改档位后原地重建」（见 applyQuality）：几何细分度、
+   * 接触阴影分段、材质类型都随档位变，但它们都是静态缓存的资源。
+   */
+  private buildGeometryAndMaterial(): {
+    geometry: IcosahedronGeometry | SphereGeometry
+    material: MeshPhongMaterial | MeshStandardMaterial | MeshPhysicalMaterial
+  } {
+    const color = this.initColor
+    const label = this.initLabel
     const effectiveAppearance =
-      appearance ?? (label === undefined ? "dotted" : "projected")
+      this.initAppearance ?? (label === undefined ? "dotted" : "projected")
 
     /**
      * v1.7.0：中式八球 / 九球的 1~15 号球改用外部资源包贴图。
@@ -263,21 +299,10 @@ export class BallMesh {
       typeof label === "number" && label >= 1 && label <= 15
     const isCue = color.getHex() === 0xffffff
     if (isPoolNumbered || (isCue && Settings.get().scene !== undefined)) {
-      geometry = BallMesh.getPoolBallGeometry()
-      material = createPoolBallMaterial(isPoolNumbered ? label! : 0, color)
-      this.mesh = new Mesh(geometry, material)
-      this.mesh.name = "ball"
-      this.mesh.castShadow = true
-      this.updateRotation(new Vector3().random(), 100)
-      this.shadow = new Mesh(
-        BallMesh.getShadowGeometry(),
-        BallMesh.getShadowMaterial()
-      )
-      this.shadow.visible = true
-      this.spinAxisArrow = new ArrowHelper(up, zero, 2, 0x000000, 0.01, 0.01)
-      this.spinAxisArrow.visible = false
-      this.trace = new Trace(500, color)
-      return
+      return {
+        geometry: BallMesh.getPoolBallGeometry(),
+        material: createPoolBallMaterial(isPoolNumbered ? label! : 0, color),
+      }
     }
 
     if (effectiveAppearance === "dotted") {
@@ -296,18 +321,28 @@ export class BallMesh {
         BallMesh.addDots(cached, color, isCueBall ? null : 0xaa2222)
         BallMesh._dottedGeometryCache.set(key, cached)
       }
-      geometry = cached
-      material = BallMaterialFactory.createDottedMaterial(color)
-    } else if (effectiveAppearance === "texturedDots") {
-      geometry = BallMesh.getBallGeometry()
-      material = BallMaterialFactory.createTexturedDotsMaterial(color)
-    } else {
-      if (label === undefined) {
-        throw new Error("Projected ball material requires a label")
+      return {
+        geometry: cached,
+        material: BallMaterialFactory.createDottedMaterial(color),
       }
-      geometry = BallMesh.getBallGeometry()
-      material = BallMaterialFactory.createProjectedMaterial(label, color)
     }
+    if (effectiveAppearance === "texturedDots") {
+      return {
+        geometry: BallMesh.getBallGeometry(),
+        material: BallMaterialFactory.createTexturedDotsMaterial(color),
+      }
+    }
+    if (label === undefined) {
+      throw new Error("Projected ball material requires a label")
+    }
+    return {
+      geometry: BallMesh.getBallGeometry(),
+      material: BallMaterialFactory.createProjectedMaterial(label, color),
+    }
+  }
+
+  initialiseMesh() {
+    const { geometry, material } = this.buildGeometryAndMaterial()
     this.mesh = new Mesh(geometry, material)
     this.mesh.name = "ball"
     // Req 3：球体投射真实阴影（室内方向光/户外太阳光均可投影）。
@@ -322,7 +357,23 @@ export class BallMesh {
     this.shadow.visible = true
     this.spinAxisArrow = new ArrowHelper(up, zero, 2, 0x000000, 0.01, 0.01)
     this.spinAxisArrow.visible = false
-    this.trace = new Trace(500, color)
+    this.trace = new Trace(500, this.initColor)
+  }
+
+  /**
+   * 画质档位变更后原地重建几何与材质（位置 / 朝向 / 可见性保持不变）。
+   *
+   * 前提：调用方已先执行 `BallMesh.resetQualityCaches()` 清掉按档位缓存的
+   * 资源（否则这里拿到的仍是旧档位的几何与材质）。
+   */
+  applyQuality(): void {
+    if (!this.mesh) return
+    const { geometry, material } = this.buildGeometryAndMaterial()
+    this.mesh.geometry = geometry
+    this.mesh.material = material
+    if (this.shadow) {
+      this.shadow.geometry = BallMesh.getShadowGeometry()
+    }
   }
 
   /**

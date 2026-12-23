@@ -49,6 +49,7 @@ import { ConcedeEvent } from "../events/concedeevent"
 import { setupFarGestures } from "../view/far-gestures"
 import { BallReturn } from "../view/ball-return"
 import { Settings } from "../utils/settings"
+import type { QualityLevel } from "../utils/settings"
 import { applyRenderScale, getRenderScale } from "../utils/webgl"
 
 type ActivePlayer = 0 | 1 | 2
@@ -145,6 +146,8 @@ export class Container {
 
   last = performance.now()
   readonly step = 0.001953125 * 1
+  /** 物理子步累加器（见 advance）：余量跨帧保留，模拟速度与刷新率无关。 */
+  private stepAccum = 0
 
   broadcast: (event: GameEvent) => void = () => {}
   log: (text: string) => void
@@ -420,6 +423,7 @@ try {
     // v1.10.0 回放重写：查表帧驱动旁路。命中时完全跳过表格物理推进，
     // 由 FramePlayer 把预计算帧注入 mesh；保持渲染活跃并回调进度条 UI。
     if (this.replayMode && this.replayFrameDriver) {
+      this.stepAccum = 0
       this.replayFrameDriver(elapsed)
       this.lastEventTime = performance.now()
       this.view.update(elapsed, this.table.cue.aim)
@@ -441,7 +445,21 @@ try {
       }
     }
 
-    const steps = Math.floor((elapsed * this.timeScale) / this.step)
+    // 物理步进用累加器：把上一帧没凑满一个子步（1/512s）的余量带到下一帧。
+    //
+    // 旧实现是 `steps = floor(elapsed * timeScale / step)`，余量每帧直接丢掉，
+    // 于是模拟速度随刷新率漂移：60Hz 屏每帧 16.67ms 只能走 8 步（15.6ms），
+    // 球速整体慢 6.2%；90Hz 慢 12%，144Hz 慢 15.6%。累加器让「真实时间 =
+    // 模拟时间」与刷新率无关（60Hz 下会在 8/9 步之间交替，平均正好 512 步/秒）。
+    //
+    // 冻结（timeScale=0）时不累积，否则松手后会一次性补出一串子步。
+    if (this.timeScale > 0) {
+      this.stepAccum += elapsed * this.timeScale
+    } else {
+      this.stepAccum = 0
+    }
+    const steps = Math.floor(this.stepAccum / this.step + 1e-9)
+    this.stepAccum = Math.max(0, this.stepAccum - steps * this.step)
     const computedElapsed = steps * this.step
     const stateBefore = this.table.allStationary()
     for (let i = 0; i < steps; i++) {
@@ -511,6 +529,17 @@ try {
   /** v1.4.8：teardown 后为 true，用于停止渲染循环（见 animate）。 */
   private tornDown = false
 
+  /**
+   * 空闲多久后停止重绘（rAF 仍跑，只跳过 view.render()）。
+   *
+   * 旧值 60s：球停之后还会白画整整一分钟。真正需要持续渲染的情况（相机插值、
+   * 球杆待机摆动、粒子、球/球杆动画、布景挂载）现在都由 `view.isAnimating()` /
+   * `particles.isActive()` / `consumeRenderRequest()` 逐帧判定，不依赖这个窗口，
+   * 因此窗口只需覆盖「输入事件后画面还会滞后变化一小会儿」（辅助线闪烁、
+   * DOM 过渡等），4 秒足够。
+   */
+  private static readonly IDLE_RENDER_MS = 4000
+
   /** v1.18.20：上一次真正渲染的时刻与上一次渲染间隔（ms），供帧率闸门与自适应分辨率使用。 */
   private lastRenderAt = 0
   private prevRenderMs = 0
@@ -546,24 +575,55 @@ try {
 
   /**
    * v1.18.20：设置面板（help.html iframe）实时下发的运行时配置。
-   * 目前只承载帧率上限：改完立刻生效，不需要退出重进。
+   *
+   * 帧率上限与画质档位都当场生效（画质档位里的抗锯齿是上下文属性，需重开
+   * 对局才生效，其余杠杆即时套用，见 View.applyQuality）。
    */
-  applyRuntimeSettings(patch: { fpsCap?: number }): void {
+  applyRuntimeSettings(patch: { fpsCap?: number; lod?: number }): void {
     if (typeof patch.fpsCap === "number") {
       Settings.set("fpsCap", patch.fpsCap)
       // 换档后清掉平滑值，避免用旧档位的 EMA 立刻触发一次误降档
-      this.frameEma = 0
-      this.adaptSamples = 0
-      this.lastRenderAt = 0
+      this.resetAdaptiveState()
     }
+    if (typeof patch.lod === "number" && Number.isFinite(patch.lod)) {
+      const next = Math.min(5, Math.max(0, Math.round(patch.lod)))
+      if (next !== Settings.lod()) {
+        // 用户/浮层显式改档位：同时作废会话内的自动降档覆盖值
+        Settings.set("lod", next as QualityLevel)
+        this.view.applyQuality()
+        this.resetAdaptiveState()
+      }
+    }
+  }
+
+  /** 清空自适应分辨率的采样与试探状态（换档 / 场景切换后重新开始观测）。 */
+  private resetAdaptiveState(): void {
+    this.frameEma = 0
+    this.adaptSamples = 0
+    this.lastRenderAt = 0
+    this.probing = false
+    this.probeCooldown = 4
+    this.probeBackoff = 4
+    this.scaleLimit = Infinity
   }
 
   /**
    * v1.18.20：自适应分辨率。
    *
-   * 以「实际渲染间隔」为观测量：持续超过目标帧时长的 1.22 倍就降 7% 像素比，
-   * 有明显余量（低于目标 0.85 倍）再升 4% 回收清晰度。像素比每变一次都重新
-   * 分配绘制缓冲，因此用 20 帧的滚动均值 + 1.5% 死区抑制抖动。
+   * 观测量是「实际渲染间隔」：持续超过目标帧时长的 1.22 倍就降 7% 像素比，
+   * 用 20 帧的滚动均值 + 1.5% 死区抑制抖动（像素比每变一次都要重分配绘制缓冲）。
+   *
+   * ## 回升为什么必须改成「试探 + 退避」
+   *
+   * 旧实现要求间隔低于目标 0.85 倍才升档，但帧率闸门（shouldRenderNow）保证
+   * 渲染间隔恒 ≥ 1000/cap − 1.5ms：60fps 下是 15.2ms，而升档门槛是 14.2ms
+   * —— **升档分支永远不成立**，分辨率只降不升，掉一次帧就永久变糊。
+   *
+   * 现在：间隔紧贴闸门（≤ 目标 1.06 倍，说明已经跑满帧率闸门）且冷却期满，
+   * 就试探性 +4%；一旦试探后掉帧立刻回退，把该档位记为上限，并让冷却时间
+   * 指数退避（4 → 8 → … → 64 个采样窗口），避免画质来回呼吸。
+   *
+   * 像素比触底仍持续掉帧时自动降一档画质（见 autoDowngradeLod）。
    */
   private adaptResolution() {
     const renderer = this.view.getRenderer()
@@ -575,19 +635,64 @@ try {
     // 不限帧时「渲染间隔」等于 GPU 实际耗时，空闲时会被误判成「有余量」而反复抬升，
     // 形成分辨率呼吸。这种情况下不参与自适应，直接用像素预算给的初始值。
     if (!cap || cap <= 0) return
+    // 布景异步加载期间帧时间没有参考价值（GLB 解码会挤占主线程），暂停采样
+    if (this.view.isSceneLoading()) {
+      this.adaptSamples = 0
+      return
+    }
     const target = 1000 / cap
     this.frameEma = this.frameEma === 0 ? gap : this.frameEma * 0.8 + gap * 0.2
     if (++this.adaptSamples < 20) return
     this.adaptSamples = 0
     const scale = getRenderScale()
     if (this.frameEma > target * 1.22) {
-      applyRenderScale(renderer, scale - 0.07)
+      if (this.probing) {
+        // 试探失败：这一档带不动，记为上限并拉长下次试探的冷却
+        this.scaleLimit = scale - 0.02
+        this.probeBackoff = Math.min(this.probeBackoff * 2, 64)
+      }
+      this.probing = false
+      this.probeCooldown = this.probeBackoff
+      if (!applyRenderScale(renderer, scale - 0.07)) {
+        // 已到下限仍持续掉帧 → 降一档画质
+        this.autoDowngradeLod()
+      }
       this.frameEma = target
-    } else if (this.frameEma < target * 0.85) {
-      applyRenderScale(renderer, scale + 0.04)
+      return
+    }
+    if (this.frameEma <= target * 1.06) {
+      // 达标（跑满帧率闸门）：试探成功，冷却期满后允许再往上试一档
+      this.probing = false
+      if (--this.probeCooldown <= 0 && scale + 0.04 <= this.scaleLimit) {
+        if (applyRenderScale(renderer, scale + 0.04)) {
+          this.probing = true
+          this.probeCooldown = this.probeBackoff
+        }
+      }
       this.frameEma = target
     }
   }
+
+  /**
+   * 渲染分辨率已触底仍持续掉帧：降一档画质。
+   *
+   * 只降不升，且只在本局有效（Settings.setLodOverride 不落盘）—— 下次启动仍按
+   * 用户/自动分级给出的档位来，避免一次偶然卡顿永久改掉存档。
+   */
+  private autoDowngradeLod(): void {
+    const lod = Settings.lod()
+    if (lod <= 0) return
+    Settings.setLodOverride(lod - 1)
+    this.view.applyQuality()
+    this.resetAdaptiveState()
+  }
+
+  /** 试探升档相关状态（见 adaptResolution）。 */
+  private probing = false
+  private probeCooldown = 4
+  private probeBackoff = 4
+  /** 已知带不动的渲染缩放上限（试探失败后记录，防止再试回去）。 */
+  private scaleLimit = Infinity
 
   lastEventTime = performance.now()
 
@@ -624,9 +729,13 @@ try {
       this.advance(dt)
       this.processEvents()
       const needsRender =
-        timestamp < this.lastEventTime + 60000 ||
+        timestamp < this.lastEventTime + Container.IDLE_RENDER_MS ||
         !this.table.allStationary() ||
-        this.view.sizeChanged()
+        this.view.sizeChanged() ||
+        // 画面仍有持续变化（相机插值 / 球杆待机摆动 / 粒子 / 场景切换请求）
+        this.view.isAnimating() ||
+        this.particles?.isActive() ||
+        this.view.consumeRenderRequest()
       if (needsRender && this.shouldRenderNow(timestamp)) {
         this.view.render()
         this.adaptResolution()

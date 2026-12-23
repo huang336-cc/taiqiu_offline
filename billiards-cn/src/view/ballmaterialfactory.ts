@@ -15,6 +15,11 @@ export class BallMaterialFactory {
     MeshStandardMaterial | MeshPhongMaterial | MeshPhysicalMaterial
   > = new Map()
 
+  /** 画质档位变更后丢弃按档位缓存的材质（调用方随后重建球网格）。 */
+  static clearCache(): void {
+    this.materialCache.clear()
+  }
+
   static createTexturedDotsMaterial(color: Color): MeshPhysicalMaterial {
     const key = `texturedDots_${color.getHex()}`
     if (this.materialCache.has(key)) {

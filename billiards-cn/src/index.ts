@@ -14,11 +14,15 @@ initialise().catch((err) => {
   console.error("[boot] 初始化失败", err)
 })
 
+/** 启动时的画质档位：浮层下发不同档位时才触发即时套用（见 setupOverlayControls）。 */
+let bootLod = 3
+
 async function initialise() {
   console.log("奥特曼的台球 离线版", VERSION)
 
   // 预读设置，确保渲染器创建前画质档位已就绪
   const settings = Settings.get()
+  bootLod = settings.lod
   applyQualityClass(settings.lod)
 
   const canvas3d = getCanvas("viewP1")!
@@ -224,6 +228,14 @@ function setupOverlayControls(browserContainer: BrowserContainer) {
     Settings.reload()
     const settings = Settings.get()
     applyQualityClass(settings.lod)
+    // 浮层改了画质档位：当场套用（阴影/球体/各向异性/DPR 即时生效，抗锯齿需重开）
+    if (typeof e.data.lod === "number" && e.data.lod !== bootLod) {
+      try {
+        browserContainer.container?.applyRuntimeSettings({ lod: e.data.lod })
+      } catch {
+        /* 尚未初始化时忽略 */
+      }
+    }
     try {
       browserContainer.container?.table?.cue?.showHelper(settings.aimAssist)
       // 进球辅助线开关：关掉时立刻收线，开启则下一帧自然重绘

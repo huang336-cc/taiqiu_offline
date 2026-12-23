@@ -5,6 +5,7 @@ import {
   LinearFilter,
   SRGBColorSpace,
 } from "three"
+import { textureAnisotropy } from "../utils/webgl"
 
 export class BallTextureFactory {
   private static readonly textureCache: Map<string, CanvasTexture> = new Map()
@@ -89,7 +90,7 @@ export class BallTextureFactory {
     texture.generateMipmaps = true
     texture.minFilter = LinearMipmapLinearFilter
     texture.magFilter = LinearFilter
-    texture.anisotropy = 16
+    texture.anisotropy = textureAnisotropy()
     texture.colorSpace = SRGBColorSpace
     return texture
   }

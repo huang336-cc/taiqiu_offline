@@ -17,6 +17,7 @@ import {
   ToneMapping,
   Object3D,
   Vector3,
+  Quaternion,
 } from "three"
 import { Camera } from "./camera"
 import { Drawing } from "./drawing"
@@ -24,7 +25,7 @@ import { LineData } from "../events/chatevent"
 import { AimEvent } from "../events/aimevent"
 import { Table } from "../model/table"
 import { Session } from "../network/client/session"
-import { renderer, ensureWebRenderer, refreshPixelRatio } from "../utils/webgl"
+import { renderer, ensureWebRenderer, refreshPixelRatio, anisotropyForLod } from "../utils/webgl"
 import { getBilliardHallEnvironment, getOutdoorSkyEnvironment } from "./environmentmap"
 import { Assets } from "./assets"
 import { Settings, getEnvScene } from "../utils/settings"
@@ -33,6 +34,7 @@ import {
   INDOOR_CEIL_Z,
   CAMERA_CEILING_Z,
   setEnvFogEnabled,
+  isSceneEnvironmentReady,
 } from "./sceneenvironment"
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -142,6 +144,7 @@ const INDOOR_DIR_I = 0.94 / 0.35102 // v1.3.96: 1.10 → 0.94（amb 升档的补
 const INDOOR_HEMI_I = 0.41 // v1.3.96: 0.50 → 0.41（amb 升档的补偿）
 import { TableGeometry } from "./tablegeometry"
 import { buildTableLegs } from "./tablelegs"
+import { BallMesh } from "./ballmesh"
 
 export class View {
   readonly scene = new Scene()
@@ -385,6 +388,13 @@ export class View {
 
   update(elapsed, aim: AimEvent) {
     this.camera.update(elapsed, aim)
+    // 相机是否仍在插值移动 —— 容器据此决定空闲时能否停渲染（见 isAnimating）。
+    const cam = this.camera.camera
+    this.cameraMoving =
+      this.lastCamPos.distanceToSquared(cam.position) > 1e-10 ||
+      1 - Math.abs(this.lastCamQuat.dot(cam.quaternion)) > 1e-10
+    this.lastCamPos.copy(cam.position)
+    this.lastCamQuat.copy(cam.quaternion)
     // 相机升到层高之上（俯视档）就藏起顶棚，否则顶棚会挡在相机与球桌之间。
     // 相机在层高之下时顶棚在头顶，本来也不入画，所以这个开关没有任何副作用。
     // v1.7.0：新房间是异步加载的，applyScene 执行时 CeilingGroup 还不存在
@@ -394,6 +404,214 @@ export class View {
     }
     const cg = this.ceiling
     if (cg) cg.visible = this.camera.camera.position.z < INDOOR_CEIL_Z - 0.05
+    // 布景异步挂载完成后撤掉遮罩（带超时兜底，绝不让遮罩永久盖住画面）。
+    if (this.pendingSceneId) {
+      const ready = isSceneEnvironmentReady(this.pendingSceneId)
+      if (
+        ready ||
+        performance.now() - this.sceneMaskShownAt > View.SCENE_MASK_TIMEOUT_MS
+      ) {
+        this.hideSceneMask()
+        this.requestRender()
+      }
+    }
+  }
+
+  /** 上一帧相机是否仍在移动（由 update 逐帧刷新）。 */
+  private cameraMoving = false
+  private readonly lastCamPos = new Vector3()
+  private readonly lastCamQuat = new Quaternion()
+
+  /** 画面是否仍有持续变化：相机插值 / 球杆待机摆动 / 出杆动画。 */
+  isAnimating(): boolean {
+    if (this.cameraMoving) return true
+    const cue = this.table?.cue
+    if (!cue) return false
+    if (cue.hittingAnimation) return true
+    // 瞄准中的球杆每帧都在做待机摆动（见 Cue.moveTo），必须持续渲染
+    return !!cue.mesh?.visible
+  }
+
+  /** 布景是否仍在异步加载（遮罩未撤）—— 自适应分辨率据此暂停采样。 */
+  isSceneLoading(): boolean {
+    return this.pendingSceneId !== null
+  }
+
+  private renderPending = false
+
+  /** 请求下一帧重绘一次（场景切换 / 布景就绪 / 画质变更后画面已变化）。 */
+  requestRender(): void {
+    this.renderPending = true
+  }
+
+  /** 容器每帧调用一次：取走「需要立即重绘」的请求。 */
+  consumeRenderRequest(): boolean {
+    const pending = this.renderPending
+    this.renderPending = false
+    return pending
+  }
+
+  // ── 场景布景遮罩（消除 GLB 异步到达时房间「凭空出现」） ──────────────
+  private sceneMask: HTMLDivElement | null = null
+  private pendingSceneId: string | null = null
+  private sceneMaskShownAt = 0
+  private sceneMaskToken = 0
+  /** 布景迟迟不到时的兜底：最多盖 3 秒就必须放行，绝不能永久遮住画面。 */
+  private static readonly SCENE_MASK_TIMEOUT_MS = 3000
+
+  private showSceneMask(sceneId: string, color: number): void {
+    this.pendingSceneId = sceneId
+    this.sceneMaskShownAt = performance.now()
+    this.sceneMaskToken++
+    if (!this.sceneMask) {
+      const el = document.createElement("div")
+      el.setAttribute("aria-hidden", "true")
+      el.style.cssText =
+        "position:fixed;inset:0;z-index:99999;pointer-events:none;" +
+        "opacity:1;transition:opacity .35s ease;"
+      document.body.appendChild(el)
+      this.sceneMask = el
+    }
+    this.sceneMask.style.background = "#" + new Color(color).getHexString()
+    this.sceneMask.style.opacity = "1"
+  }
+
+  private hideSceneMask(): void {
+    this.pendingSceneId = null
+    const el = this.sceneMask
+    if (!el) return
+    el.style.opacity = "0"
+    const token = ++this.sceneMaskToken
+    setTimeout(() => {
+      if (this.sceneMaskToken === token && this.sceneMask === el) {
+        el.remove()
+        this.sceneMask = null
+      }
+    }, 400)
+  }
+
+  /**
+   * 画质档位变更后当场生效（无需重开对局）。
+   *
+   * 覆盖除 MSAA 外的全部杠杆：阴影图尺寸、吊灯是否投影、各向异性、渲染像素比、
+   * 球体几何细分与材质。MSAA 是上下文属性，只能在创建渲染器时决定（见
+   * utils/webgl.ts），改档后需重开对局才生效。
+   */
+  applyQuality(): void {
+    const lod = Session.getLod()
+    this.applyShadowQuality(lod)
+    this.applyTextureAnisotropy(anisotropyForLod(lod))
+    if (this.indoorTable) this.indoorTable.castShadow = lod >= 2
+    if (this.renderer) {
+      refreshPixelRatio(this.renderer, this.windowWidth, this.windowHeight)
+      this.renderer.shadowMap.needsUpdate = true
+    }
+    // 球体几何/材质按档位缓存，必须先清缓存再逐颗重建（见 BallMesh）
+    BallMesh.resetQualityCaches()
+    this.table?.balls?.forEach((b: any) => b.ballmesh?.applyQuality?.())
+    this.requestRender()
+  }
+
+  /** 阴影图尺寸按档位：低档 512²（省填充率）、中档 1024²、高档 2048²。 */
+  private applyShadowQuality(lod: number): void {
+    const size = lod <= 1 ? 512 : lod <= 3 ? 1024 : 2048
+    for (const light of [this.sun, this.indoorDir, this.indoorTable]) {
+      if (!light) continue
+      const shadow = light.shadow
+      if (shadow.mapSize.x === size && shadow.mapSize.y === size) continue
+      shadow.mapSize.set(size, size)
+      // 尺寸改了必须丢掉旧渲染目标，否则 three 会继续沿用旧尺寸的阴影图
+      shadow.map?.dispose()
+      shadow.map = null
+    }
+  }
+
+  /** 材质上参与采样的贴图槽位（各向异性统一按档位设置）。 */
+  private static readonly TEXTURE_SLOTS = [
+    "map",
+    "normalMap",
+    "roughnessMap",
+    "metalnessMap",
+    "emissiveMap",
+    "aoMap",
+    "alphaMap",
+    "bumpMap",
+    "specularMap",
+    "clearcoatMap",
+    "clearcoatNormalMap",
+    "clearcoatRoughnessMap",
+  ]
+
+  private applyTextureAnisotropy(aniso: number): void {
+    const seen = new Set<unknown>()
+    this.scene.traverse((obj: any) => {
+      const mats = obj?.material
+      if (!mats) return
+      for (const m of Array.isArray(mats) ? mats : [mats]) {
+        for (const slot of View.TEXTURE_SLOTS) {
+          const tex = m?.[slot]
+          if (!tex || tex.isTexture !== true || seen.has(tex)) continue
+          seen.add(tex)
+          if (tex.anisotropy === aniso) continue
+          tex.anisotropy = aniso
+          tex.needsUpdate = true
+        }
+      }
+    })
+  }
+
+  // ── 阴影按需刷新（配合 shadowMap.autoUpdate=false） ──────────────────
+  private shadowTick = 0
+  private shadowSkipped = false
+  private readonly shadowPosCache: Vector3[] = []
+
+  /**
+   * 决定本帧是否重画阴影图。
+   *
+   * 规则：
+   *  1. 球位/球杆都没变 → 完全跳过 shadow pass（静止瞄准期间省掉整段开销）；
+   *  2. 有变化时按**最大球速**自适应隔帧：高速（>1.5 m/s）与出杆动画每帧刷新，
+   *     中速隔 1 帧、慢速隔 2 帧 —— 慢球一帧只挪几毫米，阴影晚一两帧追上来
+   *     肉眼不可辨，却能省掉大量阴影 pass；
+   *  3. 隔帧跳过期间置 `shadowSkipped`，球停下后必须补一帧把阴影落到最终位置。
+   *
+   * 旧实现只看 `!allStationary() || hittingAnimation`：球被摆位/复位（静止状态下
+   * 位置变化）时阴影不会跟着走，杆影也会残留在旧位置。
+   */
+  private updateShadowMap(): void {
+    const renderer = this.renderer
+    if (!renderer || !renderer.shadowMap.enabled) return
+    const balls = this.table?.balls ?? []
+    let moved = false
+    let maxSpeedSq = 0
+    for (let i = 0; i < balls.length; i++) {
+      const b = balls[i]
+      const cached = this.shadowPosCache[i]
+      if (!cached) {
+        this.shadowPosCache[i] = b.pos.clone()
+        moved = true
+      } else if (cached.distanceToSquared(b.pos) > 1e-10) {
+        cached.copy(b.pos)
+        moved = true
+      }
+      const vSq = b.vel.lengthSq()
+      if (vSq > maxSpeedSq) maxSpeedSq = vSq
+    }
+    const cueAnimating = !!this.table?.cue?.hittingAnimation
+    if (!moved && !cueAnimating && !this.shadowSkipped) return
+    let interval = 1
+    if (!cueAnimating) {
+      const speed = Math.sqrt(maxSpeedSq)
+      interval = speed > 1.5 ? 1 : speed > 0.4 ? 2 : 3
+    }
+    this.shadowTick++
+    if (interval > 1 && this.shadowTick % interval !== 0) {
+      this.shadowSkipped = true
+      return
+    }
+    this.shadowSkipped = false
+    this.shadowTick = 0
+    renderer.shadowMap.needsUpdate = true
   }
 
   sizeChanged() {
@@ -514,11 +732,7 @@ export class View {
 
     // v1.18.20：配合 shadowMap.autoUpdate=false —— 只在台面有球在动（或球杆
     // 正在进行击球动画）时刷新一次阴影图，静止时完全跳过 shadow pass。
-    if (this.renderer?.shadowMap.enabled) {
-      if (!this.table.allStationary() || this.table.cue.hittingAnimation) {
-        this.renderer.shadowMap.needsUpdate = true
-      }
-    }
+    this.updateShadowMap()
 
     this.renderer?.render(this.scene, cam.camera)
   }
@@ -770,6 +984,18 @@ export class View {
     // 表现为桌面外一片漆黑。改为设一个与 wallA 一致的纯色背景。
     const def = getEnvScene(sceneId)
     this.scene.background = new Color(def.wallA)
+    // 布景是异步挂载的（GLB 到达前场景里只有球桌），直接出画会看到房间「凭空
+    // 出现」。就绪前用与背景同色的遮罩盖住画面，就绪后淡出（见 update）。
+    if (env && !isSceneEnvironmentReady(sceneId)) {
+      this.showSceneMask(sceneId, def.wallA)
+    } else {
+      this.hideSceneMask()
+    }
+    // 场景切换会挂上新的投影体与贴图：画质杠杆（阴影图尺寸 / 各向异性）按当前
+    // 档位重新套用一次，并请求重绘。
+    this.applyShadowQuality(Session.getLod())
+    this.applyTextureAnisotropy(anisotropyForLod(Session.getLod()))
+    this.requestRender()
 
     /**
      * v1.3.63：光照 / 雾 / 远裁剪面改由 ENV_SPECS 表驱动。

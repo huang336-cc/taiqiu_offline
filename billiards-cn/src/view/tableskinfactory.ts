@@ -8,6 +8,7 @@ import {
 import { makeCanvas, toTexture } from "./texture-canvas"
 import { getTableSkin } from "../utils/settings"
 import { makeValueNoise2D } from "../utils/noise"
+import { textureAnisotropy } from "../utils/webgl"
 
 /**
  * 台球桌皮肤贴图工厂（item 5：增加台球桌皮肤）。
@@ -38,7 +39,7 @@ export function getClothTexture(tableSkinId: string): Texture | null {
   const tex = buildCloth(def)
   tex.wrapS = tex.wrapT = RepeatWrapping
   tex.colorSpace = SRGBColorSpace
-  tex.anisotropy = 4
+  tex.anisotropy = textureAnisotropy()
   tex.repeat.set(2, 2)
   tex.needsUpdate = true
   clothCache.set(tableSkinId, tex)
@@ -55,7 +56,7 @@ export function getFrameTexture(tableSkinId: string): Texture | null {
   const tex = buildFrame(def)
   tex.wrapS = tex.wrapT = RepeatWrapping
   tex.colorSpace = SRGBColorSpace
-  tex.anisotropy = 4
+  tex.anisotropy = textureAnisotropy()
   tex.needsUpdate = true
   frameCache.set(tableSkinId, tex)
   return tex
@@ -136,7 +137,7 @@ export function getFrameNormalTexture(tableSkinId: string): Texture | null {
   tex.wrapS = tex.wrapT = RepeatWrapping
   // 法线贴图**不能**设 sRGB —— 它是向量数据不是颜色。
   // 设错会让凹凸方向整体偏移，视觉上像「光照从错误的方向来」。
-  tex.anisotropy = 4
+  tex.anisotropy = textureAnisotropy()
   tex.needsUpdate = true
   frameNormalCache.set(key, tex)
   return tex
@@ -215,7 +216,7 @@ export function getClothNormalTexture(tableSkinId: string): Texture | null {
   const tex = new CanvasTexture(out)
   tex.wrapS = tex.wrapT = RepeatWrapping
   // 法线贴图是向量数据，不能设 sRGB（否则凹凸方向整体偏移）
-  tex.anisotropy = 4
+  tex.anisotropy = textureAnisotropy()
   // 比颜色贴图更密（repeat 2 → 5）：绒面颗粒要细，颜色图案要疏。
   // 8 时噪声格点周期太短，会在掠射光下显出规则网格；5 兼顾细密度与随机感。
   tex.repeat.set(5, 5)
@@ -266,7 +267,7 @@ export function getFrameRoughnessTexture(tableSkinId: string): Texture | null {
   const tex = new CanvasTexture(out)
   tex.wrapS = tex.wrapT = RepeatWrapping
   // 粗糙度同样不是颜色数据，不设 sRGB
-  tex.anisotropy = 4
+  tex.anisotropy = textureAnisotropy()
   tex.needsUpdate = true
   frameRoughnessCache.set(key, tex)
   return tex
@@ -361,7 +362,7 @@ export function getCushionTexture(tableSkinId: string): Texture | null {
   const tex = new CanvasTexture(cv)
   tex.wrapS = tex.wrapT = RepeatWrapping
   tex.colorSpace = SRGBColorSpace
-  tex.anisotropy = 4
+  tex.anisotropy = textureAnisotropy()
   tex.needsUpdate = true
   cushionCache.set(tableSkinId, tex)
   return tex

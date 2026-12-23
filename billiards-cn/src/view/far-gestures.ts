@@ -17,8 +17,9 @@ import type { Camera } from "./camera"
  *
  * 3. **门控 `cam.mode === cam.farView`**，其它机位一行不改、一个事件不拦。
  *
- * 4. **刷新 `lastEventTime`**：容器 60s 无事件就停 `view.render()`（rAF 仍跑），
- *    不刷新的话手势转两分钟后会「冻住」。
+ * 4. **刷新 `lastEventTime`**：容器在无事件且画面静止约 4s 后会停
+ *    `view.render()`（rAF 仍跑，见 Container.IDLE_RENDER_MS），不刷新的话手势
+ *    停手片刻就会「冻住」。
  *
  * 5. `setPointerCapture` 对合成/已释放指针会抛 NotFoundError，吞掉即可
  *    （沿用 controller/replay.ts 的做法）。

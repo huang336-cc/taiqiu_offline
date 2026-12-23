@@ -43,6 +43,8 @@ export class ParticleSystem {
   private scene: Scene | null = null
   private readonly config: Required<ParticleSystemConfig>
   private count: number = 0
+  /** 上一帧是否有粒子仍在运动（由 update 刷新） */
+  private anyActive = false
   private pPosX: Float32Array = new Float32Array(0)
   private pPosY: Float32Array = new Float32Array(0)
   private pPosZ: Float32Array = new Float32Array(0)
@@ -272,9 +274,16 @@ export class ParticleSystem {
   update(dt: number): void {
     if (!this.instancedMesh) return
     const safeDt = Math.min(dt, 0.1)
+    let active = false
     for (let i = 0; i < this.count; i++) {
-      this.updateParticle(i, safeDt)
+      if (this.updateParticle(i, safeDt)) active = true
     }
+    this.anyActive = active
     this.instancedMesh.instanceMatrix.needsUpdate = true
+  }
+
+  /** 上一帧是否仍有粒子在运动 —— 容器据此决定空闲时能否停渲染。 */
+  isActive(): boolean {
+    return this.anyActive
   }
 }

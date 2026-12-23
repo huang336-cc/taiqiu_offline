@@ -12,6 +12,7 @@ import {
   Vector3,
 } from "three"
 import { Rack } from "../utils/rack"
+import { textureAnisotropy } from "../utils/webgl"
 
 const MARK_NAME = "snooker-cloth-marks"
 const CANVAS_W = 2048
@@ -172,7 +173,7 @@ function buildMarksTexture(
   tex.generateMipmaps = false
   tex.minFilter = LinearFilter
   tex.magFilter = LinearFilter
-  tex.anisotropy = 8
+  tex.anisotropy = textureAnisotropy()
   tex.needsUpdate = true
   return tex
 }

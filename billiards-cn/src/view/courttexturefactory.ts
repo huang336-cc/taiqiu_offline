@@ -1,6 +1,7 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Texture } from "three"
 import { makeCanvas as newCanvas } from "./texture-canvas"
 import { makeSeededRng } from "../utils/noise"
+import { textureAnisotropy } from "../utils/webgl"
 
 /**
  * 球类场馆地面程序化贴图工厂（v1.3.90 demo）。
@@ -60,7 +61,7 @@ function finalize(tex: Texture): void {
   tex.wrapS = RepeatWrapping
   tex.wrapT = RepeatWrapping
   tex.colorSpace = SRGBColorSpace
-  tex.anisotropy = 8
+  tex.anisotropy = textureAnisotropy()
   tex.needsUpdate = true
 }
 

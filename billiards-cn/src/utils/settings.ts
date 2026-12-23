@@ -138,8 +138,14 @@ export function detectRecommendedLod(): QualityLevel {
     else if (cores >= 6) score += 2
     else if (cores >= 4) score += 1
 
-    if (dpr >= 3) score += 1
-    else if (dpr >= 2) score += 1
+    // 高像素密度面板基本只出现在中高端机型上，给一档加分。
+    //
+    // 旧代码写成 `if (dpr >= 3) score += 1 else if (dpr >= 2) score += 1` ——
+    // 两个分支加的分一模一样，等价于「dpr ≥ 2 即 +1」，dpr ≥ 3 的额外权重
+    // 从未生效（分级表里因此少了整整一档）。渲染分辨率已由像素预算 + 自适应
+    // 缩放兜底（见 utils/webgl.ts），DPR 在这里只作为「面板素质」的弱信号，
+    // 故合并为一条判据，不再给 dpr ≥ 3 额外加分。
+    if (dpr >= 2) score += 1
 
     // 检查 GPU 型号，低端 GPU 降档
     const gpu = detectGpu().toLowerCase()
@@ -157,16 +163,40 @@ export function detectRecommendedLod(): QualityLevel {
   }
 }
 
+/** 渲染器建好后回填的真实 GPU 型号（见 `setDetectedGpu`）。 */
+let detectedGpu = ""
+
+/**
+ * 回填真实 GPU 型号。
+ *
+ * 画质自动分级需要 GPU 型号，但**绝不能**为此新建一个裸 WebGL 上下文
+ * （`canvas.getContext("webgl")`）—— 部分机型驱动在创建这个上下文时会直接
+ * 令渲染进程崩溃，表现为启动即闪退。改为等 three.js 的正式渲染器建好后，
+ * 从它已有的上下文里读 `WEBGL_debug_renderer_info` 再回填：零额外上下文、
+ * 零崩溃风险，只是首次启动时分级会晚于渲染器创建（见 utils/webgl.ts）。
+ */
+export function setDetectedGpu(name: string): void {
+  detectedGpu = typeof name === "string" ? name : ""
+}
+
 function detectGpu(): string {
-  // 关键修复：不再创建 WebGL 上下文读取 GPU 型号。
-  // 裸 canvas.getContext("webgl") 在部分机型 GPU 驱动上会直接令渲染进程崩溃，
-  // 表现为启动即闪退。画质自动分级退化为仅依据内存/核数/DPR，用户可手动调低画质。
-  // 游戏真正的 WebGL 由 three.js 创建，那里有 onRenderProcessGone 兜底。
-  return ""
+  return detectedGpu
 }
 
 export class Settings {
   private static cache: GameSettings | null = null
+  /** 本次启动是否完全没有存档（首启）。渲染器建好后据此用真实 GPU 型号再校正一次档位。 */
+  private static firstRun = false
+  /**
+   * 会话内的自动降档覆盖值（**不落盘**）。
+   *
+   * 自适应分辨率触底仍持续掉帧时，容器会降一档画质保帧率（见
+   * Container.autoDowngradeLod）。这类降档只在本局有效：既不写进存档
+   * （下次启动仍按用户/自动分级给出的档位来），也永不在会话内自动升回去，
+   * 避免画质来回跳。所有读档位的地方都走 `Settings.lod()`，因此覆盖值
+   * 对渲染层完全透明。
+   */
+  private static lodOverride: number | null = null
 
   static get(): GameSettings {
     if (Settings.cache) return Settings.cache
@@ -178,6 +208,7 @@ export class Settings {
       loaded = {}
     }
     const isFirstRun = !loaded || Object.keys(loaded).length === 0
+    Settings.firstRun = isFirstRun
     const merged: GameSettings = { ...DEFAULTS, ...loaded }
     if (isFirstRun) {
       // 首次启动按设备性能给出推荐画质
@@ -263,6 +294,8 @@ export class Settings {
   static set<K extends keyof GameSettings>(key: K, value: GameSettings[K]) {
     const s = Settings.get()
     s[key] = value
+    // 用户/浮层显式改档位时，作废会话内的自动降档覆盖值
+    if (key === "lod") Settings.lodOverride = null
     Settings.save()
   }
 
@@ -400,8 +433,22 @@ export class Settings {
   }
 
   static reset() {
+    Settings.lodOverride = null
     Settings.cache = { ...DEFAULTS, lod: detectRecommendedLod() }
     Settings.save()
+  }
+
+  /** 本次启动是否为首次（无存档）。渲染器建好后据此用真实 GPU 型号再校正一次档位。 */
+  static isFirstRun(): boolean {
+    return Settings.firstRun
+  }
+
+  /**
+   * 会话内自动降档：只改运行时取值，不写盘；传 null 撤销覆盖。
+   * 只允许降档（调用方保证），因此不会与用户手动选定的档位打架。
+   */
+  static setLodOverride(lod: number | null): void {
+    Settings.lodOverride = lod === null ? null : clampLod(lod)
   }
 
   /** 设置在别处（帮助浮层/主菜单）被修改后，丢弃缓存重新读取 */
@@ -410,9 +457,9 @@ export class Settings {
     return Settings.get()
   }
 
-  /** 供渲染层读取的画质档位 */
+  /** 供渲染层读取的画质档位（含会话内的自动降档覆盖值） */
   static lod(): number {
-    return Settings.get().lod
+    return Settings.lodOverride ?? Settings.get().lod
   }
 }
 
@@ -421,11 +468,26 @@ function clampLod(v: number): QualityLevel {
   return Math.min(5, Math.max(0, n)) as QualityLevel
 }
 
+/**
+ * 画质档位文案。
+ *
+ * ⚠️ 必须与实现保持一致（每档实际控制的杠杆见 utils/webgl.ts 与 view/view.ts）：
+ *   档 0：DPR 上限 1x、关闭 MSAA、球体 320 面、吊灯不投影、阴影图 512²、各向异性 1
+ *   档 1：DPR 上限 1.25x、关闭 MSAA、其余同档 0
+ *   档 2：DPR 上限 2x、开启 MSAA、球体 1280 面、阴影图 1024²、各向异性 4
+ *   档 3：DPR 上限 2.5x，其余同档 2
+ *   档 4：DPR 上限 3x、球体 5120 面、阴影图 2048²、各向异性 8
+ *   档 5：DPR 上限 3x、球体 20480 面，其余同档 4
+ *
+ * 旧文案写「极速（像素风）」「超清（开启抗锯齿）」，与实现不符：引擎从来没有
+ * 像素化渲染，MSAA 也不是从档 4 才开。抗锯齿在创建渲染器时按档位决定
+ * （档 ≤1 关闭），**改档后需重开对局才生效**，其余杠杆当场生效。
+ */
 export const QUALITY_LABELS: Record<QualityLevel, string> = {
-  0: "极速（像素风，最省电）",
+  0: "极速（关闭抗锯齿，最省电）",
   1: "流畅（低配手机推荐）",
   2: "标准",
   3: "高清（推荐）",
-  4: "超清（开启抗锯齿）",
+  4: "超清（高分辨率 + 精细阴影）",
   5: "极致（高端手机）",
 }

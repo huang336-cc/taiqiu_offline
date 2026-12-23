@@ -49,6 +49,7 @@ import { Settings, getTableSkin } from "../utils/settings"
 import { getClothNormalTexture } from "./tableskinfactory"
 import { R } from "../model/physics/constants"
 import { INDOOR_ENLARGE } from "./roomscale"
+import { textureAnisotropy } from "../utils/webgl"
 
 const BASE = "models/pool/"
 
@@ -396,7 +397,7 @@ export function getBallTexture(label: number): Texture {
   tex.colorSpace = SRGBColorSpace
   tex.wrapS = RepeatWrapping
   tex.wrapT = RepeatWrapping
-  tex.anisotropy = 8
+  tex.anisotropy = textureAnisotropy()
   tex.needsUpdate = true
   ballTexCache.set(key, tex)
   return tex
@@ -825,7 +826,7 @@ function recoloredAlbedo(skinId: string): Texture | null {
   tex.colorSpace = src.colorSpace
   tex.wrapS = src.wrapS
   tex.wrapT = src.wrapT
-  tex.anisotropy = 8
+  tex.anisotropy = textureAnisotropy()
   tex.needsUpdate = true
   albedoCache.set(skinId, tex)
   return tex

@@ -1,5 +1,10 @@
 import { WebGLRenderer, SRGBColorSpace, NoToneMapping, PCFShadowMap } from "three"
 import { Session } from "../network/client/session"
+import {
+  Settings,
+  detectRecommendedLod,
+  setDetectedGpu,
+} from "./settings"
 
 /**
  * 惰性创建/重建 WebGLRenderer。
@@ -92,17 +97,17 @@ function createRenderer(
   let glRenderer: WebGLRenderer | undefined
   try {
     glRenderer = new WebGLRenderer({
-      // v1.3.93：MSAA 改为**始终开启**，不再随画质档开关。
+      // 抗锯齿按画质档开关：**档 ≤1 关闭 MSAA，档 ≥2 开启**。
       //
-      // 原先是 `antialias: lod >= 1`，即画质档 0 完全关闭多重采样。用户反馈
-      // 「锯齿太多，整体的画质差」，而 MSAA 恰恰是治边缘走样最直接、最便宜
-      // 的手段：它由 GPU 的 MSAA 硬件路径完成，对 4x 采样而言显存与带宽开销
-      // 在现代移动 GPU 上完全可接受（相比关掉后满屏爬行的边缘锯齿，
-      // 这点开销换来的观感提升是压倒性的）。
+      // v1.3.93 曾把 MSAA 改成「始终开启」，理由是用户反馈锯齿太多。但那是在
+      // DPR cap 还很低、球体细分也不足的前提下做的取舍；如今档位已经有 DPR、
+      // 球体细分、阴影图尺寸、各向异性等一整排杠杆，低端档（0/1）继续白付
+      // 4x MSAA 的填充率代价并不划算 —— 低端机恰恰是填充率最紧张的一档。
       //
-      // 真正的低端护栏应该是**分辨率**（见 computeCappedDPR，档 0 的 cap 仍是
-      // 1x）和**几何细分度**（见 BallMesh.ballGeometryDetail），而不是砍掉抗锯齿。
-      antialias: true,
+      // ⚠️ MSAA 是**上下文属性**，只能在创建渲染器时决定：改档后需要重开对局
+      // 才生效（其余杠杆当场生效，见 View.applyQuality）。因此这里读的是当前
+      // 档位，且不要在渲染器存活期间反复重建。
+      antialias: lod >= 2,
       depth: true,
       powerPreference: lod <= 1 ? "low-power" : "high-performance",
       stencil: false,
@@ -124,6 +129,23 @@ function createRenderer(
     )
     glRenderer.dispose()
     return undefined
+  }
+
+  // 读取真实 GPU 型号并回填给画质分级（复用已有上下文，零额外开销）。
+  //
+  // 画质自动分级需要 GPU 型号，但首启分级发生在渲染器创建**之前**（那时只有
+  // 内存/核数/DPR 可用），而裸建上下文读型号会让部分机型直接闪退
+  // （见 settings.setDetectedGpu）。这里等正式渲染器建好后再校正一次：
+  // 命中低端 GPU 名单就降档并落盘，避免首启按中高端档位跑掉帧。
+  const gpuName = readGpuName(gl)
+  if (gpuName) {
+    setDetectedGpu(gpuName)
+    if (Settings.isFirstRun()) {
+      const recommended = detectRecommendedLod()
+      if (recommended < Session.getLod()) {
+        Settings.set("lod", recommended)
+      }
+    }
   }
 
   // 监听上下文丢失/恢复
@@ -162,6 +184,44 @@ function createRenderer(
   element.appendChild(glRenderer.domElement)
 
   return glRenderer
+}
+
+/**
+ * 从**已创建**的上下文里读 GPU 型号。
+ *
+ * 只读 `WEBGL_debug_renderer_info`（不可用时退回 `RENDERER`），绝不新建上下文。
+ * 读不到就返回空串 —— 分级退化为仅依据内存/核数/DPR，不影响任何功能。
+ */
+function readGpuName(
+  gl: WebGLRenderingContext | WebGL2RenderingContext
+): string {
+  try {
+    const ext = gl.getExtension("WEBGL_debug_renderer_info")
+    const name = ext
+      ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)
+      : gl.getParameter(gl.RENDERER)
+    return typeof name === "string" ? name : ""
+  } catch {
+    return ""
+  }
+}
+
+/**
+ * 按画质档给出的各向异性过滤上限。
+ *
+ * 各向异性采样在斜视角（大面积台呢、桌面）上能显著抑制糊化，但每多一级采样
+ * 都要多一次纹理取样 —— 低端档（0/1）关掉它换取填充率，高档给到 8。
+ * 实际值会被驱动 clamp 到设备支持上限，无需额外处理。
+ */
+export function anisotropyForLod(lod: number): number {
+  if (lod <= 1) return 1
+  if (lod <= 3) return 4
+  return 8
+}
+
+/** 当前画质档位对应的各向异性上限（各贴图工厂在创建贴图时调用）。 */
+export function textureAnisotropy(): number {
+  return anisotropyForLod(Session.getLod())
 }
 
 /**

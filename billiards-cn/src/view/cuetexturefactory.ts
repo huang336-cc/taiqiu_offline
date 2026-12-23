@@ -6,6 +6,7 @@ import {
 } from "three"
 import { makeCanvas, toTexture } from "./texture-canvas"
 import { getCueTheme } from "../utils/settings"
+import { textureAnisotropy } from "../utils/webgl"
 
 /**
  * 球杆主题贴图工厂（item 2：增加球杆元素）。
@@ -102,7 +103,7 @@ function finalize(tex: Texture) {
   tex.wrapS = RepeatWrapping
   tex.wrapT = RepeatWrapping
   tex.colorSpace = SRGBColorSpace
-  tex.anisotropy = 4
+  tex.anisotropy = textureAnisotropy()
   tex.needsUpdate = true
 }
 
