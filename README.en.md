@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20%2B%20APK%20install%20update-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v2.5.2-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v2.5.3-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting only `INTERNET` and `REQUEST_INSTALL_PACKAGES` (installing APK updates; granted at install time, not a runtime permission). It also includes a **match replay mode**: per-shot clip list, pot-point snapping on the timeline, and replay import/export. Single-player makes no network requests at all — the only outbound access is the optional delta-update check (RSA-signed, SHA-256-verified), which can be switched off in settings. Settings expands the current version inline and links to the [full online changelog](https://a7b9dc0cd0da80587.app.workbuddy.host/changelog.html?sharecode=I67DJCFW6E).
 
-- Current version: **v2.5.2** (2026-12-23)
+- Current version: **v2.5.3** (2026-12-23)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training (place balls freely, no opponent, no scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -88,8 +88,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v2.5.2.apk` | Android installer, ~10.9 MB, Android 5.0+ |
-| `release-v2.5.2.zip` | Full release bundle: APK + frontend source + build output + release notes, ~25.5 MB |
+| `billiards-cn-v2.5.3.apk` | Android installer, ~10.9 MB, Android 5.0+ |
+| `release-v2.5.3.zip` | Full release bundle: APK + frontend source + build output + release notes, ~25.5 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -241,8 +241,9 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
 **Android Wrapper** — Native Android WebView shell that declares only `INTERNET` (LAN play and optional content update) and `REQUEST_INSTALL_PACKAGES` (in-app installation of a newer APK). LAN play listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server.
 
-**Cue-ball panel, broadcast-bar swipe & quality/security hardening (v2.2.0 – v2.5.2)**
+**Cue-ball panel, broadcast-bar swipe & quality/security hardening (v2.2.0 – v2.5.3)**
 
+- **Full-bleed home screen & paused replay clip seek (v2.5.3)**: the main menu may now extend into the display cutout on short edges, removing the black bands on landscape screens while the brand and theme buttons avoid the notch via safe-area insets; in-game layout keeps its original cutout avoidance so the notch never covers the table or HUD. In replay, clicking a clip while paused only seeks to that shot's first frame and stays paused; clicking while playing still plays the clip after a short pause. This release includes a native shell fix, so `minShell` is raised to v2.5.3 and a new APK must be installed in-app.
 - **Home-page animation synced with opponent (v2.5.2)**: switching opponents now immediately replays the staggered ball-entry animation on the home-page table preview and updates the opponent label in the dock; only the animation restarts (the SVG is not rebuilt), so the earlier switching lag does not return. A real-browser startup smoke gate was also added to the release pipeline to catch `[boot]` failures and blank screens.
 - **Fixed startup rendering failure (v2.5.1)**: moved the `bootLod` declaration before the `initialise()` call to eliminate the temporal-dead-zone error that aborted startup; browser verification confirms the table and balls render normally with zero console errors.
 

@@ -93,6 +93,8 @@ public class MainActivity extends Activity {
             WindowManager.LayoutParams.FLAG_FULLSCREEN
         );
         applyImmersive();
+        // v2.5.3：初始即为首页，允许绘制到刘海/挖孔短边铺满整屏
+        applyCutoutMode(true);
 
         try {
         // v1.23.46：用自定义 WebView 掐掉原生长按菜单（图片识别/Lens/复制）。
@@ -240,6 +242,8 @@ public class MainActivity extends Activity {
              */
             @Override
             public void onPageFinished(WebView view, String url) {
+                // v2.5.3：首页铺满刘海短边，游戏内恢复避让（防刘海遮挡球台/HUD）
+                applyCutoutMode(url != null && url.contains("menu.html"));
                 // v1.8.4：回到主菜单就清空 WebView 历史。
                 //
                 // 病根（用户报「退出主菜单后，系统返回键又回到游戏」）：
@@ -428,6 +432,25 @@ public class MainActivity extends Activity {
                 | SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                 | SYSTEM_UI_FLAG_LAYOUT_STABLE
         );
+    }
+
+    /**
+     * v2.5.3：首页铺满刘海屏，游戏内保持默认避让。
+     *
+     * Android 刘海/挖孔屏在横屏下默认 LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER，
+     * WebView 窗口会被系统压进安全区，首页左右各留一条黑边（用户报「首页未铺满屏幕」）。
+     * 仅 menu.html 切到 SHORT_EDGES 让背景延伸到短边刘海区；游戏内（play.html）
+     * 仍用 NEVER，避免刘海遮挡球台与 HUD。页面侧由 CSS safe-area-inset 避让按钮。
+     */
+    private void applyCutoutMode(boolean fullBleed) {
+        if (android.os.Build.VERSION.SDK_INT < 27) return;
+        try {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = fullBleed
+                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
+            getWindow().setAttributes(lp);
+        } catch (Throwable ignored) {}
     }
 
     /** v2.0.37：文件选择结束后恢复游戏横屏（sensorLandscape） */

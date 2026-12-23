@@ -1141,12 +1141,18 @@ export class Replay extends ControllerBase {
     const shot = timeline?.shots[idx]
     if (!shot || !this.player) return
     this.cancelDelay()
+    // v2.5.3：seekFrame 会把 paused 置 true，所以必须在 seek 之前记下原始暂停状态。
+    // 原本就处于暂停时，点击片段只定位到该杆首帧并定格，不自动起播；
+    // 原本正在播放时才沿用 v2.3.10 的「定格 320ms 后播放该片段」。
+    const wasPaused = this.player.paused
     // v2.3.10：点击片段后不要立刻起播（原实现同一事件里直接 playClip，画面
     // 瞬间跳走并开始运动，太快看不清）。先定位定格在该杆首帧，停顿片刻后
     // 再开始播放；期间再次点击其它片段会取消上一次定时器并重新计时。
     this.clipActiveIndex = idx
     this.syncClipItemClasses()
     this.player.seekFrame(shot.startFrame)
+    this.syncPauseBtn()
+    if (wasPaused) return
     this.clipStartTimer = setTimeout(() => {
       this.clipStartTimer = undefined
       const tl = this.timeline
