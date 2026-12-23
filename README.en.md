@@ -162,7 +162,6 @@ The in-game "Settings → How to Play" mirrors this section, so you can check it
 |---|---|
 | **Scoreboard** | The two cards at the top show each player's frame score, remaining balls and series progress — the running total any time |
 | **Timer** | Clock icon on the scoreboard; time elapsed this frame |
-| **Chat** | In online matches, the chat area at the bottom shows both players' messages |
 | **Concede frame** | Available from the menu; confirm to lose the current frame |
 
 ### 6. Post-game · replay controls

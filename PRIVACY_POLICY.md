@@ -1,11 +1,11 @@
-# 隐私政策
+# taiqiu_offline 隐私政策
 
-**适用产品**：奥特曼的台球 · 中文离线版（Android APK 与网页版 `billiards-cn/dist`）
+**适用项目**：`taiqiu_offline`（Android APK 与网页版 `billiards-cn/dist`）
 **对应版本**：v2.4.10
 **生效日期**：2026 年 12 月 23 日
 **源码仓库**：[huang336-cc/taiqiu_offline](https://github.com/huang336-cc/taiqiu_offline)
 
-本应用是一款**单机优先、离线可玩**的台球游戏。我们不收集个人信息，不上传对局或设备数据，不设账号体系，也不接入任何广告或统计 SDK。本政策逐项说明应用实际申请的权限、可能发生的网络访问，以及数据保存在设备本地的方式，均可对照[开源源码](https://github.com/huang336-cc/taiqiu_offline)核查。
+`taiqiu_offline` 是一款**单机优先、离线可玩**的台球游戏。我们不收集个人信息，不上传对局或设备数据，不设账号体系，也不接入任何广告或统计 SDK。本政策逐项说明应用实际申请的权限、可能发生的网络访问，以及数据保存在设备本地的方式，均可对照[开源源码](https://github.com/huang336-cc/taiqiu_offline)核查。
 
 ---
 
