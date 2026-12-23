@@ -10,12 +10,13 @@ import { readReplayHandoff } from "./utils/replay-store"
 
 customElements.define("angle-input", AngleInput)
 
+/** 启动时的画质档位：浮层下发不同档位时才触发即时套用（见 setupOverlayControls）。 */
+// 必须声明在 initialise() 调用之前，否则进入 async 函数即访问会触发 TDZ ReferenceError。
+let bootLod = 3
+
 initialise().catch((err) => {
   console.error("[boot] 初始化失败", err)
 })
-
-/** 启动时的画质档位：浮层下发不同档位时才触发即时套用（见 setupOverlayControls）。 */
-let bootLod = 3
 
 async function initialise() {
   console.log("奥特曼的台球 离线版", VERSION)

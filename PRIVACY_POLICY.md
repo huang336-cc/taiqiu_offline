@@ -1,7 +1,7 @@
 # taiqiu_offline 隐私政策
 
 **适用项目**：`taiqiu_offline`（Android APK 与网页版 `billiards-cn/dist`）
-**对应版本**：v2.5.0
+**对应版本**：v2.5.1
 **生效日期**：2026 年 12 月 23 日
 **源码仓库**：[huang336-cc/taiqiu_offline](https://github.com/huang336-cc/taiqiu_offline)
 
