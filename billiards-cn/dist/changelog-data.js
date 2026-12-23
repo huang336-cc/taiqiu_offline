@@ -1,1 +1,1 @@
-window.__CHANGELOG_HTML = "<div class=\"setting-group\"><h3>v2.5.1 · 2026-12-23 22:23:58</h3><ul class=\"about-text dim\">\n  <li><b>修复启动渲染失败</b>：将 bootLod 声明移到 initialise 调用之前，消除暂时性死区引用错误</li>\n</ul></div>";
+window.__CHANGELOG_HTML = "<div class=\"setting-group\"><h3>v2.5.2 · 2026-12-23 23:31:17</h3><ul class=\"about-text dim\">\n  <li><b>首页左侧动画与对手选择同步</b>：切换对手时立即重播球台球子入场动画并同步底部对手文案；只重启动画不重建 SVG，保留错峰节奏且不引入切换卡顿</li>\n</ul></div>";

@@ -305,6 +305,25 @@
     })
   }
 
+  // v2.5.2：切换对手时重播左侧球台的 ballIn 入场动画，让左侧视觉与选择同步。
+  // 不重建整张 SVG（v1.23.15 前重建整张会带来明显卡顿），只统一暂停一次动画、
+  // 做一次强制重排再恢复，16 个球共用同一次布局刷新。
+  function replayHeroBalls() {
+    var art = $("heroArt")
+    if (!art) return
+    var balls = art.querySelectorAll(".pv-hb.pv-re-rack")
+    if (!balls.length) return
+    // animation 简写会清掉内联 animation-delay，必须先存完整 style 再原样恢复，
+    // 保留 15 个球依次错峰 ballIn 的原有节奏。
+    var styles = []
+    Array.prototype.forEach.call(balls, function (el) {
+      styles.push(el.getAttribute("style") || "")
+      el.style.animation = "none"
+    })
+    void art.getBoundingClientRect()
+    Array.prototype.forEach.call(balls, function (el, i) { el.setAttribute("style", styles[i]) })
+  }
+
   function init() {
     paintModeBalls()
     renderHero()
@@ -315,15 +334,29 @@
     // v1.23.15：球桌视觉的签名与文案的签名分离。
     //  - 球桌 SVG 只在玩法/场景/球杆变化时重建（这些才改变几何或场景色）；
     //  - 界面主题变化不再重建球桌——台呢/库边已走 CSS 变量，实时生效；
-    //  - 对手变化不影响球桌视觉，只更新文案。
-    // 这样切主题/换对手时，16 个球不再重播 ballIn 动画、不再触发布局风暴。
-    var lastArtSig = "", lastTextSig = ""
+    //  - v2.5.2：对手变化重播入场动画（不重建 SVG）+ 立即更新文案，避免只更新文字的割裂感。
+    var s0 = readSettings()
+    var sig = {
+      art: [s0.lastRule, s0.scene, s0.cue].join("|"),
+      text: [s0.lastRule, s0.lastOpponent].join("|"),
+      opp: s0.lastOpponent || "solo",
+    }
+    // menu-cn.js 选中对手后立即调用，无需等 250ms 轮询；同步刷新签名防重复重播
+    window.__menuSyncHeroForOpponent = function () {
+      var s = readSettings()
+      sig.text = [s.lastRule, s.lastOpponent].join("|")
+      sig.opp = s.lastOpponent || "solo"
+      updateHeroText()
+      replayHeroBalls()
+    }
     function refresh() {
       var s = readSettings()
       var artSig = [s.lastRule, s.scene, s.cue].join("|")
       var textSig = [s.lastRule, s.lastOpponent].join("|")
-      if (artSig !== lastArtSig) { lastArtSig = artSig; renderHero() }
-      if (textSig !== lastTextSig) { lastTextSig = textSig; updateHeroText() }
+      var oppSig = s.lastOpponent || "solo"
+      if (artSig !== sig.art) { sig.art = artSig; renderHero() }
+      if (textSig !== sig.text) { sig.text = textSig; updateHeroText() }
+      if (oppSig !== sig.opp) { sig.opp = oppSig; replayHeroBalls() }
     }
     setInterval(refresh, 250)
 

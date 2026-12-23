@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#下载)
 [![Permissions](https://img.shields.io/badge/权限-INTERNET%20%2B%20安装更新包-brightgreen.svg)](#隐私)
-[![Version](https://img.shields.io/badge/version-v2.5.1-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v2.5.2-blue.svg)](../../releases/latest)
 
 一个全中文、无广告的安卓台球游戏。基于 three.js 的真实物理引擎，内置本地 AI 对手，单机完全离线可玩；可选**局域网对战**（同 WiFi 直连），仅申请 `INTERNET` 与 `REQUEST_INSTALL_PACKAGES`（安装 APK 更新包，安装时自动授予、非运行时权限）两个权限。内置**对局回放模式**：逐杆片段列表、进度条进球点吸附、录像导入导出。单机游玩不发起任何网络请求，唯一的外联是可在设置里关闭的增量更新检查（RSA 签名 + SHA-256 校验的差量包）。设置页可就地展开当前版本变更，一键跳转[在线完整变更履历](https://a7b9dc0cd0da80587.app.workbuddy.host/changelog.html?sharecode=I67DJCFW6E)。
 
-- 当前版本：**v2.5.1**（2026-12-23）
+- 当前版本：**v2.5.2**（2026-12-23）
 - 玩法：八球（中式黑 8）、九球、斯诺克、自由训练（任意摆球练球，无对手、不计分）、练习
 - 电脑对手：稳健 / 激进 / 专业 三档，全部本地计算
 
@@ -88,8 +88,8 @@
 
 | 附件 | 用途 |
 |---|---|
-| `billiards-cn-v2.5.1.apk` | 安卓安装包，约 10.9 MB，Android 5.0+ |
-| `release-v2.5.1.zip` | 完整发布包：APK + 前端源码 + 构建产物 + 发布说明，约 25.5 MB |
+| `billiards-cn-v2.5.2.apk` | 安卓安装包，约 10.9 MB，Android 5.0+ |
+| `release-v2.5.2.zip` | 完整发布包：APK + 前端源码 + 构建产物 + 发布说明，约 25.5 MB |
 
 安装说明与常见问题见 [`docs/安装与使用说明.md`](docs/安装与使用说明.md)。
 
@@ -241,8 +241,9 @@ v1.3.65 起重新加入**局域网对战**，但仅限同一局域网/直连，�
 
 **安卓封装** — Android WebView 原生外壳，仅声明 `INTERNET`（局域网对战与可选更新）与 `REQUEST_INSTALL_PACKAGES`（应用内安装新版 APK）两个权限；局域网对战为进程内监听 TCP 端口并连接对方手机，纯本机直连，不向任何外部服务器发起请求。
 
-**白球面板、转播条滑窗与质量/安全加固（v2.2.0 ~ v2.5.1）**
+**白球面板、转播条滑窗与质量/安全加固（v2.2.0 ~ v2.5.2）**
 
+- **首页左侧动画与对手同步（v2.5.2）**：切换对手时立即重播首页球台球子的错峰入场动画，并同步底部对手文案；仅重启动画而不重建 SVG，避免旧版切对手卡顿。发布流程另新增真实浏览器启动冒烟门禁，拦截 `[boot] 初始化失败` 与黑屏事故。
 - **修复启动渲染失败（v2.5.1）**：将 `bootLod` 声明移至 `initialise()` 调用之前，消除暂时性死区导致的启动中断；浏览器实测球台与球体渲染正常、控制台零报错。
 
 - **渲染与物理优化（v2.5.0）**：物理步进改用子步余量累加器，球速模拟不再随 60/90/144Hz 刷新率漂移；低画质档关闭 MSAA、动态分辨率回升，各向异性与阴影按档位联动并支持浮层切换即时套用；相机插值、粒子活跃度与布景就绪纳入空闲渲染判定，静止时及时停渲染。

@@ -1335,6 +1335,7 @@
         b.classList.toggle("active", b.getAttribute("data-opponent") === "solo")
       })
       updateLanPanel()
+      if (window.__menuSyncHeroForOpponent) window.__menuSyncHeroForOpponent()
     }
   }
 
@@ -1351,6 +1352,8 @@
     settings.lastOpponent = op
     saveSettings(settings)
     updateLanPanel()
+    // v2.5.2：左侧首页球台动画与对手同步（重播入场动画，不重建 SVG）
+    if (window.__menuSyncHeroForOpponent) window.__menuSyncHeroForOpponent()
   }
   // v1.16.0：暴露给首页新 UI 的独立「局域网对战」入口
   window.__menuSelectOpponent = selectOpponent
