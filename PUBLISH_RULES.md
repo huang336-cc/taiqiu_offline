@@ -370,6 +370,14 @@ python3 /root/.codebuddy/skills/taiqiu-release/scripts/verify-release-zip.py \
   --since=1.14.0`；近期版本出现裸 `<p>` / 嵌套 `<p>` / 空 `<ul>` 一律 exit 1 **禁止发布**。
   手动改过履历文件后，发布前必须手动跑一次该校验。历史坏条目用 `fix-changelog.js --version=X --auto` 修。
 
+- **启动冒烟门禁（v2.5.1 渲染失败事故后新增）**：`tsc` / `lint` / `jest` / `harness`
+  都是静态或单模块检查，不跑入口执行顺序，拦不住 `src/index.ts` 中变量声明晚于
+  `initialise()` 调用的 TDZ `ReferenceError`（v2.5.0 线上只剩静态 HUD 与纯色底）。
+  `publish.sh` 已在构建后插入
+  `node tools/publish/smoke-boot.js --dist=dist`：用真实 Chrome（SwiftShader）打开
+  本地 `play.html`，断言无 `[boot] 初始化失败` / `pageerror` / `console error`、
+  `canvas` 尺寸 > 0、`__bc.container.view.renderer` 与球数据就绪、canvas 截图非纯色，
+  任一失败即 exit 1 **禁止发布**。手动改过入口或渲染代码后，发布前必须手动跑一次。
 
 - **发布页结构强制门禁（v1.18.18 黑屏事故后新增）**：`dist/index.html` 里 `.wrap` 之外的
   多余 `</div>` 会让浏览器提前闭合 `.wrap`，后面几十张更新要点卡片被提到 `body` 下；`body`
