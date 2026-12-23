@@ -1,6 +1,7 @@
-# 奥特曼的台球 · 发布约束（Publish Rules）
+# taiqiu_offline · 发布约束（Publish Rules）
 
 > 本文件为每次「改完代码 + 构建 APK + 发布」的**强制检查清单**。
+> 自包含技能与一键操作步骤见 [PUBLISHING.md](PUBLISHING.md)：发布、履历、GitHub 三套技能及全部检查门禁均随仓库 `.codebuddy/skills/` 分发。
 > 任何一次发布都必须先满足下方全部条目，否则视为发布不完整（尤其是版本号遗漏迭代）。
 
 ---

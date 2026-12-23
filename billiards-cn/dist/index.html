@@ -197,36 +197,36 @@
       <div class="brand">
         <img class="logo" src="assets/icon-192.png" alt="奥特曼的台球" />
         <h1>奥特曼的台球</h1>
-        <div class="ver">v2.5.3 · 2026-12-23 23:53:30</div>
+        <div class="ver">v2.5.4 · 2026-12-24 00:12:49</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v2.5.3.apk" download
-           data-file="billiards-cn-v2.5.3.apk">
+        <a class="dl" href="billiards-cn-v2.5.4.apk" download
+           data-file="billiards-cn-v2.5.4.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v2.5.3.apk · 约 10.9 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v2.5.4.apk · 约 10.9 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v2.5.3.zip" download
-           data-file="release-v2.5.3.zip">
+        <a class="dl" href="release-v2.5.4.zip" download
+           data-file="release-v2.5.4.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v2.5.3.zip · 约 25.5 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v2.5.4.zip · 约 25.5 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v2.5.3.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v2.5.3.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v2.5.4.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v2.5.4.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
@@ -241,6 +241,16 @@
             <div class="qr-s">手机扫码即可试玩或下载；分享时直接发送这张二维码图片，避免聊天软件截断链接查询串。</div>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>v2.5.4 更新要点</h2>
+        <span class="ver-time">2026-12-24 00:11:31</span>
+        <ul class="log">
+          <li><b>修复 8 球专业 AI 终局空转</b>：对手已清完花色球时禁止贴球防守与难度转防，改为主动进攻；无直接可进球时新增推进杆，经克隆台物理自验把己方球朝最近袋口推近，不再无意义轻碰。</li>
+          <li><b>新增终局 AI 回归探针</b>：把用户实录的三个残局固化进 harness 回归套件，防止同类防守空转复发。</li>
+          <li><b>发布与检查流程自包含入仓</b>：taiqiu-release、changelog-builder、taiqiu-github 三套技能连同启动冒烟、履历格式、清单一致性门禁随仓库分发，任意 agent 克隆后无需私有路径即可发布；新增 PUBLISHING.md 指南。</li>
+        </ul>
       </div>
 
       <div class="card">

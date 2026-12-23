@@ -10,6 +10,7 @@
  *   botcheck.ts      专业 AI 进球/犯规/摔袋统计（24 局）
  *   kickaudit.ts     专业 AI 解球首撞合法率与力度（6 局）
  *   foulaudit.ts     专业 AI 犯规归因统计（10 局）
+ *   proendgame.ts    8 球专业 AI 终局不得防守空转（用户实录 3 局面）
  *
  * 用法：
  *   npm run harness            # 跑回归套件
@@ -31,6 +32,7 @@ const SUITE = [
   { name: "botcheck.ts", args: ["24"] },
   { name: "kickaudit.ts", args: ["6"] },
   { name: "foulaudit.ts", args: ["10"] },
+  { name: "proendgame.ts", args: [] },
 ]
 
 const argv = process.argv.slice(2)

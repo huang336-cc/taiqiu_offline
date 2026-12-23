@@ -584,6 +584,13 @@ export class Professional extends TheFarJaw {
       // ③ 破堆：球挤在一起、连桥都找不着时的解法。
       const breakout = this.tryBreakout(context, calculator, dctx, balls)
       if (breakout) return breakout
+      // v2.5.4：对手已无球时必须自己清台，防守无意义。
+      // 没有直接可进球时打「推进杆」：把己方球朝最近袋口推近，
+      // 制造下一杆有角度的进攻机会，而不是贴球轻推空转。
+      if (dctx.opponentBalls.length === 0) {
+        const promote = this.tryPromoteTowardPocket(context, calculator, dctx)
+        if (promote) return promote
+      }
       return this.defend(context, calculator, dctx)
     }
 
@@ -629,8 +636,11 @@ export class Professional extends TheFarJaw {
     // v1.3.91 ②：进攻可行性评估。
     // 难度超阈值 → 放弃进攻转防守（不自不量力地搏球送机会）。
     // 同时若对手威胁过大（threat > 0.45）且本杆本身也不轻松，同样优先防守。
-    const tooHard = best.difficulty > threshold
-    const respectOpponent = threat > 0.45 && best.difficulty > threshold - 0.12
+    // v2.5.4：对手已无球时不存在「防不住被对手清台」的风险，
+    // 任何防守都是白送一杆，此时必须搏进攻（或退推进杆）而不是转防守。
+    const mustAttack = dctx.opponentBalls.length === 0
+    const tooHard = !mustAttack && best.difficulty > threshold
+    const respectOpponent = !mustAttack && threat > 0.45 && best.difficulty > threshold - 0.12
     if (tooHard || respectOpponent) {
       const defense = this.defend(context, calculator, dctx)
       // 防守有解就用防守；实在无解（全局被锁死）才硬着头皮打原计划
@@ -882,6 +892,11 @@ export class Professional extends TheFarJaw {
         // 绝不会空杆或误撞（v1.3.75 的本意，现在有了物理背书）
         finalHit = directHit
       } else {
+        // v2.5.4：终局必须自己清台，物理验证不过就改打推进杆，绝不防守空转
+        if (mustAttack) {
+          const promote = this.tryPromoteTowardPocket(context, calculator, dctx)
+          if (promote) return promote
+        }
         return this.fallbackDefense(context, calculator, dctx, cue, balls)
       }
     }
@@ -1041,10 +1056,118 @@ export class Professional extends TheFarJaw {
     cue: Ball,
     balls: Ball[]
   ): GameEvent[] {
+    // v2.5.4：对手无球时防守无意义，优先用推进杆把球送向袋口
+    if (dctx.opponentBalls.length === 0) {
+      const promote = this.tryPromoteTowardPocket(context, calculator, dctx)
+      if (promote) return promote
+      return this.safetyOrFallback(context, calculator, cue, balls)
+    }
     const defense = this.defend(context, calculator, dctx)
     if (defense.length > 0) return defense
     this.lastShotPath = "fbDef->safety"
     return this.safetyOrFallback(context, calculator, cue, balls)
+  }
+
+  /**
+   * v2.5.4：推进杆 —— 没有直接可进球时的主动做球。
+   *
+   * 旧逻辑在「strict 候选为空 / 难度超阈值」时一律转防守；当对手已经清完
+   * 花色球（只剩黑8）时防守毫无意义，贴球轻推只是把局面空转一轮送给对手。
+   * 这里改为把己方球沿「球→最近袋口」方向厚实推近，要求：
+   *   · 克隆台物理首撞必须是该目标球（不犯规、不空杆）；
+   *   · 母球不摔袋；
+   *   · 目标球相对推进前显著靠近袋口（或直接落袋）。
+   * 全部候选在克隆台试打后取收益最高的一杆，仍无解才退回兜底。
+   */
+  private tryPromoteTowardPocket(
+    context: BotShotContext,
+    calculator: AimCalculator,
+    dctx: DecisionContext
+  ): GameEvent[] | null {
+    const cue = dctx.cue
+    const pockets = calculator.pockets
+    const budget = errorBudget(dctx, 0.35, "touch", false)
+    let best: { gain: number; events: GameEvent[] } | null = null
+
+    for (const ball of dctx.targets) {
+      let pocket = pockets[0]
+      let d0 = Infinity
+      for (const p of pockets) {
+        const d = ball.pos.distanceTo(p)
+        if (d < d0) { d0 = d; pocket = p }
+      }
+      const toPocket = pocket.clone().sub(ball.pos).normalize()
+      const fromCue = cue.pos.clone().sub(ball.pos).normalize()
+      for (const bias of [0.35, 0.65]) {
+        // 厚撞球心并朝袋口侧微偏，避免薄擦把球推离袋口
+        const aimPoint = ball.pos.clone()
+          .addScaledVector(fromCue, 2.02 * R)
+          .addScaledVector(toPocket, bias * R)
+        for (const basePower of [1.4, 2.4]) {
+          const shot = this.legalShot(
+            dctx,
+            (p) => calculator.generateShot(
+              context.table, budget.aimNoise, p, aimPoint, new Vector3(0, -0.1, 0)
+            ),
+            basePower
+          )
+          const aj = (shot.hit.tablejson as { aim?: unknown } | undefined)?.aim
+          if (!aj) continue
+          const aim = AimEvent.fromJson(aj as any)
+          const probe = this.probePromotion(context, aim, ball.label ?? null, pockets)
+          if (!probe || probe.scratch || probe.first !== ball.label) continue
+          const gain = probe.potted ? d0 + 1 : d0 - probe.distAfter
+          if (gain > 0.08 && (!best || gain > best.gain)) {
+            best = { gain, events: [aim, shot.hit] }
+          }
+        }
+      }
+    }
+    if (best) this.lastShotPath = "promote"
+    return best ? best.events : null
+  }
+
+  /** 克隆台试打一杆，返回首撞标签、白球是否摔袋、目标球距袋与是否落袋 */
+  private probePromotion(
+    context: BotShotContext,
+    aim: AimEvent,
+    label: number | null,
+    pockets: Vector3[]
+  ): { first: number | null; scratch: boolean; potted: boolean; distAfter: number } | null {
+    try {
+      const clones = context.table.balls
+        .filter((b: Ball) => b.onTable())
+        .map((b: Ball) => {
+          const nb = new Ball(b.pos.clone(), undefined, b.label)
+          nb.setStationary()
+          return nb
+        })
+      const probe = new Table(clones)
+      probe.cue = new Cue()
+      probe.cueball = clones[0]
+      probe.cue!.aim = aim
+      probe.cue!.hit(probe.cueball)
+      let guard = 0
+      while (!probe.allStationary() && guard++ < 200000) {
+        probe.advance(0.001953125)
+      }
+      const collisions = probe.outcome.filter(
+        (o) => o.type === OutcomeType.Collision &&
+          (o.ballA === probe.cueball || o.ballB === probe.cueball)
+      )
+      const firstOther = collisions.length === 0 ? null
+        : (collisions[0].ballA === probe.cueball ? collisions[0].ballB : collisions[0].ballA)
+      const target = clones.find((b) => b.label === label)
+      const scratch = !clones[0].onTable()
+      if (!target || !target.onTable()) {
+        return { first: firstOther?.label ?? null, scratch, potted: true, distAfter: 0 }
+      }
+      let distAfter = Infinity
+      for (const p of pockets) distAfter = Math.min(distAfter, target.pos.distanceTo(p))
+      return { first: firstOther?.label ?? null, scratch, potted: false, distAfter }
+    } catch {
+      return null
+    }
   }
 
   /**

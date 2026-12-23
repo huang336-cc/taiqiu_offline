@@ -211,6 +211,11 @@ export function buildDefensePlans(
     getAimPoint: (a: Vector3, b: Vector3) => Vector3
   }
 ): DefensePlan[] {
+  // v2.5.4：对手已无花色球（只剩黑8）时，防守在规则上没有意义 ——
+  // 藏母球不会降低对手威胁（他本来就没有可打的球），而下方
+  // `viable.slice(0, 1)` 仍会强行返回一个 touch 方案，导致 AI 在
+  // 「必须自己清台」的终局反复贴球轻推、把局面白白让给对手。
+  if (dctx.opponentBalls.length === 0) return []
   const plans: DefensePlan[] = []
   const allBalls = dctx.allBalls
   // v1.3.91：以「当前局面下对手的威胁」为基线，方案只有在**确实把威胁
