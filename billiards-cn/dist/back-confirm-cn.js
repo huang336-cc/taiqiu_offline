@@ -298,7 +298,7 @@
       // —— 真机实测（录屏逐帧 + CPU 6x 降速）这段长达 3.5 秒且画面完全静止，
       // 玩家感知为「点了没反应、卡死几秒」。这里立即铺一层全屏「加载中…」遮罩，
       // 把无反馈的静默期变成明确的加载状态（与进入游戏时的加载页同款观感）。
-      var ld = null
+      var ld
       try {
         ld = document.createElement("div")
         ld.setAttribute("id", "bc-exit-loading")

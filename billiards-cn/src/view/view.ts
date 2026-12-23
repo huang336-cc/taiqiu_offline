@@ -6,11 +6,6 @@ import {
   AmbientLight,
   Color,
   Group,
-  Mesh,
-  MeshBasicMaterial,
-  CircleGeometry,
-  TextureLoader,
-  DoubleSide,
   DirectionalLight,
   HemisphereLight,
   SpotLight,
@@ -29,11 +24,9 @@ import { LineData } from "../events/chatevent"
 import { AimEvent } from "../events/aimevent"
 import { Table } from "../model/table"
 import { Session } from "../network/client/session"
-import { Grid } from "./grid"
 import { renderer, ensureWebRenderer, refreshPixelRatio } from "../utils/webgl"
 import { getBilliardHallEnvironment, getOutdoorSkyEnvironment } from "./environmentmap"
 import { Assets } from "./assets"
-import { Snooker } from "../controller/rules/snooker"
 import { Settings, getEnvScene } from "../utils/settings"
 import {
   getEnvSpec,
@@ -281,7 +274,6 @@ export class View {
   /** 室内场景的顶棚分组（无室内环境时为 null），按相机高度逐帧显隐 */
   private ceiling: Object3D | null = null
   /** item 6：库边木块上的奥特曼 LOGO 圆盘（一次性创建，复用） */
-  private cushionLogos: Group | null = null
 
   // Reuse objects to reduce garbage collection pressure in high-frequency rendering
   private readonly frustum = new Frustum()
@@ -727,162 +719,6 @@ export class View {
     // 初始应用环境场景
     this.applyScene(Settings.get().scene)
   }
-
-  /**
-   * item 6：库边品牌 LOGO
-   *
-   * 在四条长边的中部和两条短边的中部各放置一枚奥特曼 LOGO 圆盘，
-   * 浮在台呢上方的库边木条表面上，从俯视与瞄准两种镜头下都能看到。
-   *
-   * LOGO 直接加到主 scene（不挂到 table 子树），使用 TableGeometry 提供的
-   * 物理坐标；高度根据场景中所有可见 mesh 的实际渲染高度自适应，
-   * 与 GLTF 模型的内部缩放/拉伸规则完全解耦。
-   */
-  private applyCushionLogos() {
-    if (this.cushionLogos) return
-    const X = TableGeometry.X
-    const Y = TableGeometry.Y
-    // 圆盘直径：约为库边宽度（≈ 2R）的 72%
-    const radius = (2 * 0.03275 * 0.72) / 2
-
-    const group = new Group()
-    group.name = "CushionLogos"
-    // 位置（以物理坐标轴为准，X 沿长边，Y 沿短边）：
-    //   长边（y=±Y）上各放 2 枚，左右对称
-    //   短边（x=±X）上各放 1 枚，位于中段
-    const xOff = X * 0.62
-    const placements: Array<{ pos: [number, number]; rotZ: number }> = [
-      // 上长边
-      { pos: [xOff, Y], rotZ: 0 },
-      { pos: [-xOff, Y], rotZ: 0 },
-      // 下长边
-      { pos: [xOff, -Y], rotZ: 0 },
-      { pos: [-xOff, -Y], rotZ: 0 },
-      // 左右短边
-      { pos: [X, 0], rotZ: Math.PI / 2 },
-      { pos: [-X, 0], rotZ: Math.PI / 2 },
-    ]
-    for (const p of placements) {
-      const m = new Mesh(
-        new CircleGeometry(radius, 36),
-        new MeshBasicMaterial({
-          color: 0xffffff,
-          transparent: true,
-          side: DoubleSide,
-          toneMapped: false,
-          fog: false,
-          depthWrite: false,
-        })
-      )
-      m.position.set(p.pos[0], p.pos[1], 0)
-      /* v1.2.8 #E5：LOGO 圆盘「水平平铺」在台呢上，而非「立」在台上。
-         本游戏为 Z-up（见 v1.1.6 注释），CircleGeometry 默认在 XY 平面、法线 +Z（即朝上），
-         圆盘天然贴合台面。原 rotation.x = -π/2 会把法线拧到 +Y（水平方向），
-         导致圆盘竖立在台面上、像一块立牌 —— 这正是用户反馈的「立在台球桌上」。
-         改为 0：圆盘法线回到 +Z，平躺于台呢，俯视/斜俯视下即「平铺」效果。
-         rotation.z = rotZ 仍用于在盘面内旋转短边 LOGO 的方向。 */
-      m.rotation.x = 0
-      m.rotation.z = p.rotZ
-      m.renderOrder = 5
-      m.userData.pendingLogo = true
-      group.add(m)
-    }
-
-    this.scene.add(group)
-    this.cushionLogos = group
-
-    // 异步加载 LOGO 贴图，加载完成后再贴上去
-    const onReady = () =>
-      this.liftLogosAboveCloth(group, this.assets.table)
-    new TextureLoader().load(
-      "assets/cushion-icon.png",
-      (tex) => {
-        // 三套兼容写法设置 sRGB：直接赋值 / 通过 SRGBColorSpace 常量
-        try {
-          ;(tex as any).colorSpace = "srgb"
-        } catch (e) {
-          /* 老版 three.js 不支持 colorSpace 字段，跳过 */
-        }
-        try {
-          ;(tex as any).colorSpace =
-            (window as any).THREE?.SRGBColorSpace ?? "srgb"
-        } catch (e) {
-          /* 旧版本无 SRGBColorSpace，跳过 */
-        }
-        group.traverse((o) => {
-          const mm = o as Mesh
-          if (!mm.isMesh) return
-          const mat = mm.material as MeshBasicMaterial
-          mat.map = tex
-          mat.color.set(0xffffff)
-          mat.needsUpdate = true
-          delete mm.userData.pendingLogo
-        })
-        onReady()
-      },
-      undefined,
-      () => {
-        // 加载失败：保留占位白圆盘，不影响其它游戏逻辑
-        group.traverse((o) => {
-          const mm = o as Mesh
-          if (!mm.isMesh) return
-          mm.userData.pendingLogo = false
-        })
-        onReady()
-      }
-    )
-  }
-
-  /**
-   * 把 LOGO 抬到主场景中所有可见 mesh 的世界空间最大 z 之上 ~0.0015 处。
-   * 这样无论 GLTF 模型被 scaleTableModel 怎样拉伸/缩放，LOGO 都会自然落在
-   * 台呢顶面之上，不会陷进几何里。
-   */
-  private liftLogosAboveCloth(group: Group, tableRoot: any) {
-    let maxWorldZ = -Infinity
-    tableRoot.updateMatrixWorld(true)
-    tableRoot.traverse((o: any) => {
-      if (!o.isMesh) return
-      const box = o.geometry?.boundingBox
-      if (!box) return
-      // mesh 的 world matrix 应用到 bounding box 的 8 个角，取最大 z
-      const m = o.matrixWorld
-      const corners = [
-        [box.min.x, box.min.y, box.min.z, 1],
-        [box.min.x, box.min.y, box.max.z, 1],
-        [box.min.x, box.max.y, box.min.z, 1],
-        [box.min.x, box.max.y, box.max.z, 1],
-        [box.max.x, box.min.y, box.min.z, 1],
-        [box.max.x, box.min.y, box.max.z, 1],
-        [box.max.x, box.max.y, box.min.z, 1],
-        [box.max.x, box.max.y, box.max.z, 1],
-      ]
-      for (const c of corners) {
-        const wx = m.elements[0] * c[0] + m.elements[4] * c[1] + m.elements[8] * c[2] + m.elements[12]
-        const wy = m.elements[1] * c[0] + m.elements[5] * c[1] + m.elements[9] * c[2] + m.elements[13]
-        const wz = m.elements[2] * c[0] + m.elements[6] * c[1] + m.elements[10] * c[2] + m.elements[14]
-        if (wz > maxWorldZ) maxWorldZ = wz
-      }
-    })
-    if (!isFinite(maxWorldZ)) return
-    // 库边通常比台呢顶面高 0.02（球桌物理尺寸），所以再往上抬一点点
-    const lift = maxWorldZ + 0.005
-    group.children.forEach((c) => {
-      const cm = c as Mesh
-      cm.position.set(cm.position.x, cm.position.y, lift)
-    })
-  }
-
-  /**
-   * item 6：库边品牌 LOGO
-   *
-   * 在四条长边的中部和两条短边的中部各放置一枚奥特曼 LOGO 圆盘，
-   * 浮在台呢上方的库边木条表面上，从俯视与瞄准两种镜头下都能看到。
-   *
-   * LOGO 位置基于 TableGeometry 提供的物理坐标（不受模型内部缩放影响），
-   * 高度则根据球桌实际 mesh 的 bounding box 抬到台呢顶面之上，
-   * 与 GLTF 模型缩放后尺寸自动适配。
-   */
 
   /** 应用环境场景（item 4 / Request D-v3）：3D 几何场景或立方体房间 + 环境光 + 兜底色 */
   /**

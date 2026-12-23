@@ -160,8 +160,6 @@ const BEND_SAMPLES: ReadonlyArray<readonly [number, number, number]> = [
 /** 落球口（盘正上方小环）中心：球从这里垂直落进集球盘 */
 const MOUTH_X = -1.353
 const MOUTH_Y = 0.04
-/** 落球口环顶高度（实测） */
-const MOUTH_TOP_Z = -0.409
 /** 弯道滑行速度：比长边略慢，让「顺着金线绕下来」看得清 */
 const V_BEND = 1.05
 /**

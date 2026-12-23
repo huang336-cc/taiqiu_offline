@@ -50,7 +50,6 @@ export class AimInputs {
   private readonly timeoutButton: TimeoutButton | undefined
   /** 电脑对战「回合时间限制」（秒）；0 = 无限制，不显示倒计时 */
   private turnTimerSeconds = 0
-  private sliderAnimId: number | null = null
 
   constructor(container) {
     this.container = container
@@ -233,7 +232,7 @@ export class AimInputs {
     const tr = trigger.getBoundingClientRect()
     // v2.4.3：面板直接贴视口最左侧（避让刘海安全区），不再以触发按钮为基准居中；
     // 这样窄面板靠左停靠，不再压住球桌区域。极窄屏仍兜底夹紧到视口内。
-    let left = 0
+    let left: number
     try {
       const probe = document.createElement("div")
       probe.style.cssText =
@@ -1055,20 +1054,6 @@ export class AimInputs {
    */
   animateSliderHit() {
     // v1.2.11 #F8：不再先清 0 再回弹，维持用户设定百分比
-  }
-
-  /**
-   * Sets the slider visual without changing the actual game power.
-   * Updates both the CSS variable and the input value for visual consistency.
-   */
-  private setSliderVisual(val: number) {
-    const percent = val * 100
-    this.cuePowerElement.value = val.toString()
-    // v1.1.29：--p 设在容器上，轨道填充与 8 球滑块共用同一进度
-    this.powerSliderContainerElement.style.setProperty("--p", percent + "%")
-    if (this.cuePowerPercentElement) {
-      this.cuePowerPercentElement.innerText = Math.round(percent) + "%"
-    }
   }
 
   mousewheel = (e) => {

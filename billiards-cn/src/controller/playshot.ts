@@ -37,7 +37,7 @@ export class PlayShot extends ControllerBase {
       }
     }
     // v2.1.7：回放导出需要本杆犯规判定（同样在 rules.update 改变状态前读）。
-    let shotFoul: string | null = null
+    let shotFoul: string | null
     try {
       shotFoul = this.container.rules.foulReason(outcome)
     } catch {

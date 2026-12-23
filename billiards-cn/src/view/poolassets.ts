@@ -43,6 +43,7 @@ import {
   Vector3,
 } from "three"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import { Settings, getTableSkin } from "../utils/settings"
 import { getClothNormalTexture } from "./tableskinfactory"
@@ -56,8 +57,57 @@ let cuePromise: Promise<Group> | null = null
 let roomPromise: Promise<Group> | null = null
 const ballTexCache = new Map<number, Texture>()
 
+/**
+ * v2.4.6：把量化属性（KHR_mesh_quantization 解出的 Int16/Uint16 normalized）
+ * 统一成 Float32 非归一化。
+ *
+ * 为什么必须做：压缩后的模型经 MeshoptDecoder 解码，position/normal/uv 可能
+ * 是归一化整型（如按材质合并时不同 mesh 混有 Float32 → mergeAttributes 报
+ * "BufferAttribute.array must be of consistent array types" 导致整组合并失败，
+ * 回退成逐件 draw call）。统一转 Float32 后 mergeGeometries 与后续逐顶点
+ * 颜色写入都拿到同一数组类型。getX/getY/getZ 已按 normalized 规则还原数值。
+ */
+function toFloat32Attribute(attr: BufferAttribute): BufferAttribute {
+  if (attr.array instanceof Float32Array && !attr.normalized) return attr
+  const n = attr.itemSize
+  const count = attr.count
+  const out = new Float32Array(count * n)
+  for (let i = 0; i < count; i++) {
+    out[i * n] = attr.getX(i)
+    if (n > 1) out[i * n + 1] = attr.getY(i)
+    if (n > 2) out[i * n + 2] = attr.getZ(i)
+    if (n > 3) out[i * n + 3] = attr.getW(i)
+  }
+  return new BufferAttribute(out, n)
+}
+
+function normalizeGeometryAttributes(scene: any): void {
+  scene?.traverse?.((o: any) => {
+    if (!o.isMesh || !o.geometry?.attributes) return
+    const g = o.geometry
+    for (const name of ["position", "normal", "uv"]) {
+      const a = g.attributes[name]
+      if (!a) continue
+      if (a instanceof BufferAttribute || typeof a.getX === "function") {
+        const f = toFloat32Attribute(a as BufferAttribute)
+        if (f !== a) g.setAttribute(name, f)
+      }
+    }
+  })
+}
+
 function loader(): GLTFLoader {
-  return new GLTFLoader()
+  const l = new GLTFLoader()
+  // v2.4.6：pool/*.glb 已用 gltf-transform meshopt 压缩（几何 25.6MB → 11.8MB）。
+  // EXT_meshopt_compression 必须挂解码器；GLTFLoader 内部会等待 ready 再解析。
+  l.setMeshoptDecoder(MeshoptDecoder)
+  const loadAsync = l.loadAsync.bind(l)
+  l.loadAsync = ((url: string, onProgress?: any) =>
+    loadAsync(url, onProgress).then((gltf: any) => {
+      normalizeGeometryAttributes(gltf.scene)
+      return gltf
+    })) as any
+  return l
 }
 
 /**

@@ -33,7 +33,7 @@ export let muS = 0.126 // Han sliding friction
  *
  * 取值 2.9：0.0141 × 2.9 = 0.0409 → 减速度 0.283 m/s² → 1 m/s 滚 1.77 m。
  */
-export let muRollFactor = 2.9
+export const muRollFactor = 2.9
 
 /**
  * v1.20.14：纯滚动减速度（m/s²）。`rollingFull` 的阻力矩与 AI 的力度反解

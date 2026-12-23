@@ -1,3 +1,138 @@
+# v2.4.10 发布说明
+
+## 在线完整变更履历页优化（A + B + D，内容一版不少）
+
+在线页 `<https://a7b9dc0cd0da80587.app.workbuddy.host/changelog.html?sharecode=I67DJCFW6E>` 此前把 451 组 / 464 版正文全部内联在一个 666KB 的 HTML 里，一次生成 8342 个 DOM 节点、页面高 32.7 万像素，低端手机打开与滑动偏慢。本版按选定方向 **A + B + D** 优化，完整 452 版（v2.4.10 ~ v1.0.4）一条不少，链接地址不变。
+
+**A. 原生渲染跳过**
+`.setting-group` 加 `content-visibility: auto; contain-intrinsic-size: auto 96px`，屏幕外分组由浏览器原生跳过布局与绘制；即使禁用 JS 也能作为兜底生效。
+
+**B. 数据分离 + 虚拟滚动挂载**
+在线页骨架由 681,817 B 压到 3,715 B，全量正文拆至 `dist/changelog-full.js`（`window.__FULL_CHANGELOG_HTML`）；新增 `dist/changelog-app.js` 按 `<div class="setting-group">` 分段，用「上占位 + 可见窗口 + 下占位」与实测高度前缀和只挂载视口附近 ±3 组，滚动用 `requestAnimationFrame` 节流并锚定视口，拖动滚条可直达 v1.0.4 不跳动。实测 DOM 从 **8342 → 65 个节点**、挂载 **451 → 10 组**，连续滚动每步稳定 33~34 ms。
+
+**D. 折叠详情 + 搜索定位**
+每版默认折叠为「版本号 + 一行小结」，点击就地展开完整条目；支持关键词搜索（版本号 / OTA / 球杆等）、`v2.x` / `v1.x` 筛选、全部展开/收起、回到顶部，以及 `#v2.4.7` 形式的版本号锚点直达并自动展开。
+
+**发布链路同步**
+`add-changelog.js` 每次发布继续把新版追加进 `changelog-full.js`；`verify-changelog.js` 与 `test/changelog-complete.test.js` 同步校验游戏内当前版、在线全量数据、在线轻量骨架与发布页卡片四处产物（新增 2 个文件纳入 OTA 清单，共 172 文件，实际差量约 1.74MB）。`tsc --noEmit`、`npm run lint`、`npm test`（4 套件 18 条）、`npm run harness`（5/5）及线上无头实测全部通过。
+
+**发布提示**
+本版未改动 Android 壳，`minShell` 沿用 2.4.6；已装 App 启动后自动差量更新，无需重装 APK。游戏内展开交互不变（仅当前版本），点底部按钮仍跳转上述在线完整履历页。
+
+---
+
+# v2.4.9 发布说明
+
+## 完整履历迁至在线页，游戏内改为就地展开当前版本
+
+按用户要求调整变更履历的承载方式与交互：**完整历史一版不少**，统一放在在线链接；游戏内只看当前版本，点开就地展开，不再打开新页面或弹窗。
+
+**一、在线完整变更履历**
+新增独立在线页 `dist/changelog.html`（`<https://a7b9dc0cd0da80587.app.workbuddy.host/changelog.html?sharecode=I67DJCFW6E>`），收录自 v1.0.4 起的全部 **451 组 / 464 个版本**，随站点发布并纳入 OTA 清单。`add-changelog.js` 每次发布继续把新版本追加到在线页的 `<!--ARCHIVE_BODY_START-->` 归档区，保证历史持续完整；`verify-changelog.js` 增加在线页组数、初版、首条版本与近期条目格式强校验。
+
+**二、游戏内只放当前版本 + 就地展开**
+`dist/changelog-data.js` 每版覆盖写入当前版本（685KB → 512B），不再随 OTA 下发全部历史。菜单删除独立屏 `#screen-changelog`；设置页点「变更履历」直接就地展开当前版本变更列表，按钮切换为「收起变更履历」，再次点击收起。展开区底部新增「查看在线完整变更履历」按钮，点击交给系统浏览器打开上述在线链接（沿用现有外链跳转与复制兜底逻辑），应用自身仍不发起任何网络请求。
+
+**三、验证结果**
+`tsc --noEmit`、`npm run lint`、`npm test`（4 套件 17 条）、`npm run harness`（5/5）、`verify-changelog.js` 三处产物校验全部通过；线上无头浏览器实测展开仅挂载 1 组 / 3 条 `<li>`（当前 v2.4.9），在线按钮跳转目标在线页实测 451 组、v2.4.9 ~ v1.0.4 完整可读、零 JS 报错。
+
+**发布提示**
+本版未改动 Android 壳，`minShell` 沿用 2.4.6；已装 App 启动后自动差量更新（约 2.01MB），无需重装 APK。
+
+---
+
+# v2.4.8 发布说明
+
+## 修复游戏内变更履历滑动卡顿（内容一版不少）
+
+v2.4.7 恢复了应用内全部完整履历（450 组 / 463 个版本，约 393KB HTML、1623 条 `<li>`），但 `menu-cn.js` 用一次 `innerHTML` 把全部版本挂载进 `#changelogBody`，生成数千个 DOM 节点，在 Android WebView 上首次打开与滑动明显卡顿。本版在**不裁剪任何版本、不缩减滚动条总长**的前提下改为虚拟滚动。
+
+**一、虚拟滚动挂载**
+`injectChangelog` 改为按 `<div class="setting-group">` 把完整履历拆成 450 段，使用「上占位 + 可见窗口 + 下占位」结构，仅渲染视口附近 ±3 组。DOM 节点数从 450 组 / 1623 条 `<li>` 降至 5~21 组 / 约 20~90 条 `<li>`（约 20 倍差距）；用「已实测高度 + 长度估算高度」的前缀和撑起完整滚动条，拖动滚条可直达 v1.0.4，滚动时用 `requestAnimationFrame` 节流，并在实测值替换估算值后校准 `scrollTop` 锚定视口（实测总高修正幅度 <2.1%）。切屏后按真实容器高度刷新窗口，英文模式对新挂载窗口补跑 `localize`。
+
+**二、历史归档 HTML 标签净化**
+排查发现归档原文有 5 处标签瑕疵：3 处 `<b>` 未闭合/多余闭合、1 个空壳 `<div class="setting-group">`、1 处多余 `</div>`，导致浏览器把 200 多个版本嵌套进单个 `<b>` 元素（单个节点高度达 137457px），既破坏布局也拖慢绘制。逐处补齐/去多余后，现 450 组全部标签配平、无深层嵌套。另有 3 个分组内部存在交叉嵌套标签，虚拟滚动通过给每段包一层 `.cl-item` 测量容器规避高度统计错位，原内容一字未改。
+
+**三、验证结果**
+`tsc --noEmit`、`eslint .`、`npm test`（4 套件 16 条）、`npm run harness`（5/5）、离线与线上无头浏览器实测全部通过：线上打开履历仅挂载 6 组 / 22 条 `<li>`，滚到底部可见 v1.0.4，450 组 / 463 版完整数据不变；`changelog-complete.test.js` 继续锁定履历完整性。
+
+**发布提示**
+本版未改动 Android 壳，`minShell` 沿用 2.4.6；已装 App 启动后自动差量更新（约 1.96MB），无需重装 APK。
+
+---
+
+# v2.4.7 发布说明
+
+## 修复七项 P2：履历完整保留、类型清零、版本同步与质量基建
+
+**一、应用内变更履历完整保留（撤销 v2.4.6 瘦身）**
+`dist/changelog-data.js` 从完整归档 `docs/changelog-full.html` 恢复全部 448 版（674KB，v1.0.4 ~ v2.4.6），本版追加后共 449 版；删除 `add-changelog.js` 中的「只留最近 20 版 + 写归档页」裁剪逻辑，后续发布持续完整保留。新增 jest 用例锁定历史组数、首条版本与近期列表格式，防止再次瘦身。
+
+**二、TypeScript 类型错误清零**
+`tsc --noEmit` 原有 53 处错误全部修复：补齐 `override`、修正 `ReplayTraceLayer.dispose()` 与 `DrillReplay` 构造、收紧 `menu.ts` / `trainingtoolbar.ts` 定时器类型、清理 `view.ts` / `drawing.ts` / `aiminputs.ts` 等死代码与未用导入。现 `tsc --noEmit` 与 `eslint .` 均零报错；`noImplicitAny=false` 与约 200 处显式 `any` 作为后续技术债记录，本轮不做高风险大面积改写。
+
+**三、版本同步漂移修复**
+新增 `tools/publish/sync-assets.js` 与 webpack 编译前插件，统一把 `dist/*.html` 中相对 `.js/.css` 的 `?v=` 写成当前版本（跳过外链、绝对 URL、data:、锚点与非脚本资源，保留 hash）；`play.html` 的 `index.js?v=2.1.6` 等旧参数不再滞留。重写 `scripts/bump-version.py`（相对路径、支持新版戳格式与 `--dry-run`），发布 `bump-version.sh` 同步 `package.json` 版本，现三处均为 2.4.7。
+
+**四、测试与 ESLint 基建补齐**
+接入 jest 30 + `@swc/jest` + jsdom，`npm test` 共 4 个套件 16 条用例（开球顺序、布局存档、履历完整性、资源缓存同步）全部通过；`npm run lint` 在 `tsc --noEmit` 之后执行 ESLint 10 扁平配置，覆盖源码 TS、发布工具、测试、dist 手工 JS（含 5318 行 `menu-cn.js`）与 HTML 内联脚本。顺带修掉 `help-cn.js` / `menu-cn.js` 9 处重复对象键、多处无用赋值与超精度常量。
+
+**五、回归探针转正**
+`tools/harness/` 45 个历史脚本中精选 5 个确定性可复跑探针（`envcheck` / `lanhandshake` / `botcheck` / `kickaudit` / `foulaudit`），由 `tools/harness/run.js` 统一调度，`npm run harness` 一键执行（5/5 通过），`npm run harness:list` 列出全部探针及用途。删除 5 个引用过期临时路径的遗留入口（`launchtest.js` / `lt3.js` / `lt4.js` / `verify-entry.ts` / `webpack.verify.js`）。
+
+**六、仓库卫生与元数据修正**
+移除已无引用的 `@tailuge/messaging` 依赖并同步锁文件；`package.json` 版本由上游 0.3.1 同步为 2.4.7；清理约 5GB Chromium 崩溃转储；修正 README 中英文、构建指南的「仅 INTERNET 权限」与「缺少 keystore 自动生成的调试密钥」两处过时描述（现为 `INTERNET + REQUEST_INSTALL_PACKAGES`、固定发布密钥缺失即失败）。
+
+**发布提示**
+本版未改动 Android 壳，`minShell` 沿用 2.4.6；已装 App 启动后自动差量更新（约 2.0MB），无需重装 APK。应用内更新履历恢复为完整 449 版。
+
+---
+
+# v2.4.6 发布说明
+
+## 修复六项 P1：资源压缩、履历瘦身、构建链与 OTA 签名加固
+
+**一、场景模型 Meshopt 压缩**
+10 个 `pool/*.glb` 场景与球台模型改用 `@gltf-transform/cli meshopt` 压缩（EXT_meshopt_compression），几何总体积 25.6MB → 11.8MB（-54%）。加载器挂 `MeshoptDecoder`，并在 `loadAsync` 后把解码出的 normalized 整型 position / normal / uv 统一转为 Float32，避免 `mergeGeometries()` 因属性数组类型不一致报错、场景部件丢失；模型节点与材质命名保持原样，换肤、藏球与场景逻辑不受影响。
+
+**二、three 核心脚本压缩**
+`three.standalone.js` 用 terser 压缩（2 次 pass + mangle，保留 license 注释），2.0MB → 0.71MB（-65%）。导出键 441 个与 REVISION 185 均未变化；新增 `three:minify` 与 `models:compress` 脚本，后续可复现。
+
+**三、应用内更新履历瘦身**
+`changelog-data.js` 原先每版追加、增至 675KB 并随 APK 与 OTA 每次下发。现应用内只保留最近 20 版（约 12KB），完整历史归档到 `docs/changelog-full.html`；发布脚本追加新版时自动增量合并归档，旧条目不再重复打包。
+
+**四、构建链移除 stub 与二进制改清单**
+改用官方完整 Android 34 平台（`android.jar` 26MB，含 RenderProcessGoneDetail / JavascriptInterface / WebSettings 等全部 API），删除旧 `renderstub.jar` 编译方案与 `patch_manifest.py` 二进制改 Manifest 补丁；`usesCleartextTraffic="true"` 在 `AndroidManifest.xml` 直接声明，`minSdk 21 / targetSdk 34` 与 aapt2 参数统一；`MainActivity` 改回直接调用 API（`setAllowFileAccessFromFileURLs` / `setAllowUniversalAccessFromFileURLs` / `setMixedContentMode` / `onRenderProcessGone` 等），不再反射绕过旧编译桩。
+
+**五、固定签名与单调递增 versionCode**
+构建脚本不再在缺少 keystore 时用 keytool 自动生成随机密钥：默认从私有备份 `~/.config/taiqiu-release/release.keystore` 恢复，两处都缺失则直接构建失败；签名后校验发布证书 SHA-256 与 `release-cert.sha256` 一致。`versionCode` 改为持久化计数器 `version-code.txt`，每次构建 +1 并校验不超过 Android 上限 2147483647，不再依赖日期或 `minor×10+patch` 公式。
+
+**六、OTA 清单 RSA 签名与 SHA-256 校验**
+`update.json` 与内置 `ota-base.json` 为每个文件及 APK 增加 SHA-256，并用 RSA-SHA256 对规范串（app / version / build / minShell / base / sharecode / apk / files / deleted）签名；公钥内置 `OtaCore.java`，解析清单时强制验签，缺签名或签名不符直接拒绝（`manifest unsigned` / `manifest signature invalid`）。文件规划、应用与完整性自检优先比较 SHA-256（旧条目回退 SHA-1），下载文件与 APK 时同步校验 SHA-256；签名私钥仅存放构建机 `~/.config/taiqiu-release/ota-signing.pem`，不进源码与发布包。
+
+**发布提示**
+本次包含 Android 壳改动（`minShell = 2.4.6`），旧版壳会提示在应用内下载并安装新版 APK，安装后恢复正常。
+
+---
+
+# v2.4.5 发布说明
+
+## 修复四项 P0：物理时钟、聊天注入、WebView 安全配置与生命周期
+
+**一、物理步进钳制与时钟重置**
+单帧 dt 钳制到 0.1 秒（约 51 个物理子步）；切后台、锁屏回来不再用真实时间差一帧补跑几十万次物理步进，避免卡死 / ANR。推进时钟提前到物理调用之前，物理抛错时 dt 也不会越滚越大；监听 visibilitychange，在可见性变化时把时钟对齐到当前时刻。
+
+**二、局域网聊天消息白名单消毒**
+旧实现只过滤标签名不处理属性，`<svg onload=…>`、`<a href="javascript:…">` 可执行任意脚本。现改为标签 + 属性双白名单：只保留 svg / circle / a / br，只留展示属性（svg 宽高与 viewBox、circle 几何配色、a 的 http(s) 链接），其余属性（on*、style、id、class 等）全部剥离；链接强制 rel="noopener noreferrer"，javascript:/data: 等协议直接去掉 href。
+
+**三、WebView 危险开关关闭**
+虚拟域名方案不依赖 file:// 跨源访问，`setAllowFileAccessFromFileURLs` 与 `setAllowUniversalAccessFromFileURLs` 改为 false；混合内容策略由 ALWAYS_ALLOW(0) 收紧为 NEVER_ALLOW(1)。页面自身是 http://，局域网 ws:// 同处明文上下文，离线资源加载与局域网对战均不受影响。
+
+**四、WebView 生命周期补齐**
+应用退后台时调用 webView.onPause()、回前台 onResume() 恢复，避免后台空耗电；Activity 销毁前先停止加载并从父容器移除，再 destroy，防止 WebView 泄漏。
+
+---
+
 # v2.4.4 发布说明
 
 ## 修复内存告警后 OTA 内容被整体回退 / 黑屏

@@ -363,14 +363,13 @@ function snookerDefense(
     if (overlap) continue
 
     // 从假想停位出发，看目标球是否**所有**袋口线路都被挡
-    let allBlocked = dctx.pockets.length > 0
     let blockedCount = 0
     for (const _p of dctx.pockets) {
       const ghost = calculator.getAimPoint(stop, ball.pos)
       const clr = lineClearance(stop, ghost, allBalls, cue, ball)
       if (clr < SNOOKER_BLOCKED_CLEARANCE) blockedCount++
     }
-    allBlocked = blockedCount >= Math.ceil(dctx.pockets.length * 0.5)
+    const allBlocked = blockedCount >= Math.ceil(dctx.pockets.length * 0.5)
     if (!allBlocked) continue
 
     // 合法性：母球从当前位置必须能打到目标球（否则这一杆本身就是犯规）

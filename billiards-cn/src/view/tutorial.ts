@@ -22,10 +22,6 @@ export class Tutorial {
    * 从第一步重新显示」。页面重新加载（重新进对局）时 static 自动重置为 false。
    */
   private static shownThisGame = false
-  /**
-   * v1.2.6：缓存 aimInputs，便于在步骤切换 / 结束时切换禁用态。
-   */
-  private static aimInputsRef: { setDisabled(d: boolean): void } | null = null
 
   static get isActive(): boolean {
     return Tutorial.active
@@ -135,7 +131,6 @@ export class Tutorial {
       | undefined
     if (ref && typeof ref.setDisabled === "function") {
       ref.setDisabled(lock)
-      Tutorial.aimInputsRef = ref
     }
   }
 

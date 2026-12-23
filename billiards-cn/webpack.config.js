@@ -1,5 +1,16 @@
 const path = require("node:path")
 const TerserPlugin = require("terser-webpack-plugin")
+const { syncAssets } = require("./tools/publish/sync-assets")
+
+/** v2.4.7：每次编译前把 dist/*.html 的本地 JS/CSS 缓存参数同步为当前版本。 */
+class SyncAssetsPlugin {
+  apply(compiler) {
+    compiler.hooks.beforeCompile.tap("SyncAssetsPlugin", () => {
+      const changed = syncAssets()
+      if (changed.length) console.log("[sync-assets] 已同步缓存参数：", changed.join(", "))
+    })
+  }
+}
 module.exports = {
   // 离线单机版只需要主游戏入口，其余诊断/图解页面已移除
   entry: {
@@ -45,6 +56,7 @@ module.exports = {
   },
   performance: { hints: false },
   mode: "production",
+  plugins: [new SyncAssetsPlugin()],
   optimization: {
     minimize: true,
     minimizer: [

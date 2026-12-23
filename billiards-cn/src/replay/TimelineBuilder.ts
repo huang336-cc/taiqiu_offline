@@ -6,8 +6,6 @@
  * 这是「全帧预计算 + 查表渲染」架构的数据生产端 —— 播放/seek 阶段不再跑物理。
  */
 import { Table } from "../model/table"
-import { State } from "../model/ball"
-import { Vector3 } from "three"
 import { EventType } from "../events/eventtype"
 import { GameEvent } from "../events/gameevent"
 import { AimEvent } from "../events/aimevent"
@@ -32,7 +30,6 @@ import {
 } from "./LiveFrameRecorder"
 
 const MAX_STEPS_PER_SHOT = 500000
-const DEPTH_GUARD = 100
 /** 录像坐标量化还原系数（LiveFrameRecorder 用 ×10000 存 int16）。 */
 const POS_SCALE_INV = 1 / 10000
 
@@ -215,7 +212,7 @@ export function buildTimeline(
       b?: number
       b2?: number
       cu?: string
-    }> = []
+    }>
     /** v2.1.7：本杆规则犯规原因（写入 AIM 事件的扩展字段）。 */
     const foulReason =
       typeof (shot as any).foulReason === "string" ? (shot as any).foulReason : null

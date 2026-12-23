@@ -1388,7 +1388,7 @@ export class LanRelay implements MessageRelay {
    */
   private showJoin(reason?: string, hint?: string): void {
     if (this.role !== "join") return
-    let subtext = "局域网对战 · 加入房间"
+    let subtext: string
     let detail: {
       label: string
       value: string

@@ -23,7 +23,7 @@ import { makeSeededRng } from "../utils/noise"
  * 所以本工厂的明度范围放宽为：
  *   - 基底接近白（乘数 ≈1.0，不改变顶点色反照率的整体色调）
  *   - 结构线（缝/磨损）有意压暗到 0.60~0.85
- *   - 由 `__courtTexStats()` 输出统计供离线断言（转正时随 verify-entry 加阈值）
+ *   - 由 `__courtTexStats()` 输出统计供离线断言（回归入口见 tools/harness/run.js）
  *
  * 可平铺性：所有周期量取整数周期（正弦天然闭合）；错缝相位按 5 行闭合
  * 设计（5 × 0.52 = 2.6 = 2 × 板长 1.3，tile 边缘端缝精确回卷）。
@@ -51,12 +51,12 @@ export function getCourtTexture(kind: CourtTexKind): Texture {
   const hit = cache.get(kind)
   if (hit) return hit
   const tex = kind === "hardwood" ? buildHardwood() : buildGrass()
-  finalize(tex, kind)
+  finalize(tex)
   cache.set(kind, tex)
   return tex
 }
 
-function finalize(tex: Texture, kind: CourtTexKind): void {
+function finalize(tex: Texture): void {
   tex.wrapS = RepeatWrapping
   tex.wrapT = RepeatWrapping
   tex.colorSpace = SRGBColorSpace

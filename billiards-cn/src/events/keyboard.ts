@@ -10,7 +10,6 @@ export class Keyboard {
   pressed = {}
   released = {}
   private readonly flipX: boolean
-  private readonly disabled: boolean
 
   /**
    * 画布拖动的起止回调。
@@ -50,9 +49,8 @@ export class Keyboard {
     return result
   }
 
-  constructor(element: HTMLCanvasElement, opts: { disabled?: boolean } = {}) {
+  constructor(element: HTMLCanvasElement, _opts: { disabled?: boolean } = {}) {
     this.flipX = new URLSearchParams(globalThis.location?.search).has("flip")
-    this.disabled = opts.disabled ?? false
     this.addHandlers(element)
   }
 

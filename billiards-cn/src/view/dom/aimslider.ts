@@ -38,8 +38,6 @@ export class AimSlider {
   /** 拖动起点：屏幕 X 与当时的瞄准角，用于相对增量（不截断、可继续滑动） */
   private dragStartX = 0
   private dragStartAngle = 0
-  /** 本次手势是否发生了有效滑动（>3px 视为拖动，否则视为轻点） */
-  private didDrag = false
   /**
    * v1.3.76：本次拖动期间**冻结**的视角符号（见 viewSign）。
    * 原先 onDragMove 每帧重算 viewSign()：相机跟着瞄准角一起转，
@@ -240,7 +238,6 @@ export class AimSlider {
     // v1.5.1：已在拖动中的手势忽略后续按下（多指），只认第一根手指
     if (this.dragging) return
     this.dragging = true
-    this.didDrag = false
     this.activePointerId = typeof e.pointerId === "number" ? e.pointerId : null
     // 记录起点：屏幕 X 与当时的真实瞄准角，后续用相对增量（不截断）
     this.dragStartX = e.clientX
@@ -282,8 +279,6 @@ export class AimSlider {
     const rect = track.getBoundingClientRect()
     if (rect.width <= 0) return
     const dx = this.lastClientX - this.dragStartX
-    // 移动超过阈值即判定为「拖动」，不再视作轻点
-    if (Math.abs(dx) > 3) this.didDrag = true
     // 一条满轨宽 = ±AIM_FINE_HALF_RANGE（与旧 range 灵敏度一致，但不再夹住两端）
     const HALF = Math.PI / 180
     // v1.3.101：拖出轨道两端后**继续转动瞄准角度**（不再夹在 2×HALF）。

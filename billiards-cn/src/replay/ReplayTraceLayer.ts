@@ -7,11 +7,10 @@
  * - 当前杆：从杆首帧到游标帧逐帧写入 ballmesh.trace（量色实线）。
  * - 已完成杆：用半透明 ghost Line 一次性绘制（仿 Trace.freeze），挂在 scene。
  */
-import { BufferGeometry, BufferAttribute, Line, LineBasicMaterial, Vector3 } from "three"
+import { BufferGeometry, Line, LineBasicMaterial, Vector3 } from "three"
 import { ReplayTimeline } from "./ReplayTimeline"
 import { Table } from "../model/table"
 
-const GHOST_OPACITY = 0.1
 /** 轨迹抽稀：帧数据 60fps，逐点画太密，按此步长取样。 */
 const TRACE_STEP = 2
 
@@ -163,33 +162,10 @@ export class ReplayTraceLayer {
     }
   }
 
-  /** 已完成杆 ghost：整杆轨迹画成一条半透明 Line。 */
-  private drawShotGhost(timeline: ReplayTimeline, shot: ReplayTimeline["shots"][number]) {
-    const n = this.table.balls.length
-    for (let b = 0; b < n; b++) {
-      const pts: number[] = []
-      for (let fr = 0; fr < shot.frameCount; fr += TRACE_STEP) {
-        const base = (fr * n + b) * 3
-        pts.push(shot.pos[base], shot.pos[base + 1], shot.pos[base + 2])
-      }
-      if (pts.length < 6) continue
-      const geo = new BufferGeometry()
-      geo.setAttribute("position", new BufferAttribute(new Float32Array(pts), 3))
-      const mat = new LineBasicMaterial({
-        color: this.table.balls[b].ballmesh?.trace?.line
-          ? (this.table.balls[b].ballmesh!.trace.line.material as LineBasicMaterial).color
-          : 0xffffff,
-        opacity: GHOST_OPACITY,
-        transparent: true,
-      })
-      const line = new Line(geo, mat)
-      this.scene.add(line)
-      this.ghosts.push(line)
-    }
-  }
-
-  /** 退出回放：移除全部 ghost。 */
+  /** 释放轨迹层资源（退出回放时由 FramePlayer.dispose 调用）。 */
   dispose() {
     this.clearGhosts()
+    this.lastShot = null
+    this.lastFrame = -1
   }
 }

@@ -97,7 +97,7 @@ export function resetSeries(): void {
 }
 
 /**
- * 结算面板上展示的那一行文案，例如「局比分　你 2 : 1 对手」。
+ * 缺省文案示例：「局比分\u3000你 2 : 1 对手」（\u3000 为全角空格，用于视觉对齐）。
  * 不在连续对局模式下（或一局都没打）时返回空串，调用方直接跳过即可。
  *
  * v1.3.83：称呼从「系列赛」改为「局比分」—— 局域网对战也走这条累计，而
@@ -106,5 +106,6 @@ export function resetSeries(): void {
 export function seriesText(rule: string, opponentLabel = "电脑"): string {
   const s = getSeries(rule)
   if (s.you === 0 && s.cpu === 0) return ""
+  // eslint-disable-next-line no-irregular-whitespace -- 文案中刻意使用全角空格对齐
   return `局比分　你 ${s.you} : ${s.cpu} ${opponentLabel}`
 }

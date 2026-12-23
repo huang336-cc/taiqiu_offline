@@ -1136,7 +1136,11 @@ function capHexPlates(ctx: CanvasRenderingContext2D, y: number) {
       const a = (Math.PI / 3) * k - Math.PI / 6
       const x = cx + r * Math.cos(a)
       const yy = cy + r * Math.sin(a)
-      k === 0 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy)
+      if (k === 0) {
+        ctx.moveTo(x, yy)
+      } else {
+        ctx.lineTo(x, yy)
+      }
     }
     ctx.closePath()
     ctx.fillStyle = "#d7dde2"
@@ -1398,7 +1402,11 @@ function buildUltraman(): Texture {
       const a = (Math.PI / 3) * k - Math.PI / 6
       const x = cx + r * Math.cos(a)
       const y = cy + r * Math.sin(a)
-      k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
+      if (k === 0) {
+        ctx.moveTo(x, y)
+      } else {
+        ctx.lineTo(x, y)
+      }
     }
     ctx.closePath()
     ctx.fillStyle = "#d7dde2"
@@ -1852,7 +1860,11 @@ function buildNihongsuguangShaft(): Texture {
       for (let t = 0; t <= 1; t += 0.01) {
         const x = (x0 + t * W * 0.9) % W
         const y = t * H
-        t === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
+        if (t === 0) {
+          ctx.moveTo(x, y)
+        } else {
+          ctx.lineTo(x, y)
+        }
       }
       ctx.stroke()
     }
@@ -1870,7 +1882,11 @@ function buildNihongsuguangShaft(): Texture {
       for (let t = 0; t <= 1; t += 0.01) {
         const x = (x0 + t * W * 0.9) % W
         const y = t * H
-        t === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
+        if (t === 0) {
+          ctx.moveTo(x, y)
+        } else {
+          ctx.lineTo(x, y)
+        }
       }
       ctx.stroke()
     }

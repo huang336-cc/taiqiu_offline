@@ -18,11 +18,10 @@ export class Menu {
   /** v1.23.31：长按远台按钮弹出的距离滑杆 */
   private farZoomPop: HTMLDivElement | null = null
   private farZoomRange: HTMLInputElement | null = null
-  private farZoomTimer: number | null = null
+  private farZoomTimer: ReturnType<typeof setTimeout> | null = null
   private farZoomLongPressed = false
   /** 长按未松手时继续拖动：记录指针与起始位置 */
   private farZoomDragPointer: number | null = null
-  private farZoomDragStartX = 0
   private farZoomDragStartY = 0
   private farZoomDragStartDist = 0
   /**
@@ -200,7 +199,6 @@ export class Menu {
         // 滑杆方向统一为纵向，与视角无关。
         this.farZoomTarget = camera.mode === camera.topView ? "top" : "far"
         this.farZoomDragPointer = e.pointerId
-        this.farZoomDragStartX = e.clientX
         this.farZoomDragStartY = e.clientY
         this.farZoomDragStartDist =
           this.farZoomTarget === "top"

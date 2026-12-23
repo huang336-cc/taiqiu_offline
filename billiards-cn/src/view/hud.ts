@@ -66,8 +66,6 @@ export class Hud {
   private prevPocketedAll = new Set<number>()
   private activePlayer: 1 | 2 = 1
 
-  // 训练模式判定
-  private readonly isTrainMode: boolean = false
   private timerId: number | null = null
   private timerStart: number = 0
 
@@ -143,7 +141,6 @@ export class Hud {
     } catch (_) {
       // 忽略 URL 解析失败
     }
-    this.isTrainMode = document.body.classList.contains("train-mode")
 
     if (this.timeTextElement) {
       this.startTimer()
@@ -246,7 +243,7 @@ export class Hud {
     p2: number,
     _p1Name?: string,
     _p2Name?: string,
-    b: number = 0,
+    _b: number = 0,
     hideScore: boolean = false,
     _p1Star: boolean = false,
     _p2Star: boolean = false
@@ -317,7 +314,7 @@ export class Hud {
       return
     }
     // v2.0.27：用户要求系列赛「不用显示这么多，显示数字就行」——
-    // 去掉「局比分　你 …电脑/对手」文字，只留加粗大号的纯数字「2 : 1」。
+    // 去掉「局比分\u3000你 …电脑/对手」文字，只留加粗大号的纯数字「2 : 1」。
     // 左边是你、右边是对手，顺序与上方两列选手一致；字体/字号由 CSS 控制。
     this.scSeriesEl.textContent = `${s.you} : ${s.cpu}`
     this.scSeriesEl.hidden = false

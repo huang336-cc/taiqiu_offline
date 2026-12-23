@@ -44,27 +44,25 @@ if [ -n "$VERSION" ]; then
   # 数值上 2609230 < 260923104，安卓会拒绝覆盖安装。跨越次版本时必须用
   #   FORCE_VERSION_CODE=260923400 ./build-apk.sh
   # 显式给一个比上一版大的值（400 = v1.4.0 的 4×100，同日期内递增可读）。
+  # v2.4.6：改为「单调递增计数器」。旧算法日期+次版本×10+修订看似单调，
+  # 但 patch 到 100 时 3 位序号溢出成 4 位（v1.4.0 / v1.14.0 已踩过两次：
+  # 2612221000 超过 Android versionCode 上限 2147483647 或被判非法），且跨日
+  # 依赖系统时间。现在持久化在 version-code.txt：每次构建取 max(上一版+1)，
+  # 与日期/版本号格式解耦，任何机器上都不会倒退或溢出（上限前还可用十多年）。
   if [ -n "${FORCE_VERSION_CODE:-}" ]; then
     VERSION_CODE="$FORCE_VERSION_CODE"
     echo "[版本] 使用显式 versionCode：$VERSION_CODE"
   else
-    # v1.8.5：默认算法重写。原「日期 + 修订末位」把 1.8.4 算成 2611154（7 位），
-    # 而历史包都是 9 位（v1.8.3 = 261113803），数值小了近百倍 → 安卓判为降级、
-    # 直接拒绝安装。现按历史实际值反推为 YYMMDD + (次版本×100 + 修订)：
-    #   v1.8.3 -> 261113 + 803 = 261113803
-    #   v1.8.5 -> 261115 + 805 = 261115805
-    # 恒为 9 位且单调递增（日期增长天然大于同日后缀增长），不再需要手工 FORCE。
-    VC_DATE="$(date +%y%m%d)"                    # 2026-11-15 -> 261115
-    VC_MINOR="$(echo "$VERSION" | cut -d. -f2)"
-    VC_PATCH="$(echo "$VERSION" | cut -d. -f3)"
-    # v1.14.0：改为 次版本×10 + 修订，恒 3 位、总长 9 位。
-    # 旧式「次版本×100 + 修订」在次版本 ≥ 10 时会产生 4 位序号：
-    #   v1.14.0 -> 261119 + 1400 = 2611191400（10 位），已超安卓
-    #   versionCode 上限 2100000000，aapt2 直接报 invalid android:versionCode。
-    # 日期段天然单调递增，故切换算法不会造成版本码倒退；
-    # v1.8.3 的 261113803 这类历史值只在更早日期，不受影响。
-    VC_SERIAL=$(( 10#$VC_MINOR * 10 + 10#$VC_PATCH ))
-    VERSION_CODE="${VC_DATE}$(printf '%03d' "$VC_SERIAL")"
+    VC_FILE="${VERSION_CODE_FILE:-$(pwd)/version-code.txt}"
+    VC_LAST="$(tr -d '[:space:]' < "$VC_FILE" 2>/dev/null || true)"
+    case "$VC_LAST" in ''|*[!0-9]*) VC_LAST=261222045 ;; esac
+    VERSION_CODE=$((VC_LAST + 1))
+    echo "$VERSION_CODE" > "$VC_FILE"
+    echo "[版本] versionCode 单调递增：$VC_LAST → $VERSION_CODE（$VC_FILE）"
+  fi
+  if [ "$VERSION_CODE" -gt 2147483647 ]; then
+    echo "!! versionCode $VERSION_CODE 超过 Android 上限 2147483647" >&2
+    exit 1
   fi
   echo "[版本] 将 AndroidManifest 的 versionName/versionCode 同步为 $VERSION / $VERSION_CODE"
   sed -i -E "s/android:versionName=\"[^\"]*\"/android:versionName=\"$VERSION\"/" AndroidManifest.xml
@@ -163,34 +161,14 @@ aapt2 link -o base.apk \
 # ---------- 4. 编译 Java 并转 dex ----------
 echo "[4/6] javac + d8"
 
-# 编译期 stub：本机 android-34.jar 是老版 SDK（仅 43 个 webkit 类），缺
-# RenderProcessGoneDetail 与 JavascriptInterface 定义，但这里必须提供等价定义
-# 供 javac 解析符号。它们不传给 d8、不进最终 dex，运行时由设备框架的真实类接管，零冲突。
-#
-# 关键：每次构建都【强制重建】renderstub.jar，并把 stub 源码编译成 .class 一起打入。
-# 原因（v1.3.71 的坑）：
-#   ① 旧写法用 `if [ ! -f renderstub.jar ]` 守卫——jar 已存在就跳过重建，
-#     导致后面改了 stub 源码却从不进 jar；
-#   ② JavascriptInterface 的 @Retention 必须是 RUNTIME。若写成 CLASS，javac 会生成
-#     RuntimeInvisibleAnnotations，d8 不写进 dex 的 annotation_directory_item，
-#     ART 侧 addJavascriptInterface() 反射读不到，window.__lan 上一个方法都不暴露
-#     （页面 typeof bridge.lanInfo !== "function" → 弹窗「App 版本过低」）。
-# 现在：javac 先编译 stub 源码（.class），连同 .java 一起打进 jar，再供主编译解析。
-rm -f renderstub.jar
-mkdir -p obj/stubout
-javac -source 1.8 -target 1.8 -nowarn -cp "$PLATFORM" -d obj/stubout renderstub/android/webkit/*.java
-if [ -d obj/stubout/android ]; then
-  jar cf renderstub.jar -C obj/stubout android
-  jar uf renderstub.jar -C renderstub android
-else
-  echo "stub 编译失败：obj/stubout/android 不存在"
-  exit 1
-fi
+# v2.4.6：已换用官方完整 Android 34 平台（android.jar 26MB，含 renderstub 曾补的
+# RenderProcessGoneDetail / JavascriptInterface / WebChromeClient 与全部 WebSettings API），
+# 旧的 renderstub.jar 打补丁方案退役删除，javac 直接对 platform 编译。
 mkdir -p obj/dex            # d8 要求输出目录必须已存在
 javac -source 1.8 -target 1.8 -nowarn \
-  -cp "renderstub.jar:$PLATFORM" -d obj \
+  -cp "$PLATFORM" -d obj \
   src/$PKG_PATH/*.java
-d8 --release --lib "$PLATFORM" --lib "renderstub.jar" --output obj/dex obj/$PKG_PATH/*.class
+d8 --release --lib "$PLATFORM" --output obj/dex obj/$PKG_PATH/*.class
 
 # ---------- 5. 组包 ----------
 echo "[5/6] 组装 APK"
@@ -198,12 +176,8 @@ mkdir -p apk_content
 cd apk_content
 unzip -oq ../base.apk
 
-# v1.3.73：注入 android:usesCleartextTraffic="true"（局域网对战的明文 ws:// 依赖
-# 它，详见 AndroidManifest.xml 里的长注释）。本机 android.jar 是 2011 年版，资源
-# 表里没这个属性，aapt2 会直接拒绝构建，因此改为在这里改二进制 manifest —— 真机
-# 读的就是这个文件，与构建期 SDK 无关。必须在签名之前完成，否则签名校验不通过。
-echo "  注入 usesCleartextTraffic（明文 ws:// 放行，局域网对战必需）"
-python3 ../patch_manifest.py AndroidManifest.xml
+# v2.4.6：usesCleartextTraffic 已在 AndroidManifest.xml 直接声明（完整 Android 34
+# 资源表原生支持），不再需要 aapt2 之后改二进制 manifest 的 patch_manifest.py。
 
 cp ../obj/dex/classes.dex .
 cp -r ../assets .
@@ -218,11 +192,20 @@ cd ..
 # ---------- 6. 对齐与签名 ----------
 echo "[6/6] zipalign + apksigner"
 if [ ! -f "$KEYSTORE" ]; then
-  echo "  未找到 $KEYSTORE，自动生成一个自签名调试密钥…"
-  keytool -genkeypair -v -keystore "$KEYSTORE" \
-    -alias billiards -keyalg RSA -keysize 2048 -validity 10000 \
-    -storepass "$KS_PASS" -keypass "$KS_PASS" \
-    -dname "CN=Billiards CN, OU=Offline, O=Community, L=-, ST=-, C=CN"
+  # v2.4.6：固定发布密钥，绝不自动生成随机密钥。
+  # 旧逻辑每次找不到 keystore 就用 keytool 生成新的（密码 android）：
+  # 换一台机器构建出来的包签名就变，已装用户全部无法覆盖安装。
+  # 现在默认从私有备份 ~/.config/taiqiu-release/release.keystore 恢复；
+  # 两处都没有直接失败，要求人工从离线备份取回。
+  KS_BACKUP="${KS_BACKUP:-$HOME/.config/taiqiu-release/release.keystore}"
+  if [ -f "$KS_BACKUP" ]; then
+    cp "$KS_BACKUP" "$KEYSTORE"
+    echo "  已从私有备份恢复固定签名密钥：$KS_BACKUP"
+  else
+    echo "!! 找不到签名密钥 $KEYSTORE，也没有私有备份 $KS_BACKUP。" >&2
+    echo "!! 禁止自动生成新密钥（会导致换机后用户无法覆盖安装）。请从离线备份恢复后再构建。" >&2
+    exit 1
+  fi
 fi
 
 # zipalign 二进制依赖 libc++（部分 Linux 发行版未预装），失败时自动降级
@@ -261,6 +244,16 @@ fi
 echo
 echo "=== 签名校验 ==="
 apksigner verify --print-certs "$OUT_APK" | head -5
+if [ -f release-cert.sha256 ]; then
+  WANT_CERT="$(tr -d '[:space:]' < release-cert.sha256)"
+  GOT_CERT="$(apksigner verify --print-certs "$OUT_APK" | awk -F': ' '/certificate SHA-256 digest/{print $2; exit}' | tr -d '[:space:]')"
+  if [ "$GOT_CERT" = "$WANT_CERT" ]; then
+    echo "  签名证书 SHA-256 与发布证书一致 ✓"
+  else
+    echo "  ✗ 签名证书不一致：实际 $GOT_CERT，期望 $WANT_CERT" >&2
+    fail=1
+  fi
+fi
 
 echo
 echo "=== 权限检查（允许 INTERNET：局域网对战；REQUEST_INSTALL_PACKAGES：应用内安装更新包） ==="

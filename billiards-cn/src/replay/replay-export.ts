@@ -364,7 +364,6 @@ function buildTrajectory(
         finalState = decoded.state
         if (lastFrame !== f) {
           samples.push([f, r4(p.x), r4(p.y), r4(p.z)])
-          lastFrame = f
         }
         break
       }

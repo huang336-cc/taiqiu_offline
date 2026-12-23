@@ -61,6 +61,48 @@ function sha1(file) {
   return h.digest("hex")
 }
 
+function sha256(file) {
+  const h = crypto.createHash("sha256")
+  h.update(fs.readFileSync(file))
+  return h.digest("hex")
+}
+
+/**
+ * v2.4.6：清单签名（RSA-SHA256）。
+ * 规范串两端必须逐字节一致：Java 侧 OtaCore.canonical() 用同一套字段顺序与分隔符
+ * 重新拼串后验签，任何清单字段被改动都会导致验签失败、拒绝应用。
+ */
+function manifestCanonical(m) {
+  const lines = ["ota-manifest-v1"]
+  lines.push("app=billiards-cn")
+  lines.push("version=" + (m.version || ""))
+  lines.push("build=" + (m.build || ""))
+  lines.push("minShell=" + (m.minShell || ""))
+  lines.push("base=" + (m.base || ""))
+  lines.push("sharecode=" + (m.sharecode || ""))
+  if (m.apk) {
+    lines.push("apk=" + [m.apk.name, m.apk.size, m.apk.sha1, m.apk.sha256 || ""].join("|"))
+  } else {
+    lines.push("apk=")
+  }
+  lines.push("deleted=" + [...(m.deleted || [])].sort().join(","))
+  const files = m.files || {}
+  for (const rel of Object.keys(files).sort()) {
+    const f = files[rel]
+    lines.push("file=" + [rel, f.s, f.h, f.sha256 || ""].join("|"))
+  }
+  return lines.join("\n") + "\n"
+}
+
+function signManifest(m, keyPath) {
+  const key = fs.readFileSync(keyPath)
+  const sig = crypto.sign("RSA-SHA256", Buffer.from(manifestCanonical(m), "utf8"), key)
+  m.sig = sig.toString("base64")
+  m.sigAlg = "RS256"
+  m.sigKey = "ota-1"
+  return m
+}
+
 function readVersion() {
   const menu = path.join(DIST, "menu.html")
   if (!fs.existsSync(menu)) return ""
@@ -123,7 +165,7 @@ function readReleaseInfo(version) {
       ? titles.map((t) => "· " + t).join("\n")
       : ""
     return { releaseDate: dm ? dm[1] : "", notes }
-  } catch (e) {
+  } catch {
     return { notes: "", releaseDate: "" }
   }
 }
@@ -155,7 +197,7 @@ function main() {
     try {
       const old = JSON.parse(fs.readFileSync(out, "utf8"))
       if (old && old.version && old.version !== version) prevPath = out
-    } catch (e) {
+    } catch {
       /* 旧清单坏了就当没有 */
     }
   }
@@ -176,7 +218,7 @@ function main() {
       console.warn(`  ! 跳过 0 字节文件：${rel}`)
       continue
     }
-    files[rel] = { s: st.size, h: sha1(full) }
+    files[rel] = { s: st.size, h: sha1(full), sha256: sha256(full) }
     total += st.size
     count++
   }
@@ -204,7 +246,7 @@ function main() {
   if (!prevMinShell && fs.existsSync(out)) {
     try {
       inheritMinShell = String(JSON.parse(fs.readFileSync(out, "utf8")).minShell || "")
-    } catch (e) {
+    } catch {
       /* 旧清单坏了就当没有 */
     }
   }
@@ -221,7 +263,7 @@ function main() {
   if (fs.existsSync(apkPath)) {
     const st = fs.statSync(apkPath)
     if (st.isFile() && st.size > 0) {
-      apk = { version, name: apkName, size: st.size, sha1: sha1(apkPath) }
+      apk = { version, name: apkName, size: st.size, sha1: sha1(apkPath), sha256: sha256(apkPath) }
     }
   }
   // v1.23.34：纯前端更新（没重新构建 APK）时，dist 里只有上一版的壳安装包。
@@ -242,7 +284,7 @@ function main() {
       const st = fs.statSync(p)
       if (st.isFile() && st.size > 0) {
         const apkVer = name.match(/v(\d+\.\d+\.\d+)/)[1]
-        apk = { version: apkVer, name, size: st.size, sha1: sha1(p) }
+        apk = { version: apkVer, name, size: st.size, sha1: sha1(p), sha256: sha256(p) }
       }
     }
   }
@@ -263,13 +305,23 @@ function main() {
     deleted,
   }
 
-  fs.writeFileSync(out, JSON.stringify(manifest, null, 2) + "\n")
-
+  // v2.4.6：OTA 清单签名（防篡改/防伪造镜像）。私钥只存在构建机私有目录，
+  // 公钥内置在 OtaCore.java；签名覆盖 version/build/minShell/base/sharecode/
+  // apk/files/deleted 全部安全关键字段。
+  const signKey = String(arg("sign-key", process.env.OTA_SIGN_KEY || path.join(process.env.HOME || "/root", ".config/taiqiu-release/ota-signing.pem")))
+  if (!fs.existsSync(signKey)) {
+    console.error("✗ 找不到 OTA 清单签名私钥：" + signKey + "（拒绝生成未签名清单）")
+    process.exit(1)
+  }
   // 内置基线不需要 base/sharecode（客户端只拿它做本地哈希比对），但保留同构便于复用同一套解析。
   // apk 字段也去掉：基线描述的是「包内自带的内容」，不该指向外部安装包
   // （重装壳升级只用服务端 update.json 里的 apk 信息）。
   const baseManifest = { ...manifest, base: "", sharecode: "" }
   delete baseManifest.apk
+  signManifest(manifest, signKey)
+  signManifest(baseManifest, signKey)
+
+  fs.writeFileSync(out, JSON.stringify(manifest, null, 2) + "\n")
   fs.writeFileSync(path.join(DIST, "ota-base.json"), JSON.stringify(baseManifest) + "\n")
 
   console.log(`✓ ${out}`)
@@ -277,7 +329,6 @@ function main() {
   if (prevPath && fs.existsSync(prevPath)) {
     let delta = 0
     for (const p of changed.concat(added)) delta += files[p].s
-    for (const p of deleted) delta += 0
     console.log(`  相对上一版：改 ${changed.length} 个 / 新增 ${added.length} 个 / 删除 ${deleted.length} 个`)
     console.log(`  实际需要下载 ${human(delta)}（约全量的 ${((delta / total) * 100).toFixed(1)}%）`)
     if (changed.length) console.log(`    改动：${changed.slice(0, 8).join(", ")}${changed.length > 8 ? " …" : ""}`)

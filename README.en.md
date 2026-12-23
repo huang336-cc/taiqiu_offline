@@ -8,12 +8,12 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
-[![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20only%20(LAN%20%2B%20optional%20update)-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v2.4.4-blue.svg)](../../releases/latest)
+[![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20%2B%20APK%20install%20update-brightgreen.svg)](#privacy)
+[![Version](https://img.shields.io/badge/version-v2.4.10-blue.svg)](../../releases/latest)
 
-A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting exactly one `INTERNET` permission. It also includes a **match replay mode**: per-shot clip list, pot-point snapping on the timeline, and replay import/export. Single-player makes no network requests at all — the only outbound access is the optional delta-update check, which can be switched off in settings.
+A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting only `INTERNET` and `REQUEST_INSTALL_PACKAGES` (installing APK updates; granted at install time, not a runtime permission). It also includes a **match replay mode**: per-shot clip list, pot-point snapping on the timeline, and replay import/export. Single-player makes no network requests at all — the only outbound access is the optional delta-update check (RSA-signed, SHA-256-verified), which can be switched off in settings. Settings expands the current version inline and links to the [full online changelog](https://a7b9dc0cd0da80587.app.workbuddy.host/changelog.html?sharecode=I67DJCFW6E).
 
-- Current version: **v2.4.4** (2026-12-22)
+- Current version: **v2.4.10** (2026-12-23)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training (place balls freely, no opponent, no scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 
@@ -88,8 +88,8 @@ Every [Release](../../releases) ships two assets:
 
 | Asset | Purpose |
 |---|---|
-| `billiards-cn-v2.4.4.apk` | Android installer, ~17 MB, Android 5.0+ |
-| `release-v2.4.4.zip` | Full release bundle: APK + frontend source + build output + release notes, ~38 MB |
+| `billiards-cn-v2.4.10.apk` | Android installer, ~10.9 MB, Android 5.0+ |
+| `release-v2.4.10.zip` | Full release bundle: APK + frontend source + build output + release notes, ~25.5 MB |
 
 Installation instructions and FAQs can be found in [`docs/安装与使用说明.md`](docs/安装与使用说明.md).
 
@@ -100,7 +100,7 @@ Installation instructions and FAQs can be found in [`docs/安装与使用说明.
 | | |
 |---|---|
 | **Offline / LAN Play** | Offline single-player by default, optional LAN multiplayer; no account, no ads, no in-app purchases, no telemetry. The only outbound access is the optional content update (can be disabled), which carries no device information |
-| **Minimal Permissions** | `AndroidManifest.xml` declares only one `INTERNET` (LAN play plus optional content update), and no storage/location/phone/camera permissions; verify yourself with `aapt2 dump badging` |
+| **Minimal Permissions** | `AndroidManifest.xml` declares only `INTERNET` (LAN play plus optional content update) and `REQUEST_INSTALL_PACKAGES` (installing APK updates, granted at install time, not a runtime permission), and no storage/location/phone/camera permissions; verify yourself with `aapt2 dump badging` |
 | **All Chinese** | Menus, gameplay, settings, foul prompts, and results text fully localized |
 | **Realistic Physics** | Inherits the original project's ball collision, spin (English), cushion rebound, and friction models |
 | **Five game modes** | 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training, and Practice, with foul and win conditions implemented to standard rules; Snooker uses a real 12-ft table with Ø52.5mm balls |
@@ -241,14 +241,24 @@ automatic device performance detection, notched-screen safe-area adaptation, lan
 **New Features** — Chinese main menu, built-in operation guide page, built-in game settings panel (synced in real time between menu and in-game),
 an in-app open-source license & credits page, LAN multiplayer, and match replay.
 
-**Android Wrapper** — Native Android WebView shell that declares exactly one `INTERNET` permission (LAN play: listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server).
+**Android Wrapper** — Native Android WebView shell that declares only `INTERNET` (LAN play and optional content update) and `REQUEST_INSTALL_PACKAGES` (in-app installation of a newer APK). LAN play listens on a TCP port in-process and connects to the opponent's phone purely locally, never contacting any external server.
 
-**Cue-ball panel, broadcast-bar swipe & replay notes (v2.2.0 – v2.4.4)**
+**Cue-ball panel, broadcast-bar swipe & quality/security hardening (v2.2.0 – v2.4.10)**
+
+- **Faster full online changelog (v2.4.10)**: the 666 KB inline archive is split into a 3.7 KB shell plus a separate data file; virtual scrolling mounts only nearby groups (DOM 8,342 → 65 nodes), with native `content-visibility`, collapsed summaries, keyword search and version filters. All 452 versions remain intact.
+
+- **Full changelog moved online (v2.4.9)**: in-app changelog now expands inline with the current version only (685 KB → 512 B), with no extra page or dialog; all 464 versions since v1.0.4 live in the [full online changelog](https://a7b9dc0cd0da80587.app.workbuddy.host/changelog.html?sharecode=I67DJCFW6E), reachable via a button in the expanded area that opens the system browser.
+
+- **Smooth in-app changelog scrolling (v2.4.8)**: the complete 450-group / 463-version changelog now uses virtual scrolling (only 5–21 groups near the viewport are mounted), with dynamic height calibration and viewport anchoring so the scrollbar reaches v1.0.4 smoothly without jumps; five malformed tags in the archive were cleaned up to remove deep nesting. No version was removed.
+
+- **P2 fixes & full in-app changelog restored (v2.4.7)**: undoes the v2.4.6 changelog slimming and restores all 449 entries with no future truncation; clears all TypeScript errors; synchronises JS/CSS cache-buster parameters across web pages with the release version and aligns `package.json`; adds a 16-case jest regression suite and ESLint flat config (`npm run lint`, `npm test`, `npm run harness` all pass); removes obsolete probes, an unused dependency and crash dumps, and corrects the permission and signing-key docs.
 
 - **Compact cue-ball panel redesign (v2.4.1 – v2.4.3)**: removed the high / mid / low shortcut buttons so the hit point is dragged directly on the ball disc; the disc shrinks to 88px, elevation becomes a same-width slim strip showing only the cue tip, and the reset icon moves into the title row — a ~106×200 single narrow panel docked to the far left edge of the screen (respecting the notch safe area), no longer covering the table.
 - **Whole-bar swipe & replay notes (v2.4.0)**: the broadcast score bar’s swipe area expands to the entire bar and splits down the middle (left half scrolls the player’s pocketed balls, right half the opponent’s; the time capsule below also drags and taps); selecting “Broadcast bar” in settings shows a theme-coloured hint; saved replays gain a tap-to-edit note right of the score (12 chars max, ellipsised without crossing the export button, themed and stored locally); tapping a replay clip pauses ~0.3 s before playback.
 - **Aim line & spin fixes (v2.3.8 – v2.3.9)**: the middle-pocket prediction dash now reaches the middle pocket mouth circle (sliding smoothly with the angle, no snapping), restoring fine-adjust feel; `avoidCueTouchingOtherBall` no longer shrinks `aim.offset`, so top spin is not ground down to centre.
 - **Pro AI & LAN multiplayer fixes (v2.2.0 – v2.3.5)**: a corner pocket mouth direction (`cornerAimDirection`) stops pro-tier corner pots from clipping the knuckle and bouncing out; defensive shots aim thicker to avoid extreme thin hits, `touchDefense` hits the ball centre and caps defensive power; 8-Ball LAN matches fix four issues — no ball-in-hand after a foul, inverted win/loss, stale colours after “continue match”, and a stuck reconnect dialog — with redesigned themed dialogs.
+- **Asset compression & OTA signing hardening (v2.4.6)**: scene GLBs are Meshopt-compressed (25.6 MB → 11.8 MB) and `three.standalone.js` is terser-minified (2.0 MB → 0.71 MB); v2.4.6 temporarily trimmed the in-app changelog to the latest 20 versions (675 KB → 12 KB), which v2.4.7 reverted by restoring the full 449-version history; the build chain switches to the official complete Android 34 platform (removing renderstub and binary manifest patching), uses a fixed release key with monotonic versionCode, and OTA manifests now carry RSA signatures plus SHA-256 verification.
+- **Stability & security hardening (v2.4.5)**: the physics loop clamps each frame to 0.1 s and resets its clock on app visibility changes, so returning from a locked screen no longer replays hundreds of thousands of physics sub-steps in one frame; LAN chat now applies tag + attribute whitelists, stripping event handlers and other unsafe attributes and allowing only http(s) links to block script injection; the Android shell turns off file-URL cross-origin access and mixed content, and completes the WebView lifecycle (pause in background, resume in foreground, clean destroy).
 - **OTA resilience (v2.4.4)**: when the render process is reclaimed or crashes, the app no longer wipes all downloaded OTA content but rebuilds the page and keeps the current version; only a second exit within 60 seconds on the same version falls back to the built-in version and skips it.
 
 **Replay export, cue customization & ball-drop animation (v2.1.7 – v2.1.12)**
@@ -332,8 +342,9 @@ an in-app open-source license & credits page, LAN multiplayer, and match replay.
 This app does not send any data to external servers and collects no information:
 
 - The `INTERNET` permission is used for **LAN multiplayer** and the **optional content update**: LAN play listens on a TCP port
-  in-process and connects to the opponent's phone purely locally; the update only fetches delta files from this project's release
-  site and carries no device information. With the update toggle off, no connection is established
+  in-process and connects to the opponent's phone purely locally; the update only fetches RSA-signed, SHA-256-verified delta
+  files from this project's release site and carries no device information. With the update toggle off, no connection is established
+- `REQUEST_INSTALL_PACKAGES` is used only to download and launch the system installer for a newer APK; it is granted at install time (not a runtime permission) and still requires the user to allow "Install unknown apps" for this app
 - No storage, location, phone, camera, or any other permissions are declared
 - All resources (three.js, models, sounds) are packaged inside the APK with zero external links at runtime
 - No account, no telemetry, no ad SDK
@@ -354,7 +365,7 @@ billiards-cn/          Game engine
   webpack.config.js    Bundling configuration
 
 billiards-apk/         Android wrapper
-  AndroidManifest.xml  App manifest (INTERNET only, for LAN play)
+  AndroidManifest.xml  App manifest (INTERNET + REQUEST_INSTALL_PACKAGES)
   src/                 MainActivity.java
   res/                 Icons and string resources
   build-apk.sh         One-click build script
@@ -390,7 +401,7 @@ cd billiards-apk
 ```
 
 The script runs `aapt2 compile` → `aapt2 link` → `javac` → `d8` → `zipalign` → `apksigner` in sequence,
-then automatically verifies the signature and prints the permission list (should be `INTERNET` only, or empty). If no `release.keystore` exists in the directory, the script auto-generates a self-signed debug key.
+then automatically verifies the signature and prints the permission list (should be `INTERNET` + `REQUEST_INSTALL_PACKAGES`). The build script restores the fixed release key from the private backup `~/.config/taiqiu-release/release.keystore` and fails if both copies are missing (no auto-generated debug key); it also verifies the certificate SHA-256 against `release-cert.sha256`.
 
 > **Build Pitfall**: `aapt2 link` must explicitly pass `--min-sdk-version 21 --target-sdk-version 34`.
 > Otherwise aapt2 silently appends `WRITE_EXTERNAL_STORAGE`, `READ_PHONE_STATE`,

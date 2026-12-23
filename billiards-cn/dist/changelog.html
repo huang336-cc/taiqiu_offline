@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>奥特曼的台球 · 完整更新履历</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:#101214;color:#d7dadd;font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;flex-direction:column}
+  header{max-width:880px;width:100%;margin:0 auto;padding:18px 18px 10px;flex:0 0 auto}
+  h1{font-size:20px;margin:0 0 4px}
+  .meta{color:#8b939b;font-size:12px;margin:0 0 12px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  #clSearch{flex:1 1 180px;min-width:120px;padding:9px 12px;border:1px solid #30363d;border-radius:10px;background:#171a1e;color:#eef1f4;font-size:14px;outline:none}
+  #clSearch:focus{border-color:#f0c36a}
+  .chip{padding:7px 12px;border:1px solid #30363d;border-radius:10px;background:#171a1e;color:#c5cbd2;font-size:13px;cursor:pointer}
+  .chip.on{background:#f0c36a;border-color:#f0c36a;color:#14171a;font-weight:600}
+  .stat{color:#8b939b;font-size:12px}
+  #clViewport{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 18px 32px}
+  main{max-width:880px;margin:0 auto}
+  /* A：浏览器原生跳过屏幕外分组的布局与绘制，不依赖 JS 也能生效 */
+  .setting-group{
+    content-visibility:auto;
+    contain-intrinsic-size:auto 96px;
+    background:#171a1e;border:1px solid #262b31;border-radius:12px;
+    padding:12px 16px;margin:0 0 10px;cursor:pointer;
+  }
+  .setting-group:hover{border-color:#3a424b}
+  .setting-group h3{font-size:15px;margin:0;color:#f0c36a;line-height:1.5}
+  .setting-group h3 .cl-arrow{display:inline-block;width:18px;color:#8b939b;font-size:12px;transition:transform .15s}
+  .setting-group.open h3 .cl-arrow{transform:rotate(90deg)}
+  .cl-summary{margin:4px 0 0;color:#9aa2aa;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cl-detail{margin-top:8px;border-top:1px solid #262b31;padding-top:6px}
+  .cl-detail ul{margin:0;padding-left:1.2em}
+  .cl-detail li{margin:5px 0}
+  .cl-detail .about-text.dim,.cl-detail .log{color:#c5cbd2}
+  .cl-detail b{color:#fff}
+  .cl-empty{color:#8b939b;text-align:center;padding:48px 0}
+  #clTop{position:fixed;right:16px;bottom:18px;display:none;padding:9px 13px;border:1px solid #3a424b;border-radius:999px;background:#1b2026;color:#f0c36a;font-size:13px;cursor:pointer;box-shadow:0 4px 16px #0008}
+</style>
+</head>
+<body>
+<header>
+  <h1>奥特曼的台球 · 完整更新履历</h1>
+  <p class="meta">自 v1.0.4 起的全部历史版本；点击任意版本展开详情，游戏内仅展示当前版本。</p>
+  <div class="bar">
+    <input id="clSearch" type="search" placeholder="搜索版本号或关键词，如 v2.4.7 / OTA / 球杆" autocomplete="off">
+    <button class="chip on" id="clAll">全部</button>
+    <button class="chip" id="clV2">v2.x</button>
+    <button class="chip" id="clV1">v1.x</button>
+    <button class="chip" id="clToggleAll">全部展开</button>
+  </div>
+  <div class="stat" id="clStat">正在加载…</div>
+</header>
+<div id="clViewport">
+  <main>
+    <div id="clTopSpacer"></div>
+    <div id="clWindow"></div>
+    <div id="clBottomSpacer"></div>
+  </main>
+</div>
+<button id="clTop" title="回到顶部">↑ 顶部</button>
+<!--ARCHIVE_BODY_START-->
+<!-- 全量履历正文已拆至 changelog-full.js（window.__FULL_CHANGELOG_HTML），由 changelog-app.js 按需挂载渲染。 -->
+<!--ARCHIVE_BODY_END-->
+<script src="changelog-full.js?v=2.4.10"></script>
+<script src="changelog-app.js?v=2.4.10"></script>
+</body>
+</html>

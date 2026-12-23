@@ -28,6 +28,11 @@
   overflow-wrap: anywhere;
 }
 
+/* v2.4.5：聊天消毒会剥掉内联 style，球图标（svg）的对齐改由样式表提供 */
+.chatoutput svg {
+  vertical-align: middle;
+}
+
 .chatoutput::-webkit-scrollbar {
   width: 8px;
 }

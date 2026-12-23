@@ -95,7 +95,7 @@ export function chooseSpin(
 
   const jumpOk =
     !!dctx.profile.useJump && dctx.cueTouching && position.quality < 0.4
-  let kind: SpinKind = "stun"
+  let kind: SpinKind
 
   if (Math.abs(delta) < STUN_TOLERANCE) {
     // 斯登：自然走位刚好落在容错区内，中杆撞后即停 —— 职业清台的主力杆法

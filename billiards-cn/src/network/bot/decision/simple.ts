@@ -325,7 +325,7 @@ function kickCandidates(dctx: DecisionContext): Vector3[] {
   for (const b of dctx.targets) {
     for (const rail of rails) {
       const mirror = b.pos.clone()
-      let line = 0
+      let line: number
       if (rail.axis === "y") {
         line = rail.sign * T.tableY
         mirror.y = 2 * line - b.pos.y

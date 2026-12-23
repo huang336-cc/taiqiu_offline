@@ -52,7 +52,6 @@
   // 中文 -> 英文 文本映射（覆盖 help.html 的文本节点与属性）
   var TX = {
     "操作说明": "How to Play",
-    "设置": "Settings",
     "触屏操作": "Touch controls",
     "左右拖动：旋转瞄准方向": "Drag left/right: rotate aim direction",
     "上下拖动：抬高 / 降低镜头": "Drag up/down: raise / lower the camera",
@@ -71,7 +70,6 @@
       "Reset button (top-left of the contact-point frame ⟲): recentre the contact point in one tap",
     "细微瞄准条：底部悬浮滑动条，左右拖动极精细修正瞄准角；滑块居中=本杆初始方向，松手自动归中，可一直拖动持续微调瞄准":
       "Fine aim bar: floating slider at bottom; drag left/right for precise aim adjustment; centred = shot initial direction, auto-recentres on release",
-    "视角": "Camera",
     "点击 循环切换：瞄准 → 俯视 → 远台":
       "Tap to cycle: Aim → Top-down → Far",
     "俯视视角适合观察全局与规划走位":
@@ -120,14 +118,11 @@
       "：缩放画面": ": zoom (Far view only)",
       "击球按钮": "Shoot button",
       "：底部操作栏最左侧的「击球」按钮，点击出杆（轮到你摆球时同一按钮显示为「摆球」）": ": the leftmost “Shoot” button on the bottom bar; tap to strike (it reads “Place ball” when placing)",
-      "力度条": "Power bar",
       "：拖动调整，百分比实时显示": ": drag to adjust; the percentage shows in real time",
       "母球图示": "Cue-ball diagram",
       "：点选击球点，上=高杆，下=低杆，左右=加塞": ": tap the “Contact point” button first, then tap or drag on the cue ball — top = follow, bottom = draw, left/right = side spin",
-      "抬杆高度": "Cue elevation",
       "：在「击球点」面板右侧拖动球杆，调整抬杆角度（用于跳球与弧线）": ": drag the cue on the right side of the panel to raise the butt angle (jump and curve shots)",
       "复位按钮": "Reset button",
-      "细微瞄准条": "Fine aim bar",
       "：底部悬浮滑动条，左右拖动极精细修正瞄准角；滑块居中=本杆初始方向，松手自动归中，可一直拖动持续微调瞄准": ": a floating bar at the bottom; drag left/right for very fine aim correction. The slider centers on the current shot’s initial direction, auto-recenters on release, and you can keep dragging to fine-tune continuously.",
       "点击": "Tap",
       "循环切换：瞄准 → 俯视 → 远台": "to cycle: Aim → Top-down → Far",

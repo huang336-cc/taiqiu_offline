@@ -229,7 +229,7 @@ export class Professional extends TheFarJaw {
    * 公开只读，供 harness 观察 AI 的局势判断（对手威胁、压力、贴球状态等），
    * 也便于在游戏内调试面板展示 AI 的思路。
    */
-  public lastDecision: DecisionContext | null = null
+  public override lastDecision: DecisionContext | null = null
 
   /**
    * v1.3.91：最近一次决策里「选中候选」的**预测母球停位**。
@@ -449,7 +449,7 @@ export class Professional extends TheFarJaw {
       // 破局杆构造失败（极罕见）不清 streak，下一杆继续尝试，避免卡死。
     }
 
-    let out: GameEvent[] = []
+    let out: GameEvent[]
     try {
       out = this.aimInternal(context, calculator)
     } catch {
@@ -658,7 +658,7 @@ export class Professional extends TheFarJaw {
     //
     // 现在统一用**最终确定的力度与杆法**跑一次真实物理，作为唯一权威的
     // 停位预测（下方摔袋复核复用同一个结果，不重复计算）。
-    let predictedStop = predictCueStop(
+    const predictedStop = predictCueStop(
       dctx,
       best,
       spinChoice.isJump
@@ -1746,7 +1746,7 @@ export class Professional extends TheFarJaw {
       const dTop = t.pos.y + TableGeometry.tableY
       const dBottom = TableGeometry.tableY - t.pos.y
       const dMin = Math.min(dLeft, dRight, dTop, dBottom)
-      let tangent = new Vector3(0, 0, 0)
+      const tangent = new Vector3(0, 0, 0)
       if (dMin <= 1.8 * R) {
         // 贴 x 库（左右）→ 切向为 ±y；贴 y 库（上下）→ 切向为 ±x。
         // 取把球推向最近角袋的方向（离袋更远的一侧库尽头），这里用

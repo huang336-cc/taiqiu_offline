@@ -284,14 +284,14 @@ function scorePlacement(
 
   const offense = 1 - Math.min(1, easiest.difficulty)
   // 走位：打完这一杆后下一杆好不好打
-  let position = 0
+  let position: number
   try {
     position = evaluatePosition(ctx, easiest, 2).quality
   } catch {
     position = 0
   }
   // 对手威胁：摆在这里之后，对手从他们的球位出发有多难受
-  let threat = 0
+  let threat: number
   try {
     threat = evalThreat(ctx, pos)
   } catch {

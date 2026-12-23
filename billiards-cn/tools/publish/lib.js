@@ -26,8 +26,6 @@ const STATE_DIR = path.join(os.homedir(), '.workbuddy-sandbox-publish');
 const STATE_FILE = path.join(STATE_DIR, 'state.json');
 
 const DEFAULT_PORT = 3000;
-const READY_MAX_ATTEMPTS = 12;
-const READY_INTERVAL_MS = 5000;
 // 快速探测：约 5s（10 × 500ms），失败即进入分级诊断，不再死等 60s。
 const READY_FAST_ATTEMPTS = 10;
 const READY_FAST_INTERVAL_MS = 500;
@@ -219,8 +217,8 @@ function buildRuntimePlan(dir, opts) {
   let language = opts.language && opts.language !== 'auto' ? opts.language : detectLanguage(dir);
   const port = opts.port || DEFAULT_PORT;
 
-  let installCmd = '';
-  let startCmd = '';
+  let installCmd;
+  let startCmd;
 
   if (language === 'node') {
     installCmd = detectNodeInstallCmd(dir);
@@ -438,7 +436,7 @@ function pickRealPort(realPorts, currentPort) {
 
 // 有限自愈：仅覆盖确定安全的命令改写。目前只处理「命令残留字面 $PORT」——
 // 复用 substitutePort 替成 plan.port。其它情况返回 null，交回上层告知用户。
-function autoFixStartCmd(plan, logText) {
+function autoFixStartCmd(plan, _logText) {
   if (/\$\{?PORT\}?/.test(plan.startCmd)) {
     return { cmd: substitutePort(plan.startCmd, plan.port) };
   }

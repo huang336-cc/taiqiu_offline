@@ -11,7 +11,6 @@ import {
   Camera,
 } from "three"
 import { LineData } from "../events/chatevent"
-import { Session } from "../network/client/session"
 import { Ball } from "../model/ball"
 import { R } from "../model/physics/constants"
 
@@ -24,9 +23,6 @@ export class Drawing {
   private readonly lines: Line[] = []
   private readonly balls: () => Ball[]
 
-  private isDrawing = false
-  private startPoint: Vector3 | null = null
-  private previewLine: Line | null = null
 
   onLineDrawn?: (line: LineData) => void
   onBallTap?: (ball: Ball) => void
@@ -64,15 +60,9 @@ export class Drawing {
    * 导致「点击球自动对准」完全失效。必须合并为一个处理函数。
    */
   private onPointerDown = (e: PointerEvent) => {
-    if (e.button === 2) {
-      const point = this.toTable(e.clientX, e.clientY)
-      if (point) {
-        this.isDrawing = true
-        this.startPoint = point
-        this.canvas.setPointerCapture(e.pointerId)
-      }
-      return
-    }
+    // v2.4.7：移除已失效的右键战术线分支（其 pointermove/pointerup 处理器
+    // 早已被删除，只剩 pointerdown 置位却永远不会收尾）。保留左键/触摸
+    // 点击球体自动瞄准。
     if (e.button !== 0) return
     const point = this.toTable(e.clientX, e.clientY)
     if (!point) return
@@ -92,61 +82,6 @@ export class Drawing {
     }
     if (closest) {
       this.onBallTap?.(closest)
-    }
-  }
-
-  private onPointerMove = (e: PointerEvent) => {
-    if (!this.isDrawing || !this.startPoint) return
-    const endPoint = this.toTable(e.clientX, e.clientY)
-    if (endPoint) {
-      this.updatePreview(this.startPoint, endPoint)
-    }
-  }
-
-  private onPointerUp = (e: PointerEvent) => {
-    if (!this.isDrawing || !this.startPoint) return
-    this.isDrawing = false
-    const endPoint = this.toTable(e.clientX, e.clientY)
-    if (endPoint && this.startPoint.distanceTo(endPoint) > 0.01) {
-      const lineData: LineData = {
-        p1: { x: this.startPoint.x, y: this.startPoint.y },
-        p2: { x: endPoint.x, y: endPoint.y },
-        colour: Session.playerIndex() === 1 ? "#ffaa11" : "#ffffff",
-      }
-      this.onLineDrawn?.(lineData)
-      this.addLine(lineData)
-    }
-    this.removePreview()
-    this.canvas.releasePointerCapture(e.pointerId)
-  }
-
-  private updatePreview(p1: Vector3, p2: Vector3) {
-    if (!this.previewLine) {
-      const geometry = new BufferGeometry().setFromPoints([
-        p1.clone().add(new Vector3(0, 0, 0.001)),
-        p2.clone().add(new Vector3(0, 0, 0.001)),
-      ])
-      const material = new LineBasicMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.5,
-      })
-      this.previewLine = new Line(geometry, material)
-      this.scene.add(this.previewLine)
-    } else {
-      this.previewLine.geometry.setFromPoints([
-        p1.clone().add(new Vector3(0, 0, 0.001)),
-        p2.clone().add(new Vector3(0, 0, 0.001)),
-      ])
-    }
-  }
-
-  private removePreview() {
-    if (this.previewLine) {
-      this.scene.remove(this.previewLine)
-      this.previewLine.geometry.dispose()
-      ;(this.previewLine.material as LineBasicMaterial).dispose()
-      this.previewLine = null
     }
   }
 

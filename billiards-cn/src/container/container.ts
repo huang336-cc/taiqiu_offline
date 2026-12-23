@@ -274,6 +274,10 @@ try {
     const stack = e instanceof Error ? e.stack : ""
     console.error("[Container] post-view setup failed:", msg, stack)
 }
+    // P0（v2.4.5）：切后台/回前台时对齐物理时钟，防止回前台第一帧的巨型 dt。
+    try {
+      document.addEventListener("visibilitychange", this.onVisibilityChange)
+    } catch (e) {}
   }
 
   init() {
@@ -487,7 +491,7 @@ try {
     while (this.inputQueue.length > 0) {
       this.lastEventTime = this.last
       const input = this.inputQueue.shift()
-      input && this.updateController(this.controller.handleInput(input))
+      if (input) this.updateController(this.controller.handleInput(input))
     }
 
     // only process events when stationary
@@ -587,6 +591,16 @@ try {
 
   lastEventTime = performance.now()
 
+  /**
+   * P0（v2.4.5）：切后台 / 锁屏期间 rAF 停摆，回到前台第一帧的 timestamp 与
+   * this.last 可能相差几分钟。物理步长 1/512s，若按真实 dt 补步会在一帧内
+   * 跑几十万次 table.advance → 主线程卡死甚至 ANR。这里在可见性变化时把
+   * 时钟对齐到当前时刻（与 rAF timestamp 同基准）。
+   */
+  private onVisibilityChange = () => {
+    this.last = performance.now()
+  }
+
   animate(timestamp): void {
     // v1.4.8：teardown 后不再调度下一帧 —— 退出主菜单时必须停掉渲染循环，
     // 否则页面若被 bfcache 保留，rAF 仍会持续唤醒并占用主线程（真机表现为
@@ -600,9 +614,14 @@ try {
     })
 
     try {
-      const dt = (timestamp - this.last) / 1000
-      this.advance(dt)
+      // P0（v2.4.5）：单帧 dt 上限 0.1s（约 51 个物理子步）。切后台、锁屏、
+      // 断点调试或首帧时间戳异常时，真实 dt 可达几分钟，不钳制会卡死/ANR。
+      // 同时先推进 this.last 再 advance：即使 advance 抛错，时钟也不会停在
+      // 旧值上导致下一帧 dt 越滚越大。
+      const rawDt = (timestamp - this.last) / 1000
+      const dt = Math.min(Math.max(rawDt, 0), 0.1)
       this.last = timestamp
+      this.advance(dt)
       this.processEvents()
       const needsRender =
         timestamp < this.lastEventTime + 60000 ||
@@ -669,6 +688,9 @@ try {
     //   1. tornDown = true 停掉渲染循环（页面被保留时 rAF 不再唤醒主线程）；
     //   2. 关闭 AudioContext（纯 JS 层操作，无 GPU 参与）。
     this.tornDown = true
+    try {
+      document.removeEventListener("visibilitychange", this.onVisibilityChange)
+    } catch (e) {}
     try {
       const actx = (this.sound as any)?.actx
       if (actx && typeof actx.close === "function" && actx.state !== "closed") {

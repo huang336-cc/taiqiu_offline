@@ -234,7 +234,7 @@ export function middleMouthPotEntry(
   const tBand =
     (TableGeometry.tableY - 0.5 * R - sy0) / vy
   const tRail = (TableGeometry.tableY - sy0) / vy
-  let lo = Math.max(0, tBand)
+  const lo = Math.max(0, tBand)
   const hi = tRail
   if (hi < 0 || lo > hi) return null
 

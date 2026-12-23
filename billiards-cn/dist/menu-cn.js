@@ -234,10 +234,8 @@
     "训练": "Tutorial",
     "安装后首次进入对局（训练或对战）会自动显示一次分步引导，引导你实做「摆白球→瞄准→击球」。 引导走完后不再自动弹出，可随时点击下方按钮重新观看。":
       "The first time you enter a match (practice or versus) after install, a one-time step guide shows how to place the cue ball, aim and shoot. It will not reappear afterwards; tap the button below to watch it again.",
-    "手动重看引导": "Re-watch guide manually",
     "重新打开新手引导": "Reopen tutorial",
     "电脑对战": "Versus CPU",
-    "每回合时间限制": "Turn time limit",
     "仅电脑对战（稳健 / 激进 / 专业）生效。倒计时结束时若还没出杆，会自动按当前力度与瞄准方向出杆。":
       "Applies to all CPU modes (Steady / Aggressive / Pro). If time runs out before you shoot, the shot is taken automatically at the current power and aim.",
     "关于": "About",
@@ -258,7 +256,6 @@
       "This work is a derivative of the open-source project tailuge/billiards.",
     "项目": "Project",
     "作者": "Author",
-    "协议": "License",
     "基线": "Base",
     "物理引擎、渲染管线、规则判定与电脑对手等核心实现均来自该项目， 版权归原作者及其贡献者所有。在此致谢。":
       "Core implementations — physics, render pipeline, rules and the CPU opponent — all come from that project; copyright belongs to the original authors and contributors. Thanks to them.",
@@ -309,7 +306,6 @@
     "自动检查更新": "Auto-check for updates",
     "当前版本": "Current version",
     "每回合时间限制": "Turn time limit",
-    "无限制": "No limit",
     "手动重看引导": "Replay tutorial",
     // v1.21.3：开球权分组补英文（含新增的「首局开球」）
     "开球权": "Break order",
@@ -1709,16 +1705,15 @@
 
   /* ---------------- 屏幕切换 ---------------- */
 
-  // v1.5.0：变更履历懒注入。首次点击时动态加载 changelog-data.js（约 298KB），
-  // 注入 #changelogBody 后标记 data-filled，之后点击直接复用（不重复加载）。
-  // 加载失败时给出可读提示，履历屏仍可打开（不至于白屏）。
+  // v2.4.9：游戏内仅展示当前版本变更内容（约 1KB），点开就地展开；
+  // 完整历史放在线链接 changelog.html。首次展开时懒加载 changelog-data.js。
   function injectChangelog(done) {
     var box = $("changelogBody")
     if (!box) { done(); return }
     if (box.getAttribute("data-filled") === "1") { done(); return }
     var inject = function () {
       try {
-        box.innerHTML = window.__CHANGELOG_HTML || '<p class="about-text dim">履历内容缺失。</p>'
+        box.innerHTML = window.__CHANGELOG_HTML || '<p class="about-text dim">暂无当前版本变更内容。</p>'
         box.setAttribute("data-filled", "1")
       } catch (e) {}
       done()
@@ -2967,7 +2962,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
   function renderAndCache(kind, id) {
     var P = window.SkinPreview3D
     if (!P) return null
-    var url = null
+    var url
     try {
       url = P.renderThumb(kind, id)
     } catch (e) {
@@ -3030,7 +3025,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
         return
       }
       loadSkinPreview3DLib().then(function () {
-        var u = null
+        var u
         try {
           u = renderAndCache(kind, id)
         } catch (e) {
@@ -3418,17 +3413,32 @@ $("setKeepViews").checked = settings.keepAllViews !== false
       })
     }
 
-    // v1.1.12：关于页 → 变更履历（独立屏）
-    // v1.5.0：履历正文（约 286KB，原占 menu.html 的 86%）已抽离到 changelog-data.js，
-    // 点击时才动态加载注入。此前它随 menu.html 每次整页加载都白付解析成本 ——
-    // 真机实测（CPU 6x 降速）「点返回主菜单 → 主菜单首帧」3.4~4.1 秒，主因就是它。
+    // v2.4.9：游戏内变更履历只放当前版本，点「变更履历」就地展开，不另起屏/弹窗；
+    // 展开后增加「查看在线完整变更履历」按钮，交给系统浏览器打开在线归档页。
+    var CHANGELOG_ONLINE_URL =
+      "https://a7b9dc0cd0da80587.app.workbuddy.host/changelog.html?sharecode=I67DJCFW6E"
+    var changelogInline = $("changelogInline")
     var changelogBtn = $("btnChangelog")
-    if (changelogBtn) {
+    if (changelogBtn && changelogInline) {
       changelogBtn.addEventListener("click", function () {
         buzz(15)
-        injectChangelog(function () {
-          showScreen("changelog")
-        })
+        var willOpen = changelogInline.hidden
+        changelogInline.hidden = !willOpen
+        changelogBtn.setAttribute("aria-expanded", willOpen ? "true" : "false")
+        changelogBtn.textContent = willOpen ? "收起变更履历" : "变更履历"
+        if (willOpen) injectChangelog(function () {})
+      })
+    }
+    var changelogOnlineBtn = $("btnChangelogOnline")
+    if (changelogOnlineBtn) {
+      changelogOnlineBtn.addEventListener("click", function () {
+        buzz(15)
+        var url = changelogOnlineBtn.getAttribute("data-url") || CHANGELOG_ONLINE_URL
+        try {
+          window.open(url, "_blank")
+        } catch (e) {
+          if (copyText(url)) flashLabel(changelogOnlineBtn, "已复制链接")
+        }
       })
     }
 
@@ -4404,7 +4414,6 @@ $("setKeepViews").checked = settings.keepAllViews !== false
           finalState = q.state
           if (lastFrame !== fi) {
             samples.push([fi, replayR4(q.x), replayR4(q.y), replayR4(q.z)])
-            lastFrame = fi
           }
           break
         }
@@ -4791,14 +4800,14 @@ $("setKeepViews").checked = settings.keepAllViews !== false
   }
 
   function replayImportText(text) {
-    var obj = null
+    var obj
     try {
       obj = JSON.parse(text)
     } catch (e) {
       obj = replayParseAny(text)
     }
     if (!obj || typeof obj !== "object") throw new Error("无法识别的文件格式")
-    var state = null
+    var state
     if (obj.format === "billiards-cn-replay-export") {
       if (obj.replayData && obj.replayData.init && Array.isArray(obj.replayData.shots)) {
         state = obj.replayData

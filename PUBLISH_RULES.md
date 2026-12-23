@@ -179,7 +179,7 @@ release-vX.Y.Z.zip                 # 净包约 38MB / 861 文件；上限 60MB
 │   ├── billiards-cn/src/          # 前端 TypeScript 源码
 │   ├── billiards-cn/dist/         # 前端构建产物 + update.json + ota-base.json
 │   └── billiards-apk/             # APK 工程（build-apk.sh / AndroidManifest.xml /
-│                                  #   src/ / renderstub.jar / release.keystore 等）
+│                                  #   src/ / release.keystore / version-code.txt / ota-public.pem 等）
 ├── sdk/                           # 可选：仅 WITH_SDK=1 才打；默认不含
 ├── billiards-cn-vX.Y.Z.apk        # 唯一 APK，只在 ZIP 顶层保留当前版本这一个
 ├── RELEASE_NOTES.md / PUBLISH_RULES.md / BUILDING.md / ARCHITECTURE.md

@@ -18,7 +18,6 @@
 "use strict"
 
 const fs = require("node:fs")
-const path = require("node:path")
 
 function arg(name, def) {
   const hit = process.argv.slice(2).find((a) => a === `--${name}` || a.startsWith(`--${name}=`))

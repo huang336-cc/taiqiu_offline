@@ -142,7 +142,7 @@ export class WatchShot extends ControllerBase {
     // 复位 `PlaceBall` 遗留的可见性 / 相机状态（关键：清掉白色指示锥）
     table.cue.aimMode()
     table.cue.moveTo(cueball.pos)
-    table.cue.shadowMesh && (table.cue.shadowMesh.visible = true)
+    if (table.cue.shadowMesh) table.cue.shadowMesh.visible = true
 
     return new Aim(this.container)
   }

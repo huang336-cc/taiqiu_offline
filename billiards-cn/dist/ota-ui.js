@@ -111,7 +111,7 @@
     if (verEl) verEl.textContent = st.installed || pageVersion()
 
     var fn = STATE_TEXT[st.state] || STATE_TEXT.idle
-    var text = ""
+    var text
     try {
       text = fn(st) || ""
     } catch (e) {

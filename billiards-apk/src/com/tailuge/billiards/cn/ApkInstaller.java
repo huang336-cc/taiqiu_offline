@@ -33,6 +33,8 @@ public class ApkInstaller {
     static final String K_PATH = "pending_apk_path";
     static final String K_VER = "pending_apk_version";
     static final String K_SHA = "pending_apk_sha1";
+    /** v2.4.6：优先用 SHA-256 校验安装包（旧记录无此字段时回退 SHA-1） */
+    static final String K_SHA256 = "pending_apk_sha256";
     static final String K_NAME = "pending_apk_name";
     /** 已跳去「安装未知应用」授权页，回来后自动继续安装 */
     static final String K_WAIT = "pending_apk_wait_permission";
@@ -102,6 +104,7 @@ public class ApkInstaller {
         String rawName = m.apkName != null ? m.apkName.trim() : "";
         final String name = sanitizeName(rawName, ver);
         final String sha = m.apkSha1 == null ? "" : m.apkSha1;
+        final String sha256 = m.apkSha256 == null ? "" : m.apkSha256;
         final long size = m.apkSize;
         final String base = m.base != null && m.base.length() > 0 ? m.base : HotUpdater.UPDATE_URL;
 
@@ -131,7 +134,15 @@ public class ApkInstaller {
                     boolean reused = false;
                     if (dst.isFile() && dst.length() > 0
                             && (size <= 0 || dst.length() == size)) {
-                        if (sha.length() == 0 || sha.equalsIgnoreCase(OtaCore.sha1(dst))) {
+                        boolean ok;
+                        if (sha256.length() > 0) {
+                            ok = sha256.equalsIgnoreCase(OtaCore.sha256(dst));
+                        } else if (sha.length() > 0) {
+                            ok = sha.equalsIgnoreCase(OtaCore.sha1(dst));
+                        } else {
+                            ok = true;
+                        }
+                        if (ok) {
                             reused = true;
                         } else {
                             dst.delete();
@@ -140,7 +151,7 @@ public class ApkInstaller {
                     if (!reused) {
                         String url = OtaCore.url(base, name, HotUpdater.SHARECODE,
                                 String.valueOf(System.currentTimeMillis()));
-                        OtaCore.downloadFile(url, dst, size, sha,
+                        OtaCore.downloadFile(url, dst, size, sha, sha256,
                                 new OtaCore.Progress() {
                                     @Override
                                     public void onProgress(long done, long total) {
@@ -149,7 +160,7 @@ public class ApkInstaller {
                                 }, 0, size, 8000, 30000);
                     }
 
-                    savePending(dst, ver, sha, name);
+                    savePending(dst, ver, sha, sha256, name);
                     downloading = false;
                     dismissProgress();
                     state("apk-ready", "安装包已下载 v" + ver + "，可安装");
@@ -197,6 +208,7 @@ public class ApkInstaller {
         if (installing) return true;
         installing = true;
         final String sha = prefs().getString(K_SHA, "");
+        final String sha256 = prefs().getString(K_SHA256, "");
         final String ver = pendingVersion();
         state("apk-installing", "正在校验并调起安装 v" + ver + "…");
         toast("正在校验安装包…");
@@ -205,7 +217,16 @@ public class ApkInstaller {
             @Override
             public void run() {
                 try {
-                    if (sha != null && sha.length() > 0) {
+                    if (sha256 != null && sha256.length() > 0) {
+                        if (!sha256.equalsIgnoreCase(OtaCore.sha256(f))) {
+                            f.delete();
+                            clearPending();
+                            installing = false;
+                            state("error", "安装包校验失败，已删除，请重新检查更新");
+                            toast("安装包不完整，已删除，请在设置里重新检查更新");
+                            return;
+                        }
+                    } else if (sha != null && sha.length() > 0) {
                         String got = OtaCore.sha1(f);
                         if (!sha.equalsIgnoreCase(got)) {
                             f.delete();
@@ -346,7 +367,7 @@ public class ApkInstaller {
         if (path.length() > 0 && ver.length() > 0
                 && OtaCore.compareVersion(versionName(c), ver) >= 0) {
             new File(path).delete();
-            p.edit().remove(K_PATH).remove(K_VER).remove(K_SHA).remove(K_NAME)
+            p.edit().remove(K_PATH).remove(K_VER).remove(K_SHA).remove(K_SHA256).remove(K_NAME)
                     .remove(K_WAIT).apply();
         }
     }
@@ -364,17 +385,18 @@ public class ApkInstaller {
         return f;
     }
 
-    private void savePending(File f, String ver, String sha, String name) {
+    private void savePending(File f, String ver, String sha, String sha256, String name) {
         prefs().edit()
                 .putString(K_PATH, f.getAbsolutePath())
                 .putString(K_VER, ver)
                 .putString(K_SHA, sha == null ? "" : sha)
+                .putString(K_SHA256, sha256 == null ? "" : sha256)
                 .putString(K_NAME, name)
                 .apply();
     }
 
     private void clearPending() {
-        prefs().edit().remove(K_PATH).remove(K_VER).remove(K_SHA)
+        prefs().edit().remove(K_PATH).remove(K_VER).remove(K_SHA).remove(K_SHA256)
                 .remove(K_NAME).remove(K_WAIT).apply();
     }
 

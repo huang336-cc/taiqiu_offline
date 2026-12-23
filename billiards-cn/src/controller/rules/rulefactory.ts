@@ -5,7 +5,6 @@ import { Snooker } from "./snooker"
 import { ThreeCushion } from "./threecushion"
 import { Drill } from "./drill"
 import { Sagu } from "./sagu"
-import { Duya } from "./duya"
 import { FreeTraining } from "./freetraining"
 
 export class RuleFactory {

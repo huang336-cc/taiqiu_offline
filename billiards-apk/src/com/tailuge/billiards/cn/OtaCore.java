@@ -10,11 +10,17 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.security.KeyFactory;
 import java.security.MessageDigest;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * 资源热更新内核（v1.15.0）。
@@ -59,11 +65,18 @@ public final class OtaCore {
         public final String path;
         public final long size;
         public final String sha1;
+        /** v2.4.6：SHA-256（新清单必带；旧本地缓存清单可为空，为空时回退 SHA-1 比对） */
+        public final String sha256;
 
         public Entry(String path, long size, String sha1) {
+            this(path, size, sha1, "");
+        }
+
+        public Entry(String path, long size, String sha1, String sha256) {
             this.path = path;
             this.size = size;
             this.sha1 = sha1 == null ? "" : sha1.toLowerCase();
+            this.sha256 = sha256 == null ? "" : sha256.toLowerCase();
         }
 
         @Override
@@ -88,7 +101,11 @@ public final class OtaCore {
         public String apkVersion = "";
         public String apkName = "";
         public String apkSha1 = "";
+        /** v2.4.6：APK 的 SHA-256（清单签名有效时可信） */
+        public String apkSha256 = "";
         public long apkSize;
+        /** v2.4.6：清单 RSA-SHA256 签名（Base64），缺签名/验签失败一律拒绝 */
+        public String sig = "";
         /** 服务端下发的原始 JSON，落盘成 _manifest.json 供下次做差 */
         public String rawJson = "";
         public final LinkedHashMap<String, Entry> files = new LinkedHashMap<String, Entry>();
@@ -355,9 +372,10 @@ public final class OtaCore {
                 if (!(v instanceof Map)) continue;
                 Map<String, Object> d = (Map<String, Object>) v;
                 String sha = str(d.get("h"));
+                String sha256 = str(d.get("sha256"));
                 long size = num(d.get("s"), -1);
                 if (e.getKey().length() == 0 || sha.length() == 0) continue;
-                out.files.put(e.getKey(), new Entry(e.getKey(), size, sha));
+                out.files.put(e.getKey(), new Entry(e.getKey(), size, sha, sha256));
             }
         }
 
@@ -376,10 +394,97 @@ public final class OtaCore {
             out.apkVersion = str(am.get("version"));
             out.apkName = str(am.get("name"));
             out.apkSha1 = str(am.get("sha1"));
+            out.apkSha256 = str(am.get("sha256"));
             out.apkSize = num(am.get("size"), 0);
+        }
+        out.sig = str(m.get("sig"));
+        // v2.4.6：强制验签 —— 清单必须带 RSA-SHA256 签名且与规范串一致；
+        // 缺签名或签名无效直接拒绝（防镜像/网络劫持篡改文件表、下载地址与 APK 信息）。
+        if (out.sig.length() == 0) throw new IOException("manifest unsigned");
+        if (!verifySignature(canonical(out), out.sig)) {
+            throw new IOException("manifest signature invalid");
         }
         return out;
     }
+
+    // ---------------------------------------------------------------- v2.4.6 清单签名
+
+    /** 内置 OTA 清单验签公钥（X.509 SPKI DER 的 Base64；私钥只保存在构建机 ~/.config/taiqiu-release/） */
+    private static final String OTA_PUBKEY_B64 =
+            "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp0RQ44tQHzFZO6yojDK+PcGmw9lyjXmZshumpKeIHHkbqSO83RgxNTjzr8kiKzPN2YuG66cQI3bFbu8ZHzv6vr2AyqXz8SctEMtczVy2+vDD9NOhVy43gjm8He0tuFAk1mCM3bo7vdqqxT3vKRyV7a7zzQ7bHxIXuz0RaElkJgGRTBNMdk6Gz0tUALwzy01HcbB4Uop3OvtsRkrNDyN8csln9Km9IJRoO4suLARzRh6T+tlEy8jOcAkdQ0Dq9130FvI2QYbzAwMZiqddKCbZ11ILlUtOTZbQNiMhV4OpKdOG0OtoBfEeiU8R9gUFFlxZev2aWNG/J7kKnsJmQDzzcQIDAQAB";
+
+    /**
+     * 清单规范串（与 tools/publish/make-ota.js 的 manifestCanonical 逐字节一致）：
+     * 固定字段顺序 + 换行分隔 + 文件按路径排序；任何受保护字段改动都会使签名失效。
+     */
+    public static String canonical(Manifest m) {
+        StringBuilder sb = new StringBuilder(1024 + m.files.size() * 128);
+        sb.append("ota-manifest-v1\n");
+        sb.append("app=billiards-cn\n");
+        sb.append("version=").append(nz(m.version)).append('\n');
+        sb.append("build=").append(nz(m.build)).append('\n');
+        sb.append("minShell=").append(nz(m.minShell)).append('\n');
+        sb.append("base=").append(nz(m.base)).append('\n');
+        sb.append("sharecode=").append(nz(m.sharecode)).append('\n');
+        if (m.apkName.length() > 0) {
+            sb.append("apk=").append(m.apkName).append('|').append(m.apkSize).append('|')
+              .append(nz(m.apkSha1)).append('|').append(nz(m.apkSha256)).append('\n');
+        } else {
+            sb.append("apk=\n");
+        }
+        ArrayList<String> del = new ArrayList<String>(m.deleted);
+        Collections.sort(del);
+        sb.append("deleted=");
+        for (int i = 0; i < del.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(del.get(i));
+        }
+        sb.append('\n');
+        TreeMap<String, Entry> sorted = new TreeMap<String, Entry>(m.files);
+        for (Map.Entry<String, Entry> me : sorted.entrySet()) {
+            Entry e = me.getValue();
+            sb.append("file=").append(me.getKey()).append('|').append(e.size).append('|')
+              .append(nz(e.sha1)).append('|').append(nz(e.sha256)).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static boolean verifySignature(String data, String sigB64) {
+        try {
+            byte[] spki = b64decode(OTA_PUBKEY_B64);
+            PublicKey pk = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(spki));
+            Signature s = Signature.getInstance("SHA256withRSA");
+            s.initVerify(pk);
+            s.update(data.getBytes("UTF-8"));
+            return s.verify(b64decode(sigB64));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 极简 Base64 解码（保持本类零 android.* 依赖，可在 JVM 单测；不依赖 API 26 的 java.util.Base64） */
+    private static byte[] b64decode(String in) {
+        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        int[] map = new int[128];
+        for (int i = 0; i < map.length; i++) map[i] = -1;
+        for (int i = 0; i < chars.length(); i++) map[chars.charAt(i)] = i;
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        int val = 0, bits = 0;
+        for (int i = 0; i < in.length(); i++) {
+            char c = in.charAt(i);
+            if (c == '=' || c == '\n' || c == '\r' || c == ' ') continue;
+            if (c >= 128 || map[c] < 0) throw new IllegalArgumentException("bad base64");
+            val = (val << 6) | map[c];
+            bits += 6;
+            if (bits >= 8) {
+                bits -= 8;
+                out.write((val >> bits) & 0xFF);
+            }
+        }
+        return out.toByteArray();
+    }
+
+    private static String nz(String s) { return s == null ? "" : s; }
 
     private static String str(Object o) {
         return o == null ? "" : String.valueOf(o);
@@ -408,7 +513,11 @@ public final class OtaCore {
             Entry r = e.getValue();
             totalRemote += r.size;
             Entry l = local == null ? null : local.get(r.path);
-            if (l == null || l.size != r.size || !l.sha1.equals(r.sha1)) {
+            boolean same = l != null && l.size == r.size
+                    && (r.sha256.length() > 0 && l.sha256.length() > 0
+                        ? l.sha256.equalsIgnoreCase(r.sha256)
+                        : l.sha1.equals(r.sha1));
+            if (!same) {
                 p.need.add(r);
                 p.bytes += r.size;
             }
@@ -494,13 +603,17 @@ public final class OtaCore {
             Entry b = baseFiles.get(e.path);
             boolean differsFromBase = b == null
                     || b.size != e.size
-                    || !b.sha1.equalsIgnoreCase(e.sha1);
+                    || (e.sha256.length() > 0 && b.sha256.length() > 0
+                        ? !b.sha256.equalsIgnoreCase(e.sha256)
+                        : !b.sha1.equalsIgnoreCase(e.sha1));
 
             boolean otaOk = false;
             boolean otaExists = f.isFile();
             if (otaExists && f.length() == e.size) {
                 try {
-                    otaOk = sha1(f).equalsIgnoreCase(e.sha1);
+                    otaOk = e.sha256.length() > 0
+                            ? sha256(f).equalsIgnoreCase(e.sha256)
+                            : sha1(f).equalsIgnoreCase(e.sha1);
                 } catch (Throwable ignored) {
                     otaOk = false;
                 }
@@ -596,6 +709,13 @@ public final class OtaCore {
     public static void downloadFile(String url, File dst, long expectSize, String expectSha1,
                                     Progress prog, long doneBase, long doneTotal,
                                     int connectMs, int readMs) throws IOException {
+        downloadFile(url, dst, expectSize, expectSha1, "", prog, doneBase, doneTotal, connectMs, readMs);
+    }
+
+    /** v2.4.6：同时校验 SHA-1（兼容旧清单）与 SHA-256（新清单必带） */
+    public static void downloadFile(String url, File dst, long expectSize, String expectSha1,
+                                    String expectSha256, Progress prog, long doneBase, long doneTotal,
+                                    int connectMs, int readMs) throws IOException {
         File dir = dst.getParentFile();
         if (dir != null && !dir.exists() && !dir.mkdirs()) {
             throw new IOException("mkdirs failed: " + dir);
@@ -612,6 +732,12 @@ public final class OtaCore {
                 throw new IOException("size header mismatch: " + len + " != " + expectSize);
             }
             MessageDigest md = md5OrSha1();
+            MessageDigest md256;
+            try {
+                md256 = MessageDigest.getInstance("SHA-256");
+            } catch (Exception ex) {
+                throw new IOException("SHA-256 unavailable");
+            }
             in = c.getInputStream();
             out = new FileOutputStream(part);
             byte[] buf = new byte[64 * 1024];
@@ -620,6 +746,7 @@ public final class OtaCore {
             while ((r = in.read(buf)) > 0) {
                 out.write(buf, 0, r);
                 md.update(buf, 0, r);
+                md256.update(buf, 0, r);
                 got += r;
                 if (prog != null && doneTotal > 0) {
                     prog.onProgress(doneBase + got, doneTotal);
@@ -634,6 +761,10 @@ public final class OtaCore {
             String sha = hex(md.digest());
             if (expectSha1 != null && expectSha1.length() > 0 && !sha.equalsIgnoreCase(expectSha1)) {
                 throw new IOException("sha1 mismatch: " + sha + " != " + expectSha1);
+            }
+            String sha256Got = hex(md256.digest());
+            if (expectSha256 != null && expectSha256.length() > 0 && !sha256Got.equalsIgnoreCase(expectSha256)) {
+                throw new IOException("sha256 mismatch: " + sha256Got + " != " + expectSha256);
             }
             if (dst.exists() && !dst.delete()) {
                 throw new IOException("cannot replace " + dst);
@@ -670,6 +801,24 @@ public final class OtaCore {
             int r;
             while ((r = in.read(buf)) > 0) md.update(buf, 0, r);
             return hex(md.digest());
+        } finally {
+            try { in.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** v2.4.6：流式 SHA-256（本地文件校验） */
+    public static String sha256(File f) throws IOException {
+        FileInputStream in = new FileInputStream(f);
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[64 * 1024];
+            int r;
+            while ((r = in.read(buf)) > 0) md.update(buf, 0, r);
+            return hex(md.digest());
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("SHA-256 unavailable");
         } finally {
             try { in.close(); } catch (Throwable ignored) {}
         }
@@ -749,7 +898,7 @@ public final class OtaCore {
                 String u = url(base, e.path, remote.sharecode, remote.version + "-" + i);
                 File dst = new File(tmp, e.path);
                 if (log != null) log.line("  下载 " + e.path + " (" + human(e.size) + ")");
-                downloadFile(u, dst, e.size, e.sha1, prog, done, plan.bytes, 10000, 30000);
+                downloadFile(u, dst, e.size, e.sha1, e.sha256, prog, done, plan.bytes, 10000, 30000);
                 done += e.size;
             }
 
@@ -760,9 +909,10 @@ public final class OtaCore {
                 if (!f.isFile() || f.length() != e.size) {
                     throw new IOException("missing/short after download: " + e.path);
                 }
-                String sha = sha1(f);
-                if (!sha.equalsIgnoreCase(e.sha1)) {
-                    throw new IOException("sha1 mismatch after download: " + e.path);
+                String sha = e.sha256.length() > 0 ? sha256(f) : sha1(f);
+                String want = e.sha256.length() > 0 ? e.sha256 : e.sha1;
+                if (!sha.equalsIgnoreCase(want)) {
+                    throw new IOException("hash mismatch after download: " + e.path);
                 }
             }
 

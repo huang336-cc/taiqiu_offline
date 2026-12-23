@@ -204,8 +204,10 @@ export class Settings {
      * 旧存档 paper → ivory、arcade → midnight 平滑迁移，避免老玩家主题被重置；
      * 其余脏数据回落到默认 ivory，保证 <html data-ui-theme> 只写合法值。
      */
-    if (merged.uiTheme === "paper") merged.uiTheme = "ivory"
-    else if (merged.uiTheme === "arcade") merged.uiTheme = "midnight"
+    // 旧存档值不在当前联合类型内，比较前放宽为 string（历史迁移用）
+    const legacyTheme: string = merged.uiTheme
+    if (legacyTheme === "paper") merged.uiTheme = "ivory"
+    else if (legacyTheme === "arcade") merged.uiTheme = "midnight"
     if (merged.uiTheme !== "felt" && merged.uiTheme !== "ivory" && merged.uiTheme !== "midnight") {
       merged.uiTheme = "ivory"
     }

@@ -830,7 +830,7 @@ export class Replay extends ControllerBase {
     if (!key) return
     try {
       const raw = localStorage.getItem(Replay.MARK_STORE_KEY)
-      let map: Record<string, number[]> = {}
+      const map: Record<string, number[]> = {}
       if (raw) {
         const parsed = JSON.parse(raw) as Record<string, unknown>
         if (parsed && typeof parsed === "object") {

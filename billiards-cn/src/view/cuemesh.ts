@@ -29,11 +29,11 @@ import {
   Vector3,
   ShaderMaterial,
   Group,
+  Object3D,
   PlaneGeometry,
   MeshBasicMaterial,
   ConeGeometry,
   AdditiveBlending,
-  TorusGeometry,
   SphereGeometry,
   LatheGeometry,
   Vector2,
@@ -113,7 +113,7 @@ function makeReliefMod(cfg: ReliefCfg): (u: number, th: number) => number {
         let v = 0
         for (let k = 0; k < n; k++) {
           const c = (k / n) * Math.PI * 2 + u * 0.6
-          let d = Math.atan2(Math.sin(th - c), Math.cos(th - c))
+          const d = Math.atan2(Math.sin(th - c), Math.cos(th - c))
           v -= Math.exp(-(d * d) / 0.02)
         }
         return amp * v
@@ -124,10 +124,10 @@ function makeReliefMod(cfg: ReliefCfg): (u: number, th: number) => number {
       return (u, th) => amp * (0.6 + 0.4 * Math.sin(u * freq * Math.PI * 2 + Math.cos(th) * 2))
     case "stripe":
       // 纵向棱条
-      return (u, th) => amp * Math.cos(n * th)
+      return (_u, th) => amp * Math.cos(n * th)
     case "spike":
       // 周向尖峰：cos^n 变尖
-      return (u, th) => amp * Math.pow(Math.max(0, Math.cos((n * th) / 2)), 6)
+      return (_u, th) => amp * Math.pow(Math.max(0, Math.cos((n * th) / 2)), 6)
     case "wave":
       return (u, th) => amp * Math.sin(u * freq * Math.PI * 2) * 0.7 + amp * 0.3 * Math.cos(n * th)
     case "stud": {
@@ -141,7 +141,7 @@ function makeReliefMod(cfg: ReliefCfg): (u: number, th: number) => number {
     }
     case "soft":
     default:
-      return (u, th) => amp * Math.sin(u * freq * Math.PI * 2) * 0.5
+      return (u, _th) => amp * Math.sin(u * freq * Math.PI * 2) * 0.5
   }
 }
 
@@ -677,7 +677,7 @@ export class CueMesh {
   }
 
   /** 按主题把专属立体件同步到 cueBody（换主题 / GLB 替换后都会调用） */
-  static syncThemeExtras(cueBody: Group, themeId: string) {
+  static syncThemeExtras(cueBody: Object3D, themeId: string) {
     const old = cueBody.getObjectByName("cueThemeExtras")
     if (old) {
       old.traverse((o: any) => {
@@ -698,7 +698,7 @@ export class CueMesh {
    * 实时更换皮肤：遍历球杆各段 mesh，按名称重设材质颜色。
    * 不需要重建几何体，避免内存泄漏。
    */
-  static applySkin(group: Group, skinId: string) {
+  static applySkin(group: Object3D, skinId: string) {
     const skin = getSkin(skinId)
     group.traverse((child) => {
       const mesh = child as Mesh
@@ -757,7 +757,7 @@ export class CueMesh {
    * 修复（方案 A）：素杆 **尊重 skin**。台面偏色权重取 0（见 CLOTH_TINT），
    * 球杆颜色完全由玩家选的皮肤决定，不再受台呢色影响。
    */
-  static applyCueTheme(group: Group, themeId: string, skinId: string) {
+  static applyCueTheme(group: Object3D, themeId: string, skinId: string) {
     const theme = getCueTheme(themeId)
     // v1.3.51：杆身与杆尾使用不同的分区贴图（握把/杆尾装饰/端盖）
     const shaftTex = getCueTexture(themeId)

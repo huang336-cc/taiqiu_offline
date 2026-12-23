@@ -13,6 +13,23 @@ export function ballSvg(angleDeg: number): string {
   return `<svg width="20" height="20" viewBox="0 0 20 20" style="vertical-align:middle"><circle cx="10" cy="10" r="7.2" fill="white" stroke="black" stroke-width="0.5"/><circle cx="${cx}" cy="${cy}" r="1.5" fill="blue"/></svg>`
 }
 
+// P0（v2.4.5）：聊天消息允许的标签与属性白名单。
+// 旧实现只过滤了标签名、完全没动属性 —— <svg onload=...>、<a href="javascript:...">
+// 都能执行任意 JS；APK 里页面还能调 __upd/__lan/__save 桥。现在：
+//   · 非白名单标签整棵移除；
+//   · 白名单标签只保留下面列出的展示属性，其余（on*、style、id、class…）全部剥掉；
+//   · <a> 只保留 http(s) href，并强制 rel=noopener noreferrer。
+const ALLOWED_TAGS: Record<string, string[]> = {
+  svg: ["width", "height", "viewbox"],
+  circle: ["cx", "cy", "r", "fill", "stroke", "stroke-width"],
+  a: ["href"],
+  br: [],
+}
+
+function isSafeHref(value: string): boolean {
+  return /^https?:\/\//i.test(value.trim())
+}
+
 export class Chat {
   chatoutput: HTMLElement | null
   chatInput: HTMLElement | null
@@ -43,15 +60,28 @@ export class Chat {
       template.innerHTML = msg
       const content = template.content
 
-      const allowedTags = ["svg", "circle", "a", "br"]
-
       const sanitize = (node: Node) => {
         if (node.nodeType === Node.ELEMENT_NODE) {
-          const el = node as HTMLElement
+          const el = node as Element
           const tag = el.tagName.toLowerCase()
-          if (!allowedTags.includes(tag)) {
+          const allowedAttrs = ALLOWED_TAGS[tag]
+          if (!allowedAttrs) {
+            // 非白名单标签：连同子树整棵移除（script/style/foreignObject 等）
             el.remove()
             return
+          }
+          for (const attr of Array.from(el.attributes)) {
+            const name = attr.name.toLowerCase()
+            if (!allowedAttrs.includes(name)) {
+              el.removeAttribute(attr.name)
+              continue
+            }
+            if (tag === "a" && name === "href" && !isSafeHref(attr.value)) {
+              el.removeAttribute(attr.name)
+            }
+          }
+          if (tag === "a") {
+            el.setAttribute("rel", "noopener noreferrer")
           }
         }
         Array.from(node.childNodes).forEach(sanitize)
@@ -69,7 +99,8 @@ export class Chat {
   }
 
   updateScroll() {
-    this.chatoutput &&
-      (this.chatoutput.scrollTop = this.chatoutput.scrollHeight)
+    if (this.chatoutput) {
+      this.chatoutput.scrollTop = this.chatoutput.scrollHeight
+    }
   }
 }

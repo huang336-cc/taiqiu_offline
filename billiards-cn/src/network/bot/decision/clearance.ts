@@ -269,8 +269,8 @@ export function clearanceRoute(
   let cand: OffenseCandidate | null = first
   let remaining = dctx.targets.slice()
   let cuePos = dctx.cue.pos.clone()
-  let power = options.power
-  let spin = options.spin
+  const power = options.power
+  const spin = options.spin
   const budget = Math.max(1, steps)
 
   for (let i = 0; i < budget && cand; i++) {
@@ -297,8 +297,6 @@ export function clearanceRoute(
     cand = best
     cuePos = stop
     // 后续杆沿用同一力度档（真实 AI 会逐杆重算，这里只做路线预判）
-    power = power
-    spin = spin
   }
   void cuePos
   return route

@@ -21,7 +21,7 @@ import {
   type LayoutSlot,
 } from "../utils/layoutstore"
 import { LAYOUT_PRESETS, presetById } from "../utils/layoutpresets"
-import { captureLayout, applyLayout } from "../utils/layoutapply"
+import { captureLayout } from "../utils/layoutapply"
 
 const SETTINGS_KEY = "billiards_cn_training_v1"
 
@@ -78,12 +78,12 @@ export class TrainingToolbar {
   private readonly container: Container
   private readonly root: HTMLDivElement
   private panel: HTMLDivElement | null = null
-  private timer: number | null = null
+  private timer: ReturnType<typeof setTimeout> | null = null
   private lastEditing: boolean | null = null
   private prefs: TrainingPrefs = loadPrefs()
   /** 基准布局：最近一次保存/恢复/预设，用于「复位」。 */
   private baseline: LayoutBall[] | null = null
-  private toastTimer: number | null = null
+  private toastTimer: ReturnType<typeof setTimeout> | null = null
 
   private constructor(container: Container) {
     this.container = container

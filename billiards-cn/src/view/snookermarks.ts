@@ -11,7 +11,6 @@ import {
   SRGBColorSpace,
   Vector3,
 } from "three"
-import { TableGeometry } from "./tablegeometry"
 import { Rack } from "../utils/rack"
 
 const MARK_NAME = "snooker-cloth-marks"

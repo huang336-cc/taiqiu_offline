@@ -17,9 +17,6 @@ type ApplyHost = {
   applyTableSkin: (id: string) => void
 }
 
-/** 需要还原的四个视觉字段。 */
-const VISUAL_KEYS: (keyof GameSettings)[] = ["scene", "skin", "cueTheme", "tableSkin"]
-
 export class ReplaySettingsRestore {
   private readonly host: ApplyHost
   /** 进入回放前的观看者设置快照。 */

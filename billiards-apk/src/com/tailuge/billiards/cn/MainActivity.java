@@ -113,23 +113,22 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         // v1.3.7：让 WebView 以设备物理宽度布局（铺满宽度），并禁用「总览缩放」，
         // 配合页面 JS 实测 innerHeight 写入 --vh，使主菜单精确铺满整屏。
-        softSet(s, "setUseWideViewPort", true);
-        softSet(s, "setLoadWithOverviewMode", false);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(false);
 
-        // 这些 setter 在部分精简版 android.jar 里没有声明，用反射调用，
-        // 调不到就跳过（不影响虚拟域名方案本身）。
-        softSet(s, "setMediaPlaybackRequiresUserGesture", false);
-        softSet(s, "setAllowFileAccessFromFileURLs", true);
-        softSet(s, "setAllowUniversalAccessFromFileURLs", true);
+        // v2.4.6：换用完整官方 Android 34 平台后直接调用，不再反射 softSet。
+        s.setMediaPlaybackRequiresUserGesture(false);
+        // P0（v2.4.5）安全收紧：已改走虚拟域名 http://billiards.local，资源全部由
+        // shouldInterceptRequest 从 assets 读取，不需要任何 file:// 跨源访问。
+        // 旧代码把这两项置 true 属经典 WebView 漏洞面（注入 HTML 即可读本地文件）；
+        // 显式关掉，保持与 setAllowFileAccess(false) 一致。
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
 
-        // v1.3.65：放宽混合内容策略。
-        // v1.3.78 更正：这个开关**救不了局域网对战的 ws://** —— 它只覆盖
-        // img/script/fetch/XHR 一类的子资源，Chromium 有意把 WebSocket 排除在外
-        // （主动混合内容，只认 wss）。真正的修复是把页面 origin 从 https 换成
-        // http（见 VHOST 注释），让 ws:// 与页面同处明文上下文。
-        // 这里保留该设置：对页面内可能出现的其它 http 子资源仍有效。
-        // MIXED_CONTENT_ALWAYS_ALLOW = 0。
-        softSetInt(s, "setMixedContentMode", 0);
+        // P0（v2.4.5）安全收紧：页面 origin 已是 http://，局域网 ws:// 与页面同处
+        // 明文上下文，不再需要放宽混合内容（旧代码 MIXED_CONTENT_ALWAYS_ALLOW = 0）。
+        // 改为 NEVER_ALLOW = 1；离线拦截与局域网 ws:// 均不受影响。
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
         // v1.3.65：局域网对战 JSBridge —— 页面经 window.__lan 控制进程内
         // WebSocket 服务端（见 LanBridge / LanServer）。
@@ -190,9 +189,8 @@ public class MainActivity extends Activity {
              * 这里接管它：返回 true 阻止强杀，并弹出可读的错误信息，
              * 让用户/开发者能看到真实原因，而不是无声闪退。
              */
-            // 注意：本机 android-34.jar 的 WebViewClient stub 未声明 onRenderProcessGone，
-            // 故此处不加 @Override（否则 javac 报“未覆写”）。方法描述符与运行时框架一致，
-            // ART 仍会正确把它当作对 WebViewClient.onRenderProcessGone 的覆写来分派。
+            // v2.4.6：完整官方 Android 34 平台已声明该方法，恢复 @Override 编译期校验。
+            @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 boolean didCrash = detail != null && detail.didCrash();
                 // v2.4.4：旧实现一见渲染进程退出就 rollback，把用户全部 OTA 内容删光
@@ -415,23 +413,6 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    /** 反射调用可能不存在的 WebSettings setter（boolean 版），调不到就静默跳过 */
-    private static void softSet(WebSettings s, String method, boolean value) {
-        try {
-            s.getClass().getMethod(method, boolean.class).invoke(s, Boolean.valueOf(value));
-        } catch (Throwable ignored) {
-            // 该 API 不存在，忽略
-        }
-    }
-
-    /** 反射调用可能不存在的 WebSettings setter（int 版），调不到就静默跳过 */
-    private static void softSetInt(WebSettings s, String method, int value) {
-        try {
-            s.getClass().getMethod(method, int.class).invoke(s, Integer.valueOf(value));
-        } catch (Throwable ignored) {
-            // 该 API 不存在，忽略
-        }
-    }
 
     /** LanBridge 回调线程 → UI 线程执行 */
     public void runOnUi(Runnable r) {
@@ -618,6 +599,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // P0（v2.4.5）：与 onPause 配对恢复 WebView 渲染/定时器
+        if (webView != null) {
+            try { webView.onResume(); } catch (Throwable ignored) {}
+        }
         applyImmersive();
         // v2.0.37：兜底 —— 用户若通过返回键等方式离开文件选择器且没走到 onActivityResult，
         // 回来时也要把横屏锁回去，避免整个游戏卡在竖屏。
@@ -630,9 +615,27 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        // P0（v2.4.5）：应用退后台时暂停 WebView（渲染/定时器），
+        // 避免后台继续耗电；与 onResume 的 webView.onResume() 配对。
+        if (webView != null) {
+            try { webView.onPause(); } catch (Throwable ignored) {}
+        }
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
         // v2.4.4：销毁 WebView，释放渲染资源（也避免重建 Activity 时旧实例残留）
         if (webView != null) {
+            // v2.4.5：销毁前先从父容器移除并停止加载，避免 WebView 泄漏
+            try { webView.stopLoading(); } catch (Throwable ignored) {}
+            try {
+                android.view.ViewParent parent = webView.getParent();
+                if (parent instanceof android.view.ViewGroup) {
+                    ((android.view.ViewGroup) parent).removeView(webView);
+                }
+            } catch (Throwable ignored) {}
             try { webView.destroy(); } catch (Throwable ignored) {}
             webView = null;
         }

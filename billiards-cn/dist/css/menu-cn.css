@@ -2469,3 +2469,24 @@ body {
   line-height: 1.7;
   color: var(--ui-panel-sub, rgba(243, 215, 154, 0.7));
 }
+
+/* v2.4.9 游戏内变更履历就地展开（仅当前版本，不另起屏/弹窗） */
+.changelog-inline {
+  margin: 8px 0 4px;
+  padding: 0 2px;
+}
+.changelog-inline[hidden] {
+  display: none;
+}
+.changelog-inline-body {
+  max-height: 42vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.changelog-inline-body .setting-group {
+  margin: 0;
+}
+.changelog-inline > .btn {
+  margin-top: 8px;
+  width: 100%;
+}

@@ -1536,7 +1536,7 @@ function buildRoom(): Group {
 export function buildIndoorScene(sceneId: string): Group | null {
   let g: Group | null
   switch (sceneId) {
-    case "room":
+    case "room": {
       // v1.7.0：优先用外部资源包的米制房间（泳池房：地板/墙/窗景/家具/
       // 吊灯全套），异步到达后挂进这个空组；加载失败才回退程序化房间。
       // 为什么要空组：buildIndoorScene 是同步接口，而 GLB 必须异步加载。
@@ -1576,6 +1576,7 @@ export function buildIndoorScene(sceneId: string): Group | null {
             })
         })
       return g
+    }
     default:
       return null
   }

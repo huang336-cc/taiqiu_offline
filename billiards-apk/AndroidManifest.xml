@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.tailuge.billiards.cn"
-    android:versionCode="261222044"
-    android:versionName="2.4.4">
+    android:versionCode="261222050"
+    android:versionName="2.4.10">
 
     <!-- 明确声明 SDK 版本，避免 aapt2 按旧版兼容规则隐式追加存储/电话权限 -->
-    <!-- targetSdkVersion 提升到 35，适配 Android 15/16 安装器策略 -->
-    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35" />
+    <!-- v2.4.6：targetSdkVersion 与 aapt2 构建参数 target-sdk-version 统一为 34（compileSdk 34） -->
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
 
     <!-- v1.3.65：局域网对战（唯一权限）。
          INTERNET 权限仅用于进程内监听 TCP 端口与连接对方手机（纯局域网），
@@ -32,18 +32,15 @@
          bind），但两端 ws 一条都建不起来 —— 主机连不上自己、客机连不上主机，
          页面只剩「目标主机 xxx」常驻弹窗，看起来就是「输入 IP 后没反应」。
 
-         ★ 为什么不在这里直接写 android:usesCleartextTraffic="true"？
-         本机 SDK 的 platforms/android-34/android.jar 实为 2011 年的旧版（仅
-         3133 个类，连 NetworkSecurityPolicy 都没有），资源表里没有这个属性，
-         aapt2 link 会直接报 "attribute android:usesCleartextTraffic not found"
-         拒绝构建。真机系统读的是 APK 里的**二进制** manifest，与构建期用的
-         android.jar 无关，所以改由 patch_manifest.py 在 aapt2 之后直接改二进制
-         （注入 usesCleartextTraffic，attr id = 0x010104eb，见 build-apk.sh）。
+         v2.4.6：已换用完整官方 Android 34 平台（resources 含该属性），
+         直接在 <application> 上声明 android:usesCleartextTraffic="true"；
+         旧的二进制补丁脚本 patch_manifest.py 已退役删除。
 
-         注意 WebSettings.setMixedContentMode(0) 管的是 https 页面加载 http
+         注意 WebSettings.setMixedContentMode 管的是 https 页面加载 http
          子资源的混合内容策略，管不到 cleartext 这一层。 -->
 
     <application
+        android:usesCleartextTraffic="true"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"

@@ -24,7 +24,7 @@ import { NineBall } from "./nineball"
  * 新一局由 `rack()` 重置（每局开局都会重建球桌）。
  */
 export class Duya extends NineBall {
-  rulename = "duya"
+  override rulename = "duya"
 
   /** 本局共享状态。 */
   private static st = {
@@ -56,7 +56,7 @@ export class Duya extends NineBall {
     }
   }
 
-  rack() {
+  override rack() {
     Duya.resetRack()
     return super.rack()
   }
@@ -95,7 +95,7 @@ export class Duya extends NineBall {
 
   // ── 玩家侧规则 ───────────────────────────────────────────────────────
 
-  update(outcome: Outcome[]): Controller {
+  override update(outcome: Outcome[]): Controller {
     const pots = Outcome.pots(outcome)
     const nineBall = this.container.table.balls[9]
     Duya.noteShot(pots.length > 0, nineBall ? pots.includes(nineBall) : false)
@@ -103,27 +103,27 @@ export class Duya extends NineBall {
   }
 
   /** 局中进球不计分：独牙的分数在局末按大金/小金/普胜一次结算。 */
-  protected addPotScore(_pots: number): void {
+  protected override addPotScore(_pots: number): void {
     // 故意留空
   }
 
   /** 犯规杆顺带落袋的球不计分（9 号会被复位，其它球留袋）。 */
-  protected addFoulPotScore(_pots: number): void {
+  protected override addFoulPotScore(_pots: number): void {
     // 故意留空
   }
 
-  protected handleMiss(): Controller {
+  protected override handleMiss(): Controller {
     Duya.noteTurnChange()
     return super.handleMiss()
   }
 
-  protected handleFoul(outcome: Outcome[], reason: string): Controller {
+  protected override handleFoul(outcome: Outcome[], reason: string): Controller {
     const session = Session.getInstance()
     const fouls = Duya.notePlayerFoul()
 
     // 第 1、2 次犯规：对手 +1；第 3 次：对手 +2 且本局结束（不再另加 +1）
     session.addOpponentScore(fouls >= 3 ? 2 : 1)
-    let hud = session.orderedScoresForHud()
+    const hud = session.orderedScoresForHud()
     this.container.sendScoreUpdate(hud.p1, hud.p2, 0)
 
     if (fouls >= 3) {
@@ -139,7 +139,7 @@ export class Duya extends NineBall {
     return super.handleFoul(outcome, reason)
   }
 
-  handleGameEnd(isWinner: boolean, endSubtext?: string): Controller {
+  override handleGameEnd(isWinner: boolean, endSubtext?: string): Controller {
     const st = Duya.st
     if (!st.settled) {
       st.settled = true

@@ -1,7 +1,7 @@
 {
   "name": "billiards",
   "description": "Billiards",
-  "version": "0.3.1",
+  "version": "2.4.10",
   "author": "tailuge",
   "homepage": "https://github.com/tailuge",
   "keywords": [
@@ -33,17 +33,20 @@
     "start-server": "http-server dist -p 8080 -c-1",
     "watch": "webpack --watch",
     "deps": "npx yarn-check --skip-unused",
-    "botcheck": "tsx tools/harness/botcheck.ts",
-    "gltfpack": "npx gltfpack -i dist/models/p8.gltf -o dist/models/p8.min.gltf && npx gltfpack -i dist/models/threecushion.gltf -o dist/models/threecushion.min.gltf && npx gltfpack -i dist/models/snooker.gltf -o dist/models/snooker.min.gltf && npx gltfpack -i dist/models/d-snooker.gltf -o dist/models/d-snooker.min.gltf"
+    "harness": "node tools/harness/run.js",
+    "harness:list": "node tools/harness/run.js --list",
+    "botcheck": "npx --no-install tsx tools/harness/botcheck.ts",
+    "models:compress": "for f in dist/models/pool/*.glb; do gltf-transform meshopt \"$f\" \"$f.tmp.glb\" && mv \"$f.tmp.glb\" \"$f\"; done",
+    "three:minify": "node tools/publish/minify-three.js"
   },
   "dependencies": {
-    "@tailuge/messaging": "1.40.0",
     "interactjs": "1.10.28",
     "jsoncrush": "^1.1.8",
     "three": "0.185.1"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@gltf-transform/cli": "^4.5.1",
     "@swc/core": "1.15.47",
     "@swc/jest": "0.2.39",
     "@testing-library/dom": "10.4.1",
