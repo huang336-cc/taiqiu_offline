@@ -686,17 +686,6 @@ html[data-ui-theme="mist"] #screen-home .chip {
   font-size: 6.4px;
   letter-spacing: 1.6px;
 }
-#screen-home .pv-art-plate{
-  fill: var(--gold);
-  opacity: 0.14;
-}
-#screen-home .pv-art-plate-text{
-  fill: var(--gold-2);
-  font-family: var(--font-num);
-  font-size: 8px;
-  letter-spacing: 2px;
-  opacity: 0.85;
-}
 #screen-home .pv-hb .pv-hb-body{
   filter: drop-shadow(0 1.6px 1.4px rgba(0, 0, 0, 0.5));
 }

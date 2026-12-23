@@ -11,6 +11,7 @@
  *   kickaudit.ts     专业 AI 解球首撞合法率与力度（6 局）
  *   foulaudit.ts     专业 AI 犯规归因统计（10 局）
  *   proendgame.ts    8 球专业 AI 终局不得防守空转（用户实录 3 局面）
+ *   proposition.ts   8 球专业 AI 下一杆叫位 / K 球衔接（20 个聚堆局面）
  *
  * 用法：
  *   npm run harness            # 跑回归套件
@@ -33,6 +34,7 @@ const SUITE = [
   { name: "kickaudit.ts", args: ["6"] },
   { name: "foulaudit.ts", args: ["10"] },
   { name: "proendgame.ts", args: [] },
+  { name: "proposition.ts", args: [] },
 ]
 
 const argv = process.argv.slice(2)

@@ -125,6 +125,74 @@ export function predictCueStops(
   return cands.map((c) => predictCueStop(ctx, c, power, spin))
 }
 
+/**
+ * v2.5.5：完整克隆台试打结果 —— 走位 / K 球规划的地基。
+ *
+ * `predictCueStop()` 只回传母球停位，看不到目标球是否真进、首撞是谁、
+ * 其它球被撞成了什么样；而「为下一杆叫位 / K 球」恰恰取决于**整张台**
+ * 打完之后的真实球位。本函数与 predictCueStop 同源（同克隆、同步长、
+ * 同 generateShot、无噪声），只是额外回传完整台面与事件摘要。
+ */
+export interface ShotSimulation {
+  table: Table
+  cueball: Ball
+  /** 母球最终停位；摔袋时为 null */
+  cueStop: Vector3 | null
+  /** 母球首撞球的 label；空杆时为 null */
+  firstLabel: number | null
+  /** 本杆全部落袋球的 label */
+  pottedLabels: (number | null)[]
+  scratch: boolean
+}
+
+export function simulateShotResult(
+  ctx: DecisionContext,
+  aimPoint: Vector3,
+  power: number,
+  spin: Vector3
+): ShotSimulation | null {
+  try {
+    const table = cloneTable(ctx)
+    const cueball = table.cueball!
+    const hit = ctx.calculator.generateShot(
+      table,
+      0, // 规划的是「计划那一杆」，不带拟人误差
+      power,
+      aimPoint,
+      spin
+    )
+    table.cue!.aim = (hit.tablejson as { aim: never }).aim
+    table.cue!.hit(cueball)
+    let guard = 0
+    while (!table.allStationary() && guard++ < MAX_ADVANCE_STEPS) {
+      table.advance(PREDICT_STEP)
+    }
+    if (guard >= MAX_ADVANCE_STEPS) return null
+    const scratch = !cueball.onTable()
+    const collisions = table.outcome.filter(
+      (o) =>
+        o.type === OutcomeType.Collision &&
+        (o.ballA === cueball || o.ballB === cueball)
+    )
+    const first =
+      collisions.length === 0
+        ? null
+        : collisions[0].ballA === cueball
+          ? collisions[0].ballB
+          : collisions[0].ballA
+    return {
+      table,
+      cueball,
+      cueStop: scratch ? null : cueball.pos.clone(),
+      firstLabel: first?.label ?? null,
+      pottedLabels: Outcome.pots(table.outcome).map((b) => b.label ?? null),
+      scratch,
+    }
+  } catch {
+    return null
+  }
+}
+
 /** 停位贴库程度 0~1（与 offense.railHug 同口径） */
 export function stopRailHug(stop: Vector3): number {
   return Math.max(0, 1 - distToRail(stop) / (4 * R))

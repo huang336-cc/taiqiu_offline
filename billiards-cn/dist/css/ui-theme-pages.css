@@ -249,6 +249,16 @@ html body #lanPanel .lan-close:active {
   transform: scale(0.94);
 }
 
+/* v2.5.5：三套深色主题（墨绿 / 深海 / 午夜）下，局域网弹窗第 1 块
+   「建房」的浅色内框线与右上角关闭按钮 × 的圆形边框重叠；删掉这一条
+   浅色框线（保留底色与内边距，不影响布局），第 2 块「加入」保持不变。 */
+html[data-ui-theme="felt"] body #lanPanel > .lan-block:first-of-type,
+html[data-ui-theme="abyss"] body #lanPanel > .lan-block:first-of-type,
+html[data-ui-theme="midnight"] body #lanPanel > .lan-block:first-of-type {
+  border-color: transparent;
+  box-shadow: none;
+}
+
 html body #lanPanel .lan-block-title {
   color: var(--hr-ink);
 }

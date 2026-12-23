@@ -20,6 +20,9 @@ export class End extends Controller {
   }
 
   override onFirst(): void {
+    // v2.5.5：对局一结束就停掉比分栏用时计时（此前 Hud 在构造时启动，
+    // 结算后仍持续走表）。放在所有提前 return 之前，覆盖人机/局域网/认输等路径。
+    this.container.hud?.stopTimer()
     const isDiagram = this.container.id === "diagram"
     this.container.view.camera.forceMode(
       isDiagram

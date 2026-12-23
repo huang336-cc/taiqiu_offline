@@ -1,9 +1,21 @@
 import { Vector3 } from "three"
 import { Ball } from "../../../model/ball"
-import { R } from "../../../model/physics/constants"
-import { DecisionContext, clamp01 } from "./shotcontext"
-import { OffenseCandidate, enumerateCandidates, distToRail } from "./offense"
-import { predictCueStop } from "./trajectory"
+import { R, maxPower } from "../../../model/physics/constants"
+import {
+  DecisionContext,
+  clamp01,
+  CUE_RAIL_THRESHOLD,
+} from "./shotcontext"
+import {
+  OffenseCandidate,
+  enumerateCandidates,
+  distToRail,
+  lineClearance,
+  pocketValue,
+} from "./offense"
+import { predictCueStop, simulateShotResult, ShotSimulation } from "./trajectory"
+import { chooseSpin, followIsSafe } from "./spin"
+import { choosePowerTier } from "./power"
 
 /**
  * v1.3.91：多步走位规划（专业级 AI 决策层 · 第三优先级）。
@@ -261,4 +273,257 @@ export function projectCuePath(
  */
 export function positionPenalty(cand: OffenseCandidate): number {
   return Math.min(1, cand.stopToNext / (10 * R)) * 0.6 + cand.railHug * 0.4
+}
+
+/* ==========================================================================
+   v2.5.5：为下一杆「叫位 / K 球」服务的执行规划
+   --------------------------------------------------------------------------
+   旧链的两个断点：
+     ① evaluatePosition 只给候选排序用，它的 zoneCenter 从未用于选杆法/力度，
+        chooseSpin / choosePowerTier 拿的 `targetTravel` 只是「停位到本杆目标球」
+        的距离，与「下一杆好不好打」无关 → 叫位全靠碰运气；
+     ② 停位评估只看「下一杆有没有直接可进的球」，一旦下一颗球被挡/在堆里就
+        直接判死位（quality 0.05），没有「本杆顺手 K 开球堆」或「给下一杆留
+        一条清晰的 K 球线路」的概念。
+
+   现在在真实克隆台上试打少量 (力度, 杆法) 组合，用**打完之后的真实球位**
+   评估下一杆质量；只在「本杆目标球确实进袋、母球不摔袋、首撞合法」的方案
+   之间挑选，绝不为了走位牺牲进球把握（防「越改越蠢」）。
+   ========================================================================== */
+
+/** 基于真实打后球位的下一杆评估结果 */
+export interface PostShotEvaluation {
+  quality: number
+  /** 下一杆最简单候选的难度（1 - difficulty）；无直接候选为 0 */
+  easiestNext: number
+  /** 下一杆难度 ≤ 阈值的候选数 */
+  goodCount: number
+  /** 本杆打完把多少颗原先被挡的球解出了进攻线路 */
+  opened: number
+  /** 下一杆 K 球（借球/破堆）线路评分 0~1，0 = 无路可走 */
+  kBall: number
+}
+
+/** 规划出的最终执行方案 */
+export interface PositionShotChoice {
+  cand: OffenseCandidate
+  power: number
+  spin: Vector3
+  stop: Vector3
+  aimPoint: Vector3
+  sim: ShotSimulation
+  evaluation: PostShotEvaluation
+  /** 用于排序的综合得分 */
+  score: number
+}
+
+/** K 球相关常量（与物理尺度一致，米） */
+const K_LANE_MAX_DIST = 2.2
+const K_CLUSTER_RADIUS = 3.2 * R
+
+/**
+ * 在**打完这一杆之后的真实球位**上，评估下一杆的叫位质量与 K 球潜力。
+ *
+ * @param dctx  本杆出杆前的决策上下文（提供 profile / pockets / calculator）
+ * @param sim   本杆克隆台试打结果
+ * @param cand  本杆的进攻候选（其目标球应已落袋）
+ */
+export function evaluatePostShot(
+  dctx: DecisionContext,
+  sim: ShotSimulation,
+  cand: OffenseCandidate
+): PostShotEvaluation {
+  const none: PostShotEvaluation = {
+    quality: 0,
+    easiestNext: 0,
+    goodCount: 0,
+    opened: 0,
+    kBall: 0,
+  }
+  const stop = sim.cueStop
+  if (!stop) return none
+  const targetSet = new Set(dctx.targets.map((b) => b.label))
+  const remaining = sim.table.balls.filter(
+    (b) => b.onTable() && b !== sim.cueball && targetSet.has(b.label)
+  )
+  if (remaining.length === 0) {
+    // 本组清完 → 下一杆打黑8，给一个稳定高分（不参与同组候选间区分）
+    return { quality: 0.85, easiestNext: 0.85, goodCount: 1, opened: 0, kBall: 0 }
+  }
+
+  const threshold = dctx.profile.offenseThreshold ?? 0.72
+  const minCut = Math.max(0.15, dctx.profile.minCutCos - 0.1)
+
+  // 出杆前：哪些剩余球没有「难度 ≤ 阈值」的直接进攻线（被挡 / 在堆里）
+  const remainingLabels = new Set(remaining.map((b) => b.label))
+  const preTargets = dctx.targets.filter(
+    (b) => b.label !== cand.ball.label && remainingLabels.has(b.label)
+  )
+  const preCtx: DecisionContext = { ...dctx, targets: preTargets }
+  const preGoodLabels = new Set(
+    enumerateCandidates(preCtx, minCut)
+      .filter((c) => c.difficulty <= threshold)
+      .map((c) => c.ball.label)
+  )
+  const blockedBefore = remaining.filter((b) => !preGoodLabels.has(b.label))
+
+  // 打完后：把虚拟母球放到真实停位，用打后的真实球位枚举下一杆
+  const postCtx: DecisionContext = {
+    ...dctx,
+    table: sim.table,
+    cue: sim.cueball,
+    allBalls: sim.table.balls.filter((b) => b.onTable() && b !== sim.cueball),
+    targets: remaining,
+    cueOnRail: distToRail(stop) < CUE_RAIL_THRESHOLD,
+  }
+  const nextCands = enumerateCandidates(postCtx, minCut)
+  const good = nextCands.filter((c) => c.difficulty <= threshold)
+  const easiestNext =
+    good.length > 0 ? Math.max(...good.map((c) => 1 - c.difficulty)) : 0
+  const freedom = 1 - railHugAt(stop)
+
+  // 本杆的「K 球」实绩：原先被挡的球里，有多少现在有了直接进攻线
+  const goodLabels = new Set(good.map((c) => c.ball.label))
+  const opened = blockedBefore.filter((b) => goodLabels.has(b.label)).length
+  const openedRatio = blockedBefore.length > 0 ? opened / blockedBefore.length : 0
+
+  // 直接叫位质量：下一杆最好打 + 选择面 + 离库自由度
+  const direct = clamp01(
+    0.65 * easiestNext +
+      0.2 * Math.min(1, good.length / 3) +
+      0.15 * freedom
+  )
+
+  // 下一杆 K 球潜力：仍然被挡的球，母球是否留有清晰、够近的击球线路
+  // （可以厚撞该球本身，或借它旁边的球 K 开球堆）。
+  const stillBlocked = remaining.filter((b) => !goodLabels.has(b.label))
+  let kBall = 0
+  if (stillBlocked.length > 0) {
+    for (const k of remaining) {
+      const clr = lineClearance(
+        stop,
+        k.pos,
+        postCtx.allBalls,
+        sim.cueball,
+        k
+      )
+      if (clr < 2 * R) continue
+      const dist = stop.distanceTo(k.pos)
+      if (dist > K_LANE_MAX_DIST) continue
+      const proximity = 1 - dist / K_LANE_MAX_DIST
+      // 这条线路能影响到多少颗「还被挡」的球（包括直接打它或打进它的堆）
+      const affected = stillBlocked.filter(
+        (b) => b === k || b.pos.distanceTo(k.pos) <= K_CLUSTER_RADIUS
+      ).length
+      if (affected === 0) continue
+      const value = clamp01(0.45 * proximity + 0.35 * Math.min(1, affected / 2))
+      if (value > kBall) kBall = value
+    }
+  }
+
+  // 有直接好球时以叫位为主、K 球实绩只做小幅加成；
+  // 完全没有直接球时，K 球线路 + 已打开的球决定「不是死位」，
+  // 但上限刻意低于普通直接叫位，避免把「没球打」当成好结果。
+  const quality =
+    good.length > 0
+      ? clamp01(direct + 0.08 * openedRatio)
+      : clamp01(0.14 + 0.38 * kBall + 0.30 * openedRatio)
+
+  return { quality, easiestNext, goodCount: good.length, opened, kBall }
+}
+
+/**
+ * 在已通过难度筛选的进攻候选里，按「真实进球 + 下一杆叫位 / K 球」挑出
+ * 最终执行的 (候选, 力度, 杆法)。
+ *
+ * 预算：最多 topCands × 4 组 = 12 次完整克隆台模拟，且仅在正式进攻路径调用。
+ * 返回 null 表示所有试打都没能「合法打进目标球」→ 上层保持原有决策，零回归。
+ */
+export function planPositionShot(
+  dctx: DecisionContext,
+  ranked: OffenseCandidate[],
+  nominal: { cand: OffenseCandidate; power: number; spin: Vector3 }
+): PositionShotChoice | null {
+  if (!dctx.profile.positionPlay) return null
+  const top = ranked.slice(0, 3)
+  if (!top.includes(nominal.cand)) top[top.length - 1] = nominal.cand
+  let best: PositionShotChoice | null = null
+
+  for (const cand of top) {
+    const aimPoint = dctx.calculator.getAimPoint(
+      dctx.cue.pos,
+      cand.ball.pos,
+      [cand.pocket]
+    )
+    const baseSpin = chooseSpin(dctx, cand, {
+      quality: 0.6,
+      targetTravel: cand.stop.distanceTo(cand.ball.pos),
+    } as PositionPlan)
+    const variants: { mult: number; spin: Vector3 }[] = [
+      {
+        mult: cand === nominal.cand ? nominal.power : 0,
+        spin: cand === nominal.cand ? nominal.spin.clone() : baseSpin.spin.clone(),
+      },
+    ]
+    // 高杆跟进（仅在跟进方向不指向袋口时尝试）
+    if (followIsSafe(dctx, cand)) {
+      variants.push({
+        mult: 1.0,
+        spin: new Vector3(0, 0.25, 0),
+      })
+    }
+    // 低杆收住（补偿低杆滚动效率损失）
+    variants.push({ mult: 1.15, spin: new Vector3(0, -0.35, 0) })
+    // 中杆斯登
+    variants.push({ mult: 0.96, spin: new Vector3(0, 0, 0) })
+
+    const seen = new Set<string>()
+    for (const v of variants) {
+      const spin = v.spin
+      const key = `${spin.x.toFixed(2)},${spin.y.toFixed(2)}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const auto = choosePowerTier(
+        dctx,
+        cand,
+        { quality: 0.6, targetTravel: cand.stop.distanceTo(cand.ball.pos) },
+        spin
+      )
+      const power = Math.min(
+        maxPower,
+        Math.max(auto.required, v.mult > 0 ? v.mult : auto.power)
+      )
+      const sim = simulateShotResult(dctx, aimPoint, power, spin)
+      if (!sim || sim.scratch || !sim.cueStop) continue
+      // 三道硬闸门：进球 + 首撞合法 + 不提前打进黑8。
+      // 绝不允许「为了好走位而放弃进球」或引入犯规。
+      if (sim.firstLabel !== cand.ball.label) continue
+      if (!sim.pottedLabels.includes(cand.ball.label)) continue
+      if (
+        dctx.ruleName === "eightball" &&
+        !dctx.onEightBall &&
+        sim.pottedLabels.includes(8)
+      ) {
+        continue
+      }
+      const ev = evaluatePostShot(dctx, sim, cand)
+      const score =
+        (1 - cand.difficulty) *
+        pocketValue(cand, dctx) *
+        (0.55 + 0.45 * ev.quality)
+      if (!best || score > best.score + 1e-6) {
+        best = {
+          cand,
+          power,
+          spin,
+          stop: sim.cueStop,
+          aimPoint,
+          sim,
+          evaluation: ev,
+          score,
+        }
+      }
+    }
+  }
+  return best
 }

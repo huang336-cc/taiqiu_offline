@@ -106,7 +106,11 @@ import {
 import { choosePowerTier } from "../decision/power"
 import { installPhysicsHooks } from "../decision/physicshooks"
 import { errorBudget } from "../decision/error"
-import { evaluatePosition, positionPenalty } from "../decision/planner"
+import {
+  evaluatePosition,
+  positionPenalty,
+  planPositionShot,
+} from "../decision/planner"
 import { chooseSpin } from "../decision/spin"
 import {
   reassessScratchPhysics,
@@ -237,6 +241,16 @@ export class Professional extends TheFarJaw {
    * 多步走位规划的可信度完全取决于这个预测准不准。
    */
   public lastPredictedStop: Vector3 | null = null
+
+  /**
+   * v2.5.5：最近一杆真实打后球位上的下一杆叫位质量。
+   * 供 harness 度量「为下一杆叫位 / K 球」是否真的生效。
+   */
+  public lastPositionQuality: number | null = null
+  /** v2.5.5：下一杆 K 球（破堆/借球）线路评分 */
+  public lastKBallScore: number | null = null
+  /** v2.5.5：本杆实际解出的被挡球数 */
+  public lastOpenedCount: number | null = null
 
   /**
    * v1.3.91：最近一次防守采用的方案类型（进攻杆为 null）。
@@ -423,6 +437,9 @@ export class Professional extends TheFarJaw {
     this.lastDifficulty = null
     this.lastPredictedStop = null
     this.lastBreakPlan = null
+    this.lastPositionQuality = null
+    this.lastKBallScore = null
+    this.lastOpenedCount = null
 
     // v2.0.13：局面停滞检测 —— 与上一杆开局球位比对，几乎不变则累加。
     // 这是「贴库球反复无效击球」死循环的兜底信号：正常对局每杆球位都有
@@ -648,14 +665,55 @@ export class Professional extends TheFarJaw {
     }
 
     // v1.3.91 ③：多步走位规划（预判后续 2~3 颗球的衔接）
+    let shotCand = best
     const position = evaluatePosition(dctx, best, this.profile.lookaheadDepth ?? 0)
-    const spinChoice = chooseSpin(dctx, best, position)
-    const powerChoice = choosePowerTier(
+    let spinChoice = chooseSpin(dctx, best, position)
+    let powerChoice = choosePowerTier(
       dctx,
       best,
       position,
       spinChoice.spin
     )
+
+    // v2.5.5：为下一杆「叫位 / K 球」选执行方案。
+    //
+    // 旧链先按固定零杆法预测停位给候选排序，再凭「停位到本杆目标球的距离」
+    // 拍脑袋定杆法力度，从未验证「这一杆真打出去后，下一杆到底好不好打」；
+    // 下一颗球被挡或在堆里时更直接判死位，没有 K 球思路。
+    // 这里在克隆台上试打少量 (力度, 杆法)，用**打完后的真实球位**评估
+    // 下一杆直接进攻线路与 K 球/破堆潜力，只在不丢球、不犯规的方案里择优。
+    if (
+      this.profile.positionPlay &&
+      (this.profile.lookaheadDepth ?? 0) > 0 &&
+      !dctx.isBreak
+    ) {
+      const ranked = candidates.slice().sort((a, b) => {
+        const sa = (a as OffenseCandidate & { offenseScore?: number }).offenseScore ?? 0
+        const sb = (b as OffenseCandidate & { offenseScore?: number }).offenseScore ?? 0
+        return sb - sa
+      })
+      const choice = planPositionShot(dctx, ranked, {
+        cand: best,
+        power: powerChoice.power,
+        spin: spinChoice.spin,
+      })
+      if (choice) {
+        shotCand = choice.cand
+        position.quality = choice.evaluation.quality
+        position.targetTravel = choice.stop.distanceTo(choice.cand.ball.pos)
+        spinChoice = {
+          ...spinChoice,
+          spin: choice.spin.clone(),
+          isJump: false,
+          elevation: 0,
+        }
+        powerChoice = { ...powerChoice, power: choice.power }
+        this.lastDifficulty = choice.cand.difficulty
+        this.lastPositionQuality = choice.evaluation.quality
+        this.lastKBallScore = choice.evaluation.kBall
+        this.lastOpenedCount = choice.evaluation.opened
+      }
+    }
 
     // v1.3.92：对外发布的「AI 预测停位」必须是**真实物理**结果。
     //
@@ -670,7 +728,7 @@ export class Professional extends TheFarJaw {
     // 停位预测（下方摔袋复核复用同一个结果，不重复计算）。
     const predictedStop = predictCueStop(
       dctx,
-      best,
+      shotCand,
       spinChoice.isJump
         ? powerChoice.power / Math.cos(spinChoice.elevation)
         : powerChoice.power,
@@ -681,7 +739,7 @@ export class Professional extends TheFarJaw {
     // v1.3.91 ⑤：误差按难度动态缩放（简单球近乎必进，难球会打丢）
     const budget = errorBudget(
       dctx,
-      best.difficulty,
+      shotCand.difficulty,
       powerChoice.tier,
       spinChoice.isJump
     )
@@ -706,7 +764,7 @@ export class Professional extends TheFarJaw {
         context,
         calculator,
         cue,
-        best,
+        shotCand,
         spinChoice.spin
       )
       if (!fits) {
@@ -751,7 +809,7 @@ export class Professional extends TheFarJaw {
     if (this.profile.avoidScratch && !spinChoice.isJump) {
       const re = reassessScratchPhysics(
         dctx,
-        best,
+        shotCand,
         finalPower,
         spinChoice.spin
       )
@@ -774,16 +832,16 @@ export class Professional extends TheFarJaw {
         // 52%（原高杆）~63%（原中杆）。沿用旧下限 = 实际力度短缺 13%~34%，
         // 物体球停在袋口前 —— 用户实测「AI 明明瞄准了但力度不够」的根因。
         const requiredDraw = cueSpeedFor(
-          best.cueToBall,
-          best.ballToPocketTrue + 2 * best.pocketRadius,
-          best.pocketRadius,
-          best.cutCos,
+          shotCand.cueToBall,
+          shotCand.ballToPocketTrue + 2 * shotCand.pocketRadius,
+          shotCand.pocketRadius,
+          shotCand.cutCos,
           cappedSpin.y,
           cappedSpin.length(),
           1.2
         )
         const capped = Math.max(requiredDraw, Professional.SCRATCH_POWER_CAP)
-        const re2 = reassessScratchPhysics(dctx, best, capped, cappedSpin)
+        const re2 = reassessScratchPhysics(dctx, shotCand, capped, cappedSpin)
         // 收力 + 低杆仍摔袋 → 这条线本身就危险。此时**不继续硬压力度**
         // （那只会换来无碰库犯规），而是保留 required 级别的力度、改用
         // 最低杆法尽量把母球留在库边附近停住，让「撞库」由物体球完成。
@@ -797,7 +855,7 @@ export class Professional extends TheFarJaw {
       }
     }
 
-    const aimPoint = calculator.getAimPoint(cue.pos, best.ball.pos, [best.pocket])
+    const aimPoint = calculator.getAimPoint(cue.pos, shotCand.ball.pos, [shotCand.pocket])
     // v1.4.2：力度**只抖一次**并定死，后面主线路 / 远袋角预览 / 直击兜底
     // 全部共用它 —— 此前每个 generateShot 各抖一次，预览与实际其实是两杆
     // 不同力度的球；现在同力度，且合法性闸门验的就是真正打出去的那一杆。
@@ -823,13 +881,13 @@ export class Professional extends TheFarJaw {
     const pocketHit = pocketPlan.hit
 
     // 远袋角只用于展示「AI 还比选过这条线」，不再作为实际出杆。
-    const knuckles = calculator.closestKnuckles(best.pocket)
+    const knuckles = calculator.closestKnuckles(shotCand.pocket)
     const farKnuckle =
-      best.ball.pos.distanceTo(knuckles[0]) >
-      best.ball.pos.distanceTo(knuckles[1])
+      shotCand.ball.pos.distanceTo(knuckles[0]) >
+      shotCand.ball.pos.distanceTo(knuckles[1])
         ? knuckles[0]
         : knuckles[1]
-    const farKnuckleAimPoint = calculator.getAimPoint(cue.pos, best.ball.pos, [
+    const farKnuckleAimPoint = calculator.getAimPoint(cue.pos, shotCand.ball.pos, [
       farKnuckle,
     ])
     // 远袋角是纯预览（不出杆），直接用已定死并已过闸门的力度
@@ -880,7 +938,7 @@ export class Professional extends TheFarJaw {
             context.table,
             budget.aimNoise,
             p,
-            best.ball.pos.clone(),
+            shotCand.ball.pos.clone(),
             spinChoice.spin,
             spinChoice.elevation,
             budget.elevationNoise
@@ -903,7 +961,7 @@ export class Professional extends TheFarJaw {
 
     // v1.3.91 ⑫：思考节奏 —— 复杂度越高，插入越多瞄准预览（观感像真人在比选）。
     // 预览只加在 finalHit **之前**，不破坏 harness 的 `events.length <= 2` 兜底判定。
-    const previews = this.tempoPreviews(dctx, best.difficulty, candidates.length)
+    const previews = this.tempoPreviews(dctx, shotCand.difficulty, candidates.length)
     const out: GameEvent[] = [AimEvent.fromJson(farKnuckleHit.tablejson.aim)]
     for (let i = 1; i < previews; i++) {
       out.push(AimEvent.fromJson(pocketHit.tablejson.aim))

@@ -143,10 +143,18 @@ def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, **kw)
 
 
-def ensure_clone() -> None:
+def ensure_clone(no_fetch: bool = False) -> None:
     if os.path.isdir(os.path.join(CACHE, ".git")):
         print(f"  复用缓存仓库 {CACHE}")
-        r = run(["git", "-C", CACHE, "fetch", "--depth", "1", "origin", BRANCH])
+        if no_fetch:
+            print("  --no-fetch：跳过远端拉取，使用缓存中的 FETCH_HEAD")
+            return
+        # HTTP/1.1 比默认 HTTP/2 在沙箱出口更稳（HTTP/2 偶发 GnuTLS -110 断连）
+        r = run([
+            "git", "-C", CACHE,
+            "-c", "http.version=HTTP/1.1",
+            "fetch", "--depth", "1", "origin", BRANCH,
+        ])
         if r.returncode != 0:
             raise SystemExit(f"git fetch 失败：{r.stderr[:400]}")
         run(["git", "-C", CACHE, "reset", "--hard", "FETCH_HEAD"])
@@ -174,9 +182,10 @@ def main() -> None:
     ap.add_argument("--dry", action="store_true", help="只统计差异，不写盘")
     ap.add_argument("--no-push", action="store_true", help="只提交不推送")
     ap.add_argument("--no-prune", action="store_true", help="不删除远端多余文件")
+    ap.add_argument("--no-fetch", action="store_true", help="跳过远端拉取，使用刚拉取过的缓存 HEAD")
     args = ap.parse_args()
 
-    ensure_clone()
+    ensure_clone(args.no_fetch)
     want = collect()
     print(f"  本地待同步 {len(want)} 个文件")
 

@@ -227,10 +227,7 @@
       '<circle class="pv-art-cue-tip" cx="' + cueStart.x + '" cy="' + cueStart.y + '" r="2.1"/>' +
       '<g transform="translate(' + cx + " " + cy + ')">' + cueBall + "</g>" +
       ballMarkup +
-      '<g transform="translate(' + (TX + 18) + " " + (TY + TH - 12) + ')">' +
-        '<rect class="pv-art-plate" x="0" y="-9" width="52" height="14" rx="3"/>' +
-        '<text class="pv-art-plate-text" x="8" y="1.5">CLUB 147</text>' +
-      "</g>" +
+      // v2.5.5：移除球桌左下角「CLUB 147」铭牌，只保留底部玩法编号
       '<text class="pv-art-note" x="' + (HW / 2) + '" y="' + (HH - 8) + '" text-anchor="middle">TABLE NO. 01 · ' + m.en + "</text>" +
       "</svg>"
 

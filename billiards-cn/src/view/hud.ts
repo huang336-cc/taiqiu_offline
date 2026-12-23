@@ -68,6 +68,8 @@ export class Hud {
 
   private timerId: number | null = null
   private timerStart: number = 0
+  /** v2.5.5：对局结束后定格时钟，不再被回放退出等路径复活 */
+  private timerStopped = false
 
   constructor() {
     this.p1Element = id("p1Score")
@@ -182,6 +184,23 @@ export class Hud {
   }
 
   /**
+   * v2.5.5：对局结束——永久停掉用时计时并定格在当前读数。
+   *
+   * 旧版 Hud 在构造时就启动 wall-clock 定时器，但整条对局结束链路
+   * （End 控制器 / 结算弹窗 / 认输）从未停表，于是结算界面上的 mm:ss
+   * 一直往上走。这里显式停表并加 `timerStopped`，避免之后从回放退出时
+   * 被 resumeTimer() 误复活（对局结束后再开一局是整页重载，计时自然归零）。
+   */
+  stopTimer() {
+    if (this.timerId !== null) {
+      clearInterval(this.timerId)
+      this.timerId = null
+    }
+    this.timerFrozen = true
+    this.timerStopped = true
+  }
+
+  /**
    * v2.0.13：回放模式——把比分栏时钟定格在「录像的对局时长」，并停掉
    * wall-clock 累加。回放结束后时钟不再继续走，避免与回放内容脱节。
    * @param seconds 录像游戏时长（秒）
@@ -216,7 +235,7 @@ export class Hud {
    * 保证回到正常对局后时钟继续走（而非从 0 或从录像时长跳变）。
    */
   resumeTimer() {
-    if (!this.timerFrozen) return
+    if (!this.timerFrozen || this.timerStopped) return
     this.timerFrozen = false
     // 若页面加载起就进入回放、startTimer 从未跑过，这里补启动即可。
     if (this.timerId === null && this.timeTextElement) {
