@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#下载)
 [![Permissions](https://img.shields.io/badge/权限-INTERNET%20%2B%20安装更新包-brightgreen.svg)](#隐私)
-[![Version](https://img.shields.io/badge/version-v2.6.2-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v2.7.0-blue.svg)](../../releases/latest)
 
 一个全中文、无广告的安卓台球游戏。基于 three.js 的真实物理引擎，内置本地 AI 对手，单机完全离线可玩；可选**局域网对战**（同 WiFi 直连），仅申请 `INTERNET` 与 `REQUEST_INSTALL_PACKAGES`（安装 APK 更新包，安装时自动授予、非运行时权限）两个权限。内置**对局回放模式**：逐杆片段列表、进度条进球点吸附、录像导入导出。单机游玩不发起任何网络请求，唯一的外联是可在设置里关闭的增量更新检查（RSA 签名 + SHA-256 校验的差量包）。设置页可就地展开当前版本变更，一键跳转[在线完整变更履历](https://a7b9dc0cd0da80587.app.workbuddy.host/changelog.html?sharecode=I67DJCFW6E)。
 
-- 当前版本：**v2.6.2**（2026-12-24 17:04:49）
+- 当前版本：**v2.7.0**（2026-12-25 00:54:17）
 - 玩法：八球（中式黑 8）、九球、斯诺克、自由训练（任意摆球练球，无对手、不计分）、练习
 - 电脑对手：稳健 / 激进 / 专业 三档，全部本地计算
 
@@ -241,8 +241,9 @@ v1.3.65 起重新加入**局域网对战**，但仅限同一局域网/直连，�
 
 **安卓封装** — Android WebView 原生外壳，仅声明 `INTERNET`（局域网对战与可选更新）与 `REQUEST_INSTALL_PACKAGES`（应用内安装新版 APK）两个权限；局域网对战为进程内监听 TCP 端口并连接对方手机，纯本机直连，不向任何外部服务器发起请求。
 
-**白球面板、转播条滑窗与质量/安全加固（v2.2.0 ~ v2.5.4）**
+**白球面板、转播条滑窗与质量/安全加固（v2.2.0 ~ v2.7.0）**
 
+- **巨型文件拆分、中袋回弹与专业 AI 修复（v2.7.0）**：8 个超千行单文件（`cuetexturefactory`、`tableskinfactory`、`sceneenvironment`、`poolassets`、`view`、`camera` 与两份 4000+ 行 CSS）按职责拆分，原路径入口与导出符号不变、行为不变；修复贴库球横向滚过中袋口被「袋唇反射」弹回的物理 bug；修复专业档 AI 走位换线超出难度阈值、边袋贴库误罚、空候选数组被误判导致跳过一库解球防守等决策问题，新增 3 条中袋回归测试（10 套件 49/49）。
 - **8 球专业 AI 终局修复与发布流程自包含（v2.5.4）**：对手已清完花色球时禁止贴球防守与高难度转防，改为主动进攻；无直接可进球时新增推进杆，经克隆台物理自验把己方球朝最近袋口推近。用户实录残局已固化为 harness 回归探针。发布、履历与 GitHub 三套技能连同全部检查门禁随仓库 `.codebuddy/skills/` 分发，任意 agent 克隆后可直接发布，另附 `PUBLISHING.md`。
 - **首页铺满刘海屏与回放暂停态片段定位（v2.5.3）**：主菜单允许绘制到刘海/挖孔短边，消除横屏左右黑边，顶部品牌与主题按钮按安全区避让；游戏内保持原有避让，避免刘海遮挡球台与 HUD。回放暂停时点击左侧片段只定位到该杆首帧、保持暂停，播放中点击仍停顿后自动播放该片段。本版含原生壳修复，`minShell` 上调至 v2.5.3，需在应用内安装新版 APK 后生效。
 - **首页左侧动画与对手同步（v2.5.2）**：切换对手时立即重播首页球台球子的错峰入场动画，并同步底部对手文案；仅重启动画而不重建 SVG，避免旧版切对手卡顿。发布流程另新增真实浏览器启动冒烟门禁，拦截 `[boot] 初始化失败` 与黑屏事故。
