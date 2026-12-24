@@ -162,6 +162,26 @@ const GAIN_JITTER = 0.08
  */
 const RATE_JITTER_SPARSE = 0.075
 
+/**
+ * v2.5.7 声音系统优化参数：
+ * - 相机距台面约 1.2~3m，原先 refDistance=1 / rolloff=1 会把所有音效衰减
+ *   -7dB 以上，整体偏轻。改为 2.5 / 0.55 后近处满响、远处仍保留空间纵深感。
+ * - 开球一瞬间常有十几起碰撞同时上报，无并发上限会叠出毛刺。限制同时发声
+ *   的 voice 数，并对高频类别加极短节流（只吞掉同一毫秒级的重复上报）。
+ * - 落袋去重由「全局 250ms 节流」改为「按球 250ms + 全局 60ms」，
+ *   避免开球/组合球连续进两颗时第二颗无声。
+ */
+const PANNER_REF_DISTANCE = 2.5
+const PANNER_ROLLOFF = 0.55
+const MAX_VOICES = 14
+const CATEGORY_GAP_MS: { [cat: string]: number } = {
+  Hit: 25,
+  Collision: 22,
+  Cushion: 35,
+}
+const POT_GLOBAL_GAP_MS = 60
+const POT_BALL_GAP_MS = 250
+
 export class Sound {
   listener: AudioListener
   audioLoader: AudioLoader
@@ -170,9 +190,13 @@ export class Sound {
   lastOutcomeTime = -1
   lastOutcomeIndex = 0
   lastOutcomesRef: any[] | null = null
-  private pottedSoundBalls = new Set<number>()
+  /** 每颗球最近一次落袋发声时刻（仅按时间窗去重，不用永久黑名单） */
   private pottedSoundAt = new Map<number, number>()
   private lastAnyPotAt = -1e9
+  /** 当前仍在播放的音源（onended 自动移除），用于并发上限 */
+  private activeVoices = new Set<AudioBufferSourceNode>()
+  /** 各类别最近一次发声时刻，用于极短窗口节流 */
+  private lastPlayAt = new Map<string, number>()
 
   /** 底层原生 AudioContext（复用 three AudioListener 的 context） */
   private actx: AudioContext
@@ -202,7 +226,36 @@ export class Sound {
     this.actx = this.listener.context as unknown as AudioContext
     this.listener3d = this.actx.listener as unknown as AudioListener
     this.setupMasterGain()
+    this.setupUnlock()
     this.loadAll()
+  }
+
+  /**
+   * 首次用户手势解锁 AudioContext。
+   * 旧实现依赖 navigator.userActivation.hasBeenActive 才调用 resume()，
+   * 但 Android WebView 上该 API 可能不存在，导致首杆甚至全程静音。
+   * 改为在真实手势事件里无条件尝试 resume（浏览器自身会校验手势有效性），
+   * 并在播放入口兜底，保证只要用户点过屏幕就不会无声。
+   */
+  private setupUnlock() {
+    const unlock = () => {
+      try {
+        if (this.actx && this.actx.state === "suspended") {
+          const p = this.actx.resume()
+          if (p && typeof p.catch === "function") p.catch(() => {})
+        }
+      } catch (e) {
+        /* 解锁失败时交由播放入口再次尝试 */
+      }
+    }
+    const opts = { passive: true, once: false }
+    for (const ev of ["pointerdown", "touchstart", "keydown"]) {
+      try {
+        window.addEventListener(ev, unlock, opts)
+      } catch (e) {
+        /* 无 window 环境下忽略 */
+      }
+    }
   }
 
   /**
@@ -270,23 +323,25 @@ export class Sound {
       this.masterGain = ctx.createGain()
       this.masterGain.gain.value = 1.0
       this.compressor = ctx.createDynamicsCompressor()
-      this.compressor.threshold.value = -8
-      this.compressor.knee.value = 12
+      // v2.5.7：-8dB / 6:1 会把正常力度的撞击一律压进限幅区，动态被抹平、
+      // 响度反而发闷。放宽到 -6dB / 4:1，只兜住开球密集碰撞的峰值。
+      this.compressor.threshold.value = -6
+      this.compressor.knee.value = 16
       this.composer_safe()
       this.masterGain.connect(this.compressor)
       this.compressor.connect(ctx.destination)
 
       // 室内混响：短延迟反馈 + 低通，模拟球房的木头/台呢空间反射。
-      // 真实录音本身已带现场反射，这里的 wet 比合成音时期调低（0.22→0.16），
-      // 避免两次空间感叠加而显得「空旷」。
+      // 真实录音本身已带现场反射，wet 由 0.16 再降到 0.11，反馈 0.32→0.26，
+      // 让碰撞的起音更干脆、连续击球不糊。
       this.reverbInput = ctx.createGain()
       this.reverbInput.gain.value = 1.0
       this.reverbWet = ctx.createGain()
-      this.reverbWet.gain.value = 0.16
+      this.reverbWet.gain.value = 0.11
       const delay = ctx.createDelay(1.0)
       delay.delayTime.value = 0.045 // ~45ms 早期反射
       const fb = ctx.createGain()
-      fb.gain.value = 0.32 // 反馈量（空间大小感）
+      fb.gain.value = 0.26 // 反馈量（空间大小感）
       const lp = ctx.createBiquadFilter()
       lp.type = "lowpass"
       lp.frequency.value = 2600 // 反射高频衰减，避免金属感
@@ -304,9 +359,9 @@ export class Sound {
 
   private composer_safe() {
     if (!this.compressor) return
-    this.compressor.ratio.value = 6
-    this.compressor.attack.value = 0.003
-    this.compressor.release.value = 0.12
+    this.compressor.ratio.value = 4
+    this.compressor.attack.value = 0.004
+    this.compressor.release.value = 0.15
   }
 
   addCameraToListener(camera) {
@@ -365,8 +420,14 @@ export class Sound {
     if (!this.loadAssets || !this.masterGain || !buffer) return
     const ctx = this.actx
     if (ctx.state === "suspended") {
-      if (navigator?.userActivation?.hasBeenActive) ctx.resume()
-      else return
+      // 不依赖 navigator.userActivation：在用户手势期间直接尝试 resume，
+      // 即使暂时未解锁也照常建源，context 恢复后会自动按序发声。
+      try {
+        const p = ctx.resume()
+        if (p && typeof p.catch === "function") p.catch(() => {})
+      } catch (e) {
+        /* 忽略解锁异常 */
+      }
     }
     const settings = Settings.get()
     // v1.18.2：音量调节已从设置移除，对局音量完全跟随系统音量。
@@ -379,15 +440,40 @@ export class Sound {
       r *= 1 + (Math.random() * 2 - 1) * rateJitter
       v *= 1 + (Math.random() * 2 - 1) * GAIN_JITTER
     }
+    // 开球密集碰撞时硬性限制同时发声的源数量：满槽则弱音直接跳过，
+    // 强音抢占当前最弱的一路，避免叠加削波/发糊。
+    if (this.activeVoices.size >= MAX_VOICES) {
+      let weakest: AudioBufferSourceNode | null = null
+      let weakestGain = Infinity
+      for (const s of this.activeVoices) {
+        const g = (s as any).__gain ?? 0
+        if (g < weakestGain) {
+          weakestGain = g
+          weakest = s
+        }
+      }
+      if (!weakest || weakestGain >= v) return
+      try {
+        weakest.stop()
+      } catch (e) {
+        /* 已自然结束的源忽略 */
+      }
+      this.activeVoices.delete(weakest)
+    }
     const src = ctx.createBufferSource()
     src.buffer = buffer
+    ;(src as any).__gain = v
     src.playbackRate.value = Math.max(0.25, Math.min(4, r))
+    this.activeVoices.add(src)
+    src.onended = () => {
+      this.activeVoices.delete(src)
+    }
     const panner = ctx.createPanner()
     panner.panningModel = "HRTF"
     panner.distanceModel = "inverse"
-    panner.refDistance = 1
+    panner.refDistance = PANNER_REF_DISTANCE
     panner.maxDistance = 30
-    panner.rolloffFactor = 1
+    panner.rolloffFactor = PANNER_ROLLOFF
     const L = this.listener3d as any
     if ((L as any).positionX) {
       panner.positionX.value = x
@@ -419,98 +505,96 @@ export class Sound {
     return speed < t[0] ? 0 : speed < t[1] ? 1 : 2
   }
 
+  /**
+   * 统一发声映射：实时对局与回放共用这一条路径，保证去重、力度调制、
+   * 空间定位与变体轮转规则完全一致，不会随版本演进而漂移。
+   *
+   * v2.5.7：
+   * - 碰撞/出杆也加入随力度连续变化的播放速率（重击更脆、轻推更闷），
+   *   此前只有撞库做了这条调制；
+   * - 落袋改为「按球 250ms 去重 + 全局 60ms 防爆音」，连续进两颗都能听见；
+   *   被全局窗口吞掉的那颗不会进入按球黑名单，避免永久失声。
+   */
+  private emit(cat: string, speed: number, x: number, y: number, ballId?: number) {
+    const now =
+      typeof performance !== "undefined" ? performance.now() : Date.now()
+    if (cat === "Pot") {
+      if (ballId !== undefined) {
+        const last = this.pottedSoundAt.get(ballId) ?? -1e9
+        if (now - last < POT_BALL_GAP_MS) return
+      }
+      if (now - this.lastAnyPotAt < POT_GLOBAL_GAP_MS) return
+      if (ballId !== undefined) this.pottedSoundAt.set(ballId, now)
+      this.lastAnyPotAt = now
+    } else {
+      const gap = CATEGORY_GAP_MS[cat] ?? 0
+      const last = this.lastPlayAt.get(cat) ?? -1e9
+      if (now - last < gap) return
+      this.lastPlayAt.set(cat, now)
+    }
+
+    const kk = this.k(speed, cat)
+    if (cat === "Hit") {
+      const buf = this.pick("cue", 1)
+      // cue 的 tight/full 同源，实际只有 3 种音色，同样加大抖动
+      if (buf)
+        this.play3D(
+          buf, x, y, 0.45 + kk * 0.55, 0.92 + kk * 0.2, true, RATE_JITTER_SPARSE
+        )
+    } else if (cat === "Collision") {
+      const buf = this.pick("collision", this.tierOf("Collision", speed))
+      if (buf) this.play3D(buf, x, y, 0.35 + kk * 0.65, 0.92 + kk * 0.18)
+    } else if (cat === "Cushion") {
+      const buf = this.pick("cushion", 1)
+      // v1.3.59：撞库音量 [0.18,1.00] + 速率 0.88~1.12 随力度变化；
+      // cushion 只有 2 条同源素材，抖动加宽到 ±7.5%。
+      if (buf)
+        this.play3D(
+          buf, x, y, 0.18 + kk * 0.82, 0.88 + kk * 0.24, true, RATE_JITTER_SPARSE
+        )
+    } else if (cat === "Pot") {
+      const buf = this.pick("pot", this.tierOf("Pot", speed))
+      // v1.3.59：落袋下限 0.65，慢球滚进袋口也清晰可闻
+      if (buf) this.play3D(buf, x, y, 0.65 + kk * 0.35)
+    }
+  }
+
   outcomeToSound(outcome) {
     const pos = outcome.ballA?.pos
     const x = pos ? pos.x : 0
     const y = pos ? pos.y : 0
     const speed = outcome.incidentSpeed ?? 0
-
-    if (outcome.type === "Collision") {
-      const kk = this.k(speed, "Collision")
-      const buf = this.pick("collision", this.tierOf("Collision", speed))
-      if (buf) this.play3D(buf, x, y, 0.35 + kk * 0.65)
+    switch (outcome.type) {
+      case "Hit":
+        this.emit("Hit", speed, x, y, outcome.ballA?.id)
+        break
+      case "Collision":
+        this.emit("Collision", speed, x, y)
+        break
+      case "Cushion":
+        this.emit("Cushion", speed, x, y)
+        break
+      case "Pot":
+        this.emit("Pot", speed, x, y, outcome.ballA?.id)
+        break
+      // 注：v1.3.20 曾在此处理 "Break"，但 OutcomeType 枚举中并无该类型
+      // （只有 Pot/Cushion/Collision/Hit/Proximity），那段代码从未执行过。
     }
-    if (outcome.type === "Pot") {
-      const ballId = outcome.ballA?.id
-      const now =
-        typeof performance !== "undefined" ? performance.now() : Date.now()
-      if (now - this.lastAnyPotAt < 250) return
-      if (ballId !== undefined) {
-        const last = this.pottedSoundAt.get(ballId) ?? -1e9
-        if (this.pottedSoundBalls.has(ballId) || now - last < 250) return
-        this.pottedSoundBalls.add(ballId)
-        this.pottedSoundAt.set(ballId, now)
-      }
-      this.lastAnyPotAt = now
-      const kk = this.k(speed, "Pot")
-      const buf = this.pick("pot", this.tierOf("Pot", speed))
-      // v1.3.59：下限由 0.5 抬到 0.65（+30%）。落袋是最需要被听见的正反馈，
-      // 而慢球滚进袋口时 kk 只有 0.2 左右，旧公式给到 0.6 常被环境音盖掉；
-      // 上限仍为 1.0，不会削顶。
-      if (buf) this.play3D(buf, x, y, 0.65 + kk * 0.35)
-    }
-    if (outcome.type === "Cushion") {
-      const kk = this.k(speed, "Cushion")
-      const buf = this.pick("cushion", 1)
-      // v1.3.59：撞库声现在真的随力度变化。
-      // - 音量区间由 [0.30, 1.00] 拉宽到 [0.18, 1.00]：轻撞明显更轻，
-      //   不再被 0.3 的底噪垫成「怎么撞都一个响」；
-      // - 播放速率由恒定的 1 改为 0.88 + kk * 0.24：重撞更脆、轻撞更闷。
-      //   真实台球里撞库音色的亮度本来就随力度变化，之前完全没做，
-      //   光靠音量差在只有 2 条同源素材的情况下很难分辨。
-      //   抖动是乘在 rate 上的（±7.5%），与这里的力度调制叠加，不冲突。
-      if (buf) {
-        this.play3D(
-          buf,
-          x,
-          y,
-          0.18 + kk * 0.82,
-          0.88 + kk * 0.24,
-          true,
-          RATE_JITTER_SPARSE
-        )
-      }
-    }
-    if (outcome.type === "Hit") {
-      const kk = this.k(speed, "Hit")
-      const buf = this.pick("cue", 1)
-      // cue 的 tight/full 同源，实际只有 3 种音色，同样加大抖动
-      if (buf) this.play3D(buf, x, y, 0.45 + kk * 0.55, 1, true, RATE_JITTER_SPARSE)
-    }
-    // 注：v1.3.20 曾在此处理 "Break"，但 OutcomeType 枚举中并无该类型
-    // （只有 Pot/Cushion/Collision/Hit/Proximity），那段代码从未执行过，已移除。
   }
 
   /**
    * v2.0.11：回放专用发声入口。回放走查表旁路、不跑物理，拿不到 Outcome 对象，
-   * 只有录制时存下的类型码/速度/坐标。这里按与 outcomeToSound 相同的映射直接
-   * 触发对应音效，力度与空间定位规则完全一致，保证回放听感与实时对局相同。
+   * 只有录制时存下的类型码/速度/坐标。转交 emit()，听感与实时对局一致。
    *
    * @param typeCode 0=Hit 1=Collision 2=Cushion 3=Pot
    */
   playSfxEvent(typeCode: number, speed: number, x: number, y: number) {
-    const kk = this.k(speed,
+    const cat =
       typeCode === 0 ? "Hit" :
       typeCode === 1 ? "Collision" :
-      typeCode === 2 ? "Cushion" : "Pot")
-    let buf: AudioBuffer | undefined
-    if (typeCode === 0) {
-      buf = this.pick("cue", 1)
-      if (buf) this.play3D(buf, x, y, 0.45 + kk * 0.55, 1, true, RATE_JITTER_SPARSE)
-    } else if (typeCode === 1) {
-      buf = this.pick("collision", this.tierOf("Collision", speed))
-      if (buf) this.play3D(buf, x, y, 0.35 + kk * 0.65)
-    } else if (typeCode === 2) {
-      buf = this.pick("cushion", 1)
-      if (buf) this.play3D(buf, x, y, 0.18 + kk * 0.82, 0.88 + kk * 0.24, true, RATE_JITTER_SPARSE)
-    } else if (typeCode === 3) {
-      // 落袋去抖：回放按帧触发，这里只防同一时刻多球同时落袋的爆音。
-      const now = typeof performance !== "undefined" ? performance.now() : Date.now()
-      if (now - this.lastAnyPotAt < 250) return
-      this.lastAnyPotAt = now
-      buf = this.pick("pot", this.tierOf("Pot", speed))
-      if (buf) this.play3D(buf, x, y, 0.65 + kk * 0.35)
-    }
+      typeCode === 2 ? "Cushion" :
+      typeCode === 3 ? "Pot" : ""
+    if (cat) this.emit(cat, speed, x, y)
   }
 
   processOutcomes(outcomes) {
@@ -518,8 +602,9 @@ export class Sound {
       this.lastOutcomeIndex = 0
       this.lastOutcomesRef = outcomes
       this.lastOutcomeTime = -1
-      this.pottedSoundBalls.clear()
       this.pottedSoundAt.clear()
+      this.lastAnyPotAt = -1e9
+      this.lastPlayAt.clear()
     }
     for (let i = this.lastOutcomeIndex; i < outcomes.length; i++) {
       const outcome = outcomes[i]
