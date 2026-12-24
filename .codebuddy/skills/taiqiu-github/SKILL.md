@@ -90,11 +90,17 @@ python3 <repo>/.codebuddy/skills/taiqiu-github/scripts/api_sync.py \
 
 - 通道 A：首次 `git clone --depth 1` 到 `~/.cache/taiqiu-github/repo`，之后 `fetch + reset` + 哈希比对增量覆盖
 - 通道 B：不 clone 不 push，本地算 `git blob sha` 与远端 tree 直接比对，**内容没变的文件一个字节都不下载**，只上传变化的 blob，最后拼 tree → commit → 快进 `refs/heads/main`
-- 两条都支持 `--dry` 看差异；A 另有 `--no-push`、`--no-prune`
+- 两条都支持 `--dry` 看差异；A 另有 `--no-push`、`--no-prune`；B 另有 `--skip-workflows`
 - 自动在 `.gitignore` 补 `release-*.zip`（A 通道）；B 通道按白名单收集，天然不含二进制
 
 > 判据：`sync_repo.py` 报 `Failed to connect to github.com port 443` 就立刻换 B，不要反复重试
 > （每次要等 2 分钟超时）。B 通道这次推 35 个文件用了 59 秒。
+
+> **⚠️ workflow 文件限制**：GitHub REST / Git Data API 禁止令牌创建或修改 `.github/workflows/*`
+> （POST `/git/trees` 返回 404，Contents PUT 同样 404），只有 git 传输通道能写。
+> 若走 B 通道且本地存在 workflow 变更，先加 `--skip-workflows` 提交其余内容，
+> CI 定义留档在 `.codebuddy/skills/taiqiu-github/ci/ci.yml`；等 github.com 可达时
+> 执行 `bash .codebuddy/skills/taiqiu-github/scripts/install-ci.sh` 并安装脚本输出的 git 推送命令即可。
 
 ### 3. 建 Release 并上传附件
 
