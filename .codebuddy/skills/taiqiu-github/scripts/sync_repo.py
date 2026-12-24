@@ -176,6 +176,48 @@ def ensure_clone(no_fetch: bool = False) -> None:
         raise SystemExit(f"git clone 失败：{r.stderr[:400]}")
 
 
+def sync_readme_version() -> None:
+    """把三处 README 的当前版本行与徽章同步到最新 dist/update.json。
+
+    发布时间取 update.json 的 releaseDate（YYYY-MM-DD HH:mm:ss，精确到秒），
+    避免 GitHub 简介版本号停滞、或只写日期缺少时分秒。
+    """
+    import json
+    import re
+
+    p = os.path.join(MAPS[0][0], "dist", "update.json")
+    if not os.path.isfile(p):
+        return
+    try:
+        with open(p, encoding="utf-8") as f:
+            data = json.load(f)
+        ver = str(data.get("version", ""))
+        date = str(data.get("releaseDate", ""))
+    except Exception:
+        return
+    if not re.fullmatch(r"\d+\.\d+\.\d+", ver) or not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", date
+    ):
+        return
+    cn_pat = r"(?m)^- 当前版本：\*\*v[\d.]+\*\*（[^）]*）$"
+    en_pat = r"(?m)^- Current version: \*\*v[\d.]+\*\* \([^)]*\)$"
+    targets = [
+        (os.path.join(WORKSPACE, "README.md"), cn_pat, f"- 当前版本：**v{ver}**（{date}）"),
+        (os.path.join(WORKSPACE, "README.en.md"), en_pat, f"- Current version: **v{ver}** ({date})"),
+        (os.path.join(MAPS[0][0], "README.md"), cn_pat, f"- 当前版本：**v{ver}**（{date}）"),
+    ]
+    for path, pat, repl in targets:
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            s = f.read()
+        s2 = re.sub(pat, repl, s)
+        s2 = re.sub(r"version-v[\d.]+-blue\.svg", f"version-v{ver}-blue.svg", s2)
+        if s2 != s:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(s2)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--message", "-m", required=True, help="提交信息")
@@ -185,6 +227,7 @@ def main() -> None:
     ap.add_argument("--no-fetch", action="store_true", help="跳过远端拉取，使用刚拉取过的缓存 HEAD")
     args = ap.parse_args()
 
+    sync_readme_version()
     ensure_clone(args.no_fetch)
     want = collect()
     print(f"  本地待同步 {len(want)} 个文件")
