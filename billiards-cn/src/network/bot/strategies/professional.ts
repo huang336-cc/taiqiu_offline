@@ -92,10 +92,7 @@ const KICK_PROBE_BUDGET = 40
 const KICK_SCAN_BUDGET = 20
 
 // ── v1.3.91：专业级决策层（新增） ──
-import {
-  DecisionContext,
-  buildDecisionContext,
-} from "../decision/shotcontext"
+import { DecisionContext, buildDecisionContext } from "../decision/shotcontext"
 import {
   OffenseCandidate,
   enumerateCandidates,
@@ -164,8 +161,6 @@ installPhysicsHooks()
  */
 const STRICT_MIN_CUT_COS = 0.25
 
-
-
 /**
  * 专业难度 AI（Professional）：在激进策略（TheFarJaw）之上强化「决策质量」，
  * 是三档电脑里最强的一档。
@@ -188,8 +183,6 @@ const STRICT_MIN_CUT_COS = 0.25
  *  5. 力度自适应（adaptivePower）：按距离选力度，薄球收力，避免满力乱冲；
  *  6. 安全球（safetyPlay）：无球可进时把母球留在对手难打的位置。
  */
-
-
 
 export class Professional extends TheFarJaw {
   override readonly name = "Professional"
@@ -388,23 +381,41 @@ export class Professional extends TheFarJaw {
             : [new Vector3(1, 0, 0), new Vector3(-1, 0, 0)]
         for (const tan of tangents) {
           aims.push(
-            t.pos.clone().addScaledVector(toCue, 1.1 * R).addScaledVector(tan, 0.6 * R)
+            t.pos
+              .clone()
+              .addScaledVector(toCue, 1.1 * R)
+              .addScaledVector(tan, 0.6 * R)
           )
         }
       }
       // 通用侧偏（两个方向）+ 球心兜底
       const perp = new Vector3(-toCue.y, toCue.x, 0)
-      aims.push(t.pos.clone().addScaledVector(toCue, R).addScaledVector(perp, 0.5 * R))
-      aims.push(t.pos.clone().addScaledVector(toCue, R).addScaledVector(perp, -0.5 * R))
+      aims.push(
+        t.pos
+          .clone()
+          .addScaledVector(toCue, R)
+          .addScaledVector(perp, 0.5 * R)
+      )
+      aims.push(
+        t.pos
+          .clone()
+          .addScaledVector(toCue, R)
+          .addScaledVector(perp, -0.5 * R)
+      )
       aims.push(t.pos.clone())
 
       for (const aimPoint of aims) {
         const shot = calculator.generateShot(
-          context.table, 0, power, aimPoint, new Vector3(0, 0, 0)
+          context.table,
+          0,
+          power,
+          aimPoint,
+          new Vector3(0, 0, 0)
         )
         if (
           this.probeFirstHitLabel(
-            context, AimEvent.fromJson(shot.tablejson.aim)
+            context,
+            AimEvent.fromJson(shot.tablejson.aim)
           ) === t.label
         ) {
           this.lastFallbackTargetLabel = t.label ?? null
@@ -430,7 +441,10 @@ export class Professional extends TheFarJaw {
    * ——「瞄准最近的合法目标球轻推」，保证碰到球、不空杆。（用户在真实对局里
    * 看到的将是 AI 很少见地打出一记很轻的保底球，而不是僵住不出手。）
    */
-  override aim(context: BotShotContext, calculator: AimCalculator): GameEvent[] {
+  override aim(
+    context: BotShotContext,
+    calculator: AimCalculator
+  ): GameEvent[] {
     this.lastDefenseKind = null
     this.lastShotPath = "attack"
     this.lastNoCand = false
@@ -521,9 +535,7 @@ export class Professional extends TheFarJaw {
 
     // v1.3.91 ①：安全风险评估（最高优先级）。
     // 若对手手握高收益进攻机会，则不强行挑战自己的高难度球，改打防守。
-    const threat = this.profile.useDefense
-      ? this.opponentThreat(dctx)
-      : 0
+    const threat = this.profile.useDefense ? this.opponentThreat(dctx) : 0
 
     // v1.3.91 ⓪（阶段4）：开球/炸球评估。
     // 开球杆与球堆局面不能走常规进攻枚举 —— 枚举会把「球堆里最靠外那颗
@@ -593,14 +605,19 @@ export class Professional extends TheFarJaw {
       // 直接转防守等于每 5 杆有 2 杆在「推球」，这是专业档最不像专业的
       // 地方。破堆用克隆台真实物理评估「撞完还有几颗球能打」，有收益才打。
       // ① 组合球优先：能直接进球，比「撞散了再说」强一个档次。
+      // ⚠️ 这三个方法失败时返回 []（空数组），而 [] 为 truthy：
+      // 旧写法 if (combo) return combo 会把「没找到方案」误当成功，直接返回
+      // 空事件 → 外层兜底成瞄准被挡袋口的 safety，跳过 bank/breakout/defend
+      // （用户实录：只剩贴库 10 号球时，明明有一库解球防守方案，却直接
+      // 送出一杆打向被 1 号球挡住的袋口）。必须用 length 判断。
       const combo = this.tryCombo(context, calculator, dctx)
-      if (combo) return combo
+      if (combo.length > 0) return combo
       // ② 翻袋：目标球到袋口的直线被挡，靠一库反射进袋。
       const bank = this.tryBank(context, calculator, dctx)
-      if (bank) return bank
+      if (bank.length > 0) return bank
       // ③ 破堆：球挤在一起、连桥都找不着时的解法。
       const breakout = this.tryBreakout(context, calculator, dctx, balls)
-      if (breakout) return breakout
+      if (breakout.length > 0) return breakout
       // v2.5.4：对手已无球时必须自己清台，防守无意义。
       // 没有直接可进球时打「推进杆」：把己方球朝最近袋口推近，
       // 制造下一杆有角度的进攻机会，而不是贴球轻推空转。
@@ -657,7 +674,8 @@ export class Professional extends TheFarJaw {
     // 任何防守都是白送一杆，此时必须搏进攻（或退推进杆）而不是转防守。
     const mustAttack = dctx.opponentBalls.length === 0
     const tooHard = !mustAttack && best.difficulty > threshold
-    const respectOpponent = !mustAttack && threat > 0.45 && best.difficulty > threshold - 0.12
+    const respectOpponent =
+      !mustAttack && threat > 0.45 && best.difficulty > threshold - 0.12
     if (tooHard || respectOpponent) {
       const defense = this.defend(context, calculator, dctx)
       // 防守有解就用防守；实在无解（全局被锁死）才硬着头皮打原计划
@@ -666,14 +684,13 @@ export class Professional extends TheFarJaw {
 
     // v1.3.91 ③：多步走位规划（预判后续 2~3 颗球的衔接）
     let shotCand = best
-    const position = evaluatePosition(dctx, best, this.profile.lookaheadDepth ?? 0)
-    let spinChoice = chooseSpin(dctx, best, position)
-    let powerChoice = choosePowerTier(
+    const position = evaluatePosition(
       dctx,
       best,
-      position,
-      spinChoice.spin
+      this.profile.lookaheadDepth ?? 0
     )
+    let spinChoice = chooseSpin(dctx, best, position)
+    let powerChoice = choosePowerTier(dctx, best, position, spinChoice.spin)
 
     // v2.5.5：为下一杆「叫位 / K 球」选执行方案。
     //
@@ -688,8 +705,10 @@ export class Professional extends TheFarJaw {
       !dctx.isBreak
     ) {
       const ranked = candidates.slice().sort((a, b) => {
-        const sa = (a as OffenseCandidate & { offenseScore?: number }).offenseScore ?? 0
-        const sb = (b as OffenseCandidate & { offenseScore?: number }).offenseScore ?? 0
+        const sa =
+          (a as OffenseCandidate & { offenseScore?: number }).offenseScore ?? 0
+        const sb =
+          (b as OffenseCandidate & { offenseScore?: number }).offenseScore ?? 0
         return sb - sa
       })
       const choice = planPositionShot(dctx, ranked, {
@@ -697,7 +716,11 @@ export class Professional extends TheFarJaw {
         power: powerChoice.power,
         spin: spinChoice.spin,
       })
-      if (choice) {
+      // 走位规划只能在「本杆仍是合理进攻」的候选里换线：
+      // planPositionShot 的克隆台模拟不带出杆噪声，56° 长台远角球的零噪声
+      // 模拟也能进，但实战难度 0.78 已超过进攻阈值 0.65（用户实录：明明有
+      // 难度 0.39 的简单底袋可打，却为了走位换成一杆 56° 远角翻进/打丢）。
+      if (choice && (mustAttack || choice.cand.difficulty <= threshold)) {
         shotCand = choice.cand
         position.quality = choice.evaluation.quality
         position.targetTravel = choice.stop.distanceTo(choice.cand.ball.pos)
@@ -855,7 +878,9 @@ export class Professional extends TheFarJaw {
       }
     }
 
-    const aimPoint = calculator.getAimPoint(cue.pos, shotCand.ball.pos, [shotCand.pocket])
+    const aimPoint = calculator.getAimPoint(cue.pos, shotCand.ball.pos, [
+      shotCand.pocket,
+    ])
     // v1.4.2：力度**只抖一次**并定死，后面主线路 / 远袋角预览 / 直击兜底
     // 全部共用它 —— 此前每个 generateShot 各抖一次，预览与实际其实是两杆
     // 不同力度的球；现在同力度，且合法性闸门验的就是真正打出去的那一杆。
@@ -887,9 +912,11 @@ export class Professional extends TheFarJaw {
       shotCand.ball.pos.distanceTo(knuckles[1])
         ? knuckles[0]
         : knuckles[1]
-    const farKnuckleAimPoint = calculator.getAimPoint(cue.pos, shotCand.ball.pos, [
-      farKnuckle,
-    ])
+    const farKnuckleAimPoint = calculator.getAimPoint(
+      cue.pos,
+      shotCand.ball.pos,
+      [farKnuckle]
+    )
     // 远袋角是纯预览（不出杆），直接用已定死并已过闸门的力度
     const farKnuckleHit = calculator.generateShot(
       context.table,
@@ -961,7 +988,11 @@ export class Professional extends TheFarJaw {
 
     // v1.3.91 ⑫：思考节奏 —— 复杂度越高，插入越多瞄准预览（观感像真人在比选）。
     // 预览只加在 finalHit **之前**，不破坏 harness 的 `events.length <= 2` 兜底判定。
-    const previews = this.tempoPreviews(dctx, shotCand.difficulty, candidates.length)
+    const previews = this.tempoPreviews(
+      dctx,
+      shotCand.difficulty,
+      candidates.length
+    )
     const out: GameEvent[] = [AimEvent.fromJson(farKnuckleHit.tablejson.aim)]
     for (let i = 1; i < previews; i++) {
       out.push(AimEvent.fromJson(pocketHit.tablejson.aim))
@@ -1152,27 +1183,41 @@ export class Professional extends TheFarJaw {
       let d0 = Infinity
       for (const p of pockets) {
         const d = ball.pos.distanceTo(p)
-        if (d < d0) { d0 = d; pocket = p }
+        if (d < d0) {
+          d0 = d
+          pocket = p
+        }
       }
       const toPocket = pocket.clone().sub(ball.pos).normalize()
       const fromCue = cue.pos.clone().sub(ball.pos).normalize()
       for (const bias of [0.35, 0.65]) {
         // 厚撞球心并朝袋口侧微偏，避免薄擦把球推离袋口
-        const aimPoint = ball.pos.clone()
+        const aimPoint = ball.pos
+          .clone()
           .addScaledVector(fromCue, 2.02 * R)
           .addScaledVector(toPocket, bias * R)
         for (const basePower of [1.4, 2.4]) {
           const shot = this.legalShot(
             dctx,
-            (p) => calculator.generateShot(
-              context.table, budget.aimNoise, p, aimPoint, new Vector3(0, -0.1, 0)
-            ),
+            (p) =>
+              calculator.generateShot(
+                context.table,
+                budget.aimNoise,
+                p,
+                aimPoint,
+                new Vector3(0, -0.1, 0)
+              ),
             basePower
           )
           const aj = (shot.hit.tablejson as { aim?: unknown } | undefined)?.aim
           if (!aj) continue
           const aim = AimEvent.fromJson(aj as any)
-          const probe = this.probePromotion(context, aim, ball.label ?? null, pockets)
+          const probe = this.probePromotion(
+            context,
+            aim,
+            ball.label ?? null,
+            pockets
+          )
           if (!probe || probe.scratch || probe.first !== ball.label) continue
           const gain = probe.potted ? d0 + 1 : d0 - probe.distAfter
           if (gain > 0.08 && (!best || gain > best.gain)) {
@@ -1191,7 +1236,12 @@ export class Professional extends TheFarJaw {
     aim: AimEvent,
     label: number | null,
     pockets: Vector3[]
-  ): { first: number | null; scratch: boolean; potted: boolean; distAfter: number } | null {
+  ): {
+    first: number | null
+    scratch: boolean
+    potted: boolean
+    distAfter: number
+  } | null {
     try {
       const clones = context.table.balls
         .filter((b: Ball) => b.onTable())
@@ -1210,19 +1260,35 @@ export class Professional extends TheFarJaw {
         probe.advance(0.001953125)
       }
       const collisions = probe.outcome.filter(
-        (o) => o.type === OutcomeType.Collision &&
+        (o) =>
+          o.type === OutcomeType.Collision &&
           (o.ballA === probe.cueball || o.ballB === probe.cueball)
       )
-      const firstOther = collisions.length === 0 ? null
-        : (collisions[0].ballA === probe.cueball ? collisions[0].ballB : collisions[0].ballA)
+      const firstOther =
+        collisions.length === 0
+          ? null
+          : collisions[0].ballA === probe.cueball
+            ? collisions[0].ballB
+            : collisions[0].ballA
       const target = clones.find((b) => b.label === label)
       const scratch = !clones[0].onTable()
       if (!target || !target.onTable()) {
-        return { first: firstOther?.label ?? null, scratch, potted: true, distAfter: 0 }
+        return {
+          first: firstOther?.label ?? null,
+          scratch,
+          potted: true,
+          distAfter: 0,
+        }
       }
       let distAfter = Infinity
-      for (const p of pockets) distAfter = Math.min(distAfter, target.pos.distanceTo(p))
-      return { first: firstOther?.label ?? null, scratch, potted: false, distAfter }
+      for (const p of pockets)
+        distAfter = Math.min(distAfter, target.pos.distanceTo(p))
+      return {
+        first: firstOther?.label ?? null,
+        scratch,
+        potted: false,
+        distAfter,
+      }
     } catch {
       return null
     }
@@ -1302,11 +1368,7 @@ export class Professional extends TheFarJaw {
     // 这一杆本身更难打，收益不明显就不该冒这个险。
     let chosen: DefensePlan | null = plans.length > 0 ? plans[0] : null
 
-    if (
-      chosen &&
-      chosen.kind === "snooker" &&
-      chosen.opponentThreat > 0.3
-    ) {
+    if (chosen && chosen.kind === "snooker" && chosen.opponentThreat > 0.3) {
       // 藏了半天对手还是有好球，说明遮挡不彻底 → 退而求其次选非斯诺克方案
       const alt = plans.find((p) => p.kind !== "snooker")
       if (alt) chosen = alt
@@ -1319,9 +1381,7 @@ export class Professional extends TheFarJaw {
         calculator,
         context.cueBall,
         context.validTargetBalls,
-        context.table.balls.filter(
-          (b) => b.onTable() && b !== context.cueBall
-        )
+        context.table.balls.filter((b) => b.onTable() && b !== context.cueBall)
       )
       if (kick) {
         this.lastShotPath = "defKick"
@@ -1434,10 +1494,7 @@ export class Professional extends TheFarJaw {
       const aimPoint = calculator.getAimPoint(cue.pos, best.ball.pos, [
         best.pocket,
       ])
-      const angle = Math.atan2(
-        aimPoint.y - cue.pos.y,
-        aimPoint.x - cue.pos.x
-      )
+      const angle = Math.atan2(aimPoint.y - cue.pos.y, aimPoint.x - cue.pos.x)
       // 与 cueIntersect 同源的 offset：见 Cue.spinOffset()
       const off = new Vector3(
         -Math.sin(angle) * spin.x * R,
@@ -1474,7 +1531,10 @@ export class Professional extends TheFarJaw {
    * 为了控制开销，只对「难度在最优值 +0.15 以内」的候选做前瞻 ——
    * 明显更难进的球不值得为走位买单。
    */
-  private rankPlans(plans: OffenseCandidate[], dctx: DecisionContext): OffenseCandidate {
+  private rankPlans(
+    plans: OffenseCandidate[],
+    dctx: DecisionContext
+  ): OffenseCandidate {
     const p = this.profile
     for (const c of plans) {
       const value = p.positionPlay ? pocketValue(c, dctx) : 1
@@ -1500,16 +1560,24 @@ export class Professional extends TheFarJaw {
     if (p.positionPlay && depth > 0 && rough.length > 1) {
       const cutoff = best0.difficulty + 0.15
       for (const c of rough) {
-        if (c.difficulty > cutoff) break
+        // rough 按 offenseScore 排序、不是按难度排序：某颗高难度球排在
+        // 中间时不能 break —— 否则排在它后面的简单球永远拿不到走位前瞻
+        // （本杆候选里被高估的远袋球总在简单边袋之前，简单球 quality 一直 undefined）。
+        if (c.difficulty > cutoff) continue
         // v1.3.91 二轮：走位前瞻必须建立在**物理预测的停位**上。
         // 几何近似的 estimateStop 误差中位数 31R（≈1 米），基于它做前瞻
         // 反而会让走位变差（实测「下一杆有球可打」从 89.9% 掉到 85.9%）。
         // 这里先把该候选的力度档算出来喂给物理预测（trajectory.ts），
         // 停位预测误差随即降到中位 1.07R，前瞻才真正有意义。
-        const tier = choosePowerTier(dctx, c, {
-          quality: 0.5,
-          targetTravel: c.stop.distanceTo(c.ball.pos),
-        }, new Vector3(0, 0, 0))
+        const tier = choosePowerTier(
+          dctx,
+          c,
+          {
+            quality: 0.5,
+            targetTravel: c.stop.distanceTo(c.ball.pos),
+          },
+          new Vector3(0, 0, 0)
+        )
         const plan = evaluatePosition(dctx, c, depth, {
           power: tier.power,
           spin: new Vector3(0, 0, 0),
@@ -1520,9 +1588,7 @@ export class Professional extends TheFarJaw {
         // 花色优势系数已经包含在 score(c)（上一轮 offenseScore）里，这里不再
         // 重复乘，避免系数被平方放大；走位前瞻只负责用质量调制。
         ;(c as OffenseCandidate & { offenseScore: number }).offenseScore =
-          this.clearanceFactor(c) *
-          score(c) *
-          (0.7 + 0.3 * plan.quality)
+          this.clearanceFactor(c) * score(c) * (0.7 + 0.3 * plan.quality)
         ;(c as OffenseCandidate & { positionQuality: number }).positionQuality =
           plan.quality
       }
@@ -1574,11 +1640,11 @@ export class Professional extends TheFarJaw {
       if (!plan) continue
       // 存成**乘性系数**而不是改写比分：rankPlans 稍后会用自己的公式
       // 重算 offenseScore，绝对赋值会被它覆盖。存系数则万无一失。
+      ;(c as OffenseCandidate & { clearanceFactor: number }).clearanceFactor =
+        clearanceFactorOf(c, plan)
       ;(
-        c as OffenseCandidate & { clearanceFactor: number }
-      ).clearanceFactor = clearanceFactorOf(c, plan)
-      ;(c as OffenseCandidate & { clearancePriority: number }).clearancePriority =
-        plan.priority
+        c as OffenseCandidate & { clearancePriority: number }
+      ).clearancePriority = plan.priority
     }
     return plans
   }
@@ -1586,7 +1652,8 @@ export class Professional extends TheFarJaw {
   /** 读取候选的清台顺序系数（未应用清台顺序时视为 1，即不影响排序） */
   private clearanceFactor(c: OffenseCandidate): number {
     return (
-      (c as OffenseCandidate & { clearanceFactor?: number }).clearanceFactor ?? 1
+      (c as OffenseCandidate & { clearanceFactor?: number }).clearanceFactor ??
+      1
     )
   }
 
@@ -1628,15 +1695,14 @@ export class Professional extends TheFarJaw {
     if (!this.profile.useTempo) return 2 // 保持既有「2 条预览线」的默认观感
     const complexity = Math.min(
       1,
-      0.4 * (dctx.targets.length / 7) + 0.35 * difficulty + 0.25 * (candidateCount > 4 ? 1 : 0.4)
+      0.4 * (dctx.targets.length / 7) +
+        0.35 * difficulty +
+        0.25 * (candidateCount > 4 ? 1 : 0.4)
     )
     if (complexity < 0.3) return 2
     if (complexity < 0.6) return 3
     return 4
   }
-
-
-
 
   /**
    * v1.3.91 ①：对手威胁评估 —— 把对手花色球代入候选枚举，
@@ -1656,10 +1722,10 @@ export class Professional extends TheFarJaw {
       easy.reduce((s, c) => s + c.difficulty, 0) / easy.length
     // 机会越多、越容易 → 威胁越大；对手可直接清台时拉满
     let threat = Math.min(1, easy.length / 4) * (1 - avgDifficulty)
-    if (easy.length >= dctx.opponentBalls.length) threat = Math.max(threat, 0.85)
+    if (easy.length >= dctx.opponentBalls.length)
+      threat = Math.max(threat, 0.85)
     return Math.max(0, Math.min(1, threat))
   }
-
 
   /**
    * 无球可进时的处理。
@@ -1687,9 +1753,7 @@ export class Professional extends TheFarJaw {
     balls: Ball[]
   ): GameEvent[] {
     const p = this.profile
-    const allBalls = context.table.balls.filter(
-      (b) => b.onTable() && b !== cue
-    )
+    const allBalls = context.table.balls.filter((b) => b.onTable() && b !== cue)
     const ghostAim = (b: Ball) => calculator.getAimPoint(cue.pos, b.pos)
     const open = balls.filter(
       (b) => !lineBlocked(cue.pos, ghostAim(b), allBalls, cue, b)
@@ -1699,13 +1763,7 @@ export class Professional extends TheFarJaw {
       pool = open
     } else {
       // v1.3.77：直线全被挡 → 一库解球优先，别再「坚决犯规」
-      const kick = this.tryKickShot(
-        context,
-        calculator,
-        cue,
-        balls,
-        allBalls
-      )
+      const kick = this.tryKickShot(context, calculator, cue, balls, allBalls)
       if (kick) {
         this.lastShotPath = "safeKick"
         return kick
@@ -1728,10 +1786,7 @@ export class Professional extends TheFarJaw {
         for (const ball of pool) {
           const aimPoint = calculator.getAimPoint(cue.pos, ball.pos)
           const dir = aimPoint.clone().sub(cue.pos).normalize()
-          const travel = Math.min(
-            6 * R,
-            cue.pos.distanceTo(ball.pos) * 0.6 + R
-          )
+          const travel = Math.min(6 * R, cue.pos.distanceTo(ball.pos) * 0.6 + R)
           const stop = ball.pos.clone().addScaledVector(dir, travel)
           let d = Infinity
           for (const t of theirs) {
@@ -1764,7 +1819,7 @@ export class Professional extends TheFarJaw {
         const railPower = cueSpeedFor(
           cue.pos.distanceTo(target.pos),
           dPocket + POCKET_RADIUS_CORNER, // 袋心后再留一整个袋半径的撞库余速
-          POCKET_RADIUS_CORNER,           // 内部 D = dPocket（到袋心仍有余速）
+          POCKET_RADIUS_CORNER, // 内部 D = dPocket（到袋心仍有余速）
           1, // 直线轻推，切球角余弦取 1
           0, // 不打旋转
           0,
@@ -1819,9 +1874,7 @@ export class Professional extends TheFarJaw {
       target,
       ...pool
         .filter((b) => b !== target)
-        .sort(
-          (a, b) => cue.pos.distanceTo(a.pos) - cue.pos.distanceTo(b.pos)
-        ),
+        .sort((a, b) => cue.pos.distanceTo(a.pos) - cue.pos.distanceTo(b.pos)),
     ]
     const desperate = open.length === 0 // 真无解 → 认命模式
     const basePower = powerOverride ?? AimCalculator.DEFAULT_SHOT_POWER
@@ -1854,7 +1907,11 @@ export class Professional extends TheFarJaw {
         const aimPoint =
           aimMode === "center"
             ? t.pos.clone()
-            : defensiveAimPoint(cue.pos, t.pos, calculator.getAimPoint(cue.pos, t.pos))
+            : defensiveAimPoint(
+                cue.pos,
+                t.pos,
+                calculator.getAimPoint(cue.pos, t.pos)
+              )
         // ① 含噪出杆（保留拟人误差）
         const noisy = makeShot(
           t,
@@ -1862,12 +1919,16 @@ export class Professional extends TheFarJaw {
           jitterPower(basePower, p.powerJitter),
           aimPoint
         )
-        if (probeHitsTarget(AimEvent.fromJson(noisy.tablejson.aim), t, strict)) {
+        if (
+          probeHitsTarget(AimEvent.fromJson(noisy.tablejson.aim), t, strict)
+        ) {
           return { hit: noisy, ball: t }
         }
         // ② 零噪声重出（兜底使命优先于拟人误差）
         const clean = makeShot(t, 0, basePower, aimPoint)
-        if (probeHitsTarget(AimEvent.fromJson(clean.tablejson.aim), t, strict)) {
+        if (
+          probeHitsTarget(AimEvent.fromJson(clean.tablejson.aim), t, strict)
+        ) {
           return { hit: clean, ball: t }
         }
       }
@@ -1881,10 +1942,7 @@ export class Professional extends TheFarJaw {
       tryRound(false)
     if (chosenShot) {
       this.lastShotPath = desperate ? "safety:desp" : "safety"
-      return [
-        AimEvent.fromJson(chosenShot.hit.tablejson.aim),
-        chosenShot.hit,
-      ]
+      return [AimEvent.fromJson(chosenShot.hit.tablejson.aim), chosenShot.hit]
     }
     // ③ 全部候选都验不过（极罕见）：**直击球心**兜底。
     // v1.4.6 补丁：初版这里复用 makeShot（ghost 点瞄准）—— 贴库/大切角
@@ -1945,12 +2003,14 @@ export class Professional extends TheFarJaw {
         .addScaledVector(tangent, 0.55 * R)
     }
     const aimFor = (t: Ball): Vector3 =>
-      stuck && Math.min(
+      stuck &&
+      Math.min(
         t.pos.x + TableGeometry.tableX,
         TableGeometry.tableX - t.pos.x,
         t.pos.y + TableGeometry.tableY,
         TableGeometry.tableY - t.pos.y
-      ) <= 1.8 * R
+      ) <=
+        1.8 * R
         ? tangentialAim(t)
         : t.pos.clone()
 
@@ -1979,9 +2039,9 @@ export class Professional extends TheFarJaw {
       }
       if (lastShot) break
     }
-    const lastResort =
-      lastShot?.hit ?? makeShot(lastTarget, 0, lastPower)
-    this.lastFallbackTargetLabel = lastShot?.ball?.label ?? lastTarget.label ?? null
+    const lastResort = lastShot?.hit ?? makeShot(lastTarget, 0, lastPower)
+    this.lastFallbackTargetLabel =
+      lastShot?.ball?.label ?? lastTarget.label ?? null
     this.lastShotPath = stuck ? "safety:unstick" : "safety:last"
     return [AimEvent.fromJson(lastResort.tablejson.aim), lastResort]
   }
@@ -2159,10 +2219,7 @@ export class Professional extends TheFarJaw {
         0,
         1.3
       )
-      const power = Math.min(
-        Math.max(railPower * 1.35, 34 * R),
-        72 * R
-      )
+      const power = Math.min(Math.max(railPower * 1.35, 34 * R), 72 * R)
       const aimPoint = line.mirror.clone()
 
       // v1.3.92：**一库解球必须自己先验证「不会把母球送进袋」**。
@@ -2370,9 +2427,7 @@ export class Professional extends TheFarJaw {
     try {
       // v1.4.6：只克隆 onTable 的球（同 probeFirstHitLabel —— 已落袋球
       // 克隆成袋口幽灵球会让预测物理失真）。
-      const src: Ball[] = context.table.balls.filter(
-        (b: Ball) => b.onTable()
-      )
+      const src: Ball[] = context.table.balls.filter((b: Ball) => b.onTable())
       const clones = src.map((b: Ball) => {
         const nb = new Ball(b.pos.clone(), undefined, b.label)
         nb.setStationary()

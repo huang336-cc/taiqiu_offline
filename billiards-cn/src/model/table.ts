@@ -127,28 +127,24 @@ export class Table {
    *
    */
   /**
-   * 中袋袋口带判定（v2.1.16 引入，v2.1.17 修正）：
+   * 中袋袋口带判定（v2.1.16 引入，v2.1.17 修正，v2.6.3 再修）：
    * 仅覆盖两个中袋袋角之间、贴近库边线的袋口带。
    *
-   * v2.1.17 用户反馈修正：原实现「球心进入该带即判落袋」过于激进，
-   * 会把贴着库边横向滚过中袋口的球直接吸进袋里（例如 7 号球沿上库
-   * 直线滚过中袋口，被判定进中袋，属明显误判）。
-   *
-   * 现在区分球在带内的运动方向：
-   *   · 朝向袋内（库外方向）有明显分量（> 0.2 倍球速）→ 正常落袋；
-   *   · 几乎平行库边横向穿过袋口（贴库球）→ 不落袋，按撞到中袋袋唇
-   *     （袋角内沿）沿 x 方向反弹，既不会凭空落袋，也不会像修复前那样
-   *     无碰撞地穿过整个袋口（死区）；
-   *   · 朝台内返回的球不处理，让它自由滚回台面。
+   * v2.1.16：球心进入该带即判落袋 —— 会把贴着库边横向滚过中袋口的球
+   * 直接吸进袋里（7 号球沿上库直线滚过中袋口被误判进袋）。
+   * v2.1.17：贴库横向穿过的球改为「撞袋唇沿 x 反向弹回」 —— 但袋唇
+   * 实际并不在球路（球心离库面还有余量、袋角圆位于库外），横向滚过
+   * 袋口的球被一堵看不见的墙反向弹回，甚至一路弹进对角袋（用户实录：
+   * 母球沿下库滚向中袋口，回弹后落进左底袋）。
+   * v2.6.3：删掉横向反弹分支 —— 只有真正朝袋内（库外）有分量的球才落袋；
+   * 贴库横向滚过袋口的球不落袋也不反弹，按正常滚动穿过袋口（球仍被台面
+   * 支撑，不会凭空消失）；朝台内返回的球同样放行。
    * 空中球（z > R）仍按原逻辑跳过，不影响跳球。
    */
   private static middleMouthAction(
     a: Ball,
     fp: Vector3
-  ):
-    | { kind: "pot"; pocket: Pocket }
-    | { kind: "bounce"; rotation: number }
-    | undefined {
+  ): { kind: "pot"; pocket: Pocket } | undefined {
     if (fp.z > R) return undefined
     if (Math.abs(fp.x) >= PocketGeometry.middleKnuckleInset) return undefined
     // 捕获带下缘：库边线内侧 0.5R 以内（球贴库滚动 / 擦袋口时球心所在范围）
@@ -166,30 +162,18 @@ export class Table {
             : PocketGeometry.pockets.pocketS.pocket,
       }
     }
-    // 明显朝台内运动：让它自然滚回台面，不拦截
-    if (outward < -speed * 0.15) return undefined
-    // 横向朝袋口中心移动 → 视为撞到中袋袋唇，沿 x 方向反弹
-    if (a.vel.x * fp.x < 0) {
-      return { kind: "bounce", rotation: a.vel.x < 0 ? Math.PI : 0 }
-    }
+    // 其余情况（明显朝台内 / 几乎平行库边横向穿过袋口）都不拦截：
+    // 让球自由滚过袋口。袋唇是真实存在的袋角圆，碰到时由 Knuckle 正常处理；
+    // 不再用「袋唇反射」把横向球反向弹回。
     return undefined
   }
 
-  /** v2.1.17：处理中袋袋口带；返回 true 表示本次推进已被消耗（落袋或反弹）。 */
+  /** 处理中袋袋口带；返回 true 表示本次推进已被消耗（落袋）。 */
   private applyMiddleMouth(a: Ball, fp: Vector3, t: number): boolean {
     const action = Table.middleMouthAction(a, fp)
     if (!action) return false
-    if (action.kind === "pot") {
-      const mouthSpeed = action.pocket.fall(a, t)
-      this.outcome.push(Outcome.pot(a, mouthSpeed, this.time))
-      return true
-    }
-    const incident = Cushion.bounceMiddleJaw(
-      a,
-      action.rotation,
-      this.cushionModel
-    )
-    this.outcome.push(Outcome.cushion(a, incident, this.time))
+    const mouthSpeed = action.pocket.fall(a, t)
+    this.outcome.push(Outcome.pot(a, mouthSpeed, this.time))
     return true
   }
 
@@ -273,8 +257,11 @@ export class Table {
     ) {
       // v2.1.16/v2.1.17：中袋袋口带位于台面边界以内（库边线内侧 0.5R），
       // 必须在「台面内直接放行」之前判定：朝袋内的球落袋，贴库横向穿过的球
-      // 沿袋唇反弹（不再直接判进中袋，也不再无碰撞穿过）。
-      if (TableGeometry.hasPockets && this.applyMiddleMouth(a, futurePosition, t)) {
+      // 朝袋内落袋；贴库横向滚过袋口不拦截（v2.6.3 起不再反弹）。
+      if (
+        TableGeometry.hasPockets &&
+        this.applyMiddleMouth(a, futurePosition, t)
+      ) {
         return false
       }
       return true
@@ -300,7 +287,7 @@ export class Table {
         this.outcome.push(Outcome.cushion(a, knuckleIncidentSpeed, this.time))
         return false
       }
-      // v2.1.17：袋口带的统一判定（朝袋内落袋 / 横向撞袋唇反弹）。
+      // 袋口带判定：朝袋内落袋（横向滚过袋口放行，不再反弹）。
       if (this.applyMiddleMouth(a, futurePosition, t)) return false
       const p = Pocket.findPocket(PocketGeometry.pocketCenters, a, t)
       if (p) {
@@ -360,8 +347,7 @@ export class Table {
     if (TableGeometry.hasPockets) {
       for (const p of PocketGeometry.pocketCenters) {
         if (
-          Math.hypot(a.pos.x - p.pos.x, a.pos.y - p.pos.y) <
-          Table.POCKET_SAFE
+          Math.hypot(a.pos.x - p.pos.x, a.pos.y - p.pos.y) < Table.POCKET_SAFE
         ) {
           return
         }

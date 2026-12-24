@@ -148,10 +148,14 @@ function railPocketSuitability(
 ): number {
   const excess = railMidMouthExcess(ballPos, pocket)
   if (excess !== null && excess > 0) return 0
-  // 母球可落位检查：ghost 若落到库内 2R 之内，母球根本无法站位，
-  // 只能斜切 —— 贴库打中袋的失手绝大多数来自这里。
+  // 母球可落位检查：ghost 若落到库内 2R 之内，母球站位很贴库。
+  // ⚠️ 只对中袋罚：贴库球打角袋（如球在右下库边、打底袋）ghost 贴近
+  // 右侧库是正常且好打的线路（实测 cut≈16°、难度 0.39），旧实现对
+  // 所有袋口一刀切 ×0.15，把简单边袋压到 0.06 分 —— AI 因此放弃
+  // 边袋去搏 56° 的远角球（用户实录「两杆选择严重错误」）。
   const ghostRail = distToRail(ghost)
-  if (ghostRail < RAIL_CUE_GHOST_MIN) return 0.15
+  const isCorner = Math.abs(pocket.x) > TableGeometry.tableX * 0.5
+  if (!isCorner && ghostRail < RAIL_CUE_GHOST_MIN) return 0.15
   return 1
 }
 
@@ -295,10 +299,7 @@ export function enumerateCandidates(
       const objAimPoint = cornerDir
         ? ball.pos
             .clone()
-            .addScaledVector(
-              cornerDir,
-              ball.pos.distanceTo(trueCenter)
-            )
+            .addScaledVector(cornerDir, ball.pos.distanceTo(trueCenter))
         : aimPocket
       const clearanceObj = lineClearance(
         ball.pos,
@@ -406,9 +407,7 @@ export function scoreDifficulty(c: OffenseCandidate): number {
   const tableLen = TableGeometry.X * 2 // 台长（米），八球台约 2.54m
   const dist = Math.pow(clamp01(total / tableLen), 1.6)
   // 目标球到袋越近越容易（袋口球），以 6R 为免罚区间
-  const nearPocket = clamp01(
-    (c.ballToPocketTrue - 6 * R) / (12 * R)
-  )
+  const nearPocket = clamp01((c.ballToPocketTrue - 6 * R) / (12 * R))
 
   const blockCue = clamp01(
     (CLEARANCE_PENALTY_START - c.clearanceCue) / CLEARANCE_PENALTY_START
@@ -481,8 +480,7 @@ export function scoreDifficulty(c: OffenseCandidate): number {
   })()
   // 正对袋口不罚；越斜越难，掠射（entryCos < 0.35）额外重罚
   const entryPenalty =
-    clamp01((0.85 - entryCos) / 0.85) * 0.16 +
-    (entryCos < 0.35 ? 0.06 : 0)
+    clamp01((0.85 - entryCos) / 0.85) * 0.16 + (entryCos < 0.35 ? 0.06 : 0)
 
   const railPenalty = (c.targetOnRail ? 0.08 : 0) + (c.cueOnRail ? 0.05 : 0)
   const scratchPenalty = c.scratchRisk < 2.4 * R ? 0.12 : 0
@@ -512,9 +510,7 @@ export function scoreDifficulty(c: OffenseCandidate): number {
    * 直球、小角度球、近袋薄球均不受影响（cut ≤ 0.25 时系数为 0）。
    */
   const thinCut = clamp01((cut - 0.25) / 0.45)
-  const longBall = clamp01(
-    (c.ballToPocketTrue - 12 * R) / (24 * R)
-  )
+  const longBall = clamp01((c.ballToPocketTrue - 12 * R) / (24 * R))
   const thinLongPenalty = thinCut * (0.18 + 0.35 * longBall)
 
   const d =
@@ -601,7 +597,8 @@ export function estimateStop(
   const tangent = AimCalculator.getTangentVector(cuePos, targetPos, ghost)
   const thin = 1 - Math.max(0, cutCos)
   // 力度因子：以中力（约 60R ≈ 2.0 m/s）为 1.0 基准，上下按速度比例缩放
-  const powerFactor = power > 0 ? Math.max(0.6, Math.min(2.6, power / (60 * R))) : 1
+  const powerFactor =
+    power > 0 ? Math.max(0.6, Math.min(2.6, power / (60 * R))) : 1
   const travel = Math.min(
     24 * R,
     (cueToBall * 1.1 + R) * (0.25 + 0.9 * thin) * powerFactor
@@ -810,7 +807,10 @@ function predictStopFor(
 }
 
 export function distToRail(p: Vector3): number {
-  return Math.min(TableGeometry.X - Math.abs(p.x), TableGeometry.Y - Math.abs(p.y))
+  return Math.min(
+    TableGeometry.X - Math.abs(p.x),
+    TableGeometry.Y - Math.abs(p.y)
+  )
 }
 
 function railHug(pos: Vector3): number {

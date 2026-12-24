@@ -64,7 +64,7 @@ export class Cushion {
 
   private static bounceCornerNoPockets(
     ball: Ball,
-    cushionModel: (v: Vector3,w: Vector3) => { v: Vector3; w: Vector3 }
+    cushionModel: (v: Vector3, w: Vector3) => { v: Vector3; w: Vector3 }
   ): { incidentSpeed: number; cushion: string } | undefined {
     const overX = Math.abs(ball.futurePos.x) - TableGeometry.tableX
     const overY = Math.abs(ball.futurePos.y) - TableGeometry.tableY
@@ -150,20 +150,16 @@ export class Cushion {
     )
   }
 
-  /**
-   * v2.1.17：中袋袋唇（袋角内沿）反射。
-   * 贴库横向滚入中袋口的球不再直接判落袋，而是在袋口边沿按库边模型反弹；
-   * rotation 与库边一致（0 = 右侧被弹回，π = 左侧被弹回）。
-   */
-  static bounceMiddleJaw(
-    ball: Ball,
+  private static bounceIn(
     rotation: number,
-    cushionModel = bounceHanBlend
-  ): number {
-    return Cushion.bounceIn(rotation, ball, cushionModel)
-  }
-
-  private static bounceIn(rotation: number, ball: Ball, cushionModel: { (v: Vector3,w: Vector3): { v: Vector3; w: Vector3 }; (v: Vector3,w: Vector3): { v: Vector3; w: Vector3 }; (v: Vector3,w: Vector3): { v: Vector3; w: Vector3 }; (arg0: any,arg1: any): any }) {
+    ball: Ball,
+    cushionModel: {
+      (v: Vector3, w: Vector3): { v: Vector3; w: Vector3 }
+      (v: Vector3, w: Vector3): { v: Vector3; w: Vector3 }
+      (v: Vector3, w: Vector3): { v: Vector3; w: Vector3 }
+      (arg0: any, arg1: any): any
+    }
+  ) {
     ball.ballmesh?.trace.forceTrace(ball.futurePos)
 
     const intent = ball.isCue ? ball.followIntent : 0
