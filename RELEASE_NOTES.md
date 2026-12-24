@@ -1,3 +1,18 @@
+# v2.6.1 发布说明
+
+发布时间：2026-12-24 15:51:23
+
+修复游戏内「变更履历」显示旧版本内容的问题。
+
+**履历内联修复**
+游戏内设置页的当前版本变更履历改为内联进 `dist/menu.html`（`<script id="ingameChangelog">`），不再懒加载 `changelog-data.js`——该文件自 v2.6.0 起属发布页资源、已排除出 OTA 清单与 APK 白名单，旧安装包里残留的旧副本（如 v2.5.6 时期）会一直生效导致「当前版本却显示旧履历」。内联后履历数据随 `menu.html` 一起走 OTA，升级即刷新。
+
+**生成与门禁同步**
+`changelog-builder` 的 `add-changelog.js`、`fix-changelog.js` 同步写入菜单内联数据；`verify-changelog.js` 新增硬门禁，要求内联存在且与 `changelog-data.js` 完全一致，不合规禁止发布。
+
+**OTA 增量**
+改 5 个文件（`help.html`、`index.js`、`menu.html`、`play.html`、`version.json`），实际下载约 888.2KB（全量 5.6%）。
+
 # v2.6.0 发布说明
 
 发布时间：2026-12-24 14:47:59

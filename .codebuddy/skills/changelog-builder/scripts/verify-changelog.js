@@ -114,7 +114,8 @@ if (typeof html !== "string") {
   process.exit(1)
 }
 const groups = [...html.matchAll(/<div class="setting-group">[\s\S]*?<\/div>/g)].map((m) => m[0])
-const menuVer = (fs.readFileSync(path.join(DIST, "menu.html"), "utf8").match(
+const MENU_HTML = fs.readFileSync(path.join(DIST, "menu.html"), "utf8")
+const menuVer = (MENU_HTML.match(
   /__BILLIARDS_VERSION__\s*=\s*"([0-9.]+)/
 ) || [])[1]
 if (groups.length !== 1) {
@@ -233,6 +234,34 @@ if (!fs.existsSync(ARCHIVE_PAGE) || !fs.existsSync(FULL_DATA)) {
     } else {
       checkBodyHighlight(body, "在线页", ver, strict)
     }
+  }
+}
+
+// ---------- D. 游戏内履历内联（menu.html，v2.6.1 起） ----------
+// 背景：changelog-data.js 已不进 OTA/APK，游戏内若继续懒加载会读到旧安装包里的陈旧副本。
+// 门禁保证 menu.html 内联数据存在且与 changelog-data.js 完全一致，杜绝「当前版本显示旧履历」。
+const inlineMatch = MENU_HTML.match(/<script id="ingameChangelog">([\s\S]*?)<\/script>/)
+if (!inlineMatch) {
+  console.error('✗ [游戏内] menu.html 缺少内联履历 <script id="ingameChangelog">（会回退到旧 changelog-data.js）')
+  failed++
+} else {
+  const inlineBox = { window: {} }
+  vm.createContext(inlineBox)
+  try {
+    vm.runInContext(inlineMatch[1], inlineBox)
+  } catch (e) {
+    console.error("✗ [游戏内] menu.html 内联履历脚本无法执行：" + e.message)
+    failed++
+  }
+  const inlineHtml = inlineBox.window.__CHANGELOG_HTML
+  if (typeof inlineHtml !== "string" || !inlineHtml) {
+    console.error("✗ [游戏内] menu.html 内联脚本未定义 window.__CHANGELOG_HTML")
+    failed++
+  } else if (inlineHtml !== html) {
+    console.error("✗ [游戏内] menu.html 内联履历与 changelog-data.js 不一致（内联可能是旧版本）")
+    failed++
+  } else {
+    console.log("✓ menu.html 内联履历与 changelog-data.js 完全一致")
   }
 }
 

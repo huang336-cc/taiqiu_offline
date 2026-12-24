@@ -76,6 +76,21 @@ if (/<li[^>]*>[\s\S]*?<\/li>/i.test(gm[2])) {
   console.log(`✓ changelog v${version} 已修为列表（${items.length} 条）`)
 }
 
+// ---- 同步 menu.html 内联（v2.6.1 起游戏内履历内联，不再依赖 changelog-data.js） ----
+const MENU = path.join(DIST, "menu.html")
+if (fs.existsSync(MENU)) {
+  const menuRaw = fs.readFileSync(MENU, "utf8")
+  const jsonM = cl.match(/window\.__CHANGELOG_HTML\s*=\s*("(?:[^"\\]|\\.)*")/)
+  if (jsonM && /<script id="ingameChangelog">[\s\S]*?<\/script>/.test(menuRaw)) {
+    const inlineJs = "window.__CHANGELOG_HTML = " + jsonM[1].replace(/<\//g, "<\\/") + ";"
+    fs.writeFileSync(
+      MENU,
+      menuRaw.replace(/<script id="ingameChangelog">[\s\S]*?<\/script>/, () => `<script id="ingameChangelog">${inlineJs}</script>`)
+    )
+    console.log("✓ menu.html 内联履历已同步")
+  }
+}
+
 // ---- 发布页 ----
 let html = fs.readFileSync(INDEX, "utf8")
 const reP = new RegExp(`(<h2>v${version.replace(/\./g,"\\.")} 更新要点<\\/h2>)([\\s\\S]*?)(<\\/div>)`)

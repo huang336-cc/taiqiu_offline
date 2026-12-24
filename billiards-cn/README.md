@@ -3,7 +3,7 @@
 基于 [tailuge/billiards](https://github.com/tailuge/billiards) 二次开发的**中文 3D 台球游戏**。
 一套代码同时产出网页版与安卓离线 APK，内置练习、电脑对战与局域网联机三种玩法，支持五套界面主题。
 
-- 当前版本：**v2.6.0**（2026-12-24 14:47:59）
+- 当前版本：**v2.6.1**（2026-12-24 15:51:23）
 - 技术栈：TypeScript + Three.js（WebGL）+ webpack（swc）
 - 运行环境：网页版任意现代浏览器；APK 需 Android 5.0+，约 10.9 MB，仅申请 `INTERNET` 与 `REQUEST_INSTALL_PACKAGES`（安装更新包）两个权限
 - 完整说明、权限与构建文档见仓库根目录 `README.md` / `README.en.md` / `BUILDING.md`；发布说明见根目录 `RELEASE_NOTES.md`

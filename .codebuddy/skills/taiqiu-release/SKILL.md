@@ -97,7 +97,7 @@ bash $SKILL/scripts/preflight.sh
 
 ### 步骤 1 · 定稿文案（三处）
 
-- 游戏内履历：`dist/changelog-data.js`（`window.__CHANGELOG_HTML` 顶部插入）
+- 游戏内履历：`dist/menu.html` 内联 `<script id="ingameChangelog">`（`window.__CHANGELOG_HTML`，随 OTA/APK 更新）；`dist/changelog-data.js` 仅用于在线发布页，不进 OTA/APK
 - 发布页卡片：`dist/index.html`（`<h2>vX.Y.Z 更新要点</h2>` 卡片）
 - 发版说明：`<repo>/RELEASE_NOTES.md`（顶部新增一节）
 

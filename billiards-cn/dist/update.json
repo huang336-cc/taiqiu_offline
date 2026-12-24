@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.6.0",
-  "build": "261224.1448",
-  "generated": "2026-12-24T06:48:41.054Z",
-  "releaseDate": "2026-12-24 14:47:59",
+  "version": "2.6.1",
+  "build": "261224.1552",
+  "generated": "2026-12-24T07:52:04.141Z",
+  "releaseDate": "2026-12-24 15:51:23",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.5.3",
   "apk": {
-    "version": "2.6.0",
-    "name": "billiards-cn-v2.6.0.apk",
-    "size": 10759748,
-    "sha1": "71adb756584931c1453548c09e39dbaac9c42dc3",
-    "sha256": "9f0072574d415e89e6370e1fd0da734e6f42d0a9da89b88dd28fa250667858ab"
+    "version": "2.6.1",
+    "name": "billiards-cn-v2.6.1.apk",
+    "size": 10759750,
+    "sha1": "a3a4f269bbbe46136b66786899d916365f85b44b",
+    "sha256": "adda6ae0b3c549a8875ec7777519c98ccb1515c5dda1449441107716f1df8eb6"
   },
-  "notes": "· 无障碍触控扩大\n· 通知级别分级\n· 无障碍基线补齐\n· 样式四层分层\n· 统一多语言词典",
-  "totalBytes": 16273819,
+  "notes": "· 履历内联修复\n· 内联一致性门禁",
+  "totalBytes": 16274368,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -239,13 +239,13 @@
     },
     "help.html": {
       "s": 13460,
-      "h": "3e420a0030009aea793edadc6827d5df5adfeb01",
-      "sha256": "3514f0f69d61eedd18965d4c7749cea03b33df91536f2f07527b232eb1699bf5"
+      "h": "4cac0c657c041d8e5fc82a962642845decb5c145",
+      "sha256": "750a9ae86131203d41c1dd50fa3835b350891ea8f81fbd6868d315433cfca413"
     },
     "index.js": {
       "s": 788459,
-      "h": "088313142d84cf00e7aa7958cbf008e47b55ccbc",
-      "sha256": "a3c74e840d92ed211c29cffdca47faec4b6891c10e49ccec91ab1470ce0756f6"
+      "h": "b2fd1ddd1344c4dfe8cf2c3b7694bf0685e763b9",
+      "sha256": "874d4c8c5b790b760e68c74cdc4fd802071dde8b65d63e7eac0f64c5cbe14457"
     },
     "js/a11y.js": {
       "s": 913,
@@ -278,9 +278,9 @@
       "sha256": "0feda0e8a4b951daf6e886594f72f6293b5919eea21a35d1545dd40250f1255f"
     },
     "menu.html": {
-      "s": 69422,
-      "h": "4ed2a0f7a25e28565eeb204f69ab9bf63f450dc4",
-      "sha256": "a7d2bc4168ccc62d3952a2112edf14b22bd7b1ba1ba282596720926f8cc2089d"
+      "s": 69971,
+      "h": "0c64adcb26c910308135949fec8fbb1cb13a965f",
+      "sha256": "1425c1b336061b390548c94b99afa2f5fad330c8a2f017c35b6e6ea0873f3f0e"
     },
     "models/background.bin": {
       "s": 992,
@@ -474,8 +474,8 @@
     },
     "play.html": {
       "s": 37570,
-      "h": "d451b8af7cb9ffcca9844a1d72eb0b7f8fcd8de6",
-      "sha256": "b6924c1bf8b680f77963fbaf8af5903865c7ec9bbd9b06e3d7c8353282284477"
+      "h": "2e0c8bc4db05ea5d2fd0fa299ef0599b50456853",
+      "sha256": "f90ac26684cd8b291adbaa1e866b94f9fe1ab8e3862f939f2dab2c928c4193d4"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -684,12 +684,12 @@
     },
     "version.json": {
       "s": 29,
-      "h": "5ab7d712622d23d978101df7de7c6e21ba6d16b0",
-      "sha256": "4761460eaae3bb43b7f6a0b62cd91ccfddd2aa8bfad717422dbfa821256826ce"
+      "h": "27302a46daa4262780c692a5bfe60556209455e9",
+      "sha256": "2cc45931cd3a7e6800ec3b91910486cb723a044d789551543b95b25ad56c18a8"
     }
   },
   "deleted": [],
-  "sig": "mrDaKNeBfHMJC6LcqKyhgF7yCXz7UV5Js+lsTyr/fgENnuI4MSqslIfrBz7hnt8NXXbEptN3ivA+X/E/2b73ma5HkKnLHgPy6S3n/rc4uygOoYZpfwjj81FK0BsK0ptsQ95J5RQRO14LEY5/JrD442aRunwpv49jT0yVp7bIQ2oOWF2R/GOkxSZAQ+krRr5UYuFAyzLxporAOb2I12bpdczpDZm7//2rL2JgO8z/QdlVuRATQ3fMbvCHH0imhJ+LpA9vIPwC430W8OrKcS4fFASXsnD66wNpZaG9nZz2kIjiOPy9qKy5ypt9IxvuWAa9G8QKH79ROK+CDXHjedgQpA==",
+  "sig": "FgloC5pupFtYk8tcixQLEqNuuVxrBwlWvv+de86ERFDxkDIV7ik8/8HJf9gJRQ3vtgftfSVy4NizMqPOZSud5ZA5uMedSGNzEz28BHtUTgXEzg9UrCE63wPEzw69x7jjs0hGe/V4M4PUIuu3wIc3FQ+MKOZuRaYmz4VnVVI38TIvO6dr0BYXvdeOeVCs1JsSe/jc1JukkpihqDovxd3tYzC7kxnhc743TfofPH6rNMekCQwKwuM7yLFjV4xx+nSHL20LfSF4qXEiLmUSAWPBsJt6VtAo4xPO6dO910jxXQoKkIK1r6pzhzwB9pobay3H2mt4VpMclUAwa/NoA5Y/kQ==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }

@@ -28,6 +28,7 @@
   `fix-changelog.js --auto` 因"已有 `<li>`"误判跳过，需手动删前半段裸 `<p>`）。根因是门禁
   `verify-changelog.js` 只在 `publish.sh` 步骤 3.5 内置，手动发布绕过了一键脚本就绕过了门禁。
   修复：旧脚本改为转发器 + SKILL.md 写明强约束 + 每次构建后必跑 verify。
+- **v2.6.0 事故（2026-12-24）**：发布产物分离把 `changelog-data.js` 从 OTA 清单与 APK 白名单排除，但游戏内履历仍懒加载它 → 旧安装包内的旧副本（v2.5.6 等）一直生效，用户当前版本 2.6.0 却显示旧版履历。修复（v2.6.1）：`add-changelog.js` 同步把当前版本履历内联进 `dist/menu.html` 的 `<script id="ingameChangelog">`，游戏内直接读内联数据、不再依赖外部文件；`verify-changelog.js` 新增「内联必须存在且与 changelog-data.js 完全一致」硬门禁。禁止删除/绕过该内联块，也禁止把游戏内改回懒加载 `changelog-data.js`。
 - 手动分步发布后**必须补跑** `node $CB/scripts/verify-changelog.js --dist=$DIST --since=1.14.0`，EXIT=0 才算合规。
 - **高亮小结格式（v2.0.23 起硬约束）**：每条要点必须是 `<li><b>高亮小结</b>：说明</li>`，小结 1~30 字、说明非空。写法即在 body 文件里每行写「小结：说明」（add-changelog 自动包 `<b>`）；缺冒号直接报错退出。verify 对 v1.14.0 及之后所有版本校验，检查游戏内与发布页两处。2026-12-15 已修复 v1.14.0 以来的 107 个版本（游戏内 266 条 + 发布页 261 条，去重 280 条文本），当时发现 `◉<b>标题</b>正文`、`<span class="cl-tag">优化</span>…`、`<b>标题</b>。正文`、纯文本无冒号等旧写法都不合规。
 

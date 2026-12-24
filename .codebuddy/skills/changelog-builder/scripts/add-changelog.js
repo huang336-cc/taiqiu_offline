@@ -44,6 +44,7 @@ const CHANGELOG = path.join(DIST, "changelog-data.js")
 const ARCHIVE_PAGE = path.join(DIST, "changelog.html")
 const FULL_DATA = path.join(DIST, "changelog-full.js")
 const INDEX = path.join(DIST, "index.html")
+const MENU = path.join(DIST, "menu.html")
 const version = String(arg("version", ""))
 const bodyFile = String(arg("body", ""))
 
@@ -146,12 +147,14 @@ backup.changelog = fs.readFileSync(CHANGELOG, "utf8")
 backup.full = fs.readFileSync(FULL_DATA, "utf8")
 backup.archive = fs.readFileSync(ARCHIVE_PAGE, "utf8")
 backup.index = fs.readFileSync(INDEX, "utf8")
+backup.menu = fs.readFileSync(MENU, "utf8")
 
 function fail(msg) {
   fs.writeFileSync(CHANGELOG, backup.changelog)
   fs.writeFileSync(FULL_DATA, backup.full)
   fs.writeFileSync(ARCHIVE_PAGE, backup.archive)
   fs.writeFileSync(INDEX, backup.index)
+  fs.writeFileSync(MENU, backup.menu)
   console.error("✗ 写入失败并已回滚：" + msg)
   process.exit(1)
 }
@@ -164,6 +167,26 @@ const entry =
   `<div class="setting-group"><h3>v${version} · ${stamp}</h3>` + ingameBody + `</div>`
 fs.writeFileSync(CHANGELOG, "window.__CHANGELOG_HTML = " + JSON.stringify(entry) + ";\n")
 console.log(`✓ changelog-data.js：仅保留 v${version}（${items.length} 条要点，约 ${fs.statSync(CHANGELOG).size}B）`)
+
+// v2.6.1：游戏内履历内联进 menu.html。
+// 背景：v2.6.0 把 changelog-data.js 划为「发布页资源」不再进 OTA/APK 白名单，
+// 而游戏内仍懒加载它 → 旧安装包里的旧副本（如 v2.5.6）会长期生效且不随升级更新。
+// 内联后履历数据随 menu.html 一起走 OTA（menu.html 已在清单内），升级即刷新。
+const INLINE_ID = "ingameChangelog"
+const inlineJs = "window.__CHANGELOG_HTML = " + JSON.stringify(entry).replace(/<\//g, "<\\/") + ";"
+const inlineBlockRe = new RegExp(`<script id="${INLINE_ID}">[\\s\\S]*?<\\/script>`)
+let menuHtml = backup.menu
+if (inlineBlockRe.test(menuHtml)) {
+  menuHtml = menuHtml.replace(inlineBlockRe, () => `<script id="${INLINE_ID}">${inlineJs}</script>`)
+} else {
+  const verRe = /<script>\s*window\.__BILLIARDS_VERSION__ = "[^"]+";\s*<\/script>/
+  const anchor = menuHtml.match(verRe)
+  if (!anchor) fail("menu.html 里找不到 __BILLIARDS_VERSION__ 内联脚本锚点")
+  const at = anchor.index + anchor[0].length
+  menuHtml = menuHtml.slice(0, at) + `\n    <script id="${INLINE_ID}">${inlineJs}</script>` + menuHtml.slice(at)
+}
+fs.writeFileSync(MENU, menuHtml)
+console.log(`✓ menu.html：已内联当前版本履历（${items.length} 条要点，约 ${Buffer.byteLength(inlineJs)}B，随 OTA/APK 更新）`)
 
 let full = backup.full
 if (full.includes(`v${version} ·`)) {
