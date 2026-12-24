@@ -65,8 +65,8 @@ fi
 
 step "3/8 构建前端"
 cd "$WEB"
-npx webpack 2>&1 | tail -12
-grep -o "2611[0-9][0-9]\.[0-9][0-9]" dist/index.js | sort -u | head -3 || true
+npm run build 2>&1 | tail -12
+echo "  编译期构建戳：$(node -e 'const fs=require("fs");try{console.log(JSON.parse(fs.readFileSync("dist/version.json","utf8")).version)}catch(e){console.log("缺失")}')"
 
 # 硬门禁：变更履历格式校验（裸 <p> / 嵌套 <p> 一律禁止发布）
 step "3.5/8 变更履历格式门禁"

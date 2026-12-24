@@ -42,6 +42,7 @@ MAPS = [
     (_pick_dir(f"{WORKSPACE}/billiards-cn", f"{WORKSPACE}/dev/source/billiards-cn"), "billiards-cn"),
     (_pick_dir(f"{WORKSPACE}/billiards-apk", f"{WORKSPACE}/dev/source/billiards-apk"), "billiards-apk"),
     (f"{WORKSPACE}/.codebuddy/skills", ".codebuddy/skills"),
+    (f"{WORKSPACE}/.github", ".github"),
 ]
 
 # 根级文档：发布包里的 README / 声明直接覆盖仓库根，保证三处同源
@@ -294,12 +295,13 @@ def main() -> None:
     run(["git", "-C", CACHE, "add", "-A"])
     st = run(["git", "-C", CACHE, "status", "--porcelain"]).stdout.strip()
     if not st:
+        # 推送失败后重跑时工作区已干净，但本地仍有未推送的 commit，
+        # 不能在此 return，否则永远无法续推。
         print("  工作区无变更，跳过提交")
-        return
-
-    run(["git", "-C", CACHE, "commit", "-q", "-m", args.message])
-    head = run(["git", "-C", CACHE, "log", "--oneline", "-1"]).stdout.strip()
-    print(f"  已提交：{head}")
+    else:
+        run(["git", "-C", CACHE, "commit", "-q", "-m", args.message])
+        head = run(["git", "-C", CACHE, "log", "--oneline", "-1"]).stdout.strip()
+        print(f"  已提交：{head}")
 
     if args.no_push:
         return

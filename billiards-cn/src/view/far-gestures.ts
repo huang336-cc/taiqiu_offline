@@ -9,7 +9,7 @@ import type { Camera } from "./camera"
  *    `renderer.domElement` 会在折叠屏尺寸恢复时惰性重建（utils/webgl.ts
  *    `ensureWebRenderer`），绑 canvas 会随重建失效；绑容器则一劳永逸。
  *    捕获阶段先于 `Drawing.onPointerDown`（点球对准）与
- *    `Keyboard.interact(...).draggable`（拖屏改瞄准）执行，可以整段吞掉事件。
+ *    `PointerDragInput.interact(...).draggable`（拖屏改瞄准）执行，可以整段吞掉事件。
  *    `pointermove` / `pointerup` 另绑在 window 捕获阶段，手指拖出容器也不丢手势。
  *
  * 2. **只对 canvas 上的指针生效**。HUD 按钮（相机/摆球/回放/力度条）也在

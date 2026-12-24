@@ -18,15 +18,15 @@ bad() { printf '  BAD %s\n' "$*"; FAIL=$((FAIL+1)); }
 [ -n "$V" ] || { say "用法：bash preflight.sh 1.20.0"; exit 1; }
 say "== 推送 GitHub v$V 自检 =="
 
-# 1. 对外版本两处一致（version.ts 是内部构建号，如 261201.17，不参与比对）
+# 1. 对外版本两处一致（dist/version.json 是内部构建戳，如 261224.22，不参与比对）
 B=$(grep -o '__BILLIARDS_VERSION__ = "[0-9.]*' "$DIST/menu.html" | head -1 | grep -o '[0-9.]*$')
 [ "$B" = "$V" ] && ok "menu.html = $B" || bad "menu.html = ${B:-无}"
 
 C=$(python3 -c "import json;print(json.load(open('$DIST/update.json'))['version'])" 2>/dev/null)
 [ "$C" = "$V" ] && ok "update.json = $C" || bad "update.json = ${C:-无}"
 
-D=$(grep -o "VERSION = '[^']*'" "$SRC/src/utils/version.ts" | grep -o "'[^']*'" | tr -d "'")
-say "  --  src/utils/version.ts 内部构建号 = ${D:-无}（不参与版本比对）"
+D=$(python3 -c "import json;print(json.load(open('$DIST/version.json'))['version'])" 2>/dev/null)
+say "  --  dist/version.json 内部构建戳 = ${D:-无}（不参与版本比对）"
 
 # 2. 附件
 APK="$DIST/billiards-cn-v$V.apk"

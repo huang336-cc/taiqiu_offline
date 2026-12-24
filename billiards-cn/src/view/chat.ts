@@ -32,7 +32,7 @@ function isSafeHref(value: string): boolean {
 
 export class Chat {
   chatoutput: HTMLElement | null
-  chatInput: HTMLElement | null
+  chatInput!: HTMLElement | null
   chatSend: HTMLElement | null
   chatInputText: HTMLInputElement | null
   send

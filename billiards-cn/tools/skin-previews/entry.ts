@@ -2,7 +2,7 @@
  * 皮肤缩略图「复用游戏内真实资源」的打包入口（v1.3.103）。
  *
  * 背景：dist/skin-preview-3d.js 是手写 ES5 脚本，用 window.THREE
- * （dist/three.standalone.js），不经过 webpack，因此无法 import src/ 下的
+ * （由 webpack 共享块注入），不经过 webpack，因此无法 import src/ 下的
  * 贴图工厂与场景构建函数。为了让它能渲染「游戏内真实皮肤」，本入口把这些
  * 真实资源原样导出为一个独立运行时（dist/skin-factory.js，挂 window.CueGameSkin）。
  *

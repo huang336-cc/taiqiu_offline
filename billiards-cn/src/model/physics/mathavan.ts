@@ -7,25 +7,25 @@ export class Mathavan {
   WzI: number = 0
 
   // centroid velocity
-  vx: number
-  vy: number
+  vx!: number
+  vy!: number
 
   // angular velocity
-  ωx: number
-  ωy: number
-  ωz: number
+  ωx!: number
+  ωy!: number
+  ωz!: number
 
   // slip speed and angles at I and C
-  s: number
-  φ: number
-  sʹ: number
-  φʹ: number
+  s!: number
+  φ!: number
+  sʹ!: number
+  φʹ!: number
 
   // cached trig values for φ and φʹ (hot path)
-  sinφ: number
-  cosφ: number
-  sinφʹ: number
-  cosφʹ: number
+  sinφ!: number
+  cosφ!: number
+  sinφʹ!: number
+  cosφʹ!: number
 
   i: number = 0
   N = 100

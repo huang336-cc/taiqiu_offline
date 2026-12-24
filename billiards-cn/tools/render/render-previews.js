@@ -7,8 +7,8 @@
  * 软件都要重新渲染一遍（v1.3.104 已做预热 + 空闲队列优化，但仍是运行时开销）。
  *
  * 【方案】构建期用 headless chrome 打开 dist/preview-render.html（与运行时
- * 完全同一条渲染管线：three.standalone + skin-factory + cue-texture-factory +
- * skin-preview-3d），逐个皮肤调用 SkinPreview3D.renderThumb，把 dataURL 落盘
+ * 完全同一条渲染管线：three 共享块（core/module/examples/global）+ skin-factory +
+ * cue-texture-factory + skin-preview-3d），逐个皮肤调用 SkinPreview3D.renderThumb，把 dataURL 落盘
  * 为 dist/previews/<kind>-<id>.jpg。menu-cn.js 改为「静态图优先、运行时渲染
  * 兜底」—— 正常路径 0 渲染开销，仅当静态图缺失（未来新增皮肤未预渲染）时
  * 才回退到运行时渲染。

@@ -197,36 +197,36 @@
       <div class="brand">
         <img class="logo" src="assets/icon-192.png" alt="奥特曼的台球" />
         <h1>奥特曼的台球</h1>
-        <div class="ver">v2.5.7 · 2026-12-24 09:39:50</div>
+        <div class="ver">v2.6.0 · 2026-12-24 14:48:40</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v2.5.7.apk" download
-           data-file="billiards-cn-v2.5.7.apk">
+        <a class="dl" href="billiards-cn-v2.6.0.apk" download
+           data-file="billiards-cn-v2.6.0.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v2.5.7.apk · 约 10.9 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v2.6.0.apk · 约 10.3 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v2.5.7.zip" download
-           data-file="release-v2.5.7.zip">
+        <a class="dl" href="release-v2.6.0.zip" download
+           data-file="release-v2.6.0.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v2.5.7.zip · 约 25.5 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v2.6.0.zip · 约 24.8 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v2.5.7.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v2.5.7.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v2.6.0.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v2.6.0.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
@@ -241,6 +241,28 @@
             <div class="qr-s">手机扫码即可试玩或下载；分享时直接发送这张二维码图片，避免聊天软件截断链接查询串。</div>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>v2.6.0 更新要点</h2>
+        <span class="ver-time">2026-12-24 14:47:59</span>
+        <ul class="log">
+          <li><b>无障碍触控扩大</b>：底栏击球点与力度球命中区扩展至 44px，视觉尺寸不变。</li>
+          <li><b>通知级别分级</b>：常规提示改为礼貌播报，仅错误提示使用断言播报与 alert 角色。</li>
+          <li><b>无障碍基线补齐</b>：统一焦点环、减弱动效、高对比与强制颜色适配，动态卡片支持键盘激活。</li>
+          <li><b>样式四层分层</b>：基础、tokens、主题覆盖、无障碍依次加载并加顺序门禁，五套主题截图回归通过。</li>
+          <li><b>统一多语言词典</b>：三套手写 i18n 合一，新增静态中文零硬编码门禁。</li>
+          <li><b>共享设置模块</b>：首页、帮助与对局共享读写与消息同步，主题、语言与瞄准灵敏度跨页实时生效。</li>
+          <li><b>发布与游戏产物分离</b>：OTA 清单与 APK 资源白名单不再混入首页、履历和预览图。</li>
+          <li><b>统一 three 与压缩门禁</b>：删除 740KB 重复库，缩略图复用共享块，全部模型保持 meshopt 压缩。</li>
+          <li><b>瞄准灵敏度三档</b>：新增低、标准、高三档设置并实时生效，手势系数集中配置。</li>
+          <li><b>输入类职责澄清</b>：Keyboard 更名为 PointerDragInput 并保留兼容别名，贴边自转拆为独立控制器。</li>
+          <li><b>新增 CI 门禁</b>：接入 GitHub Actions，覆盖类型、单测、harness、构建与静态产物检查。</li>
+          <li><b>补充核心单测</b>：覆盖手势配置、设置迁移、回放时间轴与渲染预算，单测总数达 46 项。</li>
+          <li><b>TypeScript 渐进收紧</b>：开启 noEmitOnError 与严格属性初始化，补齐 63 处确定性赋值。</li>
+          <li><b>构建脚本纳管</b>：共享模块纳入 webpack 多入口，登记 dist 脚本来源并检查悬空引用。</li>
+          <li><b>统一包管理与构建戳</b>：固定 npm，构建号由 webpack 编译期注入，不再改写受控源码。</li>
+        </ul>
       </div>
 
       <div class="card">

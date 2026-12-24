@@ -8,37 +8,24 @@
     />
     <title>游戏菜单</title>
     <link rel="icon" type="image/png" href="favicon.png" />
-    <!-- v1.8.8：本页是 play.html 的 iframe，独立同源文档，拿不到父页面的
-         实时属性 —— 必须自己读一次存档里的 uiTheme 再写到 <html>，
-         否则父页换成象牙纸面时这里仍是深绿，白框里嵌一块黑。 -->
+    <!-- v2.6.0：共享设置模块（主题读取与父页同步统一入口） -->
+    <script src="js/settings-shared.js?v=2.6.0"></script>
     <script>
       (function () {
-        var OK = { felt: 1, ivory: 1, midnight: 1, mist: 1, abyss: 1 };
-        var t = null;
-        try {
-          var raw = localStorage.getItem("billiards_cn_settings_v1");
-          var saved = raw ? JSON.parse(raw) : null;
-          if (saved && saved.uiTheme) {
-            var v = saved.uiTheme;
-            if (v === "paper") v = "ivory";        // v1.16.0 旧存档迁移
-            else if (v === "arcade") v = "midnight";
-            if (OK[v]) t = v;
-          }
-        } catch (e) {}
-        if (!OK[t]) t = "ivory";
-        document.documentElement.setAttribute("data-ui-theme", t);
+        var BS = window.BilliardsSettings
+        // 独立同源文档拿不到父页实时属性，先读存档并归一化后写入 <html>
+        var t = BS.load().uiTheme
+        BS.applyTheme(t, { notify: false })
         // 父页（play.html）打开菜单或存档主题变化时通过 postMessage 同步本 iframe
-        window.addEventListener("message", function (e) {
-          var d = e && e.data;
-          if (d && d.type === "billiards-theme" && OK[d.theme]) {
-            document.documentElement.setAttribute("data-ui-theme", d.theme);
-          }
-        });
-      })();
+        BS.bindSync({
+          onTheme: function (theme) { BS.applyTheme(theme, { notify: false }) }
+        })
+      })()
     </script>
-    <link rel="stylesheet" href="css/help-cn.css?v=2.5.7" />
-    <link rel="stylesheet" href="css/theme-tokens.css?v=2.5.7" />
-    <link rel="stylesheet" href="css/ui-theme-help.css?v=2.5.7" />
+    <link rel="stylesheet" href="css/help-cn.css?v=2.6.0" />
+    <link rel="stylesheet" href="css/theme-tokens.css?v=2.6.0" />
+    <link rel="stylesheet" href="css/ui-theme-help.css?v=2.6.0" />
+    <link rel="stylesheet" href="css/a11y.css?v=2.6.0" />
   </head>
   <body>
     <div class="tabs">
@@ -176,6 +163,13 @@
           <span class="val" id="tlinev">最长</span>
         </div>
         <p class="hint">没有正对袋口时线条的延伸长度。拖到最左同样可关闭辅助线。</p>
+        <!-- v2.6.0：瞄准灵敏度三档（低 / 标准 / 高） -->
+        <div class="row">
+          <label for="aimSensitivity">瞄准灵敏度</label>
+          <input type="range" id="aimSensitivity" min="0" max="2" step="1" value="1" />
+          <span class="val" id="aimSensitivityVal">标准</span>
+        </div>
+        <p class="hint">调整拖屏与贴边转动的灵敏度。</p>
         <!-- v1.2.11 #F10：删除「横向瞄准滑动条」设置项，该控件默认始终存在 -->
         <div class="row">
           <label for="keepviews">保留三个视角</label>
@@ -236,6 +230,8 @@
     <!-- v1.2.11 #F9：删除「规则」pane（规则入口已迁至首页模式卡片） -->
 
     <!-- v1.22.10：脚本版本戳跟着升，避免浏览器继续用缓存的旧 help-cn.js（里面还绑着语言下拉） -->
-    <script src="help-cn.js?v=2.5.7"></script>
+    <script src="js/i18n.js?v=2.6.0"></script>
+    <script src="help-cn.js?v=2.6.0"></script>
+    <script src="js/a11y.js?v=2.6.0"></script>
   </body>
 </html>

@@ -10,15 +10,19 @@
   v1.4.0 缩略图构建期预渲染驱动页。
 
   由 tools/render/render-previews.js（puppeteer-core + headless chrome）打开，
-  依赖链与 menu-cn.js 的 loadSkinPreview3DLib 完全一致：
-    three.standalone.js → skin-factory.js → cue-texture-factory.js → skin-preview-3d.js
+  依赖链与 menu-cn.js 的 injectThreeShared / loadSkinPreview3DLib 完全一致：
+    three_core.js → three_module.js → three_examples.js → three_global.js
+    → skin-factory.js → cue-texture-factory.js → skin-preview-3d.js
   页面本身不显示任何内容 —— ThumbRenderer 自建 260×120 离屏 canvas，
   window.__renderOne(kind, id) 返回与运行时管线同参数的 dataURL。
 -->
-<script src="three.standalone.js?v=2.5.7"></script>
-<script src="skin-factory.js?v=2.5.7"></script>
-<script src="cue-texture-factory.js?v=2.5.7"></script>
-<script src="skin-preview-3d.js?v=2.5.7"></script>
+<script src="three_core.js?v=2.6.0"></script>
+<script src="three_module.js?v=2.6.0"></script>
+<script src="three_examples.js?v=2.6.0"></script>
+<script src="three_global.js?v=2.6.0"></script>
+<script src="skin-factory.js?v=2.6.0"></script>
+<script src="cue-texture-factory.js?v=2.6.0"></script>
+<script src="skin-preview-3d.js?v=2.6.0"></script>
 <script>
 ;(function () {
   "use strict"

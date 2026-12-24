@@ -10,641 +10,15 @@
 ;(function () {
   "use strict"
 
-  var STORAGE_KEY = "billiards_cn_settings_v1"
+  // v2.6.0：设置读取/保存与跨页同步统一走 js/settings-shared.js
+  var BS = window.BilliardsSettings
+  var STORAGE_KEY = BS.STORAGE_KEY
 
-  // ===== v1.3.19 多语言（i18n）=====
-  // 画质档位 / 辅助线档位 / 各玩法规则：按语言分别给出。
-  var I18N = {
-    zh: {
-      quality: [
-        "极速（关闭抗锯齿，最省电）",
-        "流畅（低配手机推荐）",
-        "标准",
-        "高清（推荐）",
-        "超清（高分辨率 + 精细阴影）",
-        "极致（高端手机）",
-      ],
-      qualityHint: [
-        "关闭抗锯齿（重开对局生效），渲染分辨率与阴影精度最低，帧率最高、最省电。",
-        "关闭抗锯齿（重开对局生效），并降低渲染分辨率与阴影精度，适合入门机型与老旧设备。",
-        "开启抗锯齿，常规画质，多数中端手机可稳定运行。",
-        "较高的渲染分辨率与球体精度，兼顾清晰度与流畅度。",
-        "更高的渲染分辨率、球体细分与阴影精度，建议中高端机型使用。",
-        "最高渲染精度，仅建议旗舰机型开启，耗电较高。",
-      ],
-      tline: ["关闭", "短", "中", "最长"],
-      modeRules: {
-        nineball: {
-          title: "九球规则",
-          body:
-            '<div class="guide-block"><h3>九球</h3><p>台面上有 1~9 号球。每次击球必须先碰到台面上号码最小的球，任何球落袋都算得分并可继续击球。谁先合法打进 9 号球即获胜。</p></div>' +
-            '<div class="guide-block"><h3>犯规</h3><ul class="guide-list"><li>母球落袋</li><li>空杆（未击中任何球）</li><li>首个击中的球不是台面号码最小的球</li><li>击球后无任何球碰库且无球落袋</li></ul><p class="about-text dim">犯规后对手获得自由球，可任意摆放母球。</p></div>',
-        },
-        eightball: {
-          title: "八球规则",
-          body:
-            '<div class="guide-block"><h3>八球</h3><p>开球后由第一颗合法落袋的球确定己方球组（全色 1~7 或花色 9~15）。清完己方球组后，最后打进黑 8 者获胜。开球时黑 8 进袋不算输也不算犯规：黑 8 取出复位，开球方继续击球；开球后黑 8 提前落袋按犯规处理，黑 8 复位并交换球权。</p></div>' +
-            '<div class="guide-block"><h3>犯规</h3><ul class="guide-list"><li>母球落袋</li><li>空杆（未击中任何球）</li><li>开局先碰黑八，犯规</li><li>先碰到了对方的球</li><li>本方球已清台，必须先碰黑八（否则犯规）</li><li>击球后无任何球碰库且无球落袋</li></ul><p class="about-text dim">犯规后对手获得自由球，可任意摆放母球。</p></div>',
-        },
-        snooker: {
-          title: "斯诺克规则",
-          body:
-            '<div class="guide-block"><h3>球与台</h3><p>标准 12 英尺斯诺克台（3569×1778 mm）。台面共有 22 颗球：<b>15 颗红球</b>（每颗 1 分）+ <b>6 颗彩球</b>：黄（2）、绿（3）、棕（4）、蓝（5）、粉（6）、黑（7）。开球前红球摆成三角形紧贴粉球所在点位，彩球摆在各自的置球点：黄、绿、棕在开球线（baulk line）一侧由右向左排列，蓝球摆在台面正中心，粉球在两腰袋之间的中线点，黑球在远离开球区那一端的底库点。</p></div>' +
-            '<div class="guide-block"><h3>开球（Break）</h3><p>开局母球从开球半区（D 区内）任意位置出杆，目标是先把红球三角架至少一颗合法入袋或至少四颗球（含母球）碰撞台边。母球必须先碰到一颗红球——否则直接判违例。<b>开球不入任何红球</b>也合法，但下一杆对手拥有「推杆」选项：声明「推杆」后该手只需把母球碰到任意球即可得分。</p></div>' +
-            '<div class="guide-block"><h3>阶段与交替</h3><p>得分后保持连续击球（continue break）：<b>红球阶段</b>选手必须先击一颗红球入袋，然后才能击一颗彩球入袋；红球留在袋内不取出，<b>彩球进袋后必须从置球点复原</b>。当台面最后一颗红球入袋后即进入<b>清彩阶段</b>（black-ball stage），按固定顺序依次击打黄、绿、棕、蓝、粉、黑。</p></div>' +
-            '<div class="guide-block"><h3>计分与满分杆</h3><p>红球 1 分一颗；彩球按颜色（黄 2/绿 3/棕 4/蓝 5/粉 6/黑 7）。理论最高单杆是「<b>147</b>」——开球后红球阶段连续 15 次红 + 黑（每红 + 黑 = 8 分），15×8 + 清彩黄→绿→棕→蓝→粉→黑（2+3+4+5+6+7=27）= 147。常规单杆清台（15 红 + 单杆清彩）通常落在 67~84 之间。</p></div>' +
-            '<div class="guide-block"><h3>置球点（Re-spot）</h3><p>彩球进袋后必须摆回自己的置球点；若置球点被占，则摆到<b>最近可用的</b>（先靠近的）点位；若整个点位全都不可用，该彩球<b>留在袋内不摆回</b>，但在彩球阶段还要再复位出袋。红球全部入袋后，所有彩球按规则复位后即进入清彩；最后只剩黑球在袋口时击不进黑球即判负。</p></div>' +
-            '<div class="guide-block"><h3>自由球（Free Ball）</h3><p>对手犯规后，下一杆选手可<b>声明「自由球」</b>：把任意一颗非红球当红球对待（先合法碰它即等同先碰红球），但得分仍按该球的分值。这一规则专门用于「对手犯规后母球被锁死」，让母球绕道碰到那一颗「当红球」就能解死局。</p></div>' +
-            '<div class="guide-block"><h3>犯规（Foul）</h3><ul class="guide-list"><li>母球落袋（<b>白球摔袋</b>）</li><li>空杆（未击中任何球）</li><li>首碰目标错误：红球阶段碰了非红球，或彩球阶段碰了非目标彩球</li><li>击球后无任何球碰库且无球落袋（除非开球）</li><li>用身体、衣物或杆以外的物品触球</li><li>连击、双脚离地、出杆时杆头仍贴母球</li></ul><p class="about-text dim">犯规判罚：对手获得 <b>「最高分值彩球」的分数</b> 作为直接得分（黄 2 ~ 黑 7，所以<b>最低 4 分</b>，最高 7 分），并执行下一杆。若对手仍能直接碰红球即得 1 分。犯规后母球位置由下一杆选手决定，可保留原位或重摆。</p></div>' +
-            '<div class="guide-block"><h3>清彩顺序</h3><p>红球清空后，剩下的彩球按以下顺序入袋：<b>黄 2 → 绿 3 → 棕 4 → 蓝 5 → 粉 6 → 黑 7</b>。中途任一颗失误（未先碰目标球）即犯规加换手；黑球是最后一颗——黑球落袋的那一刻，<b>分数高者获胜</b>。</p></div>' +
-            '<div class="guide-block"><h3>胜负</h3><p>判定胜负的瞬间有以下三种：① 一方认输（concede）；② 任意球自然落袋导致「台面已清」（包括彩球阶段清台但还剩未打的彩球）；③ <b>「C&middot;B&middot;W」自然终局</b>——出杆者在执行最后一次击球时犯规（含母球摔袋、首碰错误、未碰库），比赛立即结束，分数高者胜。本离线版采用<u>比分判定 + 自然终局</u>相结合，进程控制台可随时查看当前双方分数。</p></div>',
-        },
-        freetraining: {
-          title: "自由训练",
-          body:
-            '<div class="guide-block"><h3>自由训练</h3><p>摆球练球模式：<b>不计分、不判犯规、没有对手</b>，随时可以摆球、击球、复位重练。打进的球留在袋里，点「复位」一键回到布局。</p></div>' +
-            '<div class="guide-block"><h3>摆球</h3><ul class="guide-list"><li><b>拖动</b>：按住任意球拖到想要的位置</li><li><b>加球 / 删球</b>：顶部工具条，1~15 号各最多一颗</li><li><b>清空</b>：只留母球</li><li><b>吸附</b>：靠近库边自动贴库；网格吸附让球对齐格点</li><li><b>撤销 / 重做</b>：摆错了可以退回</li></ul><p class="about-text dim">拖动时会显示网格辅助线，松开后自动隐藏。</p></div>' +
-            '<div class="guide-block"><h3>布局</h3><ul class="guide-list"><li><b>保存</b>：把当前台面存成一个布局（最多 5 个，可命名）</li><li><b>恢复</b>：载入已保存的布局</li><li><b>复位</b>：一键回到最近一次保存 / 载入 / 预设的布局</li><li><b>预设</b>：九球菱形、十五球三角、三球、单球一键摆好</li></ul></div>',
-        },
-      },
-    },
-    en: {
-      quality: [
-        "Ultra Lite (antialiasing off, most power-saving)",
-        "Smooth (for low-end phones)",
-        "Standard",
-        "HD (recommended)",
-        "Sharp (higher resolution + finer shadows)",
-        "Ultra (high-end phones)",
-      ],
-      qualityHint: [
-        "Antialiasing off (applies after restarting a match) with the lowest render resolution and shadow detail; highest frame rate and lowest power use.",
-        "Antialiasing off (applies after restarting a match) with reduced render resolution and shadow detail; good for entry-level and older devices.",
-        "Antialiasing on; standard quality that runs stably on most mid-range phones.",
-        "Higher render resolution and ball detail, balancing clarity and smoothness.",
-        "Higher render resolution, ball tessellation and shadow detail; recommended for mid-to-high-end devices.",
-        "Highest render quality; only recommended for flagship devices, higher power draw.",
-      ],
-      tline: ["Off", "Short", "Medium", "Longest"],
-      modeRules: {
-        nineball: {
-          title: "9-Ball Rules",
-          body:
-            '<div class="guide-block"><h3>9-Ball</h3><p>Balls 1–9 are on the table. You must hit the lowest-numbered ball first; any ball pocketed counts and you keep shooting. Pocket the 9-ball legally to win.</p></div>' +
-            '<div class="guide-block"><h3>Fouls</h3><ul class="guide-list"><li>Cue ball pocketed</li><li>No ball hit</li><li>First ball struck is not the lowest on the table</li><li>After the shot no ball hits a rail and none is pocketed</li></ul><p class="about-text dim">After a foul the opponent gets ball-in-hand and may place the cue ball anywhere.</p></div>',
-        },
-        eightball: {
-          title: "8-Ball Rules",
-          body:
-            '<div class="guide-block"><h3>8-Ball</h3><p>After the break, the first legally pocketed ball decides your group (solids 1–7 or stripes 9–15). Clear your group, then pocket the black 8 to win. Pocketing the 8 on the break is neither a loss nor a foul: it is respotted and the breaker keeps shooting. After the break, pocketing the 8 early is a foul — it is respotted and the turn passes.</p></div>' +
-            '<div class="guide-block"><h3>Fouls</h3><ul class="guide-list"><li>Cue ball pocketed</li><li>No ball hit</li><li>First contact is the 8-ball on the break (foul)</li><li>Hit opponent ball first</li><li>After clearing your group you must hit the 8 first (otherwise foul)</li><li>After the shot no ball hits a rail and none is pocketed</li></ul><p class="about-text dim">After a foul the opponent gets ball-in-hand and may place the cue ball anywhere.</p></div>',
-        },
-        snooker: {
-          title: "Snooker Rules",
-          body:
-            '<div class="guide-block"><h3>Balls &amp; Table</h3><p>A standard 12 ft snooker bed (3569×1778 mm) holds <b>22 balls</b>: 15 reds (1 pt each) + 6 colours — yellow 2, green 3, brown 4, blue 5, pink 6, black 7. At the start, the reds are racked in a triangle against the pink spot; the colours sit on their spots — yellow / green / brown on the baulk line (right-to-left), blue at the table centre, pink between the side pockets, black at the foot spot.</p></div>' +
-            '<div class="guide-block"><h3>The Break</h3><p>The cue ball is played from anywhere inside the D. The first shot must strike a red or be ruled a foul. A break that pockets at least one red, or drives at least four balls (cue included) to a cushion, is <b>legal</b>. If no red is potted the opponent may call <b>“push”</b> and only needs to touch a ball legally on their turn.</p></div>' +
-            '<div class="guide-block"><h3>Phases</h3><p>After a successful pot you stay at the table (continue break). In the <b>red phase</b> you must pot a red first, then a colour — alternating. Reds stay potted; colours are <b>re-spotted</b> on their spots. When the last red is potted, the match enters the <b>colour phase</b>: colours are cleared in fixed order yellow → green → brown → blue → pink → black.</p></div>' +
-            '<div class="guide-block"><h3>Scoring &amp; the 147</h3><p>Reds 1 each; colours by their colour (yellow 2, green 3, brown 4, blue 5, pink 6, black 7). The theoretical maximum break is <b>147</b> = 15 × (red 1 + black 7) + colours 2+3+4+5+6+7 (= 120 + 27). Most clearing breaks land between 67 and 84.</p></div>' +
-            '<div class="guide-block"><h3>Re-spotting</h3><p>Colours return to their own spot. If that spot is occupied, place the colour on the highest available spot along the same line. If none is free, the colour <b>stays potted</b> until the colour phase, when every colour is reset before the run-down. The black stays where it lies until its turn.</p></div>' +
-            '<div class="guide-block"><h3>Free Ball</h3><p>After a foul the incoming player may <b>declare a free ball</b>: any non-red ball in contact is treated as a red for that shot. The contact itself scores the value of that colour (no extra point for the actual free ball). Mostly used to escape snookers when the cue ball is locked away from every red.</p></div>' +
-            '<div class="guide-block"><h3>Fouls</h3><ul class="guide-list"><li>Cue ball pocketed</li><li>No ball struck</li><li>First contact wrong for the phase (colour in red phase, or wrong colour / red in colour phase)</li><li>After the shot no ball hits a rail and none is potted (except on the break)</li><li>Touching a ball with body, clothing or anything other than the cue tip</li><li>Double hit, both feet off the floor, or tip still in contact when cueing</li></ul><p class="about-text dim">Penalty: opponent scores the value of the highest colour (yellow 2 → black 7, so <b>at least 4</b> and at most 7) and takes the next visit. The offending player’s cue ball remains where it lies unless a free ball is involved.</p></div>' +
-            '<div class="guide-block"><h3>Colour Sequence</h3><p>Once the last red is potted, colours are cleared in this order: <b>yellow 2 → green 3 → brown 4 → blue 5 → pink 6 → black 7</b>. Any miss / wrong contact in this phase is a foul and loses the break. Black is the final ball — whoever legally pots the black on the right ball and at the right time wins.</p></div>' +
-            '<div class="guide-block"><h3>End of Frame</h3><p>A frame ends on one of three events: ① a player concedes, ② a natural clearance finishes the table (all reds + all colours cleared), or ③ a <b>“C&amp;B&amp;W”</b> type natural end — the striker commits a foul on what would otherwise be the last shot of the match (miss / scratch / wrong contact / no rail after no pot). The higher-score player wins. This offline build uses score-led natural-end; the in-game HUD always shows both totals.</p></div>',
-        },
-        freetraining: {
-          title: "Free Training",
-          body:
-            '<div class="guide-block"><h3>Free Training</h3><p>A practice table for setting up shots: <b>no scoring, no fouls, no opponent</b>. Arrange balls, shoot, then reset and repeat. Potted balls stay down — tap <b>Reset</b> to jump back to your layout.</p></div>' +
-            '<div class="guide-block"><h3>Arranging</h3><ul class="guide-list"><li><b>Drag</b>: press any ball and drag it where you want</li><li><b>Add / Remove</b>: from the top toolbar, one ball per number 1–15</li><li><b>Clear</b>: leaves only the cue ball</li><li><b>Snap</b>: balls snap to the cushion when close; grid snap aligns them to the lattice</li><li><b>Undo / Redo</b>: step back if you misplace a ball</li></ul><p class="about-text dim">Grid lines appear while dragging and hide on release.</p></div>' +
-            '<div class="guide-block"><h3>Layouts</h3><ul class="guide-list"><li><b>Save</b>: store the current table as a named layout (up to 5)</li><li><b>Restore</b>: load a saved layout</li><li><b>Reset</b>: jump back to the last saved / loaded / preset layout</li><li><b>Presets</b>: 9-ball diamond, 15-ball triangle, three balls, single ball</li></ul></div>',
-        },
-      },
-    },
-  }
+  // v2.6.0：统一 i18n（菜单 / 帮助 / 对局页共用 dist/js/i18n.js）
+  var I18N = window.BilliardsI18n.I18N
+  var TX = window.BilliardsI18n.dict("menu")
+  var curLang = window.BilliardsI18n.curLang
 
-  // 中文 -> 英文 文本映射（同时用于 textContent 与 title/aria-label 等属性）。
-  // 缺失项保持中文（优雅降级），不会报错。
-  var TX = {
-    "九球": "9-Ball",
-    "八球": "8-Ball",
-    "斯诺克": "Snooker",
-    "独牙": "Duya",
-    "规则": "Rules",
-    "自己练习": "Practice",
-    "电脑 · 稳健": "CPU · Steady",
-    "电脑 · 激进": "CPU · Aggressive",
-    "外观定制": "Appearance",
-    "环境场景": "Environment",
-    "球杆主题": "Cue Theme",
-    "台球桌颜色": "Table Color",
-    "开始游戏": "Start Game",
-    "操作介绍": "How to Play",
-    "查看回放": "Replays",
-    "导入回放": "Import Replay",
-    "导出": "Export",
-    "全部": "All",
-    "玩家": "Player",
-    "对手": "Opponent",
-    "游戏设置": "Settings",
-    "室内": "Room",
-    "原始森林": "Forest",
-    "足球场": "Soccer",
-    "篮球场": "Basketball",
-    "UFC八角笼": "UFC Octagon",
-    "办公室": "Office",
-    "网吧": "Cybercafe",
-    "暂不可用": "Unavailable",
-    "屠龙斩": "Dragon Slayer",
-    "青龙": "Azure Dragon",
-    "小黄人": "Minions",
-    "小猪佩奇": "Peppa Pig",
-    "火麒麟": "Fire Qilin",
-    "经典原木": "Classic Wood",
-    "翡翠绿": "Emerald",
-    "赤焰红": "Crimson",
-    "蓝宝石": "Sapphire",
-    "金辉": "Gold",
-    "点击色块即可实时切换球桌周围的背景与氛围光":
-      "Tap a swatch to switch the surroundings and ambient light in real time.",
-    "「经典原木」是无贴图素杆，颜色跟随所选球杆皮肤；也可单独换成主题贴图":
-      'Classic Wood is an untextured cue whose colour follows the selected cue skin; you can also pick a standalone themed texture.',
-    "点击色块即可实时更换球台台呢与球杆外观":
-      "Tap a swatch to change the cloth and cue appearance in real time.",
-    "基本操作": "Basics",
-    "旋转视角：在球桌上单指左右拖动":
-      "Rotate view: drag one finger left/right on the table.",
-    "调整镜头：单指上下拖动，抬高 / 降低机位": "Adjust camera: drag one finger up/down to raise or lower the viewpoint.",
-    "缩放画面：切到「远台」视角后双指捏合缩放":
-      "Zoom: switch to Far view, then pinch to zoom.",
-    "击球：点击底部操作栏最左侧的「击球」按钮":
-      'Shoot: tap the "Shoot" button at the far left of the bottom bar.',
-    "力度：拖动底部栏的力度条设定击球力量，百分比实时显示；击球后力度条维持设定值，下一杆可直接沿用":
-      "Power: drag the power bar to set strength; the percentage shows live. After shooting, the bar keeps its value for the next shot.",
-    "加塞与杆法": "Spin & Stroke",
-    "击球点：点底部操作栏的「击球点」按钮展开母球面板，在盘上点选或拖出落点——偏上为高杆（跟进）、偏下为低杆（缩杆）、左右为左右塞（加塞走位）":
-      "Contact point: tap Contact on the bottom bar to open the cue-ball panel, then tap or drag a spot — top is follow, bottom is draw, left/right is side spin.",
-    "抬杆角度：在面板右侧「抬杆高度」区拖动球杆，抬高杆尾角度，用于跳球或打出弧线":
-      "Cue elevation: drag the cue in the Elevation area on the right of the panel to raise the butt angle for jump or curve shots.",
-    "复位：点击面板左上角的 ⟲ 按钮，击球点立刻回到正中心":
-      "Reset: tap the ⟲ button at the top-left of the panel to recentre the contact point.",
-    "摆球（自由球）": "Ball-in-hand",
-    "对手犯规或开局摆球时，用单指在台面上点击 / 拖动，把母球放到任意合法位置":
-      "After a foul or when breaking, tap or drag on the table with one finger to place the cue ball anywhere legal.",
-    "位置确定后点击「击球」按钮，进入瞄准":
-      'Once placed, tap "Shoot" to aim.',
-    "视角切换": "Camera",
-    "点击底部操作栏的": "Tap the",
-    "按钮循环切换：瞄准视角 → 俯视全局 → 远台":
-      "button on the bottom bar to cycle: Aim → Top-down → Far.",
-    "俯视视角便于观察整体球型和走位路线":
-      "Top-down helps you read the whole table and plan position.",
-    "远台视角可单指旋转、双指捏合缩放，看清整张球台与房间":
-      "In Far view, drag to orbit and pinch to zoom to see the whole table and room.",
-    "小技巧": "Tips",
-    "击球前先切到俯视，规划好下一颗球的走位":
-      "Before shooting, switch to top-down and plan the next ball position.",
-    "低杆可让母球回撤，高杆使其跟进，善用可控制走位":
-      "Draw pulls the cue ball back, follow pushes it forward — use them to control position.",
-    "力度并非越大越好，很多球轻推反而更准":
-      "More power is not always better; many shots are more accurate with a gentle push.",
-    "力度 ≈ 60%": "Power ≈ 60%",
-    "看完，开始游戏": "Got it, start game",
-    "画面": "Graphics",
-    "画质档位": "Quality",
-    "自动检测推荐画质": "Auto-detect recommended quality",
-    "重新检测": "Re-detect",
-    "声音": "Sound",
-    "音效开关": "Sound on/off",
-    "音量": "Volume",
-    "操作": "Controls",
-    "性能": "Performance",
-    "帧率上限": "Frame rate cap",
-    "默认 60 帧。高刷屏（90/120Hz）满速渲染会让 GPU 过载、帧率反而掉到 30fps 以下，锁 60 更稳更省电。渲染分辨率会按实测帧时间自动调节，发烫掉帧时自动降清晰度保帧率。":
-      "Defaults to 60 fps. On 90/120 Hz panels, uncapped rendering overloads the GPU and can drop below 30 fps; capping at 60 is smoother and saves power. Render resolution adapts to measured frame time, lowering sharpness to keep the frame rate up when the device heats up.",
-    "球杆延长线": "Cue extension line",
-    "进球预测线": "Pot prediction line",
-    "辅助线长度": "Aim line length",
-    "没有正对袋口时辅助线的延伸长度，拖到最左可关闭。":
-      "How far the line extends when no pocket is directly aimed at; drag fully left to turn it off.",
-    "保留三个视角": "Keep three views",
-    "关闭后，": "When off, ",
-    "只在「瞄准 / 俯视 / 远台」三档之间直接切换，不再自动拉远查看全台。":
-      "the camera cycles directly between Aim / Top-down / Far without auto zooming out to show the whole table.",
-    "训练": "Tutorial",
-    "安装后首次进入对局（训练或对战）会自动显示一次分步引导，引导你实做「摆白球→瞄准→击球」。 引导走完后不再自动弹出，可随时点击下方按钮重新观看。":
-      "The first time you enter a match (practice or versus) after install, a one-time step guide shows how to place the cue ball, aim and shoot. It will not reappear afterwards; tap the button below to watch it again.",
-    "重新打开新手引导": "Reopen tutorial",
-    "电脑对战": "Versus CPU",
-    "仅电脑对战（稳健 / 激进 / 专业）生效。倒计时结束时若还没出杆，会自动按当前力度与瞄准方向出杆。":
-      "Applies to all CPU modes (Steady / Aggressive / Pro). If time runs out before you shoot, the shot is taken automatically at the current power and aim.",
-    "关于": "About",
-    "本游戏为完全离线的单机版本，不需要联网、无任何广告、不收集任何个人信息。":
-      "This game is a fully offline single-player version: no internet needed, no ads, and no personal data collected.",
-    "本作品是开源项目 tailuge/billiards 的衍生作品，遵循 GPL-3.0 协议。 物理引擎实现了真实的球体碰撞、旋转、库边反弹与摩擦模型。":
-      "This is a derivative of the open-source project tailuge/billiards under GPL-3.0. The physics engine implements realistic ball collisions, spin, cushion bounce and friction.",
-    "本游戏不申请任何权限，不申请联网、存储、定位等任何敏感权限，因此无法自动检查更新。 如需获取最新版本，请自行前往 GitHub 的 Release 页面下载：":
-      "This game requests no permissions — no network, storage or location — so it cannot auto-check for updates. To get the latest version, download it yourself from the GitHub Releases page:",
-    "查看 GitHub Release 更新": "View GitHub Releases",
-    "打开 GitHub 项目页": "Open GitHub project",
-    "变更履历": "Changelog",
-    "开源许可与致谢": "Open Source License & Credits",
-    "恢复默认设置": "Reset to defaults",
-    "返回": "Back",
-    "原始项目": "Original project",
-    "本作品是开源项目 tailuge/billiards 的衍生作品。":
-      "This work is a derivative of the open-source project tailuge/billiards.",
-    "项目": "Project",
-    "作者": "Author",
-    "基线": "Base",
-    "物理引擎、渲染管线、规则判定与电脑对手等核心实现均来自该项目， 版权归原作者及其贡献者所有。在此致谢。":
-      "Core implementations — physics, render pipeline, rules and the CPU opponent — all come from that project; copyright belongs to the original authors and contributors. Thanks to them.",
-    "项目地址：": "Project: ",
-    "本衍生版源码：": "This derivative source: ",
-    "修改声明": "Modification notice",
-    "修改者": "Modified by",
-    "衍生版本": "Derivative version",
-    "修改日期": "Modified date",
-    "本作品由 huang336 基于 tailuge/billiards 修改而来。 主要改动：全中文本地化、移除全部联网功能、新增六档画质系统与移动端适配、 新增操作介绍与设置面板、封装为安卓离线应用。":
-      "This derivative was modified by huang336 based on tailuge/billiards. Key changes: full Chinese localization, removal of all networking, a six-tier quality system with mobile optimization, an added how-to-play and settings panel, and packaging as an offline Android app.",
-    "协议义务": "License obligations",
-    "本作品整体依据 GPL-3.0 发布。依据协议第 6 条， 分发二进制形式时须同时提供对应完整源代码， 该源码已随发布页附件一并提供。":
-      "This work is released under GPL-3.0. Per section 6, distributing binaries requires providing the corresponding complete source code, which ships with the release page.",
-    "你有权自由运行、研究、修改和再分发本作品， 但再分发时须遵循同样的 GPL-3.0 条款。 协议全文：gnu.org/licenses/gpl-3.0.html":
-      "You are free to run, study, modify and redistribute this work, but redistributions must follow the same GPL-3.0 terms. Full text: gnu.org/licenses/gpl-3.0.html",
-    "第三方组件": "Third-party components",
-    "以上组件版权归各自作者所有，依 MIT 协议使用。":
-      "The above components are copyrighted by their respective authors and used under the MIT license.",
-    "无担保声明": "No warranty",
-    "本程序不提供任何担保。在适用法律允许的最大范围内， 版权持有者以「原样」提供本程序，不作任何明示或默示的担保， 使用风险由你自行承担。":
-      "This program comes with NO warranty. To the maximum extent permitted by law, the copyright holder provides it as is with no express or implied warranty; use it at your own risk.",
-    "九球规则": "9-Ball Rules",
-    "八球规则": "8-Ball Rules",
-    "斯诺克规则": "Snooker Rules",
-    "独牙规则": "Duya Rules",
-    "语言": "Language",
-    "界面语言": "Interface language",
-    "中文": "Chinese",
-    "切换后整个应用（首页、对局界面与设置）立即生效，选择会被记住。":
-      "Applies immediately across the whole app (menu, in-game UI and settings); your choice is remembered.",
-    // v1.21.3：设置页此前缺译的分组与标签（英文模式下仍显示中文）
-    "界面主题": "Interface theme",
-    "转播条支持左右滑窗查看已进球（含下方时间胶囊）":
-      "Swipe left/right on the broadcast bar (including the time capsule) to browse pocketed balls",
-    "象牙纸": "Ivory",
-    "雾霭青灰": "Mist",
-    "墨绿绒": "Felt green",
-    "深海靛蓝": "Abyss",
-    "赛博霓虹": "Cyber neon",
-    "切换大厅与对局界面的整体配色（象牙纸 / 雾霭青灰 / 墨绿绒 / 深海靛蓝 / 赛博霓虹），选择会自动保存。":
-      "Sets the overall palette of the lobby and in-game UI (Ivory / Mist / Felt green / Abyss / Cyber neon); your choice is saved automatically.",
-    "面板透明度": "Panel opacity",
-    "白球击球面板整体的透明度，调低后整块面板（含击球点圆点）淡化、不遮挡球台；局内设置也可调。":
-      "Opacity of the whole shot panel. Lower it to fade the panel (including the contact dot) so it does not block the table; also adjustable in-game.",
-    "简体中文": "Chinese (Simplified)",
-    "游戏更新": "Game updates",
-    "自动检查更新": "Auto-check for updates",
-    "当前版本": "Current version",
-    "每回合时间限制": "Turn time limit",
-    "手动重看引导": "Replay tutorial",
-    // v1.21.3：开球权分组补英文（含新增的「首局开球」）
-    "开球权": "Break order",
-    "首局开球": "First break",
-    "下一局开球": "Next frame break",
-    "玩家开球": "You break",
-    "电脑开球": "CPU breaks",
-    "胜方开球": "Winner breaks",
-    "轮流开球": "Alternate breaks",
-    "首局开球只管新对局的第一局（练习模式除外）；之后各局按「下一局开球」规则。斯诺克固定玩家先开。":
-      "First break applies only to the opening frame of a new match (Practice excluded); later frames follow “Next frame break”. Snooker always has you break first.",
-    "8 球 / 9 球生效：胜方开球 = 上一局赢的人下一局先开；轮流开球 = 双方交替。斯诺克固定为你先开球。":
-      "For 8-Ball / 9-Ball: Winner breaks = the previous winner breaks next; Alternate breaks = players take turns. Snooker always has you break first.",
-    "本应用自 v1.0.4（2026-08-03）起的全部版本变更记录，新版本置顶。详细条目可在每个版本下展开。":
-      "All version changes since v1.0.4 (2026-08-03), newest first. Expand each version for details.",
-
-    // v1.3.21 新增球杆主题 EN 名
-    "奥特曼": "Ultraman",
-    // v1.3.23 新增 12 款特色球杆皮肤 EN 名
-    "墨云龙阙": "Moyun Longque",
-    "青竹听风": "Qingzhu Tingfeng",
-    "凤羽鎏金": "Fengyu Gilt",
-    "千里砚山": "Qianli Inkstone",
-    "星核暗芒": "Star Core",
-    "霓虹溯光": "Neon Trace",
-    "虚空裂隙": "Void Rift",
-    "幽刺夜影": "Shadow Thorn",
-    "烬火焚风": "Ember Blaze",
-    "云糖幻梦": "Cloud Candy",
-    "冰晶雪魄": "Ice Crystal",
-    "万象权杖": "Myriad Scepter",
-
-    // v1.3.21 新增桌布 EN 名
-    "黑曜石黑": "Obsidian Black",
-    "熔岩裂纹": "Lava Cracks",
-    "霓虹蓝紫": "Neon Blue-Purple",
-    "朱红鎏金": "Crimson Gold",
-    "全息银": "Holographic Silver",
-    "粉色糖果": "Pink Candy",
-    // v1.3.61 新增桌布 EN 名
-    "翡翠鎏金": "Emerald Gilded",
-    "紫夜流光": "Violet Nightglow",
-
-    // 操作介绍 / 关于 区块：被 <b> 等标签拆开后的单段片段
-    "旋转视角": "Rotate view",
-    "调整俯仰": "Tilt view",
-    "缩放画面": "Zoom",
-    "击球": "Shoot",
-    "力度": "Power",
-    "击球点": "Contact point",
-    "抬杆角度": "Elevate cue",
-    "复位": "Reset",
-    "高杆": "Follow",
-    "低杆": "Draw",
-    "左塞": "Left",
-    "右塞": "Right",
-    "：在球桌上单指左右拖动": ": drag one finger left/right on the table.",
-    "：单指上下拖动": ": drag one finger up/down.",
-    "：双指捏合放大 / 缩小": ": pinch with two fingers to zoom in / out.",
-    "：点击底部操作栏最左侧的「击球」按钮":
-      ': tap the leftmost "Shoot" button on the bottom bar.',
-    "：拖动底部栏的力度条设定击球力量，百分比实时显示；击球后力度条维持设定值，下一杆可直接沿用":
-      ": drag the power bar to set strength; the percentage shows live. After shooting, the bar keeps its value for the next shot.",
-    "：点开底部栏「击球点」展开母球圆盘，在盘上点选落点——偏上为高杆（跟进）、偏下为低杆（缩杆）、左右为左右塞（加塞走位）":
-      ": open Contact on the bottom bar to reveal the cue-ball disc, then tap a spot — top is follow, bottom is draw, left/right is side spin.",
-    "：在面板右侧「抬杆高度」区拖动球杆，抬高杆尾角度，用于跳球或打出弧线":
-      ': drag the cue in the "Cue height" area on the right of the panel to raise the butt angle, for jump or curve shots.',
-    "：点击面板左上角的 ⟲ 按钮，击球点立刻回到正中心":
-      ": tap the ⟲ button at the top-left of the panel to recentre the contact point.",
-    "（高杆": " (follow",
-    "（跟进）": ")",
-    "（低杆": " (draw",
-    "（缩杆）": ")",
-    "（左右": " (left/right",
-    "（加塞走位）": ")",
-
-    // 关于：被 <b> 拆开
-    "本游戏为完全离线的单机版本，":
-      "This game is a fully offline single-player version:",
-    "不需要联网": "no internet needed",
-    "、无任何广告、": ", no ads, ",
-    "无任何广告": "no ads",
-    "不收集任何个人信息。": "and no personal data collected.",
-    "本作品是开源项目 ": "This is a derivative of the open-source project ",
-    " 的衍生作品，遵循 GPL-3.0 协议。 物理引擎实现了真实的球体碰撞、旋转、库边反弹与摩擦模型。":
-      " under GPL-3.0. The physics engine implements realistic ball collisions, spin, cushion bounce and friction.",
-    "开发者": "Developer",
-    "版本": "Version",
-    "协议": "License",
-    "项目源码": "Source",
-    "上游项目": "Upstream",
-    "本游戏": "This game",
-    "不申请任何权限": "requests no permissions",
-    "，不申请联网、存储、定位等任何敏感权限，因此无法自动检查更新。 如需获取最新版本，请自行前往 GitHub 的 Release 页面下载：":
-      " — no network, storage or location — so it cannot auto-check for updates. To get the latest version, download it yourself from the GitHub Releases page:",
-      "奥特曼的台球 · 离线版": "Ultraman Billiards · Offline Edition",
-      "电脑 · 专业": "CPU · Pro",
-      "点击色块即可实时更换台呢、桌框、纹理与边缘发光特效": "Tap a swatch to change the cloth, frame, texture and edge glow in real time.",
-      "最长": "Longest",
-      "选择后会立即在主菜单高亮，进入对局即生效；对局中经本页或设置页更换也会实时刷新。": "Your selection is highlighted on the home screen immediately and takes effect when you enter a match; changes made here or in Settings also refresh live during a match.",
-      "安装后首次进入对局（训练或对战）会自动显示一次分步引导，引导你实做「摆白球→瞄准→击球」。\n              引导走完后不再自动弹出，可随时点击下方按钮重新观看。": "After installation, the first time you enter a match (practice or versus) a one-time step-by-step tutorial appears, guiding you through “place the cue ball → aim → shoot”. It will not pop up again afterward; tap the button below to replay it anytime.",
-      "无限制": "No limit",
-      "10 秒": "10s",
-      "20 秒": "20s",
-      "30 秒": "30s",
-      "不收集任何个人信息": "collects no personal information",
-      "本作品是开源项目": "This work is an open-source project",
-      "的衍生作品，遵循 GPL-3.0 协议。\n              物理引擎实现了真实的球体碰撞、旋转、库边反弹与摩擦模型。": "derived from tailuge/billiards, released under the GPL-3.0 license. Its physics engine implements realistic ball collision, spin, cushion rebound and friction models.",
-      "，不申请联网、存储、定位等任何敏感权限，因此无法自动检查更新。\n              如需获取最新版本，请自行前往 GitHub 的 Release 页面下载：": ", and requests no sensitive permissions such as network, storage or location, so it cannot auto-check for updates. To get the latest version, download it yourself from the GitHub Releases page:",
-      "的衍生作品。": " is a derivative work.",
-      "物理引擎、渲染管线、规则判定与电脑对手等核心实现均来自该项目，\n              版权归原作者及其贡献者所有。在此致谢。": "The core implementations—physics engine, rendering pipeline, rule judgments and the computer opponent—all come from that project; copyright belongs to the original authors and contributors. Our thanks to them.",
-      "2026 年 8 月 3 日": "August 3, 2026",
-      "本作品由 huang336 基于 tailuge/billiards 修改而来。\n              主要改动：全中文本地化、移除全部联网功能、新增六档画质系统与移动端适配、\n              新增操作介绍与设置面板、封装为安卓离线应用。": "This edition was modified by huang336 based on tailuge/billiards. Key changes: full Chinese localization, removal of all networking features, a six-tier quality system plus mobile adaptation, an added How-to-Play guide and Settings panel, and packaging as an offline Android app.",
-      "本作品整体依据 GPL-3.0 发布。依据协议第 6 条，\n              分发二进制形式时须同时提供对应完整源代码，\n              该源码已随发布页附件一并提供。": "This work is released under GPL-3.0. Per section 6 of the license, distributing binary forms requires also providing the corresponding complete source code, which is included with the release page attachments.",
-      "你有权自由运行、研究、修改和再分发本作品，\n              但再分发时须遵循同样的 GPL-3.0 条款。\n              协议全文：gnu.org/licenses/gpl-3.0.html": "You are free to run, study, modify and redistribute this work, but redistribution must follow the same GPL-3.0 terms. Full text: gnu.org/licenses/gpl-3.0.html",
-      "本程序不提供任何担保。在适用法律允许的最大范围内，\n              版权持有者以「原样」提供本程序，不作任何明示或默示的担保，\n              使用风险由你自行承担。": "This program comes with no warranty. To the maximum extent permitted by law, the copyright holders provide it “as is” with no express or implied warranty; use it at your own risk.",
-      "还没有保存的回放。": "No saved replays yet.",
-      "在每局结束后点击「保存回放」即可在此回看。": "After each match, tap “Save Replay” to review it here.",
-    // v1.21.3：首页 v2 主屏 / 外观 / 局域网 / 回放等此前缺英文的词条
-    // （v1.3.19 的语言机制只覆盖旧首页，v2 首页从未补过）
-    "奥特曼的台球":
-      "Ultraman Billiards",
-    "本局玩法":
-      "This match",
-    "清完己方色球，再打进 8 号。":
-      "Clear your group, then pot the 8.",
-    "玩法规则":
-      "Rules",
-    "开局设置":
-      "Match setup",
-    "全部设置":
-      "All settings",
-    "选择玩法":
-      "Game mode",
-    "3 种可玩":
-      "3 playable",
-    "维护中":
-      "In maintenance",
-    "选择对手":
-      "Opponent",
-    "4 级 AI · 联机":
-      "4 AI levels · Online",
-    "练习":
-      "Practice",
-    "稳健":
-      "Steady",
-    "激进":
-      "Aggressive",
-    "专业":
-      "Pro",
-    "自由练球，不设胜负，随时重摆。":
-      "Free practice — no win or loss, re-rack anytime.",
-    "局域网对战":
-      "LAN match",
-    "同一 Wi-Fi · 两台设备":
-      "Same Wi-Fi · two devices",
-    "球台外观":
-      "Table look",
-    "场景 · 球杆":
-      "Scenes · Cues",
-    "极简":
-      "Minimal",
-    "准备开球":
-      "Ready to break",
-    "外观":
-      "Appearance",
-    "回放":
-      "Replay",
-    "历史记录":
-      "History",
-    "建房（你先开球）":
-      "Host (you break first)",
-    "创建房间":
-      "Create room",
-    "房间已创建":
-      "Room created",
-    "等待对方玩家加入…":
-      "Waiting for the other player…",
-    "把下面的地址告诉对方":
-      "Share this address with the other player",
-    "正在获取本机 IP…":
-      "Getting local IP…",
-    "对方进入「加入对方的房间」填入此地址后，自动开始对局":
-      "The match starts when the other player joins with this address",
-    "复制地址":
-      "Copy address",
-    "地址已复制":
-      "Address copied",
-    "本功能需在安卓 App 内使用":
-      "This feature requires the Android app",
-    "或":
-      "or",
-    "加入对方的房间":
-      "Join a room",
-    "加入":
-      "Join",
-    "中式茶室":
-      "Chinese tea room",
-    "细胞培养舱":
-      "Cell culture pod",
-    "种子胚囊":
-      "Seed embryo",
-    "「经典原木」是无贴图素杆，颜色跟随所选球杆皮肤；也可单独换成主题贴图。":
-      "Classic Wood is an untextured cue whose colour follows the selected cue skin; you can also apply a themed texture.",
-    "点一下选中主题，再点一下已选中的卡片（右上角带 3D 角标）即可全屏预览：单指拖动旋转，双指捏合缩放":
-      "Tap to select; tap the selected card again (3D badge) for a full-screen preview — drag to rotate, pinch to zoom.",
-    "调整镜头":
-      "Adjust camera",
-    "：单指上下拖动，抬高 / 降低机位":
-      ": drag up/down to raise or lower the camera",
-    "：切到「远台」视角后双指捏合缩放":
-      ": pinch to zoom in Far view",
-    "：点底部操作栏的「击球点」按钮展开母球面板，在盘上点选或拖出落点——偏上为高杆（跟进）、偏下为低杆（缩杆）、左右为左右塞（加塞走位）":
-      ": tap “Contact point” on the bottom bar to open the cue-ball panel, then tap or drag on the ball — top = follow, bottom = draw, left/right = side spin",
-    "检查更新":
-      "Check for updates",
-    // v1.23.2：需要重装安装包时的设置页入口
-    "新版安装包已下载": "New package downloaded",
-    "立即安装": "Install now",
-    "点「立即安装」会调起系统安装器；安装成功后安装包会自动删除，中途退出可回到这里重新安装。":
-      "“Install now” opens the system installer. The package is deleted after a successful install; if the install is interrupted, come back here to retry.",
-    "当前为浏览器版：打开即是线上最新版本，无需下载或安装。":
-      "Browser build: you are always on the latest version — nothing to download or install.",
-    "取消":
-      "Cancel",
-    "确认删除":
-      "Delete",
-    "删除这条回放？":
-      "Delete this replay?",
-    "删除后无法恢复。":
-      "This cannot be undone.",
-    "单指拖动旋转 · 双指捏合缩放":
-      "Drag to rotate · Pinch to zoom",
-    "正在加载变更履历…":
-      "Loading changelog…",
-    "开启后，启动时会检查新版本；发现新版本":
-      "When enabled, the app checks for updates at launch; when a new version is found",
-    "会先询问你是否更新":
-      "it asks before updating",
-    "如需完整安装包（例如换手机重装），可前往 GitHub Release 页面下载：":
-      "For a full installer (e.g. when moving to a new phone), download it from GitHub Releases:",
-
-    // v2.0.10：首页操作介绍 9 节（与游戏内 help 页一致）英文映射
-    "一、触屏手势": "1. Touch gestures",
-    "左右拖动": "Drag left/right",
-    "：旋转瞄准方向": ": rotate the aim direction",
-    "上下拖动": "Drag up/down",
-    "：抬高 / 降低镜头": ": raise / lower the camera",
-    "双指捏合": "Pinch",
-    "：在「远台 / 俯视」视角下缩放画面": ": zoom in Far / Top-down view",
-    "回放画面拖动 / 捏合": "Drag / pinch on replay",
-    "：自由旋转、缩放回放机位": ": freely orbit and zoom the replay camera",
-    "二、底部操作栏（从左到右 5 段）": "2. Bottom bar (5 sections, left to right)",
-    "击球 / 摆球": "Shoot / Place ball",
-    "（最左圆球按钮，带倒计时扫光）：点击出杆；轮到你摆球时同一按钮显示「摆球」，在台面点选或拖动母球到合法位置后再次点击开始瞄准": "(leftmost ball button with a countdown sweep): tap to shoot. When placing the cue ball it reads “Place ball” — tap or drag the cue ball to a legal spot, then tap again to aim",
-    "（白球图标）：点开击球点面板，在白球圆盘上点选或拖出落点——上=高杆（跟进）、下=低杆（缩杆）、左右=加塞": "(cue-ball icon): opens the contact-point panel; tap or drag on the cue-ball disc — top = follow, bottom = draw, left/right = side spin",
-    "视角": "Camera",
-    "（相机图标）：点击循环切换 瞄准 → 俯视 → 远台；按钮上的小字显示当前视角": "(camera icon): tap to cycle Aim → Top-down → Far; the small label shows the current view",
-    "力度条": "Power bar",
-    "（百分比 + 黑 8 球滑块）：拖动设定击球力量，百分比实时显示；击球后保留设定值，下一杆可沿用": "(percentage + black 8-ball slider): drag to set shot power; the percentage shows live and is kept for the next shot",
-    "细微瞄准条": "Fine aim bar",
-    "（底部悬浮滑动条）：左右拖动做极精细瞄准修正；滑块居中为本杆初始方向，松手自动归中，可一直拖动持续微调": "(floating slider at the bottom): drag left/right for very fine aim correction. Centred = this shot’s initial direction, auto-recentres on release; keep dragging to fine-tune continuously",
-    "三、右上角按钮": "3. Top-right buttons",
-    "设置": "Settings",
-    "（齿轮）：打开设置与帮助（即本页），可切换主题、画质、帧率上限、开球权、辅助线等": "(gear): opens Settings and this help page — theme, graphics, frame-rate cap, break order, aim lines and more",
-    "全桌视角": "Full-table view",
-    "（方框图标）：短按一键进入 / 退出全桌视角，看整张球台与桌腿": "(frame icon): tap to enter / exit the full-table view — see the whole table and its legs",
-    "远台距离滑杆": "Far-distance slider",
-    "：长按「全桌视角」按钮约 0.4 秒弹出纵向滑杆——向上拉远、向下拉近；俯视下调俯视高度，其它视角调远台距离。按住不抬手继续滑动即可连续调节。": ": long-press the Full-table button ~0.4s for a vertical slider — drag up to move out, down to move in. It adjusts top-view height in Top-down and far distance otherwise. Keep holding and keep sliding to adjust continuously",
-    "收起方式：滑杆开着时短按该按钮，或点击屏幕任意空白处，即可关闭滑杆": "To close: while the slider is open, tap the button again or tap anywhere blank on screen to close it",
-    "四、击球点面板（白球弹窗）": "4. Contact-point panel (cue-ball popup)",
-    "白球圆盘": "Cue-ball disc",
-    "：点选或拖动盘上圆点设定落点——上=高杆（跟进）、下=低杆（缩杆）、左右=加塞；拖动时球桌上会实时显示母球路线": ": tap or drag the dot to set the contact point — top = follow, bottom = draw, left/right = side spin; the cue-ball route shows live on the table as you drag",
-    "高杆 / 中杆 / 低杆": "Follow / Centre / Draw",
-    "：面板内三个快捷档按钮，一键把落点设到上方 / 正中 / 下方，手机上微调不发飘": ": three shortcuts in the panel — set the contact point to top / centre / bottom in one tap, no fiddly fine-tuning on a phone",
-    "加塞复位": "Reset side spin",
-    "（⟲ 圆形箭头按钮）：一键把左右加塞归零，落点回到中线": "(circular-arrow ⟲ button): zeroes left/right side spin in one tap, returning the contact point to the centre line",
-    "抬杆高度": "Cue elevation",
-    "（面板右侧球杆）：拖动球杆调整抬杆角度，用于跳球与弧线": "(cue on the panel’s right side): drag the cue to raise its butt angle — for jump and curve shots",
-    "五、对局信息栏": "5. Match info bar",
-    "比分栏": "Scoreboard",
-    "：屏幕上方左右两块卡片显示双方局分、剩余球与局数（系列赛），随时看到整轮累计比分": ": the two cards at the top show each player’s frame score, remaining balls and series progress, so you can see the running total any time",
-    "计时": "Timer",
-    "（比分栏时钟图标）：本局已用时间": "(clock icon on the scoreboard): time elapsed this frame",
-    "认输本局": "Concede frame",
-    "：菜单中提供认输入口，确认后本局判负": ": available from the menu; confirm to lose the current frame",
-    "六、对局结束 · 回放控制": "6. Post-game · replay controls",
-    "回放进度条": "Replay timeline",
-    "：拖动时间点到本杆任意时刻；进度条上的亮点是「进球前时间点」吸附点，滑到附近自动吸附，方便定位进球瞬间": ": drag to any moment of the shot; the bright dot on the bar marks the “just before pot” snap point — slide near it to snap and find the potting instant",
-    "暂停 / 继续": "Pause / Resume",
-    "（进度条右侧按钮）：点一下定格当前帧，再点一下继续；暂停期间拖动进度条不会自动恢复播放": "(button to the right of the timeline): tap to freeze the current frame, tap again to resume; scrubbing while paused will not auto-resume",
-    "倍速": "Speed",
-    "（1x）：在 0.5x / 1x / 2x / 4x 档位间循环切换播放速度": "(1x): cycles playback speed between 0.5x / 1x / 2x / 4x",
-    "俯视": "Top view",
-    "：一键把回放机位切回俯视全局视角": ": one tap returns the replay camera to the top-down view",
-    "退出回放": "Exit replay",
-    "：结束回放，返回结算 / 菜单": ": ends replay and returns to results / menu",
-    "七、自由训练 · 顶部工具条（11 键）": "7. Free Training · top toolbar (11 buttons)",
-    "摆球 / 击球": "Place / Shoot",
-    "：在自由摆球与开始击球之间切换；摆球态下可单指拖动任意球": ": toggles between free ball placement and shooting; in placement mode drag any ball with one finger",
-    "加球 / 删球": "Add / Remove ball",
-    "：增加一颗球，或删除选中的球": ": adds a ball or removes the selected one",
-    "清空": "Clear",
-    "：移除全部目标球，只留母球": ": removes all object balls, keeping only the cue ball",
-    "撤销 / 重做": "Undo / Redo",
-    "：撤回上一步摆球操作，或重做已撤回的操作": ": undoes the last placement step, or redoes an undone one",
-    "保存 / 恢复": "Save / Restore",
-    "：把当前球型存入多槽位存档（可命名、可删除），或从存档恢复": ": saves the current rack to a multi-slot preset (nameable and deletable), or restores one",
-    "预设": "Presets",
-    "：一键套用内置球型": ": applies a built-in rack in one tap",
-    "：把球型恢复到进入自由训练时的初始状态": ": restores the rack to its state on entering Free Training",
-    "：摆球辅助设置弹层——网格线、库边吸附、网格吸附、网格间距（半球 / 1 球 / 2 球），设置自动保存": ": placement aids panel — grid lines, cushion snap, grid snap and spacing (half / 1 / 2 balls); saved automatically",
-    "八、设置面板": "8. Settings panel",
-    "：瞄准时显示球杆方向的延长线": ": shows the cue’s extension line while aiming",
-    "：实线 = 母球球心 → 目标球接触点，虚线 = 接触点 → 袋口；遇球或库边自动截断，出杆瞬间隐藏": ": solid = cue centre → object-ball contact point, dashed = contact point → pocket; auto-clips at balls or rails, hides the instant you strike",
-    "：没有正对袋口时线条的延伸长度，拖到最左同样可关闭辅助线": ": how far the line extends when no pocket is directly aimed at; drag fully left to also turn it off",
-    "：关闭后视角按钮只在 瞄准 / 俯视 / 远台 三档间直接切换，不再自动拉远看全台": ": when off, the camera button cycles directly between Aim / Top-down / Far without auto zooming out to show the whole table",
-    "：白球击球面板整体透明度，调低后整块面板淡化、不遮挡球台": ": opacity of the whole shot-control panel; lower it to fade the panel so it does not cover the table",
-    "：8 球 / 9 球的胜方开球 / 轮流开球；斯诺克固定你先开": ": Winner / Alternate breaks for 8-Ball and 9-Ball; Snooker always has you break first",
-    "：默认 60 帧，高刷屏锁 60 更稳更省电；渲染分辨率按实测帧时间自动调节": ": capped at 60 fps by default — steadier and cooler on high-refresh screens; render resolution adapts to measured frame time",
-    "九、菜单弹窗通用操作": "9. Menu popup — common actions",
-    "关闭": "Close",
-    "：关闭本设置与帮助弹窗，回到对局": ": closes this Settings & Help popup and returns to the match",
-    "返回主菜单": "Back to main menu",
-    "：结束当前对局，回到首页": ": ends the current match and returns home",
-    "再来一局": "Play again",
-    "：以相同玩法与设置重新开始一局": ": restarts a frame with the same rules and settings",
-  }
-
-  function curLang() {
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY)
-      if (raw) {
-        var s = JSON.parse(raw)
-        if (s && (s.language === "en" || s.language === "zh")) return s.language
-      }
-    } catch (e) {}
-    return "zh"
-  }
 
   function localePkg() {
     var l = curLang()
@@ -665,75 +39,24 @@
   }
 
   // v1.18.22：帧率上限档位（滑块下标 → fps，0 表示不限制）。与 help-cn.js 完全一致。
-  var FPS_STEPS = [30, 60, 90, 120, 0]
+  var FPS_STEPS = BS.FPS_STEPS
+  // v2.6.0：瞄准灵敏度三档（与 src/events/gesture-config.ts 一致）
+  var AIM_SENS_STEPS = [0.6, 1, 1.4]
+  function AS(i) {
+    var labels = curLang() === "en" ? ["Low", "Standard", "High"] : ["低", "标准", "高"]
+    return labels[i] || labels[1]
+  }
   function FL(v) {
     if (!v) return curLang() === "en" ? "Unlimited" : "不限制"
     return v + " fps"
   }
 
-  function setLang(l) {
-    if (l !== "en" && l !== "zh") l = "zh"
-    var s = {}
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY)
-      if (raw) s = JSON.parse(raw) || {}
-    } catch (e) {
-      s = {}
-    }
-    s.language = l
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(s))
-    } catch (e) {}
-  }
+  var setLang = window.BilliardsI18n.setLang
 
-  // 本地化遍历：toLang==="en" 时按 TX 做中->英并记录原文；toLang==="zh" 时还原。
-  function localize(root, toLang) {
-    root = root || document
-    try {
-      document.documentElement.lang = toLang === "en" ? "en" : "zh-CN"
-    } catch (e) {}
-    if (!root.querySelectorAll) return
-    var walker
-    try {
-      walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null)
-    } catch (e) {
-      return
-    }
-    var texts = []
-    var n
-    while ((n = walker.nextNode())) texts.push(n)
-    for (var i = 0; i < texts.length; i++) {
-      var node = texts[i]
-      if (node.nodeValue == null) continue
-      if (toLang === "en") {
-        var key = node.nodeValue.trim()
-        if (TX[key] != null) {
-          node.__zh = key
-          node.nodeValue = TX[key]
-        }
-      } else if (node.__zh != null) {
-        node.nodeValue = node.__zh
-      }
-    }
-    var attrs = ["title", "aria-label", "placeholder", "alt"]
-    var els = root.querySelectorAll("*")
-    for (var j = 0; j < els.length; j++) {
-      var el = els[j]
-      for (var k = 0; k < attrs.length; k++) {
-        var an = attrs[k]
-        var v = el.getAttribute(an)
-        if (v == null) continue
-        if (toLang === "en") {
-          if (TX[v] != null) {
-            if (el["__zh_" + an] == null) el["__zh_" + an] = v
-            el.setAttribute(an, TX[v])
-          }
-        } else if (el["__zh_" + an] != null) {
-          el.setAttribute(an, el["__zh_" + an])
-        }
-      }
-    }
-  }
+
+  // v2.6.0：本地化遍历统一由共享 i18n 模块提供
+  var localize = function (root, toLang) { window.BilliardsI18n.localize(root, toLang, TX) }
+
 
   // 兼容旧引用（仅中文默认），实际取值走 QL/QH/TL
   var QUALITY_LABELS = I18N.zh.quality
@@ -743,122 +66,38 @@
   /* 受支持的环境场景（仅保留以下 6 套） */
   var SCENE_IDS = ["room", "tea", "cell", "seed", "min"]
 
-  var DEFAULTS = {
-    lod: 3,
-    sound: true,
-    // v1.2.28：音量默认最大（1.0）。与 settings.ts 对齐。
-    volume: 1,
-    aimAssist: true,
-    seenGuide: false,
-    turnTimer: 0,
-    lastRule: "eightball",
-    lastOpponent: "solo",
-    // v1.3.65：局域网对战「加入房间」时上次输入的对方 IP（可带 :端口）
-    // v1.23.38：默认留空，让输入框 placeholder 注释可见；仅记录用户真实输入过的地址
-    lastLanHost: "",
-    vsBot: false,
-    // v1.18.20：与 settings.ts / help-cn.js 对齐，默认锁 60 帧。
-    // 此前是 0（不限），首次进首页会把 0 写进存档，导致游戏内无帧率护栏。
-    fpsCap: 60,
-    // v1.2.28：辅助线长度默认最长（3）。此前此处写 2（中）与 settings.ts 的 3 不一致，
-    // 且菜单这份 DEFAULTS 会被持久化，导致首次进入游戏辅助线默认不是最长。统一为 3。
-    targetLineLength: 3,
-    aimLine: true,
-    aimSlider: true,
-    // v1.18.14：透明度合为一项（整块白球弹窗含圆点一起淡化），与游戏内共用同一 localStorage 键。
-    cuePopupOpacity: 1,
-    keepAllViews: true,
-    skin: "classic",
-    cueTheme: "natural",
-    // v1.8.6：球桌外观只剩经典原木，默认值同步（旧存档由 settings.ts 归一）
-    tableSkin: "classic",
-    // v1.21.2：默认场景改为「极简」（与 settings.ts 对齐）。
-    // 用户在首页选过的场景写入同一 localStorage 键，下次启动继续沿用。
-    scene: "min",
-    // v1.3.19：界面语言默认中文
-    language: "zh",
-    // v1.23.1：界面主题（ivory 象牙纸 / mist 雾霭青灰 / felt 墨绿绒 / abyss 深海靛蓝 / midnight 赛博霓虹）
-    uiTheme: "ivory",
-    // v1.20.0：开球权，默认胜方开球（与 settings.ts / help-cn.js 对齐）
-    breakRule: "winner",
-    // v1.21.3：首局开球方（player = 玩家先开，bot = 电脑先开）。
-    // 只影响新系列赛第一局，之后各局仍看 breakRule。
-    openingBreak: "player",
-    // v1.23.24：比分栏版式（classic 原版两列卡片 / bar 贴顶转播积分条 / rail 左右侧挂卷轴）
-    scoreboardLayout: "classic",
-  }
-  var UI_THEMES = { felt: 1, ivory: 1, midnight: 1, mist: 1, abyss: 1 }
-  // v1.23.24：比分栏版式白名单，与 play.html 顶部脚本保持一致
-  var SC_LAYOUTS = { classic: 1, bar: 1, rail: 1 }
+  var DEFAULTS = BS.DEFAULTS
+
+  var UI_THEMES = BS.UI_THEMES
+  var SC_LAYOUTS = BS.SC_LAYOUTS
+
 
   /* ---------------- 设置存取 ---------------- */
 
   function loadSettings() {
-    var s = {}
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY)
-      if (raw) s = JSON.parse(raw) || {}
-    } catch (e) {
-      s = {}
-    }
-    var isFirst = !s || Object.keys(s).length === 0
-    var merged = {}
-    for (var k in DEFAULTS) merged[k] = DEFAULTS[k]
-    for (var k2 in s) merged[k2] = s[k2]
-    // v1.18.14：透明度合为一项。旧存档若只有 spinDotOpacity（击球点透明度）、
-    // 没有 cuePopupOpacity，则继承其值，避免老用户设置丢失。必须在 DEFAULTS 补齐之后判断原始 s。
-    if (typeof s.spinDotOpacity === "number" && isFinite(s.spinDotOpacity)
-        && typeof s.cuePopupOpacity !== "number") {
-      merged.cuePopupOpacity = s.spinDotOpacity
-    }
-    if (isFirst) merged.lod = detectLod()
-    merged.lod = Math.min(5, Math.max(0, Math.round(merged.lod)))
-    // v1.8.3：场景选择改为真正持久化。现改为白名单校验：
-    // 只拦已下线（football / basketball / ufc / beach / snow）或脏数据的旧存档，
-    // 回落到当前默认场景「极简」（v1.21.2 起，此前为室内）。
-    if (SCENE_IDS.indexOf(merged.scene) < 0) merged.scene = "min"
-    // v1.23.38：清掉 v1.23.37 出厂示例地址（它挡住了输入框的 placeholder 注释），
-    // 让输入框恢复空白、显示「对方地址，如 192.168.1.8」提示。
-    if (merged.lastLanHost === "192.168.5.3823") merged.lastLanHost = ""
-    // v1.22.1：「随台面（auto）」球杆主题已删除，旧存档统一迁移到经典原木素杆。
-    // 与 settings.ts 的白名单归一保持一致，避免首页写回 auto 覆盖游戏内修正值。
-    if (merged.cueTheme === "auto" || !merged.cueTheme) merged.cueTheme = "natural"
-    // v1.16.0：旧存档迁移 paper→ivory、arcade→midnight，脏数据回落 ivory
-    if (merged.uiTheme === "paper") merged.uiTheme = "ivory"
-    else if (merged.uiTheme === "arcade") merged.uiTheme = "midnight"
-    if (!UI_THEMES[merged.uiTheme]) merged.uiTheme = "ivory"
-    // v1.23.24：比分栏版式白名单，脏数据回落原版
-    if (!SC_LAYOUTS[merged.scoreboardLayout]) merged.scoreboardLayout = "classic"
-    // v1.1.10：seenGuide 独立 key 兜底。主 key 写入失败时，独立 key 仍可读到。
-    // v1.5.1：补齐第三通道 globalThis.__billiardsSeenGuide，与 Settings.hasSeenGuide()
-    // 的三通道判定完全对齐 —— 游戏内引导完成时先写内存标记，主 key 落盘有可能
-    // 因配额失败，缺这一通道会让菜单仍以为「没看过」而重复拼 tutorial=1。
-    if (!merged.seenGuide && globalThis.__billiardsSeenGuide === true) {
-      merged.seenGuide = true
-    }
+    var merged = BS.load(detectLod)
+    // v1.1.10 / v1.5.1：seenGuide 三通道兜底（主 key 配额失败时仍读到已看过引导）
+    if (!merged.seenGuide && globalThis.__billiardsSeenGuide === true) merged.seenGuide = true
     if (!merged.seenGuide) {
       try {
-        if (localStorage.getItem("billiards_cn_seenGuide_v1") === "1") {
-          merged.seenGuide = true
-        }
+        if (localStorage.getItem("billiards_cn_seenGuide_v1") === "1") merged.seenGuide = true
       } catch (e) { /* 忽略 */ }
     }
     return merged
   }
 
+
   function saveSettings(s) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(s))
-    } catch (e) {
-      // v1.1.10：不再静默吞错，至少把 seenGuide 写到独立 key 兜底
-      console.warn("[menu] localStorage 写入失败", e)
-      try {
-        if (s && s.seenGuide) {
-          localStorage.setItem("billiards_cn_seenGuide_v1", "1")
-        }
-      } catch (e2) { /* 彻底不可用时无能为力 */ }
-    }
+    return BS.write(s, {
+      onError: function (e) {
+        console.warn("[menu] localStorage 写入失败", e)
+        try {
+          if (s && s.seenGuide) localStorage.setItem("billiards_cn_seenGuide_v1", "1")
+        } catch (e2) { /* 彻底不可用时无能为力 */ }
+      }
+    })
   }
+
 
   /** v1.23.13：换肤序号，快速连点时只有最后一次的恢复回调生效 */
   var __themeSwitchSeq = 0
@@ -1208,12 +447,8 @@
         selectMode(rule)
         buzz(10)
       })
-      card.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
-          e.preventDefault()
-          card.click()
-        }
-      })
+      // v2.6.0：键盘激活统一由 js/a11y.js 的 role="button" 组件处理
+
 
       /**
        * v1.20.7：触摸兜底。
@@ -2152,6 +1387,18 @@
       saveSettings(settings)
     })
 
+    // v2.6.0：瞄准灵敏度（实时生效于画布手势）
+    var $aimSens = $("setAimSensitivity")
+    if ($aimSens) {
+      $aimSens.addEventListener("input", function (e) {
+        var idx = parseInt(e.target.value, 10)
+        if (idx < 0 || idx > 2) idx = 1
+        settings.aimSensitivity = AIM_SENS_STEPS[idx]
+        if ($("setAimSensitivityVal")) $("setAimSensitivityVal").textContent = AS(idx)
+        saveSettings(settings)
+      })
+    }
+
     $("setKeepViews").addEventListener("change", function (e) {
       settings.keepAllViews = e.target.checked
       saveSettings(settings)
@@ -2239,6 +1486,13 @@
     $("setAimLine").checked = settings.aimLine !== false
     $("setTLine").value = String(settings.targetLineLength || 3)
     $("setTLineVal").textContent = TL(settings.targetLineLength || 3) || "中"
+    var $aimSensUI = $("setAimSensitivity")
+    if ($aimSensUI) {
+      var sensIdx = AIM_SENS_STEPS.indexOf(settings.aimSensitivity)
+      if (sensIdx < 0) sensIdx = 1
+      $aimSensUI.value = String(sensIdx)
+      if ($("setAimSensitivityVal")) $("setAimSensitivityVal").textContent = AS(sensIdx)
+    }
 $("setKeepViews").checked = settings.keepAllViews !== false
     // v1.18.22：帧率上限回显（下标 0~4 → 30/60/90/120/不限制；旧存档缺字段按 60）
     var $fpsCapUI = $("setFpsCap")
@@ -2745,9 +1999,25 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     scheduleCardPreview3D()
   }
 
+  /** v2.6.0：按序加载 webpack 的 three 共享块，完成后 window.THREE 就绪 */
+  function injectThreeShared(base, next, fail) {
+    var chunks = ["three_core.js", "three_module.js", "three_examples.js", "three_global.js"]
+    var i = 0
+    function step() {
+      if (i >= chunks.length) { next(); return }
+      var src = base + chunks[i++]
+      var s = document.createElement("script")
+      s.src = src
+      s.onload = step
+      s.onerror = function () { fail(new Error("加载失败: " + src)) }
+      document.head.appendChild(s)
+    }
+    step()
+  }
+
   // ---------- v1.3.103：卡片缩略图的真 3D 渲染 ----------
   //
-  // 加载链：three.standalone.js（挂 window.THREE）
+  // 加载链：three_global.js（复用主包 three 共享块，挂 window.THREE）
   //        → skin-factory.js（挂 window.CueGameSkin：游戏内真实贴图工厂 +
   //           TableGeometry / R 等几何参数；必须在 three 之后注入，原因同
   //           loadCuePreview3DLib 的注释）
@@ -2768,7 +2038,8 @@ $("setKeepViews").checked = settings.keepAllViews !== false
         s.onerror = function () { fail(new Error("加载失败: " + src)) }
         document.head.appendChild(s)
       }
-      inject("three.standalone.js", function () {
+      // v2.6.0：three 由 webpack 共享块提供，需按 core→module→examples→global 顺序加载
+      injectThreeShared(base, function () {
         inject("skin-factory.js", function () {
           inject("cue-texture-factory.js", function () {
             inject("skin-preview-3d.js", function () {
@@ -3271,6 +2542,10 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     renderQualityOptions()
     if ($("qualityHint")) $("qualityHint").textContent = QH(settings.lod)
     if ($("setTLineVal")) $("setTLineVal").textContent = TL(settings.targetLineLength || 3)
+    if ($("setAimSensitivityVal")) {
+      var siLang = AIM_SENS_STEPS.indexOf(settings.aimSensitivity)
+      $("setAimSensitivityVal").textContent = AS(siLang < 0 ? 1 : siLang)
+    }
     // v1.18.22：切换语言后「不限制 / Unlimited」需按新语言重刷
     if ($("setFpsCap")) {
       var fvLang = typeof settings.fpsCap === "number" ? settings.fpsCap : 60
@@ -3637,7 +2912,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
   }
 
   // 球杆主题预览：电影级写实 3D（three.js）。
-  // 按需加载 three.standalone.js（挂 window.THREE）
+  // 按需加载 three_global.js（复用主包 three 共享块，挂 window.THREE）
   //   → cue-texture-factory.js（挂 window.CueGameCue：游戏内真实球杆的贴图工厂与几何参数。
   //     必须在 three 之后注入——打包时 three 是外部依赖，产物会把 window.THREE 提升为
   //     模块级常量，先注入就会拿到 undefined）
@@ -3658,7 +2933,8 @@ $("setKeepViews").checked = settings.keepAllViews !== false
         s.onerror = function () { fail(new Error("加载失败: " + src)) }
         document.head.appendChild(s)
       }
-      inject("three.standalone.js", function () {
+      // v2.6.0：复用主包 three 共享块，不加载重复的 three.standalone.js
+      injectThreeShared(base, function () {
         inject("cue-texture-factory.js", function () {
           inject("cue-preview-3d.js", function () {
             if (window.CuePreview3D) resolve()
@@ -5170,7 +4446,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
               '<span class="replay-label">' +
               replayEscape(r.label || r.rule) +
               "</span>" +
-              '<span class="replay-note" role="button" tabindex="0"></span>' +
+              '<span class="replay-note" role="button" tabindex="0" data-a11y-key="manual"></span>' +
               "</span>" +
               '<span class="replay-meta">' +
               '<span class="replay-date">' +

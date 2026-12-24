@@ -87,8 +87,8 @@ export class Assets {
 
   ready
   rules: Rules
-  background: Mesh
-  table: Mesh
+  background!: Mesh
+  table!: Mesh
   /**
    * v1.7.0：当前桌是否来自外部资源包（pool_table.glb）。
    * 换肤走 applyPoolTableSkin，而不是旧模型的 paintTable（后者依赖旧 GLTF
@@ -120,7 +120,7 @@ export class Assets {
   private static envCache = new Map<string, Group>()
   private static readonly ENV_CACHE_LIMIT = 3
 
-  sound: Sound
+  sound!: Sound
 
   constructor(ruletype) {
     this.rules = RuleFactory.create(ruletype, null)

@@ -60,6 +60,8 @@ export interface GameSettings {
    * 仅首页「设置 → 开球权」可改，局内设置不提供。
    */
   openingBreak: "player" | "bot"
+  /** v2.6.0：瞄准灵敏度三档（0.6 低 / 1 标准 / 1.4 高），见 events/gesture-config.ts */
+  aimSensitivity: number
 }
 
 const STORAGE_KEY = "billiards_cn_settings_v1"
@@ -106,9 +108,12 @@ const DEFAULTS: GameSettings = {
   breakRule: "winner",
   // v1.21.3：首局默认玩家先开（与旧行为一致）
   openingBreak: "player",
+  // v2.6.0：瞄准灵敏度默认标准档
+  aimSensitivity: 1,
 }
 
 
+import { normalizeGestureSensitivity } from "../events/gesture-config"
 import { ENV_SCENES, SKINS, TABLE_SKINS, CUE_THEMES, DEFAULT_SCENE_ID, getSkin, getTableSkin, getCueTheme, getEnvScene } from "./skin-catalog"
 import type { BreakRule } from "./breakorder"
 export { SKINS, TABLE_SKINS, CUE_THEMES, ENV_SCENES, getSkin, getTableSkin, getCueTheme, getEnvScene }
@@ -273,6 +278,8 @@ export class Settings {
     if (merged.openingBreak !== "player" && merged.openingBreak !== "bot") {
       merged.openingBreak = "player"
     }
+    // v2.6.0：瞄准灵敏度只接受 0.6 / 1 / 1.4 三档，脏数据回落标准档
+    merged.aimSensitivity = normalizeGestureSensitivity(merged.aimSensitivity)
     /**
      * v1.21.3：音效开关已从首页与局内设置删除，音效固定开启。
      * 旧存档里可能留着 false，这里统一纠正，否则用户会「删了开关却仍然没声音」。

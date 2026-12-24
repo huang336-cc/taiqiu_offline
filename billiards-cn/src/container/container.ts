@@ -6,7 +6,7 @@ import { Table } from "../model/table"
 import { View } from "../view/view"
 import { Init } from "../controller/init"
 import { AimInputs } from "../view/dom/aiminputs"
-import { Keyboard } from "../events/keyboard"
+import { PointerDragInput } from "../events/pointerdrag"
 import { Sound } from "../view/sound"
 import { Chat } from "../view/chat"
 import { ChatEvent } from "../events/chatevent"
@@ -59,32 +59,32 @@ type ActivePlayer = 0 | 1 | 2
  */
 export class Container {
   table: Table
-  particles: ParticleSystem
+  particles!: ParticleSystem
   view: View
-  controller: Controller
+  controller!: Controller
   inputQueue: Input[] = []
   eventQueue: GameEvent[] = []
-  keyboard?: Keyboard
-  sound: Sound
-  chat: Chat
-  sliders: Sliders
-  recorder: Recorder
-  linkFormatter: LinkFormatter
-  ballTray: BallTray
-  id: string
+  keyboard?: PointerDragInput
+  sound!: Sound
+  chat!: Chat
+  sliders!: Sliders
+  recorder!: Recorder
+  linkFormatter!: LinkFormatter
+  ballTray!: BallTray
+  id!: string
   isSinglePlayer: boolean = true
   rules: Rules
-  menu: Menu
-  comment: Comment
-  hud: Hud
-  notification: Notification
-  lobbyIndicator: LobbyIndicator
+  menu!: Menu
+  comment!: Comment
+  hud!: Hud
+  notification!: Notification
+  lobbyIndicator!: LobbyIndicator
   replayMode: boolean = false
   examMode: boolean = false
   relay: MessageRelay | null = null
   scoreReporter: ScoreReporter | null = null
-  frame: (timestamp: number) => void
-  ballReturn: BallReturn
+  frame!: (timestamp: number) => void
+  ballReturn!: BallReturn
   turnTimer: TurnTimer = new TurnTimer()
   /** 标记上一次 updateController 时玩家是否在场上（用于启停计时器） */
   private wasPlayerTurn: boolean = false
@@ -188,7 +188,7 @@ try {
         // 防止调整打点时滑动屏幕误触旋转瞄准方向。
         if (cue.aimInputs.isCueBallPopupOpen()) return
         // v1.3.76：这次按下刚把打点面板收起来 —— 本次手势只用来关面板，
-        // 不改瞄准。真正吞事件的是 Keyboard.shouldIgnoreDrag（连 movement
+        // 不改瞄准。真正吞事件的是 PointerDragInput.shouldIgnoreDrag（连 movement
         // 都不攒），这里再挡一道，保证辅助线也不会闪一下。
         if (cue.aimInputs.isAimSuppressed()) return
         cue.beginAimInteraction()
@@ -579,11 +579,14 @@ try {
    * 帧率上限与画质档位都当场生效（画质档位里的抗锯齿是上下文属性，需重开
    * 对局才生效，其余杠杆即时套用，见 View.applyQuality）。
    */
-  applyRuntimeSettings(patch: { fpsCap?: number; lod?: number }): void {
+  applyRuntimeSettings(patch: { fpsCap?: number; lod?: number; aimSensitivity?: number }): void {
     if (typeof patch.fpsCap === "number") {
       Settings.set("fpsCap", patch.fpsCap)
       // 换档后清掉平滑值，避免用旧档位的 EMA 立刻触发一次误降档
       this.resetAdaptiveState()
+    }
+    if (typeof patch.aimSensitivity === "number" && Number.isFinite(patch.aimSensitivity)) {
+      this.keyboard?.applySensitivity(patch.aimSensitivity)
     }
     if (typeof patch.lod === "number" && Number.isFinite(patch.lod)) {
       const next = Math.min(5, Math.max(0, Math.round(patch.lod)))

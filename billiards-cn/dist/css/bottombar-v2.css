@@ -1142,3 +1142,50 @@ html.ios-safari-landscape .panel {
     height: 46px;
   }
 }
+
+/* ==========================================================================
+   v2.6.0 无障碍：可点击/可拖动控件的命中区统一 ≥44px（视觉尺寸保持不变）。
+   仅对实际交互元素做透明扩展；图标、标题行等纯展示节点不改。
+   ========================================================================== */
+.cueball-popup .resetSpin,
+.cueball-popup angle-input,
+.bb-seg-power .power-ball {
+  position: relative;
+}
+.cueball-popup .resetSpin::before,
+.cueball-popup angle-input::before,
+.bb-seg-power .power-ball::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  pointer-events: auto;
+}
+/* input[type=range] 为替换元素，::before 不生效：透明加高到 44px，
+   原生滑块轨道仍居中渲染，视觉尺寸不变。 */
+.cueball-popup .cb-opacity-range {
+  height: 44px;
+  background: transparent;
+}
+/* 击球点圆钮与底栏图标按钮在横屏缩小时同样保证 44px 命中区 */
+#menu .gear,
+#farViewBtn .gear,
+#camera {
+  position: relative;
+}
+#menu .gear::before,
+#farViewBtn .gear::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  background: transparent;
+}
+

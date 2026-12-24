@@ -19,7 +19,7 @@ export class Hud {
   p1Element: HTMLElement | null
   p2Element: HTMLElement | null
   middleElement: HTMLElement | null
-  breakElement: HTMLElement | null
+  breakElement!: HTMLElement | null
   /** v1.2.6：v2 计分板——选手列容器 + 标签 + 已进球行 */
   private readonly p1PlayerEl: HTMLElement | null
   private readonly p2PlayerEl: HTMLElement | null

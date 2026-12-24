@@ -6,8 +6,8 @@
  * 台球桌贴图工厂与环境场景构建函数。
  *
  * 关键点：
- * - three 走 external→window.THREE：包内不含 three（dist 里已有
- *   three.standalone.js），且产出的 CanvasTexture 与预览同属一个 THREE 实例。
+ * - three 走 external→window.THREE：包内不含 three（复用 webpack 共享块
+ *   three_core/module/examples/global 注入的 window.THREE），产出的 CanvasTexture 与预览同属一个 THREE 实例。
  * - 与 tools/cue-textures/webpack.config.js 完全独立，也不影响主包 index.js。
  */
 const path = require("node:path")
@@ -23,9 +23,9 @@ module.exports = {
     library: { name: "CueGameSkin", type: "window" },
     iife: true,
   },
-  // three 走外部依赖：包内不含 three（dist 已有 three.standalone.js），
+  // three 走外部依赖：包内不含 three（dist 已有 webpack 共享块注入的 window.THREE），
   // 产出的 CanvasTexture 与预览同属一个 THREE 实例，可直接赋给 material.map。
-  // 本文件必须在 three.standalone.js 之后加载（见 menu-cn.js 的注入链），
+  // 本文件必须在 three_global.js 之后加载（见 menu-cn.js 的注入链），
   // 顶部守卫保证顺序错了会抛可读错误。
   externalsType: "window",
   externals: { three: "THREE" },
@@ -50,7 +50,7 @@ module.exports = {
     new webpack.BannerPlugin({
       raw: true,
       banner:
-        'if(!window.THREE){throw new Error("[skin-factory] three.standalone.js 必须先于本文件加载")}',
+        'if(!window.THREE){throw new Error("[skin-factory] three 共享块（three_global.js）必须先于本文件加载")}',
     }),
   ],
   performance: { hints: false },

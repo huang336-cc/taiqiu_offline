@@ -147,10 +147,10 @@ export class BallMesh {
     return m
   }
 
-  mesh: Mesh
-  shadow: Mesh
-  spinAxisArrow: ArrowHelper
-  trace: Trace
+  mesh!: Mesh
+  shadow!: Mesh
+  spinAxisArrow!: ArrowHelper
+  trace!: Trace
   color: Color
   private ghosts: Line[] = []
 

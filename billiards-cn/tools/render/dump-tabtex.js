@@ -11,7 +11,9 @@ const DIST = path.resolve("/workspace/dev/source/billiards-cn/dist")
   const page = await browser.newPage()
   page.on("pageerror", (e) => console.error("PAGEERROR:", e.message))
   await page.goto("about:blank")
-  await page.addScriptTag({ path: path.join(DIST, "three.standalone.js") })
+  for (const chunk of ["three_core.js", "three_module.js", "three_examples.js", "three_global.js"]) {
+    await page.addScriptTag({ path: path.join(DIST, chunk) })
+  }
   await page.addScriptTag({ path: path.join(DIST, "skin-factory.js") })
   const ids = await page.evaluate(`(function(){ return window.CueGameSkin.TABLE_SKINS.map(function(t){return t.id}).join(",") })()`)
   const list = ids.split(",").filter(Boolean)

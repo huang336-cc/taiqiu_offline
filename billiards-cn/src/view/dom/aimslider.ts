@@ -85,7 +85,7 @@ export class AimSlider {
   //
   // 结果就是两端行为不一致：右端自己跑、左端不跑。用户要求「右边缘逻辑
   // 改为左边缘同样逻辑」，故按左端口径统一 —— 两端都只跟随手指真实位移。
-  // 画布拖拽（events/keyboard.ts 的 edgeSpin）不受影响，保留原样。
+  // 画布拖拽（events/edgespin.ts 的 EdgeSpinController）不受影响，保留原样。
   /** 拖动中最近一次指针屏幕 X */
   private lastClientX = 0
   /**

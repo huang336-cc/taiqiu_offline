@@ -1,7 +1,7 @@
 {
   "name": "billiards",
   "description": "Billiards",
-  "version": "2.5.7",
+  "version": "2.6.0",
   "author": "tailuge",
   "homepage": "https://github.com/tailuge",
   "keywords": [
@@ -13,18 +13,18 @@
   ],
   "license": "GPL-3.0",
   "sideEffects": false,
-  "packageManager": "yarn@4.9.1",
+  "packageManager": "npm@11.9.0",
   "scripts": {
     "test": "jest --config ./test/jest.config.js --verbose --silent",
     "coverage": "jest --config ./test/jest.config.js --coverage --silent",
-    "version-gen": "node -e \"const d=new Date();const v=d.getFullYear().toString().slice(-2)+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'.'+('0'+d.getHours()).slice(-2);require('fs').writeFileSync('src/utils/version.ts', 'export const VERSION = \\'' + v + '\\';\\n')\"",
+    "version-gen": "node tools/publish/version-gen.js",
     "sitemap:cf": "sed -i 's|tailuge.github.io/billiards/dist|billiards.tailuge.workers.dev|g' dist/sitemap.xml && sed -i '/xhtml:link/d' dist/sitemap.xml && sed -i \"s|<lastmod>.*</lastmod>|<lastmod>$(date +%Y-%m-%d)</lastmod>|g\" dist/sitemap.xml",
     "dev": "webpack",
-    "build": "npm run version-gen && webpack && npm run build:cuetex && npm run build:skins",
+    "build": "webpack && npm run build:cuetex && npm run build:skins",
     "build:cuetex": "webpack --config tools/cue-textures/webpack.config.js",
     "build:skins": "webpack --config tools/skin-previews/webpack.config.js",
     "build:previews": "xvfb-run -a node tools/render/render-previews.js",
-    "build:cf": "npm run version-gen && webpack && npm run build:cuetex && npm run build:skins && npm run sitemap:cf",
+    "build:cf": "webpack && npm run build:cuetex && npm run build:skins && npm run sitemap:cf",
     "lint": "tsc --noEmit && eslint .",
     "lint:css": "stylelint \"dist/**/*.{css,html}\"",
     "prettify": "prettier --cache true --write --trailing-comma es5 --no-semi {src,test}/**/*.[jt]s dist/**/*.{css,html} *.[jt]s *.json",
@@ -37,7 +37,8 @@
     "harness:list": "node tools/harness/run.js --list",
     "botcheck": "npx --no-install tsx tools/harness/botcheck.ts",
     "models:compress": "for f in dist/models/pool/*.glb; do gltf-transform meshopt \"$f\" \"$f.tmp.glb\" && mv \"$f.tmp.glb\" \"$f\"; done",
-    "three:minify": "node tools/publish/minify-three.js"
+    "three:minify": "node tools/publish/minify-three.js",
+    "typecheck:strict": "tsc -p tsconfig.strict.json"
   },
   "dependencies": {
     "interactjs": "1.10.28",

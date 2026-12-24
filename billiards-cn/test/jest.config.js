@@ -17,5 +17,8 @@ module.exports = {
     ],
   },
   moduleFileExtensions: ["ts", "tsx", "js", "json"],
+  moduleNameMapper: {
+    "^three/examples/jsm/.*$": "<rootDir>/test/three-jsm-stub.js",
+  },
   clearMocks: true,
 }

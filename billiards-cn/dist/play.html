@@ -122,34 +122,35 @@
         setTimeout(updateViewportFit, 1000);
       })();
     </script>
-    <link rel="stylesheet" type="text/css" href="css/fonts.css?v=2.5.7" />
-    <link rel="stylesheet" type="text/css" href="css/index.css?v=2.5.7" />
-    <link rel="stylesheet" type="text/css" href="css/aiminputs.css?v=2.5.7" />
-    <link rel="stylesheet" type="text/css" href="css/powerinput.css?v=2.5.7" />
-    <link rel="stylesheet" type="text/css" href="css/notification.css?v=2.5.7" />
-    <link rel="stylesheet" type="text/css" href="css/chat.css?v=2.5.7" />
-    <link rel="stylesheet" type="text/css" href="css/menu.css?v=2.5.7" />
-    <link rel="stylesheet" type="text/css" href="css/wood.css?v=2.5.7" />
-    <link rel="stylesheet" type="text/css" href="css/ingame-cn.css?v=2.5.7" />
+    <link rel="stylesheet" type="text/css" href="css/fonts.css?v=2.6.0" />
+    <link rel="stylesheet" type="text/css" href="css/index.css?v=2.6.0" />
+    <link rel="stylesheet" type="text/css" href="css/aiminputs.css?v=2.6.0" />
+    <link rel="stylesheet" type="text/css" href="css/powerinput.css?v=2.6.0" />
+    <link rel="stylesheet" type="text/css" href="css/notification.css?v=2.6.0" />
+    <link rel="stylesheet" type="text/css" href="css/chat.css?v=2.6.0" />
+    <link rel="stylesheet" type="text/css" href="css/menu.css?v=2.6.0" />
+    <link rel="stylesheet" type="text/css" href="css/wood.css?v=2.6.0" />
+    <link rel="stylesheet" type="text/css" href="css/ingame-cn.css?v=2.6.0" />
     <!-- v1.1.16: 底部栏改版 + 设置按钮右上角 -->
-    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=2.5.7" />
+    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=2.6.0" />
     <!-- v2.0.0：自由训练工具条（仅训练模式生效，样式自带显示条件） -->
-    <link rel="stylesheet" type="text/css" href="css/training.css?v=2.5.7" />
+    <link rel="stylesheet" type="text/css" href="css/training.css?v=2.6.0" />
     <!-- v1.1.18: 顶部计分板卡片（参考图2） -->
-    <link rel="stylesheet" type="text/css" href="css/scoreboard-v2.css?v=2.5.7" />
+    <link rel="stylesheet" type="text/css" href="css/scoreboard-v2.css?v=2.6.0" />
     <!-- v1.2.9 #F5：回放进度条（可滑动 + 进球吸附点） -->
-    <link rel="stylesheet" type="text/css" href="css/replay-seek.css?v=2.5.7" />
+    <link rel="stylesheet" type="text/css" href="css/replay-seek.css?v=2.6.0" />
     <!-- v2.0.35：回放左侧击球片段播放列表（跟随 UI 主题） -->
-    <link rel="stylesheet" type="text/css" href="css/replay-playlist.css?v=2.5.7" />
+    <link rel="stylesheet" type="text/css" href="css/replay-playlist.css?v=2.6.0" />
     <!-- v1.8.7 统一主题 token：最后引入以覆盖 notification.css 等的中性色默认值。
          纯变量层，不含任何布局规则，不会重染球台 3D 场景。 -->
-    <link rel="stylesheet" type="text/css" href="css/theme-tokens.css?v=2.5.7" />
+    <link rel="stylesheet" type="text/css" href="css/theme-tokens.css?v=2.6.0" />
     <!-- v1.8.8：游戏内操作区（底部栏 / 比分卡 / 齿轮 / 回放条）主题落地 -->
-    <link rel="stylesheet" type="text/css" href="css/ui-theme-play.css?v=2.5.7" />
+    <link rel="stylesheet" type="text/css" href="css/ui-theme-play.css?v=2.6.0" />
     <!-- v1.23.20：局内主题深层表达（签名母题 / 轮廓语言 / 装饰纹理） -->
-    <link rel="stylesheet" type="text/css" href="css/theme-play-deep.css?v=2.5.7" />
+    <link rel="stylesheet" type="text/css" href="css/theme-play-deep.css?v=2.6.0" />
     <!-- v1.23.23：比分栏结构深化（主题化顶栏 / 中央分隔 / 球槽轨道 / 系列赛缎带） -->
-    <link rel="stylesheet" type="text/css" href="css/theme-scoreboard.css?v=2.5.7" />
+    <link rel="stylesheet" type="text/css" href="css/theme-scoreboard.css?v=2.6.0" />
+    <link rel="stylesheet" type="text/css" href="css/a11y.css?v=2.6.0" />
   </head>
 
   <body>
@@ -179,7 +180,8 @@
         <div class="view3d-loading-text">加载中…</div>
       </div>
       <div id="notificationOverlay">
-        <div id="notification" aria-live="assertive" role="alert"></div>
+        <!-- v2.6.0：普通提示用 polite 不打断读屏；仅错误提示由 Notification.display 动态提升为 assertive -->
+        <div id="notification" aria-live="polite" role="status"></div>
       </div>
       <div id="helpOverlay" hidden>
         <iframe title="游戏菜单"></iframe>
@@ -505,13 +507,13 @@
       <span class="cueball-popup-arrow" aria-hidden="true"></span>
     </div>
 
-    <script defer src="three_core.js?v=2.5.7"></script>
-    <script defer src="three_module.js?v=2.5.7"></script>
-    <script defer src="three_examples.js?v=2.5.7"></script>
+    <script defer src="three_core.js?v=2.6.0"></script>
+    <script defer src="three_module.js?v=2.6.0"></script>
+    <script defer src="three_examples.js?v=2.6.0"></script>
     <!-- v1.14.3：index.js 无 Cache-Control，浏览器会按 Last-Modified 启发式缓存；
          带版本参数强制换 URL，避免更新后仍跑旧包 -->
-    <script defer src="index.js?v=2.5.7"></script>
-    <script defer src="back-confirm-cn.js?v=2.5.7"></script>
+    <script defer src="index.js?v=2.6.0"></script>
+    <script defer src="back-confirm-cn.js?v=2.6.0"></script>
 
     <!-- v1.8.8：系统返回键的**兜底实现**。
          背景（用户报的严重 bug）：Android 端 onBackPressed() 在 play.html 上一律
@@ -603,110 +605,21 @@
       })()
     </script>
 
+    <!-- v2.6.0：共享设置与统一 i18n（首页 / 帮助 / 对局页共用） -->
+    <script src="js/settings-shared.js?v=2.6.0"></script>
+    <script src="js/i18n.js?v=2.6.0"></script>
     <!-- v1.3.19：游戏内界面语言（读取与主菜单共用的 localStorage，并监听设置覆盖层发来的切换） -->
     <script>
       ;(function () {
         "use strict"
-        var STORAGE_KEY = "billiards_cn_settings_v1"
-        // 中文 -> 英文（仅覆盖可见文本节点与 title/aria-label/placeholder/alt 属性；
-        // 注释与画质档位等动态内容不在此处理，交由各自页面脚本）
-        var TX = {
-          "请横屏使用": "Please use landscape",
-          "为获得最佳台球体验，请将手机旋转至横屏模式":
-            "For the best billiards experience, rotate your phone to landscape mode",
-          "加载中…": "Loading…",
-          "返回主菜单": "Back to Menu",
-          "再来一局": "Play Again",
-          "关闭": "Close",
-          "设置": "Settings",
-          "击球": "Shoot",
-          "摆球": "Place ball",
-          "摆球 / 击球": "Place / Shoot",
-          "切换视角": "Switch View",
-          "视角": "Camera",
-          "全桌视角": "Full Table View",
-          "玩家": "You",
-          "对手": "Opponent",
-          "电脑": "CPU",
-          "回放": "Replay",
-          "固定": "Fixed",
-          "退出回放": "Exit Replay",
-          "白球击球点": "Cue Ball Contact",
-          "点击白球设置击球位置": "Tap the cue ball to set the contact point",
-          "加塞复位": "Reset Spin",
-          "抬杆高度": "Cue Elevation",
-          "拖动球杆调整抬杆高度": "Drag the cue to adjust elevation",
-          "抬杆角度": "Cue angle",
-          "横向瞄准角度": "Fine aim angle",
-          "击球力度": "Shot power",
-          "回放进度": "Replay progress",
-          "游戏菜单": "Game Menu",
-          "击球点透明度": "Spin Dot Opacity",
-          "圆点太挡视线时可调低": "Lower it if the dot blocks your view",
-          "击球点透明度百分比": "Spin dot opacity percent",
-          "面板透明度": "Panel Opacity",
-          "整块面板淡化，不挡球台": "Fade the whole panel to keep the table visible",
-          "面板透明度百分比": "Panel opacity percent",
-        }
+        // v2.6.0：统一 i18n（菜单 / 帮助 / 对局页共用 js/i18n.js）
+        var I18N = window.BilliardsI18n
+        var TX = I18N.dict("play")
+        var curLang = I18N.curLang
+        var localize = function (root, toLang) { I18N.localize(root, toLang, TX) }
 
-        function curLang() {
-          try {
-            var raw = localStorage.getItem(STORAGE_KEY)
-            if (raw) {
-              var s = JSON.parse(raw)
-              if (s && (s.language === "en" || s.language === "zh")) return s.language
-            }
-          } catch (e) {}
-          return "zh"
-        }
 
-        function localize(root, toLang) {
-          root = root || document
-          try {
-            document.documentElement.lang = toLang === "en" ? "en" : "zh-CN"
-          } catch (e) {}
-          if (!root.querySelectorAll) return
-          var walker
-          try {
-            walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null)
-          } catch (e) {
-            return
-          }
-          var texts = []
-          var n
-          while ((n = walker.nextNode())) texts.push(n)
-          for (var i = 0; i < texts.length; i++) {
-            var node = texts[i]
-            if (node.nodeValue == null) continue
-            if (toLang === "en") {
-              var key = node.nodeValue.trim()
-              if (TX[key] != null) {
-                node.__zh = key
-                node.nodeValue = TX[key]
-              }
-            } else if (node.__zh != null) {
-              node.nodeValue = node.__zh
-            }
-          }
-          var attrs = ["title", "aria-label", "placeholder", "alt"]
-          var els = root.querySelectorAll("*")
-          for (var j = 0; j < els.length; j++) {
-            var el = els[j]
-            for (var k = 0; k < attrs.length; k++) {
-              var an = attrs[k]
-              var v = el.getAttribute(an)
-              if (v == null) continue
-              if (toLang === "en") {
-                if (TX[v] != null) {
-                  if (el["__zh_" + an] == null) el["__zh_" + an] = v
-                  el.setAttribute(an, TX[v])
-                }
-              } else if (el["__zh_" + an] != null) {
-                el.setAttribute(an, el["__zh_" + an])
-              }
-            }
-          }
-        }
+
 
         // 比分栏标签由 hud.ts 在运行时写入。
         // v2.0.26：难度括号已从对手名拆到独立胶囊 #scDiff，
@@ -763,38 +676,31 @@
         }
         watchScoreLabels()
 
-        // 监听游戏内设置覆盖层（help iframe）发来的消息
-        window.addEventListener("message", function (e) {
-          var d = e.data
-          if (!d) return
-          if (
-            d.type === "billiards-language" &&
-            (d.language === "en" || d.language === "zh")
-          ) {
-            applyIndexLang(d.language)
-          }
-          // v1.18.14：设置面板改透明度后实时作用于游戏画面（无需重开局）。
-          // 透明度合为一项：整块白球弹窗（含圆点）一起淡化。
-          // help-cn.js 的 save() 会 postMessage {type:"billiards-settings", data}。
-          if (d.type === "billiards-settings" && d.data) {
-            var s = d.data
+        // v2.6.0：统一由共享设置模块监听 help iframe 发来的三类同步消息
+        window.BilliardsSettings.bindSync({
+          onLanguage: function (language) { applyIndexLang(language) },
+          onSettings: function (s) {
             var popup = document.getElementById("cueballPopup")
             if (popup && typeof s.cuePopupOpacity === "number" && isFinite(s.cuePopupOpacity)) {
               var cp = Math.min(1, Math.max(0.2, s.cuePopupOpacity))
               popup.style.opacity = String(cp)
-              // 圆点随整块弹窗一起淡化：清掉旧的单独 opacity，避免两层叠加
               var cueTip = document.getElementById("cueTip")
               if (cueTip) cueTip.style.opacity = ""
             }
-            // v1.18.20：帧率上限实时生效（设置面板里拖动后立刻套用新的渲染闸门）
             if (typeof s.fpsCap === "number" && window.container && window.container.applyRuntimeSettings) {
               window.container.applyRuntimeSettings({ fpsCap: s.fpsCap })
             }
+            // v2.6.0：瞄准灵敏度改动即时作用于画布手势
+            if (typeof s.aimSensitivity === "number" && window.container && window.container.applyRuntimeSettings) {
+              window.container.applyRuntimeSettings({ aimSensitivity: s.aimSensitivity })
+            }
           }
         })
+
       })()
     </script>
     <!-- v2.1.13：在线网页版竖屏游玩提示（非阻断，安卓壳内不生效） -->
-    <script src="js/landscape-tip.js?v=2.5.7"></script>
+    <script src="js/landscape-tip.js?v=2.6.0"></script>
+    <script src="js/a11y.js?v=2.6.0"></script>
   </body>
 </html>

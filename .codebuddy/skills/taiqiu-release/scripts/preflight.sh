@@ -30,13 +30,11 @@ command -v java >/dev/null && ok "$(java -version 2>&1 | head -1)" || bad "JDK �
 [ -x "$APK_DIR/build-apk.sh" ] && ok "build-apk.sh 可执行" || bad "build-apk.sh 不可执行"
 
 echo "=== 4. 版本号载体 ==="
-V_TS=$(grep -oE "VERSION = '[^']+'" "$WEB/src/utils/version.ts" 2>/dev/null | sed -E "s/.*'([^']+)'.*/\1/")
+# v2.6.0：内部构建戳由 webpack 编译期注入并写出 dist/version.json，不再改写 src/utils/version.ts
+V_TS=$(node -e 'const fs=require("fs");try{console.log(JSON.parse(fs.readFileSync(process.argv[1],"utf8")).version||"")}catch{}' "$WEB/dist/version.json" 2>/dev/null)
 V_MENU=$(grep -oE '__BILLIARDS_VERSION__ = "[^"]+"' "$WEB/dist/menu.html" 2>/dev/null | sed -E 's/.*"([^"]+)".*/\1/')
-[ -n "$V_TS" ]   && ok "version.ts = $V_TS"   || bad "读不到 version.ts 的 VERSION"
+[ -n "$V_TS" ]   && ok "dist/version.json = $V_TS（webpack 注入）" || note "dist/version.json 尚未生成，构建后自动写出"
 [ -n "$V_MENU" ] && ok "menu.html = $V_MENU" || bad "读不到 __BILLIARDS_VERSION__"
-if [ -n "$V_TS" ] && [ -n "$V_MENU" ]; then
-  [ "${V_MENU##*-}" = "${V_TS//./}" ] && ok "两处构建戳一致" || note "两处戳不一致（menu=$V_MENU / ts=$V_TS），bump 后确认"
-fi
 
 echo "=== 5. 在线网关 ==="
 code=$(curl -sS -o /dev/null -w "%{http_code}" "$HOST/?sharecode=$SC" --max-time 25 2>/dev/null)

@@ -34,7 +34,7 @@ const tableModelStretchBySize: Record<number, { x: number; y: number }> = {
 }
 
 export class Snooker implements Rules {
-  cueball: Ball
+  cueball!: Ball
   previousPotRed = false
   targetIsRed = true
   currentBreak = 0

@@ -64,8 +64,8 @@ const temp_v = new Vector3()
  *
  */
 export class CollisionThrow {
-  normalImpulse: number
-  tangentialImpulse: number
+  normalImpulse!: number
+  tangentialImpulse!: number
 
   private dynamicFriction(vRel: number): number {
     return 0.01 + 0.108 * exp(-1.088 * vRel)

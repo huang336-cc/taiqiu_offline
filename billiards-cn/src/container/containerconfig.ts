@@ -1,4 +1,4 @@
-import { Keyboard } from "../events/keyboard"
+import { PointerDragInput } from "../events/pointerdrag"
 import { MessageRelay } from "../network/client/messagerelay"
 import { ScoreReporter } from "../network/client/scorereporter"
 
@@ -7,7 +7,7 @@ export interface ContainerConfig {
   log: (text: string) => void
   assets: any
   ruletype?: string
-  keyboard?: Keyboard
+  keyboard?: PointerDragInput
   id?: string
   relay?: MessageRelay | null
   messagingUrl?: string

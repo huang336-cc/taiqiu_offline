@@ -98,21 +98,29 @@ fi
 [ -s "$WEB_DIST/ota-base.json" ] || { echo "!! 缺少 $WEB_DIST/ota-base.json"; exit 1; }
 echo "  基线就绪：$(stat -c %s "$WEB_DIST/ota-base.json") 字节"
 
-# ---------- 1. 把网页产物塞进 assets ----------
-echo "[1/6] 打包网页资源到 assets/dist"
+# ---------- 1. 运行时白名单：只把游戏必需资源塞进 assets ----------
+# v2.6.0：改白名单替代整包拷贝 + 黑名单删除。
+# 在线下载页 index.html、完整履历页 changelog*、预览图 previews/ 等由站点 dist 直出，
+# 不作为游戏客户端资源，也不进 ota-base.json / update.json（与 make-ota.js 排除规则一致）。
+echo "[1/6] 按白名单打包网页资源到 assets/dist"
+rm -rf assets/dist
 mkdir -p assets/dist
-cp -r "$WEB_DIST"/. assets/dist/
-# 不要把下载用的 APK 安装包打进 app 的 assets（否则每次构建都会把 dist 里
-# 的历史 .apk 一起塞进安装包，体积翻倍且无意义）。
-rm -f assets/dist/*.apk
-# v1.15.0：update.json 是「服务端清单」，不进包；包内只保留 ota-base.json。
-# 两者内容几乎一致，但混进去会让排查时误以为内置版本已经是最新服务端版本。
-rm -f assets/dist/update.json
-# 同样不要把「发布资产包」打进 app：dist 目录偶尔会残留给 GitHub 出的
-# 单一 zip 发布包（如 taiqiu-vX.Y.Z-release.zip），内含 sdk.tar.gz、
-# 仓库 bundle、源码等，单包可超 40MB——不排掉会把 APK 撑到 40+MB。
-# （v1.3.4 就因漏排此项导致 APK 从 1.8MB 暴涨到 46MB）
-rm -f assets/dist/*.zip assets/dist/*.tar.gz assets/dist/*.tar assets/dist/*.bundle
+APK_ROOT_FILES="
+menu.html play.html help.html
+index.js three_core.js three_module.js three_examples.js
+menu-cn.js help-cn.js back-confirm-cn.js ota-ui.js
+cue-preview-3d.js cue-texture-factory.js skin-factory.js skin-preview-3d.js
+favicon.png ota-base.json
+"
+APK_DIRS="css js sounds sfx models assets"
+for f in $APK_ROOT_FILES; do
+  [ -f "$WEB_DIST/$f" ] || { echo "!! 缺少必需资源：$f"; exit 1; }
+  cp -f "$WEB_DIST/$f" "assets/dist/$f"
+done
+for d in $APK_DIRS; do
+  [ -d "$WEB_DIST/$d" ] || { echo "!! 缺少必需目录：$d"; exit 1; }
+  cp -r "$WEB_DIST/$d" "assets/dist/$d"
+done
 
 # 兜底：overlayfs 下新建/截断大文件偶发读到 0 字节或截断（导致装到真机黑屏）。
 # 关键 JS 用 cp -f 覆盖（复用已有 inode，比 rm+cat 新建更稳），

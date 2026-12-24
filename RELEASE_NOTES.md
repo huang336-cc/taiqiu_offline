@@ -1,3 +1,29 @@
+# v2.6.0 发布说明
+
+发布时间：2026-12-24 14:47:59
+
+按分支「未修复问题清单（v2）」全量修复 15 项遗留工程问题，覆盖无障碍、国际化、设置同步、产物结构、输入手感与质量基建。
+
+**交互与无障碍（第 1~3 条）**
+底栏击球点与力度球命中区扩至 44px（视觉尺寸不变）；普通通知改为 `polite/status`，仅错误通知用 `assertive/alert`；新增 `a11y.css` 与 `a11y.js`，统一焦点环、减弱动效、高对比、强制颜色与动态卡片键盘激活。
+
+**样式、词典与设置共享（第 4~6 条）**
+CSS 收敛为「基础/组件 → tokens → 主题覆盖 → 无障碍基线」四层并加顺序门禁，五套主题 × 菜单/帮助共 10 张截图回归；三套手写 i18n 合并为 `window.BilliardsI18n` 单份词典，新增静态中文零硬编码门禁；新增 `window.BilliardsSettings` 共享读写与三类 postMessage 同步。
+
+**产物与模型（第 7~8 条）**
+OTA 清单与 APK 资源白名单排除首页、履历、预览图等发布页文件；删除 740KB 重复 `three.standalone.js`，缩略图与预览渲染页统一复用主包 webpack 共享块；全部 10 个 GLB 保持 `EXT_meshopt_compression` 并纳入门禁。
+
+**输入手感（第 9~10 条）**
+集中手势参数 `gesture-config.ts`，新增低/标准/高三档瞄准灵敏度（0.6 / 1 / 1.4）并支持实时生效；贴边自转拆为 `EdgeSpinController`，原 `Keyboard` 更名为 `PointerDragInput` 并保留兼容重导出。
+
+**工程质量（第 11~15 条）**
+新增 GitHub Actions CI（类型、单测、harness、构建与四项产物门禁）；单测扩至 9 套件 46 条，新增手势、设置、回放时间轴与渲染预算用例；`tsconfig.json` 开启 `noEmitOnError` 与 `strictPropertyInitialization`，另设 `npm run typecheck:strict` 渐进跟踪；共享模块纳入 webpack 多入口并登记 dist 脚本来源，悬空引用自动报错；统一 npm 包管理，构建戳改由 webpack 编译期注入并写出 `dist/version.json`，不再改写受控源码。
+
+**发布提示**
+本版未改动 Android 壳，`minShell` 沿用 2.5.3；已装 App 启动后按清单差量更新（9 改 1 增，约 1.30MB，占全量 8.4%），无需重装 APK。
+
+---
+
 # v2.4.10 发布说明
 
 ## 在线完整变更履历页优化（A + B + D，内容一版不少）

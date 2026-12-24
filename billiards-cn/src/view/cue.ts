@@ -16,19 +16,19 @@ import { id } from "../utils/dom"
 import { Settings } from "../utils/settings"
 
 export class Cue {
-  mesh: Object3D
-  tiltMesh: Object3D
-  cueBody: Object3D
-  helperMesh: Mesh
+  mesh!: Object3D
+  tiltMesh!: Object3D
+  cueBody!: Object3D
+  helperMesh!: Mesh
   /** 进球辅助线（两段：实线 + 虚线），纯 3D 场景内渲染 */
-  aimLine: AimLine
+  aimLine!: AimLine
   /** 指向 View 的引用（实时换肤等需要访问场景的场合使用） */
   view?: View
-  placerMesh: Object3D
-  shadowMesh: Mesh
+  placerMesh!: Object3D
+  shadowMesh!: Mesh
   t = 0
   hittingAnimation = false
-  aimInputs: AimInputs
+  aimInputs!: AimInputs
   aim: AimEvent = new AimEvent()
   /** Analysis-mode-only limits (set by AnalysisPanel) clamping how far the
    * table view can push aim angle / elevation, matching what the analysis

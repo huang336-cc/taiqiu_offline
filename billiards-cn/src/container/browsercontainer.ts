@@ -1,6 +1,6 @@
 import { Container } from "./container"
 import { ContainerConfig } from "./containerconfig"
-import { Keyboard } from "../events/keyboard"
+import { PointerDragInput } from "../events/pointerdrag"
 import { EventUtil } from "../events/eventutil"
 import { BreakEvent } from "../events/breakevent"
 import { GameEvent } from "../events/gameevent"
@@ -33,7 +33,7 @@ import { TurnTimer } from "../utils/turntimer"
  * Integrate game container into HTML page
  */
 export class BrowserContainer {
-  container: Container
+  container!: Container
   canvas3d
   tableId
   clientId
@@ -59,7 +59,7 @@ export class BrowserContainer {
   cushionModel
   spectator
   first
-  assets: Assets
+  assets!: Assets
   now
   botMode: boolean = false
   botName: string = ""
@@ -189,12 +189,14 @@ export class BrowserContainer {
   }
 
   private createContainer(scoreReporter: ScoreReporter) {
+    const pointerInput = new PointerDragInput(this.canvas3d, { disabled: false })
+    pointerInput.applySensitivity(Settings.get().aimSensitivity)
     const config: ContainerConfig = {
       element: this.canvas3d,
       log: console.log,
       assets: this.assets,
       ruletype: this.ruletype,
-      keyboard: new Keyboard(this.canvas3d, { disabled: false }),
+      keyboard: pointerInput,
       id: this.playername,
       relay: this.messageRelay,
       scoreReporter: scoreReporter,

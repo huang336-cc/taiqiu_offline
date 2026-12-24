@@ -183,8 +183,8 @@ const POT_GLOBAL_GAP_MS = 60
 const POT_BALL_GAP_MS = 250
 
 export class Sound {
-  listener: AudioListener
-  audioLoader: AudioLoader
+  listener!: AudioListener
+  audioLoader!: AudioLoader
 
   // 旧字段保留（兼容 container / controllerbase 直接赋值）
   lastOutcomeTime = -1
@@ -199,7 +199,7 @@ export class Sound {
   private lastPlayAt = new Map<string, number>()
 
   /** 底层原生 AudioContext（复用 three AudioListener 的 context） */
-  private actx: AudioContext
+  private actx!: AudioContext
   /** 主增益链：masterGain(提升) → compressor(限幅) → destination */
   private masterGain?: GainNode
   private compressor?: DynamicsCompressorNode

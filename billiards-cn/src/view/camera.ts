@@ -108,7 +108,7 @@ export class Camera {
   private fovOffset = Camera.defaultFovOffset
   savedDistance?: number
 
-  elapsed: number
+  elapsed!: number
   private t = 0
 
   /** v1.8.2：记录上一帧的机位，用于检测「刚切进全桌机位」这一瞬间。 */

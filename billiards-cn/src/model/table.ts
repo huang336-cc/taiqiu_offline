@@ -22,11 +22,11 @@ interface Pair {
 }
 
 export class Table {
-  balls: Ball[]
+  balls!: Ball[]
   cue!: Cue
   proximityIndicator!: ProximityIndicator
   proximityEnabled = false
-  pairs: Pair[]
+  pairs!: Pair[]
   outcome: Outcome[] = []
   time = 0
   cueball: Ball

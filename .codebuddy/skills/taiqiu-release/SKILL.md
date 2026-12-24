@@ -42,7 +42,7 @@ updated: "2026-12-23"
 
 ## 铁律（违反任何一条都算发布失败）
 
-1. **版本号必须升**，三处载体同步：`src/utils/version.ts`、`dist/menu.html` 的 `__BILLIARDS_VERSION__`、发布页/履历文案。只改一处会导致 APK 版本不迭代或三处对不上。**升号级别按"触发后的默认动作"第 1 条按变更量自行决定：变更量大就迭代大版本号（minor/major），不要无脑 patch +1。**
+1. **版本号必须升**，三处载体同步：`dist/menu.html` 的 `__BILLIARDS_VERSION__`、`package.json`、发布页/履历文案；内部构建戳由 webpack 编译期注入 `__BUILD_VERSION__` 并写出 `dist/version.json`（`src/utils/version.ts` 不再被构建改写）。只改一处会导致 APK 版本不迭代或三处对不上。**升号级别按"触发后的默认动作"第 1 条按变更量自行决定：变更量大就迭代大版本号（minor/major），不要无脑 patch +1。**
 2. **顺序不可乱**：文案定稿 → 升号 → 构建前端 → 生成清单 → 构建 APK → 打 ZIP → 投放 dist → **同步发布页下载链接并刷新清单** → 线上实测。清单若早于构建，APK 里内置的基线就是旧文件，新装用户会被迫重下全量。
 3. **必须实测线上直链**，不接受"本地看起来没问题"。至少校验：首页 200、**首页下载链接指向当前版本**、menu 版本号正确、`update.json` 版本与文件数正确、APK 字节数与本地一致、**上一版 APK 已 404**。
 3b. **发布后必跑清单全量一致性检查**（`python3 $SKILL/scripts/check-manifest.py <VER>`）：逐条核对「清单条目 ↔ 本地/线上文件」的 size、sha1、可达性，抓幽灵条目与脱节。**`verify-live.sh` 只抽样 3 个文件，抓不到「清单多一条记录」这类事故**——v1.23.40 的 `_scoretest.html` 幽灵条目就是因此漏检，导致用户端反复 HTTP 404。`publish.sh` 已在步骤 8.5 设为门禁；手动重发/只刷清单时必须手动跑。完整清单见 `references/post-publish-checklist.md`。
@@ -125,15 +125,15 @@ bash $SKILL/scripts/bump-version.sh            # 自动 patch+1
 bash $SKILL/scripts/bump-version.sh 1.16.0     # 或指定
 ```
 
-脚本会算出构建戳（`YYMMDD.NN`，同日递增）并同时改写 `src/utils/version.ts` 与 `dist/menu.html`。
+脚本会算出显示构建戳（`YYMMDD.NN`，同日递增）并改写 `dist/menu.html` 与 `package.json`，同时刷新 `dist/*.html` 缓存参数；内部构建戳由 webpack 在编译时注入，落到 `dist/version.json`。
 `AndroidManifest.xml` 不用动 —— `build-apk.sh` 从 `__BILLIARDS_VERSION__` 反推 versionName/versionCode。
 
 ### 步骤 3 · 构建前端
 
 ```bash
 cd <repo>/billiards-cn
-npx webpack 2>&1 | tail -20
-grep -o "2611[0-9][0-9]\.[0-9][0-9]" dist/index.js | sort -u | head   # 确认戳已进产物
+npm run build 2>&1 | tail -20
+cat dist/version.json   # 确认编译期构建戳已写出
 ```
 
 ### 步骤 4 · 生成 OTA 清单

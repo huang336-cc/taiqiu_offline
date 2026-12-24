@@ -27,7 +27,7 @@ import { respotOffTable, OFF_TABLE_FOUL } from "../../utils/offtable"
 export class NineBall implements Rules {
   readonly container: Container
 
-  cueball: Ball
+  cueball!: Ball
   currentBreak = 0
   previousBreak = 0
   rulename = "nineball"

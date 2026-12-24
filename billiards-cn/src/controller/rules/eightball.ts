@@ -34,7 +34,7 @@ const flipType = (t: number) => {
 export class EightBall implements Rules {
   readonly container: Container
 
-  cueball: Ball
+  cueball!: Ball
   currentBreak = 0
   previousBreak = 0
   rulename = "eightball"

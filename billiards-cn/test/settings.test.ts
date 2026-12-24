@@ -1,0 +1,51 @@
+import { Settings } from "../src/utils/settings"
+
+function resetSettings(raw: Record<string, unknown>) {
+  localStorage.clear()
+  if (Object.keys(raw).length) {
+    localStorage.setItem("billiards_cn_settings_v1", JSON.stringify(raw))
+  }
+  ;(Settings as unknown as { cache: unknown }).cache = null
+}
+
+describe("Settings 白名单与迁移", () => {
+  afterEach(() => resetSettings({}))
+
+  test("瞄准灵敏度脏数据回落标准档，合法档位保留", () => {
+    resetSettings({ aimSensitivity: 99 })
+    expect(Settings.get().aimSensitivity).toBe(1)
+    resetSettings({ aimSensitivity: 0.6 })
+    expect(Settings.get().aimSensitivity).toBe(0.6)
+    resetSettings({ aimSensitivity: 1.4 })
+    expect(Settings.get().aimSensitivity).toBe(1.4)
+  })
+
+  test("旧主题名与已下线场景迁移", () => {
+    resetSettings({ uiTheme: "paper", scene: "snow", cueTheme: "auto" })
+    const s = Settings.get()
+    expect(s.uiTheme).toBe("ivory")
+    expect(s.scene).toBe("min")
+    expect(s.cueTheme).toBe("natural")
+  })
+
+  test("透明度与帧率上限白名单", () => {
+    resetSettings({ cuePopupOpacity: 0, spinDotOpacity: 0.05, fpsCap: 77 })
+    const s = Settings.get()
+    expect(s.cuePopupOpacity).toBe(0.2)
+    expect(s.spinDotOpacity).toBe(0.1)
+    expect(s.fpsCap).toBe(60)
+  })
+
+  test("音效开关恒为 true，瞄准滑杆恒开", () => {
+    resetSettings({ sound: false, aimSlider: false })
+    const s = Settings.get()
+    expect(s.sound).toBe(true)
+    expect(s.aimSlider).toBe(true)
+  })
+
+  test("Settings.set 持久化后可回读", () => {
+    resetSettings({})
+    Settings.set("aimSensitivity", 1.4)
+    expect(Settings.get().aimSensitivity).toBe(1.4)
+  })
+})

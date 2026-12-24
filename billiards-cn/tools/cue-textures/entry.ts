@@ -1,7 +1,7 @@
 /**
  * 球杆预览「复用游戏内资源」的打包入口（v1.3.54）。
  *
- * 背景：dist/cue-preview-3d.js 是手写 ES5 脚本，用 window.THREE（dist/three.standalone.js），
+ * 背景：dist/cue-preview-3d.js 是手写 ES5 脚本，用 window.THREE（由 webpack 共享块注入），
  * 不经过 webpack，因此无法 import src/view/cuetexturefactory.ts。旧版预览于是自己
  * 维护了一套"简化版"球杆：L=5.0 / 杆尾半径 0.28（长径比 8.9:1），且只用卡片上的
  * 两个色值铺色，与游戏内真实球杆（长径比 46.8:1 + 程序化分区贴图）完全不一致，

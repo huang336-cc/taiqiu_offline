@@ -32,6 +32,14 @@ const DEFAULT_SHARECODE = "I67DJCFW6E"
 // 不进清单的文件：安装包 / 发布包 / sourcemap / 清单自身 / 系统垃圾
 const EXCLUDE_EXT = new Set([".apk", ".zip", ".tar", ".gz", ".bundle", ".map", ".idsig"])
 const EXCLUDE_NAME = new Set(["update.json", "ota-base.json", ".DS_Store", "Thumbs.db"])
+// v2.6.0：在线下载页/履历页/预览图由站点 dist 直出，不属于游戏客户端资源，
+// 不进 OTA 基线(update.json / ota-base.json)也不打进 APK。
+const EXCLUDE_ROOT_FILES = new Set([
+  "index.html", "changelog.html", "preview-render.html",
+  "changelog-app.js", "changelog-data.js", "changelog-full.js",
+  "previews-compare-v1.4.4.jpg", "share-qr.png",
+])
+const EXCLUDE_DIRS = new Set(["previews"])
 
 function arg(name, def) {
   const hit = process.argv.slice(2).find((a) => a === `--${name}` || a.startsWith(`--${name}=`))
@@ -210,6 +218,8 @@ function main() {
     const ext = path.extname(full).toLowerCase()
     if (EXCLUDE_EXT.has(ext)) continue
     if (EXCLUDE_NAME.has(path.basename(full))) continue
+    if (EXCLUDE_DIRS.has(rel.split("/")[0])) continue
+    if (!rel.includes("/") && EXCLUDE_ROOT_FILES.has(rel)) continue
     if (rel.startsWith(".")) continue
     // 下划线开头的临时/测试页（如 _scoretest.html）不进清单，避免幽灵条目导致 404
     if (path.basename(full).startsWith("_")) continue

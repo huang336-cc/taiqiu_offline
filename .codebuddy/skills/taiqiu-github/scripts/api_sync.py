@@ -50,6 +50,11 @@ def main() -> None:
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--no-prune", action="store_true")
     ap.add_argument(
+        "--skip-workflows",
+        action="store_true",
+        help="跳过 .github/workflows/*：GitHub REST/Git Data API 禁止 token 写入 workflow 文件，需 git 通道单独推",
+    )
+    ap.add_argument(
         "--map",
         action="append",
         default=[],
@@ -72,6 +77,10 @@ def main() -> None:
             raise SystemExit(f"--map 格式应为 LOCAL:REMOTE，收到 {m}")
         extra.append((local, remote))
     want = collect(extra)
+    if args.skip_workflows:
+        before = len(want)
+        want = {k: v for k, v in want.items() if not k.startswith(".github/workflows/")}
+        print(f"  --skip-workflows：跳过 {before - len(want)} 个 workflow 文件（改用 git 通道）")
     print(f"  本地待同步 {len(want)} 个文件")
 
     upserts, deletes = [], []

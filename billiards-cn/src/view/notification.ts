@@ -334,6 +334,15 @@ export class Notification {
     this.element.innerHTML = content
     this.element.className = "" // Clear previous classes
     this.element.classList.add(...typeClass.split(" "))
+    // v2.6.0：通知按级别分流读屏播报。普通进球/犯规/轮次变化用 polite，
+    // 只有真正的错误（error 样式或错误状态的详情块）才用 assertive 立刻打断。
+    const assertive =
+      /(^|\s|[-_])error/i.test(typeClass) ||
+      (typeof data === "object" &&
+        (data?.detail?.state === "error" ||
+          /(^|\s|[-_])error/i.test(data?.extraClass ?? "")))
+    this.element.setAttribute("aria-live", assertive ? "assertive" : "polite")
+    this.element.setAttribute("role", assertive ? "alert" : "status")
     this.showingGameOver = typeClass.includes("type-GameOver")
     this.element.style.display = "flex"
     if (this.overlay) {
@@ -486,6 +495,8 @@ export class Notification {
       this.element.innerHTML = ""
       this.element.style.display = "none"
       this.element.className = ""
+      this.element.setAttribute("aria-live", "polite")
+      this.element.setAttribute("role", "status")
     }
     if (this.overlay) {
       this.overlay.style.pointerEvents = "none"

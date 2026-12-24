@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#下载)
 [![Permissions](https://img.shields.io/badge/权限-INTERNET%20%2B%20安装更新包-brightgreen.svg)](#隐私)
-[![Version](https://img.shields.io/badge/version-v2.5.7-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v2.6.0-blue.svg)](../../releases/latest)
 
 一个全中文、无广告的安卓台球游戏。基于 three.js 的真实物理引擎，内置本地 AI 对手，单机完全离线可玩；可选**局域网对战**（同 WiFi 直连），仅申请 `INTERNET` 与 `REQUEST_INSTALL_PACKAGES`（安装 APK 更新包，安装时自动授予、非运行时权限）两个权限。内置**对局回放模式**：逐杆片段列表、进度条进球点吸附、录像导入导出。单机游玩不发起任何网络请求，唯一的外联是可在设置里关闭的增量更新检查（RSA 签名 + SHA-256 校验的差量包）。设置页可就地展开当前版本变更，一键跳转[在线完整变更履历](https://a7b9dc0cd0da80587.app.workbuddy.host/changelog.html?sharecode=I67DJCFW6E)。
 
-- 当前版本：**v2.5.7**（2026-12-24 09:39:14）
+- 当前版本：**v2.6.0**（2026-12-24 14:47:59）
 - 玩法：八球（中式黑 8）、九球、斯诺克、自由训练（任意摆球练球，无对手、不计分）、练习
 - 电脑对手：稳健 / 激进 / 专业 三档，全部本地计算
 

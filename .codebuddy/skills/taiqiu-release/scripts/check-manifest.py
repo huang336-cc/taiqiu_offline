@@ -36,6 +36,13 @@ VER = sys.argv[1] if len(sys.argv) > 1 else ""
 # 与 make-ota.js 保持一致
 EXCLUDE_EXT = {".apk", ".zip", ".tar", ".gz", ".bundle", ".map", ".idsig"}
 EXCLUDE_NAME = {"update.json", "ota-base.json", ".DS_Store", "Thumbs.db"}
+# 与 make-ota.js 同步：在线下载页/履历页/预览图不进 OTA 清单
+EXCLUDE_ROOT_FILES = {
+    "index.html", "changelog.html", "preview-render.html",
+    "changelog-app.js", "changelog-data.js", "changelog-full.js",
+    "previews-compare-v1.4.4.jpg", "share-qr.png",
+}
+EXCLUDE_DIRS = {"previews"}
 
 OK = "\033[32m✓\033[0m"
 BAD = "\033[31m✗\033[0m"
@@ -81,6 +88,10 @@ def should_be_in_manifest(rel, abs_path):
     if os.path.basename(abs_path) in EXCLUDE_NAME:
         return False
     if os.path.splitext(abs_path)[1].lower() in EXCLUDE_EXT:
+        return False
+    if rel.split("/")[0] in EXCLUDE_DIRS:
+        return False
+    if "/" not in rel and rel in EXCLUDE_ROOT_FILES:
         return False
     if rel.startswith("."):
         return False

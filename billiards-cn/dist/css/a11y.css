@@ -1,0 +1,50 @@
+/* ==========================================================================
+   v2.6.0 无障碍基线（统一层，最后引入）
+   1. 统一 :focus-visible 焦点环，覆盖所有可交互元素；
+   2. 全局 prefers-reduced-motion 兜底，禁用非必要动画/过渡；
+   3. prefers-contrast: more / forced-colors: active 基础高对比度支持。
+   视觉默认态不改，仅在系统开启对应偏好时生效。
+   ========================================================================== */
+
+:focus-visible {
+  outline: 2px solid var(--ui-accent, #f3d79a) !important;
+  outline-offset: 2px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  button,
+  [role="button"],
+  input,
+  select,
+  a {
+    border-color: currentColor !important;
+  }
+  :focus-visible {
+    outline-width: 3px !important;
+  }
+}
+
+@media (forced-colors: active) {
+  button,
+  [role="button"],
+  input,
+  select,
+  a {
+    border: 1px solid ButtonText;
+    forced-color-adjust: auto;
+  }
+  :focus-visible {
+    outline: 3px solid Highlight !important;
+  }
+}

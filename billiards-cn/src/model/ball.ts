@@ -33,7 +33,7 @@ export class Ball {
   readonly futurePos: Vector3 = zero.clone()
   readonly ballmesh!: BallMesh
   state: State = State.Stationary
-  pocket: Pocket
+  pocket!: Pocket
   /** v1.3.94（斯登/跟杆/缩杆）：标识白球。碰撞冲量只把纵向自旋→速度作用于
    *  白球，对象球间不施加，避免改变对象球碰撞行为（守住 AI 不退化红线）。
    *  Table 构造时对 balls[0] 置 true（白球恒为 balls[0]，见 table.ts）。 */
