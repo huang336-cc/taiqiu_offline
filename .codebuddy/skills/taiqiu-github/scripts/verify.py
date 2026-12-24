@@ -21,7 +21,12 @@ CACHE = os.path.expanduser("~/.cache/taiqiu-github/repo")
 
 
 def local_path(rel: str) -> str:
-    """仓库路径 → 本地源文件；优先本地源码树（api_sync 不更新缓存仓库）。"""
+    """仓库路径 → 本地源文件；优先本地源码树（api_sync 不更新缓存仓库）。
+
+    根级文档（README / RELEASE_NOTES 等）直接位于 REPO_ROOT，不在 dev/source/ 下。
+    """
+    if "/" not in rel:
+        return os.path.join(REPO_ROOT, rel)
     prefix = "" if os.path.isdir(f"{REPO_ROOT}/billiards-cn") else "dev/source/"
     return os.path.join(REPO_ROOT, prefix, rel)
 

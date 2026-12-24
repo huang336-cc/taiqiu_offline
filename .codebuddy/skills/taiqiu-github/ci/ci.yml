@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 并发提交只保留最新一次，节省 Actions 配额
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: 前端质量门禁
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: billiards-cn
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 安装 Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: billiards-cn/package-lock.json
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: TypeScript 类型检查
+        run: npx tsc --noEmit
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: 单元测试
+        run: npm test
+
+      - name: 物理 / AI 回归 harness
+        run: npm run harness
+
+      - name: 构建前端产物
+        run: npm run build
+
+      - name: i18n 单份词典与静态中文门禁
+        run: node tools/check-i18n.js
+
+      - name: 样式分层与无障碍基线顺序
+        run: node tools/check-css-layers.js
+
+      - name: 模型压缩 / 单份 three / 发布产物分离
+        run: node tools/check-assets.js
+
+      - name: dist 脚本来源登记与悬空引用检查
+        run: node tools/check-build-scripts.js
+
+  strict-preview:
+    name: TypeScript 渐进严格预览（不阻塞）
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: billiards-cn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: billiards-cn/package-lock.json
+      - run: npm ci
+      - name: 统计 noImplicitAny 存量，用于跟踪收紧进度
+        run: |
+          npm run typecheck:strict 2>&1 | tee /tmp/strict.log || true
+          echo "noImplicitAny 存量: $(grep -c 'TS7006\|TS7005\|TS7031\|TS7034' /tmp/strict.log || true)"
