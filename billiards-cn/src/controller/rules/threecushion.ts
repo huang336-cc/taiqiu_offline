@@ -60,7 +60,7 @@ export class ThreeCushion implements Rules {
     )
   }
 
-  scaleTableModel(scene): void {
+  scaleTableModel(scene: any): void {
     const sizeScale = TableConfig.tableSizeFromUrl(this.rulename) / 10
     if (sizeScale !== 1) {
       const adjust = 0.022

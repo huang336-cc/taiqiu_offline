@@ -1,46 +1,46 @@
-import { Vector3 } from "three"
+import { Vector3, Vector3Like } from "three"
 import { round, round2 } from "./utils"
 
 export const zero = new Vector3(0, 0, 0)
 export const up = new Vector3(0, 0, 1)
 
-export function vec(v) {
+export function vec(v: Vector3) {
   return new Vector3(v.x, v.y, v.z)
 }
 
 const upCrossVec = new Vector3()
-export function upCross(v) {
+export function upCross(v: Vector3Like) {
   return upCrossVec.copy(up).cross(v)
 }
 const normVec = new Vector3()
-export function norm(v) {
+export function norm(v: Vector3Like) {
   return normVec.copy(v).normalize()
 }
 
 const vc = new Vector3()
-export function passesThroughZero(v, dv) {
+export function passesThroughZero(v: Vector3Like, dv: Vector3Like) {
   return vc.copy(v).add(dv).dot(v) <= 0
 }
 
-export function unitAtAngle(theta, target = new Vector3()) {
+export function unitAtAngle(theta: number, target = new Vector3()) {
   return target.set(1, 0, 0).applyAxisAngle(up, theta)
 }
 
-export function roundVec(v) {
+export function roundVec(v: Vector3) {
   v.x = round(v.x)
   v.y = round(v.y)
   v.z = round(v.z)
   return v
 }
 
-export function roundVec2(v) {
+export function roundVec2(v: { x: number; y: number; z: number }) {
   v.x = round2(v.x)
   v.y = round2(v.y)
   v.z = round2(v.z)
   return v
 }
 
-export function anglesAlign(a, b, toleranceRad) {
+export function anglesAlign(a: number, b: number, toleranceRad: number) {
   const dot = Math.cos(a - b)
   const diff = Math.acos(Math.max(-1, Math.min(1, dot)))
   return diff <= toleranceRad

@@ -102,7 +102,7 @@ export class Grid {
     return new LineSegments(geometry, this.snookerMaterial)
   }
 
-  private point(x, y) {
+  private point(x: number|undefined, y: number|undefined) {
     const z = (-R * 0.485) / 0.5
     return new Vector3(x, y, z)
   }

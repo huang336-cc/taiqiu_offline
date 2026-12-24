@@ -1,6 +1,8 @@
 import {
   Vector3,
   Mesh,
+  Material,
+  Object3D,
   CylinderGeometry,
   BoxGeometry,
   MeshPhongMaterial,
@@ -14,9 +16,9 @@ import { Settings, getTableSkin } from "../utils/settings"
 import { getClothTexture, getClothNormalTexture } from "./tableskinfactory"
 
 export class TableMesh {
-  logger = (_) => {}
+  logger = (_: any) => {}
 
-  static mesh
+  static mesh: any
 
   private static readonly cylinderCache = new Map<string, CylinderGeometry>()
   private static readonly boxCache = new Map<string, BoxGeometry>()
@@ -99,7 +101,7 @@ export class TableMesh {
     opacity: 0.3,
   })
 
-  private knuckleCylinder(knuckle, scene, material = this.cloth) {
+  private knuckleCylinder(knuckle: { pos: Vector3; radius: number }, scene: Object3D, material: Material = this.cloth) {
     const k = this.cylinder(
       knuckle.pos,
       knuckle.radius,
@@ -110,7 +112,7 @@ export class TableMesh {
     k.position.setZ((-R * 0.25) / 0.5 / 2)
   }
 
-  private cylinder(pos, radius, depth, scene, material) {
+  private cylinder(pos: Vector3, radius: number, depth: number, scene: Object3D, material: Material) {
     const key = `${radius}_${depth}`
     let geometry = TableMesh.cylinderCache.get(key)
     if (!geometry) {
@@ -124,7 +126,7 @@ export class TableMesh {
     return mesh
   }
 
-  addCushions(scene, hasPockets) {
+  addCushions(scene: Object3D, hasPockets: boolean) {
     const th = (R * 10) / 0.5
     this.plane(
       new Vector3(0, 0, -R - th / 2),
@@ -165,7 +167,7 @@ export class TableMesh {
     this.plane(new Vector3(X / 2, -Y - d / 2, e), lengthN, d, h, scene)
   }
 
-  private plane(pos, x, y, z, scene, material = this.cushion) {
+  private plane(pos: Vector3, x: number, y: number, z: number, scene: Object3D, material: Material = this.cushion) {
     const key = `${x}_${y}_${z}`
     let geometry = TableMesh.boxCache.get(key)
     if (!geometry) {

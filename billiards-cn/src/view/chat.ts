@@ -36,7 +36,7 @@ export class Chat {
   chatSend: HTMLElement | null
   chatInputText: HTMLInputElement | null
   send
-  constructor(send) {
+  constructor(send: (msg: any) => void) {
     this.chatoutput = id("chatoutput")
     this.chatInputText = getInput("chatinputtext")
     this.chatSend = id("chatsend")
@@ -44,12 +44,12 @@ export class Chat {
     this.send = send
   }
 
-  sendClicked = (_) => {
+  sendClicked = (_: any) => {
     this.send(this.chatInputText?.value)
     this.showMessage(this.chatInputText?.value)
   }
 
-  showMessage(msg) {
+  showMessage(msg: string | null | undefined) {
     if (!this.chatoutput || msg === undefined || msg === null) {
       this.updateScroll()
       return

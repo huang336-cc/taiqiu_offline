@@ -289,15 +289,15 @@ try {
     }
   }
 
-  sendChat = (msg) => {
+  sendChat = (msg: string) => {
     this.sendEvent(new ChatEvent(this.id, msg))
   }
 
-  throttle = new Throttle(250, (event) => {
+  throttle = new Throttle(250, (event: GameEvent) => {
     this.broadcast(event)
   })
 
-  sendEvent(event) {
+  sendEvent(event: GameEvent) {
     // v1.5.4（#70）：本地玩家直接发出的事件标记为 local（回放归属=玩家）。
     this.recorder.record(event, "local")
     this.throttle.send(event)
@@ -417,7 +417,7 @@ try {
     this.notification.show(data, duration, actionHandlers)
   }
 
-  advance(elapsed) {
+  advance(elapsed: number) {
     this.frame?.(elapsed)
 
     // v1.10.0 回放重写：查表帧驱动旁路。命中时完全跳过表格物理推进，
@@ -709,7 +709,7 @@ try {
     this.last = performance.now()
   }
 
-  animate(timestamp): void {
+  animate(timestamp: number): void {
     // v1.4.8：teardown 后不再调度下一帧 —— 退出主菜单时必须停掉渲染循环，
     // 否则页面若被 bfcache 保留，rAF 仍会持续唤醒并占用主线程（真机表现为
     // 「退出后卡几秒」）。

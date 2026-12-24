@@ -49,7 +49,7 @@ export class Respot {
     return ball
   }
 
-  static respotBehind(targetpos, ball, table) {
+  static respotBehind(targetpos: Vector3, ball: Ball, table: Table) {
     const pos = targetpos.clone()
     while (pos.x < TableGeometry.tableX && table.overlapsAny(pos, ball)) {
       pos.x += R / 8
@@ -80,7 +80,7 @@ export class Respot {
     if (onTable.length === 0) {
       return
     }
-    const distanceToCueBall = (b) => {
+    const distanceToCueBall = (b: Ball) => {
       return cueball.pos.distanceTo(b.pos)
     }
     return onTable.reduce(

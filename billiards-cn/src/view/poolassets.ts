@@ -41,6 +41,7 @@ import {
   Texture,
   TextureLoader,
   Vector3,
+  Object3D,
 } from "three"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js"
@@ -286,7 +287,7 @@ export function loadPoolTable(): Promise<Group> {
  * 发光皮肤（obsidian / neon / lava …）把 emissive 交给 brass 与 diamond，
  * 让桌沿有一条与皮肤同色的光带 —— 与工程原有 frameGlow 语义一致。
  */
-export function applyPoolTableSkin(root: Group, tableSkinId: string): void {
+export function applyPoolTableSkin(root: Object3D, tableSkinId: string): void {
   const ts = getTableSkin(tableSkinId)
   const glow = ts.edgeGlow || ts.frameGlow || 0
   root.traverse((o) => {
@@ -833,7 +834,7 @@ function recoloredAlbedo(skinId: string): Texture | null {
 }
 
 /** 写实桌换肤：分区重着色 albedo + 发光皮肤给金属轨道补 emissive。 */
-export function applyRealTableSkin(root: Group, tableSkinId: string): void {
+export function applyRealTableSkin(root: Object3D, tableSkinId: string): void {
   const ts = getTableSkin(tableSkinId)
   const glow = ts.edgeGlow || ts.frameGlow || 0
   // classic 也走一次重算（压暗台呢 + 绒面颗粒），只是不换色相

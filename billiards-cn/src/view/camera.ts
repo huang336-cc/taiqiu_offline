@@ -62,7 +62,7 @@ export class Camera {
     }
   }
 
-  constructor(aspectRatio) {
+  constructor(aspectRatio: number|undefined) {
     this.camera = new PerspectiveCamera(45, aspectRatio, R, R * 1000)
   }
 
@@ -116,7 +116,7 @@ export class Camera {
   /** v1.8.2：刚切进全桌机位时直接跳位，不做插值（防过渡帧穿天花板）。 */
   private farSnap = false
 
-  update(elapsed, aim: AimEvent) {
+  update(elapsed: number, aim: AimEvent) {
     this.elapsed = elapsed
     this.t += elapsed
     if (this.mode === this.farView && this.prevMode !== this.farView) {
@@ -647,7 +647,7 @@ export class Camera {
     this.camera.lookAt(this.lookTarget)
   }
 
-  adjustHeight(delta) {
+  adjustHeight(delta: number) {
     delta = this.height < 10 * R ? delta / 8 : delta
     this.height = MathUtils.clamp(this.height + delta, R * 6, R * 120)
     if (this.height > R * 110) {
@@ -791,7 +791,7 @@ export class Camera {
     }
   }
 
-  suggestMode(mode) {
+  suggestMode(mode: { (_: AimEvent): void; (aim: AimEvent,fraction?: number): void; (aim: AimEvent,fraction?: number): void; (_: AimEvent): void; (aim: AimEvent,fraction?: number): void; (_: AimEvent): void; (aim: AimEvent,fraction?: number): void; (_: AimEvent): void; (_: AimEvent): void; (_: AimEvent): void; (aim: AimEvent): void; (_: AimEvent): void; (_: AimEvent): void }) {
     // v1.8.4：用户手动选过视角就不再自动改写，否则「切了又被拉回」。
     if (this.userPinned) {
       return
@@ -814,7 +814,7 @@ export class Camera {
     }
   }
 
-  forceMode(mode) {
+  forceMode(mode: { (_: AimEvent): void; (aim: AimEvent,fraction?: number): void; (_: AimEvent): void; (_: AimEvent): void; (aim: AimEvent,fraction?: number): void; (_: AimEvent): void; (aim: AimEvent,fraction?: number): void; (_: AimEvent): void; (aim: AimEvent,fraction?: number): void; (aim: AimEvent,fraction?: number): void; (_: AimEvent): void; (aim: AimEvent,fraction?: number): void; (_: AimEvent): void }) {
     // v1.8.4：系统强制场景（回放 / 结算 / 观战全景）重置用户选择，
     // 否则回到对局后玩家的旧选择会一直压住自动机位。
     this.userPinned = false

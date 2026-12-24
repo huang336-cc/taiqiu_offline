@@ -109,7 +109,7 @@ function evaluateBreakout(
       aimPoint.clone(),
       new Vector3(0, 0, 0)
     )
-    table.cue!.aim = (hit.tablejson as { aim: never }).aim
+    table.cue!.aim = hit.tablejson.aim
     table.cue!.hit(cue)
     let guard = 0
     while (!table.allStationary() && guard++ < MAX_STEPS) table.advance(STEP)

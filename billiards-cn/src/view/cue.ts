@@ -9,7 +9,7 @@ import { cueStrike } from "../model/physics/physics"
 import { CueMesh } from "./cuemesh"
 import { AimLine } from "./aimline"
 import type { View } from "./view"
-import { Mesh, Vector3, Object3D } from "three"
+import { Mesh, Vector3, Object3D, Vector3Like } from "three"
 import { maxPower, offCenterLimit, R } from "../model/physics/constants"
 import { cueIntersectsAnything } from "../utils/cueintersect"
 import { id } from "../utils/dom"
@@ -114,7 +114,7 @@ export class Cue {
     }
   }
 
-  rotateAim(angle, table: Table) {
+  rotateAim(angle: number, table: Table) {
     if (!this.aimInputs || this.aimInputs.isDisabled()) {
       return
     }
@@ -191,7 +191,7 @@ export class Cue {
     return this.aimBase + v * Cue.AIM_FINE_HALF_RANGE
   }
 
-  adjustPower(delta) {
+  adjustPower(delta: number) {
     if (!this.aimInputs || this.aimInputs.isDisabled()) {
       return
     }
@@ -231,7 +231,7 @@ export class Cue {
     }
   }
 
-  aimAtNext(cueball, ball) {
+  aimAtNext(cueball: Ball, ball: Ball|undefined) {
     if (!ball) {
       return
     }
@@ -386,7 +386,7 @@ export class Cue {
     }
   }
 
-  moveTo(pos) {
+  moveTo(pos: Vector3Like) {
     this.aim.pos.copy(pos)
     this.updateCueRotation()
     const swing =
@@ -395,7 +395,7 @@ export class Cue {
       R *
       (this.aim.power / maxPower)
     const strokeX = this.applyHitAnimation(swing)
-    this.updateCuePosition(pos, strokeX)
+    this.updateCuePosition(pos as Vector3, strokeX)
   }
 
   hitAnimationCurve(t: number) {
@@ -423,7 +423,7 @@ export class Cue {
     )
   }
 
-  update(t) {
+  update(t: number) {
     this.t += t
     // v1.3.58：送杆到底立刻收杆，见 retractAfterStroke()。
     if (
@@ -584,7 +584,7 @@ export class Cue {
     return cueIntersectsAnything(table, aim, this.spinOffset(aim))
   }
 
-  showHelper(b) {
+  showHelper(b: boolean) {
     if (this.helperMesh) this.helperMesh.visible = b
   }
 

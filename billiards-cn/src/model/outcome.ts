@@ -1,5 +1,6 @@
 import { Ball } from "./ball"
 import { R } from "./physics/constants"
+import { Table } from "./table"
 
 export enum OutcomeType {
   Pot = "Pot",
@@ -110,17 +111,17 @@ export class Outcome {
   }
 
   /** v1.3.95：母球是否出台了（决定「是否给对手自由球」） */
-  static isCueBallOffTable(cueBall, outcomes: Outcome[]) {
+  static isCueBallOffTable(cueBall: Ball, outcomes: Outcome[]) {
     return Outcome.offTableBalls(outcomes).some((b) => b === cueBall)
   }
 
-  static isCueBallPotted(cueBall, outcomes: Outcome[]) {
+  static isCueBallPotted(cueBall: Ball|null, outcomes: Outcome[]) {
     return outcomes.some(
       (o) => o.type == OutcomeType.Pot && o.ballA === cueBall
     )
   }
 
-  static isBallPottedNoFoul(cueBall, outcomes: Outcome[]) {
+  static isBallPottedNoFoul(cueBall: Ball, outcomes: Outcome[]) {
     return (
       outcomes.some((o) => o.type == OutcomeType.Pot && o.ballA !== null) &&
       !Outcome.isCueBallPotted(cueBall, outcomes)
@@ -161,26 +162,27 @@ export class Outcome {
    *          首撞对方球 / 黑8 返回 false
    */
   static firstCueContact(
-    cueBall,
+    cueBall: Ball,
     outcome: Outcome[],
     targets: { includes(b: unknown): boolean } | unknown[]
   ): boolean {
     const normalised = Outcome.cueBallFirst(cueBall, outcome.slice())
     const first = normalised.find(
-      (o) => o.type === OutcomeType.Collision && o.ballA === cueBall
+      (o: { type: OutcomeType; ballA: any }) => o.type === OutcomeType.Collision && o.ballA === cueBall
     )
     if (!first) return false
     return (targets as { includes(b: unknown): boolean }).includes(first.ballB)
   }
 
-  static isClearTable(table) {
-    const onTable = table.balls.filter((ball) => ball.onTable())
+  static isClearTable(table: Table) {
+    const onTable = table.balls.filter((ball: { onTable: () => any }) => ball.onTable())
     return onTable.length === 1 && onTable[0] === table.cueball
   }
 
-  static isThreeCushionPoint(cueBall, outcomes: Outcome[]) {
+  static isThreeCushionPoint(cueBall: Ball|null, outcomes: Outcome[]) {
+    if (!cueBall) return false
     outcomes = Outcome.cueBallFirst(cueBall, outcomes).filter(
-      (outcome) => outcome.ballA === cueBall
+      (outcome: { ballA: any }) => outcome.ballA === cueBall
     )
     const cannons = new Set()
     let cushions = 0
@@ -232,8 +234,8 @@ export class Outcome {
     return 0
   }
 
-  static cueBallFirst(cueBall, outcomes) {
-    outcomes.forEach((o) => {
+  static cueBallFirst(cueBall: Ball, outcomes: any[]) {
+    outcomes.forEach((o: { type: OutcomeType; ballB: any; ballA: any }) => {
       if (o.type === OutcomeType.Collision && o.ballB === cueBall) {
         o.ballB = o.ballA
         o.ballA = cueBall

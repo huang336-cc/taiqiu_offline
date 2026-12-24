@@ -22,6 +22,7 @@ import { Trace } from "./trace"
 import { BallMaterialFactory } from "./ballmaterialfactory"
 import { Session } from "../network/client/session"
 import { BallAppearance } from "./ballappearance"
+import type { Ball } from "../model/ball"
 import { Settings } from "../utils/settings"
 import { createPoolBallMaterial } from "./poolassets"
 
@@ -167,7 +168,7 @@ export class BallMesh {
     this.ghosts.forEach((g) => scene.remove(g))
     this.ghosts = []
   }
-  constructor(color, label?: number, appearance?: BallAppearance) {
+  constructor(color: number | string | Color, label?: number, appearance?: BallAppearance) {
     this.color = new Color(color)
     this.initColor = this.color
     this.initLabel = label
@@ -180,7 +181,7 @@ export class BallMesh {
   private readonly initLabel?: number
   private readonly initAppearance?: BallAppearance
 
-  updateAll(ball, t) {
+  updateAll(ball: Ball, t: number) {
     // v2.1.10：球进洞（State.InPocket）或刚开始下落（State.Falling）后立刻隐藏
     // mesh 与接触阴影，不再残留在袋口可见。下落过程统一交给 BallReturn 代理球
     // 做一次连续下落，避免「物理球掉一半 → 隐藏 → 代理球从袋口重新掉一次」。
@@ -247,19 +248,19 @@ export class BallMesh {
     }
   }
 
-  updatePosition(pos) {
+  updatePosition(pos: Vector3) {
     this.mesh.position.copy(pos)
     this.shadow.position.copy(pos)
   }
 
   readonly m = new Matrix4()
 
-  updateRotation(rvel, t) {
+  updateRotation(rvel: Vector3, t: number) {
     const angle = rvel.length() * t
     this.mesh.rotateOnWorldAxis(norm(rvel), angle)
   }
 
-  updateArrows(pos, rvel, state) {
+  updateArrows(pos: Vector3, rvel: Vector3, state: State) {
     this.spinAxisArrow.setLength(R + (R * rvel.length()) / 2, R, R)
     this.spinAxisArrow.position.copy(pos)
     this.spinAxisArrow.setDirection(norm(rvel))
@@ -391,7 +392,7 @@ export class BallMesh {
    *
    * @param dotColor  点标记颜色；传 null 表示这颗球不加点
    */
-  private static addDots(geometry, baseColor, dotColor: number | null) {
+  private static addDots(geometry: IcosahedronGeometry, baseColor: number | string | Color, dotColor: number | null) {
     const count = geometry.attributes.position.count
     const color = new Color(baseColor)
 
@@ -423,7 +424,7 @@ export class BallMesh {
     })
   }
 
-  addToScene(scene) {
+  addToScene(scene: Scene) {
     scene.add(this.mesh)
     scene.add(this.shadow)
     scene.add(this.spinAxisArrow)
@@ -435,7 +436,7 @@ export class BallMesh {
    * 与 addToScene 对称 —— mesh / 接触阴影 / 自旋箭头 / 轨迹线 / 冻结轨迹全部移除，
    * 否则删掉的球会留在画面上成为「幽灵球」。
    */
-  removeFromScene(scene) {
+  removeFromScene(scene?: Scene) {
     if (!scene) return
     scene.remove(this.mesh)
     scene.remove(this.shadow)
@@ -445,13 +446,13 @@ export class BallMesh {
     this.ghosts = []
   }
 
-  private static colorVerticesForFace(face, verticies, r, g, b) {
+  private static colorVerticesForFace(face: number, verticies: { setXYZ(i: number, x: number, y: number, z: number): void }, r: number, g: number, b: number) {
     verticies.setXYZ(face * 3 + 0, r, g, b)
     verticies.setXYZ(face * 3 + 1, r, g, b)
     verticies.setXYZ(face * 3 + 2, r, g, b)
   }
 
-  private static scaleNoise(v) {
+  private static scaleNoise(v: number) {
     return (1 - Math.random() * 0.25) * v
   }
 }

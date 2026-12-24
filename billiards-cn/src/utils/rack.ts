@@ -44,7 +44,7 @@ export class Rack {
     "#008000", // 14: Green (Striped)
     "#600000", // 15: Maroon (Striped)
   ]
-  private static jitter(pos) {
+  private static jitter(pos: Vector3) {
     return roundVec(
       pos
         .clone()
@@ -62,7 +62,7 @@ export class Rack {
     return Session.getLod() > 1 ? "texturedDots" : undefined
   }
 
-  static cueBall(pos, label?: number) {
+  static cueBall(pos: Vector3, label?: number) {
     return new Ball(
       Rack.jitter(pos),
       0xffffff,

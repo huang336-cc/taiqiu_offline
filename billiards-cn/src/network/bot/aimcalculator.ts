@@ -150,7 +150,7 @@ export class AimCalculator {
     )
   }
 
-  private extractPocketKnucklePositions(knuckles: []): Vector3[] {
+  private extractPocketKnucklePositions(knuckles: Knuckle[]): Vector3[] {
     return knuckles
       .map((knuckle) => (knuckle as Knuckle).pos.clone())
       .map((pos) => {
@@ -158,13 +158,13 @@ export class AimCalculator {
       })
   }
 
-  private closestPocket(pos) {
+  private closestPocket(pos: Vector3) {
     return [...this.pockets].sort(
       (a, b) => pos.distanceTo(a) - pos.distanceTo(b)
     )[0]
   }
 
-  public closestKnuckles(pos) {
+  public closestKnuckles(pos: Vector3) {
     return [...this.knuckles]
       .sort((a, b) => pos.distanceTo(a) - pos.distanceTo(b))
       .slice(0, 2)

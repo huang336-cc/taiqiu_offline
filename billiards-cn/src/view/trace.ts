@@ -1,4 +1,5 @@
 import {
+  Color,
   LineBasicMaterial,
   BufferGeometry,
   BufferAttribute,
@@ -9,12 +10,12 @@ import { R } from "../model/physics/constants"
 
 export class Trace {
   readonly line: Line
-  readonly geometry
-  readonly positions
+  readonly geometry: BufferGeometry
+  readonly positions: Float32Array
   readonly lastPos = new Vector3()
   readonly lastVel = new Vector3()
 
-  constructor(size, colour) {
+  constructor(size: number, colour: Color | number | string) {
     this.geometry = new BufferGeometry()
     this.positions = new Float32Array(size * 3)
     this.geometry.setAttribute(
@@ -37,7 +38,7 @@ export class Trace {
     this.lastVel.setZ(1)
   }
 
-  forceTrace(pos) {
+  forceTrace(pos: Vector3) {
     if (!this.line.visible) {
       return
     }
@@ -45,7 +46,7 @@ export class Trace {
     this.addTraceGiven(pos, this.lastVel, 1, 0.1, 1)
   }
 
-  addTrace(pos, vel) {
+  addTrace(pos: Vector3, vel: Vector3) {
     if (!this.line.visible) {
       return
     }
@@ -58,7 +59,7 @@ export class Trace {
     this.addTraceGiven(pos, vel, distance, delta, curvature)
   }
 
-  addTraceGiven(pos, vel, distance, delta, curvature) {
+  addTraceGiven(pos: Vector3, vel: Vector3, distance: number, delta: number, curvature: number) {
     let index = this.geometry.drawRange.count
 
     if (index !== 0 && distance < delta) {
@@ -85,7 +86,7 @@ export class Trace {
     return new Line(geo, mat)
   }
 
-  addPoint(pos, i) {
+  addPoint(pos: Vector3, i: number) {
     let index = i * 3
     if (index > this.positions.length) {
       return

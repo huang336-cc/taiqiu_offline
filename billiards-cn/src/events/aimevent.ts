@@ -21,7 +21,7 @@ export class AimEvent extends GameEvent {
     return controller.handleAim(this)
   }
 
-  static fromJson(json) {
+  static fromJson(json: any) {
     const event = new AimEvent()
     event.pos = vec(json.pos)
     event.angle = json.angle

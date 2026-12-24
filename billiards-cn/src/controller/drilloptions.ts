@@ -3,6 +3,7 @@ import { Controller, Input } from "./controller"
 import { Aim } from "./aim"
 import { DrillReplay } from "./drillreplay"
 import { t } from "../utils/i18n"
+import { Container } from "../container/container"
 
 export class DrillOptions extends ControllerBase {
   override get name() {
@@ -10,7 +11,7 @@ export class DrillOptions extends ControllerBase {
   }
   private readonly preShotState: number[]
 
-  constructor(container, preShotState: number[]) {
+  constructor(container: Container, preShotState: number[]) {
     super(container)
     this.preShotState = preShotState
   }

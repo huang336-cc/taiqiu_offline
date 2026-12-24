@@ -9,6 +9,7 @@ import { RerackEvent } from "../events/rerackevent"
 import { BreakEvent } from "../events/breakevent"
 import { Session } from "../network/client/session"
 import { EventType } from "../events/eventtype"
+import { Container } from "../container/container"
 
 export class Spectate extends ControllerBase {
   override get name() {
@@ -17,7 +18,7 @@ export class Spectate extends ControllerBase {
   messageRelay: MessageRelay
   tableId: string
   messages: GameEvent[] = []
-  constructor(container, messageRelay, tableId) {
+  constructor(container: Container, messageRelay: MessageRelay, tableId: string) {
     super(container)
     this.messageRelay = messageRelay
     this.tableId = tableId

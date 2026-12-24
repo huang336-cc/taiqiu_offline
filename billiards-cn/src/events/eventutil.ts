@@ -21,7 +21,7 @@ export class EventUtil {
     return JSON.stringify(event)
   }
 
-  private static fromJson(parsed) {
+  private static fromJson(parsed: any) {
     switch (parsed.type) {
       case EventType.BEGIN:
         return new BeginEvent()

@@ -440,7 +440,7 @@ function probeBreak(
       aimPoint,
       spin
     )
-    const sim = simulateAim(dctx, (hit.tablejson as { aim: never }).aim)
+    const sim = simulateAim(dctx, hit.tablejson.aim)
     if (!sim) return null
     const first = Outcome.firstCollision(
       Outcome.cueBallFirst(sim.cueball, sim.table.outcome)

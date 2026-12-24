@@ -17,15 +17,15 @@ export class PocketGeometry {
   static cornerRadius: number
   static middleRadius: number
 
-  static pockets
-  static knuckles
-  static pocketCenters
+  static pockets: { pocketNW: any; pocketN: any; pocketS: any; pocketNE: any; pocketSE: any; pocketSW: any }
+  static knuckles: any[]
+  static pocketCenters: any[]
 
   static {
     PocketGeometry.scaleToRadius(R)
   }
 
-  static scaleToRadius(R) {
+  static scaleToRadius(R: number) {
     PocketGeometry.PX = TableGeometry.tableX + R * (0.8 / 0.5)
     PocketGeometry.PY = TableGeometry.tableY + R * (0.8 / 0.5)
     PocketGeometry.knuckleInset = (R * 1.5) / 0.5
@@ -67,7 +67,7 @@ export class PocketGeometry {
     ]
   }
 
-  static pocketLayout(R) {
+  static pocketLayout(R: number) {
     PocketGeometry.pockets = {
       pocketNW: {
         pocket: new Pocket(

@@ -14,7 +14,7 @@ import { R } from "./physics/constants"
 import { ProximityIndicator } from "../view/proximityindicator"
 import { checkProximity } from "../utils/proximity"
 import { ShotStartUtils, type ShotStartConditions } from "../utils/shotstart"
-import { Vector3 } from "three"
+import { Mesh, Object3D, Scene, Vector3, Vector3Like } from "three"
 
 interface Pair {
   a: Ball
@@ -31,7 +31,7 @@ export class Table {
   time = 0
   cueball: Ball
   cushionModel = bounceHanBlend
-  mesh
+  mesh: Mesh | Object3D | null = null
   /** v2.0.0：自由训练加/删球时需要往场景里挂/摘网格，这里记住 addToScene 传入的场景。 */
   private scene?: any
   /** Initial conditions of the current shot, captured in `hit()` so a depth-
@@ -62,7 +62,7 @@ export class Table {
     }
   }
 
-  updateBallMesh(t) {
+  updateBallMesh(t: number) {
     this.balls.forEach((a) => {
       a.updateMesh(t)
     })
@@ -467,17 +467,17 @@ export class Table {
     }
   }
 
-  static fromSerialised(data) {
-    const table = new Table(data.balls.map((b) => Ball.fromSerialised(b)))
+  static fromSerialised(data: { balls: any[] }) {
+    const table = new Table(data.balls.map((b: any) => Ball.fromSerialised(b)))
     table.updateFromSerialised(data)
     return table
   }
 
-  updateFromSerialised(data) {
+  updateFromSerialised(data: { balls: any[]; aim?: any }) {
     if (data.balls) {
       // v2.0.0：原写法是 `this.balls[b.id]` —— 依赖「球 id === 数组索引」。
       // 自由训练会增删球，id 与索引不再对应，按 id 查找才不会取错/取空。
-      data.balls.forEach((b) => {
+      data.balls.forEach((b: any) => {
         const ball = this.balls.find((x) => x.id === b.id)
         if (ball) Ball.updateFromSerialised(ball, b)
       })
@@ -493,7 +493,7 @@ export class Table {
       .reduce((acc, val) => acc.concat(val), [])
   }
 
-  updateFromShortSerialised(data) {
+  updateFromShortSerialised(data: number[]) {
     this.balls.forEach((b, i) => {
       b.pos.x = data[i * 2]
       b.pos.y = data[i * 2 + 1]
@@ -504,7 +504,7 @@ export class Table {
     })
   }
 
-  addToScene(scene) {
+  addToScene(scene: Scene) {
     this.scene = scene
     this.balls.forEach((b) => {
       b.ballmesh?.addToScene(scene)
@@ -524,7 +524,7 @@ export class Table {
     }
   }
 
-  showTraces(bool) {
+  showTraces(bool: boolean) {
     this.balls.forEach((b) => {
       if (b.ballmesh) {
         b.ballmesh.trace.line.visible = bool
@@ -533,11 +533,11 @@ export class Table {
     })
   }
 
-  freezeTraces(scene) {
+  freezeTraces(scene: Scene) {
     this.balls.forEach((b) => b.ballmesh?.freezeTrace(scene))
   }
 
-  showSpin(bool) {
+  showSpin(bool: boolean) {
     this.balls.forEach((b) => {
       if (b.ballmesh) {
         b.ballmesh.spinAxisArrow.visible = bool
@@ -553,7 +553,7 @@ export class Table {
     })
   }
 
-  overlapsAny(pos, excluding = this.cueball) {
+  overlapsAny(pos: Vector3Like, excluding = this.cueball) {
     return this.balls
       .filter((b) => b !== excluding)
       .some((b) => b.pos.distanceTo(pos) < 2 * R)

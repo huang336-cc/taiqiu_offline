@@ -94,7 +94,7 @@ botName === "TheFarJaw"
 : new ClawBreak(this.profile)
     this.botRules = RuleFactory.create(
       container.rules.rulename,
-      new BotContainer(container)
+      new BotContainer(container) as unknown as Container
     )
     if (
       container.rules.rulename === "threecushion" ||

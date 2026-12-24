@@ -160,7 +160,7 @@ export class View {
   private cachedWidth = 1
   private cachedHeight = 1
   private lastFov = 0
-  readonly element
+  readonly element: HTMLElement
   table: Table
   /**
    * v1.5.4（#70）：渲染画布。回放自由视角的手势（拖动/捏合/滚轮）直接绑在
@@ -282,7 +282,7 @@ export class View {
   private readonly frustum = new Frustum()
   private readonly projScreenMatrix = new Matrix4()
 
-  constructor(element, table, assets) {
+  constructor(element: HTMLElement, table: Table, assets: Assets) {
     this.element = element
     this.table = table
     this.assets = assets
@@ -386,7 +386,7 @@ export class View {
     }
   }
 
-  update(elapsed, aim: AimEvent) {
+  update(elapsed: number, aim: AimEvent) {
     this.camera.update(elapsed, aim)
     // 相机是否仍在插值移动 —— 容器据此决定空闲时能否停渲染（见 isAnimating）。
     const cam = this.camera.camera
@@ -667,7 +667,7 @@ export class View {
     this.renderCamera(this.camera)
   }
 
-  renderCamera(cam) {
+  renderCamera(cam: Camera) {
     const sizeChanged = this.updateSize()
     const width = this.windowWidth
     const height = this.windowHeight
@@ -743,7 +743,7 @@ export class View {
    */
   private readonly _foLeft = new Vector3()
   private readonly _foRight = new Vector3()
-  private computeFilmOffset(cam): number {
+  private computeFilmOffset(cam: { camera: any }): number {
     const camera = cam.camera
     const aspect = camera.aspect
     if (!(aspect > 1)) return 0 // 竖屏不偏移：画面窄，右移会把台面裁出屏幕

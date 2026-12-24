@@ -64,7 +64,7 @@ export class Cushion {
 
   private static bounceCornerNoPockets(
     ball: Ball,
-    cushionModel
+    cushionModel: (v: Vector3,w: Vector3) => { v: Vector3; w: Vector3 }
   ): { incidentSpeed: number; cushion: string } | undefined {
     const overX = Math.abs(ball.futurePos.x) - TableGeometry.tableX
     const overY = Math.abs(ball.futurePos.y) - TableGeometry.tableY
@@ -85,7 +85,7 @@ export class Cushion {
     }
   }
 
-  static willBounceShort(futurePosition, hasPockets) {
+  static willBounceShort(futurePosition: Vector3, hasPockets: boolean) {
     if (!hasPockets) {
       return Cushion.willBounceShortSegment(
         TableGeometry.Y,
@@ -100,7 +100,7 @@ export class Cushion {
     )
   }
 
-  static willBounceLong(futurePosition, hasPockets) {
+  static willBounceLong(futurePosition: Vector3, hasPockets: boolean) {
     if (!hasPockets) {
       return Cushion.willBounceLongSegment(
         -TableGeometry.X,
@@ -163,7 +163,7 @@ export class Cushion {
     return Cushion.bounceIn(rotation, ball, cushionModel)
   }
 
-  private static bounceIn(rotation, ball, cushionModel) {
+  private static bounceIn(rotation: number, ball: Ball, cushionModel: { (v: Vector3,w: Vector3): { v: Vector3; w: Vector3 }; (v: Vector3,w: Vector3): { v: Vector3; w: Vector3 }; (v: Vector3,w: Vector3): { v: Vector3; w: Vector3 }; (arg0: any,arg1: any): any }) {
     ball.ballmesh?.trace.forceTrace(ball.futurePos)
 
     const intent = ball.isCue ? ball.followIntent : 0

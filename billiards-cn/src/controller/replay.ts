@@ -32,6 +32,7 @@ import { saveTextFile } from "../utils/download"
 import { Session } from "../network/client/session"
 import { isSceneEnvironmentReady } from "../view/sceneenvironment"
 import { Settings } from "../utils/settings"
+import { Container } from "../container/container"
 
 const CUE_THICK = 1.4
 
@@ -405,7 +406,7 @@ export class Replay extends ControllerBase {
     cam.zoomFreeBy(e.deltaY > 0 ? 1.08 : 1 / 1.08)
   }
 
-  constructor(container, init, shots, _retry = false, delay = 1500, diagram?) {
+  constructor(container: Container, init: number[], shots: any[], _retry = false, delay = 1500, diagram?: any) {
     super(container)
     this.init = init
     this.diagram = diagram
@@ -468,7 +469,7 @@ export class Replay extends ControllerBase {
       }, this.traceLayer)
 
       // 4) 查表驱动旁路：每帧推进光标并查表渲染，跳过物理。
-      container.replayFrameDriver = (dtSec) => this.player?.tick(dtSec)
+      container.replayFrameDriver = (dtSec: number) => this.player?.tick(dtSec)
     }
 
     // 5) 还原录制时的场景/球杆/球桌外观（需求5）
@@ -502,7 +503,7 @@ export class Replay extends ControllerBase {
     const shareButton = this.container.menu.share
     if (shareButton) {
       shareButton.onclick = () => {
-        shorten(globalThis.location.href, (url) => {
+        shorten(globalThis.location.href, (url: any) => {
           const response = share(url)
           this.container.eventQueue.push(new ChatEvent(null, response))
         })

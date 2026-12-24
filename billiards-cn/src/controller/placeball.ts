@@ -7,6 +7,7 @@ import { Vector3, Raycaster, Plane, Vector2 } from "three"
 import { CueMesh } from "../view/cuemesh"
 import { CameraTop } from "../view/cameratop"
 import { t } from "../utils/i18n"
+import { Container } from "../container/container"
 
 /**
  * Place cue ball using input events.
@@ -23,7 +24,7 @@ export class PlaceBall extends ControllerBase {
   private readonly tablePlane = new Plane(new Vector3(0, 0, 1), 0)
   private removeListeners: (() => void) | null = null
 
-  constructor(container, startPos?: Vector3) {
+  constructor(container: Container, startPos?: Vector3) {
     super(container)
     this.startPos = startPos
     this.container.table.cue.moveTo(this.container.table.cueball.pos)
@@ -177,7 +178,7 @@ export class PlaceBall extends ControllerBase {
     }
   }
 
-  moveTo(dx, dy) {
+  moveTo(dx: number, dy: number) {
     const delta = new Vector3(dx, dy)
     const ballPos = this.container.table.cueball.pos.add(delta)
     ballPos.copy(this.container.rules.placeBall(ballPos))

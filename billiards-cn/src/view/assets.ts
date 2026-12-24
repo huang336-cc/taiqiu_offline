@@ -10,6 +10,7 @@ import {
   BufferGeometry,
   Group,
   BackSide,
+  Object3D,
 } from "three"
 import { RuleFactory } from "../controller/rules/rulefactory"
 import { importGltf } from "../utils/gltf"
@@ -85,7 +86,7 @@ export class Assets {
     }
   }
 
-  ready
+  ready: () => void = () => {}
   rules: Rules
   background!: Mesh
   table!: Mesh
@@ -122,12 +123,12 @@ export class Assets {
 
   sound!: Sound
 
-  constructor(ruletype) {
-    this.rules = RuleFactory.create(ruletype, null)
+  constructor(ruletype: string = "") {
+    this.rules = RuleFactory.create(ruletype, null as any)
     this.rules.tableGeometry()
   }
 
-  loadFromWeb(ready) {
+  loadFromWeb(ready: () => void) {
     this.ready = ready
     this.sound = new Sound(true)
     // Request D-v2：用代码自建带 6 面分组的 BoxGeometry 房间作环境（原
@@ -270,7 +271,7 @@ export class Assets {
   // 默认台同样需要修 UV（详见 `customizeTableScene` 的说明），门禁本身即是
   // 那个 bug。修正对所有台尺寸解锁后，这个函数再无调用点。
 
-  private customizeTableScene(scene): void {
+  private customizeTableScene(scene: Object3D): void {
     const cfg = Assets.tableCustomizationFor(
       undefined,
       Settings.get().tableSkin
@@ -316,7 +317,7 @@ export class Assets {
       (texture) => {
         texture.wrapS = texture.wrapT = RepeatWrapping
         texture.repeat.set(cfg.textureRepeatU, cfg.textureRepeatV)
-        scene.traverse((child) => {
+        scene.traverse((child: any) => {
           if (!child.isMesh) return
           const materials = Array.isArray(child.material)
             ? child.material
@@ -343,7 +344,7 @@ export class Assets {
    * skinId 由调用方显式传入（不读 Settings 缓存），否则实时切换会失效。
    * tableSkinId 同理传入（item 5 台球桌皮肤实时切换）。
    */
-  recolorTable(scene, skinId?: string, tableSkinId?: string): void {
+  recolorTable(scene: Object3D, skinId?: string, tableSkinId?: string): void {
     if (this.realTable) {
       // v1.8.0 写实中8桌：整桌共用一张 albedo，按颜色分区换肤
       applyRealTableSkin(scene, tableSkinId ?? Settings.get().tableSkin)
@@ -432,8 +433,8 @@ export class Assets {
   }
 
   /** 桌台上色的唯一实现，首次加载与实时换肤共用，避免两份逻辑走偏 */
-  private paintTable(scene, cfg, fixUVs: boolean): void {
-    scene.traverse((child) => {
+  private paintTable(scene: Object3D, cfg: ReturnType<typeof Assets.tableCustomizationFor>, fixUVs: boolean): void {
+    scene.traverse((child: any) => {
       if (!child.isMesh) return
       const materials = Array.isArray(child.material)
         ? child.material
@@ -685,7 +686,7 @@ export class Assets {
   private replaceMaterial(child: any, oldM: unknown, newM: unknown): void {
     if (Array.isArray(child.material)) {
       if (child.material.includes(oldM)) {
-        child.material = child.material.map((m) => (m === oldM ? newM : m))
+        child.material = child.material.map((m: any) => (m === oldM ? newM : m))
       }
     } else if (child.material === oldM) {
       child.material = newM
@@ -699,7 +700,7 @@ export class Assets {
    * 且 `generatePlanarUVs` 用 `max(rangeX, rangeV)` 归一会保住长宽比 ——
    * 2.54×1.27 的台面得到 `u∈[0,1] v∈[0,0.52]`，贴图不会被拉扁。
    */
-  private fixClothUVs(mesh): void {
+  private fixClothUVs(mesh: Mesh): void {
     const geometry = mesh.geometry as BufferGeometry
     if (!geometry) return
     if (geometry.attributes.uv && !this.uvsAreCollapsed(geometry)) return
@@ -729,7 +730,7 @@ export class Assets {
    *
    * 同样按全局尺寸归一，保证各面木纹尺度一致、接缝不明显。
    */
-  private fixFrameUVs(mesh): void {
+  private fixFrameUVs(mesh: Mesh): void {
     const geometry = mesh.geometry as BufferGeometry
     if (!geometry) return
     if (geometry.attributes.uv && !this.uvsAreCollapsed(geometry)) return
@@ -812,7 +813,7 @@ export class Assets {
    * bbox 归一会让长边与短边的纹理密度差一倍；米制周期才能保证 6 段
    * 颗粒尺度一致。局部坐标乘世界缩放（GLTF 祖先链 0.0655）换算成米。
    */
-  private fixCushionUVs(mesh): void {
+  private fixCushionUVs(mesh: Mesh): void {
     const geometry = mesh.geometry as BufferGeometry
     if (!geometry) return
     if (geometry.attributes.uv && !this.uvsAreCollapsed(geometry)) return

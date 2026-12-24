@@ -32,7 +32,7 @@ export class Menu {
 
   disabled = true
 
-  constructor(container) {
+  constructor(container: Container) {
     this.container = container
 
     this.share = this.getElement("share")
@@ -316,7 +316,7 @@ export class Menu {
     this.farZoomPop?.setAttribute("hidden", "")
   }
 
-  getElement(id): HTMLButtonElement {
+  getElement(id: string): HTMLButtonElement {
     return getButton(id)!
   }
 

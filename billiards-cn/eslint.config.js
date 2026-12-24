@@ -5,9 +5,9 @@
  * 现在分四层检查：
  *   1) src/**\/*.ts          —— 类型由 `tsc --noEmit` 把关，ESLint 查可疑写法；
  *   2) Node 侧脚本/测试/工具  —— 按 @eslint/js recommended 基线；
- *   3) dist 手工 JS          —— 菜单/设置/OTA UI 等游离在 webpack/tsc 之外的脚本，
- *                               注意：这里是「已转正的 ESLint 检查」，构建生成的
- *                               dist/index.js 与 three_*.js 不在此列；
+ *   3) src/legacy/*.js       —— 原 dist 手写页面脚本（v2.6.2 全部迁入 webpack 多入口），
+ *                               源码保留在此按 ES5 宽松规则检查；dist/**\/*.js 均为构建产物，
+ *                               不再参与 lint；
  *   4) dist 顶层 HTML 内联脚本 —— 通过 eslint-plugin-html 提取脚本检查。
  */
 const js = require("@eslint/js")
@@ -25,10 +25,7 @@ module.exports = [
   {
     ignores: [
       "node_modules/**",
-      "dist/index.js",
-      "dist/three*.js",
-      "dist/cue-texture-factory.js",
-      "dist/skin-factory.js",
+      "dist/**/*.js",
       "dist/models/**",
       "dist/previews/**",
       "dist/sfx/**",
@@ -119,10 +116,10 @@ module.exports = [
     },
   },
 
-  // ---------- 3. dist 手工 JS（菜单/设置/OTA UI 等） ----------
-  ...scope("dist/**/*.js", js.configs.recommended),
+  // ---------- 3. src/legacy 历史页面脚本（已全部纳入 webpack 多入口） ----------
+  ...scope("src/legacy/*.js", js.configs.recommended),
   {
-    files: ["dist/**/*.js"],
+    files: ["src/legacy/*.js"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "script",

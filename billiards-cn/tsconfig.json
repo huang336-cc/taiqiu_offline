@@ -9,7 +9,7 @@
     "incremental": false,
     "outDir": "./dist",
     "module": "preserve",
-    "noImplicitAny": false,
+    "noImplicitAny": true,
     "strictNullChecks": true,
     "noUnusedLocals": true,
     "noEmitOnError": true,

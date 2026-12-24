@@ -15,10 +15,10 @@ import { maxPower } from "../../model/physics/constants"
 export class AimInputs {
   readonly ballContainerWrapperElement
   readonly ballContainerElement
-  readonly cueBallElement
-  readonly cueTipElement
-  readonly powerSliderContainerElement
-  readonly cuePowerElement
+  readonly cueBallElement: HTMLElement
+  readonly cueTipElement: HTMLElement
+  readonly powerSliderContainerElement: HTMLElement
+  readonly cuePowerElement: HTMLInputElement
   readonly cuePowerPercentElement: HTMLElement | null
   readonly resetSpinElement
   readonly cueTiltElement: AngleInput
@@ -42,23 +42,23 @@ export class AimInputs {
   /** 横向瞄准角度滑动条（悬浮 2D UI） */
   aimSlider: AimSlider | undefined
 
-  ballWidth
-  ballHeight
-  tipRadius
+  ballWidth = 0
+  ballHeight = 0
+  tipRadius = 0
   private static readonly TIP_SCALE = 1.3
   private controlsDisabled = true
   private readonly timeoutButton: TimeoutButton | undefined
   /** 电脑对战「回合时间限制」（秒）；0 = 无限制，不显示倒计时 */
   private turnTimerSeconds = 0
 
-  constructor(container) {
+  constructor(container: Container) {
     this.container = container
     this.ballContainerWrapperElement = id("ballContainerWrapper")
     this.ballContainerElement = id("ballContainer")
-    this.cueBallElement = id("cueBall")
-    this.cueTipElement = id("cueTip")
-    this.powerSliderContainerElement = id("powerSliderContainer")
-    this.cuePowerElement = id("cuePower")
+    this.cueBallElement = id("cueBall") as HTMLElement
+    this.cueTipElement = id("cueTip") as HTMLElement
+    this.powerSliderContainerElement = id("powerSliderContainer") as HTMLElement
+    this.cuePowerElement = id("cuePower") as HTMLInputElement
     this.cuePowerPercentElement = id("powerPercent")
     this.resetSpinElement = id("resetSpin") as HTMLButtonElement
     this.cueTiltElement = id("cueTilt") as AngleInput
@@ -181,12 +181,12 @@ export class AimInputs {
     window.addEventListener("orientationchange", this.repositionIfOpen)
   }
 
-  setButtonText(text) {
+  setButtonText(text: string|null) {
     const label = this.cueHitElement?.querySelector(".seg-label")
     if (label) {
       label.textContent = text
     } else if (this.cueHitElement) {
-      this.cueHitElement.innerText = text
+      this.cueHitElement.innerText = text ?? ""
     }
   }
 
@@ -782,9 +782,9 @@ export class AimInputs {
   }
 
   readDimensions() {
-    this.ballWidth = this.cueBallElement?.offsetWidth
-    this.ballHeight = this.cueBallElement?.offsetHeight
-    this.tipRadius = this.cueTipElement?.offsetWidth / 2
+    this.ballWidth = this.cueBallElement?.offsetWidth ?? 0
+    this.ballHeight = this.cueBallElement?.offsetHeight ?? 0
+    this.tipRadius = (this.cueTipElement?.offsetWidth ?? 0) / 2
   }
 
   /**
@@ -795,7 +795,7 @@ export class AimInputs {
    * 这样无论指针压在高光伪元素、杆头还是白球本体上，算出来的都是同一个
    * 以白球中心为原点的归一化坐标。
    */
-  adjustSpin(e) {
+  adjustSpin(e: PointerEvent) {
     if (this.controlsDisabled) {
       return
     }
@@ -820,7 +820,7 @@ export class AimInputs {
     this.container.lastEventTime = performance.now()
   }
 
-  resetSpin = (_) => {
+  resetSpin = (_: any) => {
     if (this.controlsDisabled) {
       return
     }
@@ -979,7 +979,7 @@ export class AimInputs {
         ratioOverride ?? Number(this.cuePowerElement.value)
       const percent = ratio * 100
       // v1.1.29：--p 设在容器上，轨道填充与 8 球滑块共用同一进度
-      this.powerSliderContainerElement.style.setProperty("--p", percent + "%")
+      this.powerSliderContainerElement?.style.setProperty("--p", percent + "%")
       // v1.4.0：整数百分比没有变化就不写 innerText —— 文字内容一变，
       // flex 兄弟的宽度重排会拖累同帧的 move 处理（120Hz 触摸采样下
       // 每次 move 都重排一次，是「拖动手感发涩」的最后一处来源）。
@@ -1002,7 +1002,7 @@ export class AimInputs {
     this.updatePowerProgress()
   }
 
-  tiltChanged = (_) => {
+  tiltChanged = (_: any) => {
     if (this.controlsDisabled || !this.cueTiltElement) {
       return
     }
@@ -1010,7 +1010,7 @@ export class AimInputs {
     this.container.lastEventTime = performance.now()
   }
 
-  updatePowerSlider(power) {
+  updatePowerSlider(power: number) {
     if (!this.cuePowerElement) return
     // v1.3.93：拖动中切断回环。
     //
@@ -1028,17 +1028,17 @@ export class AimInputs {
     if (this.powerSliderDragging && this.lastAppliedRatio !== null) {
       if (Math.abs(power - this.lastAppliedRatio) < 1e-4) return
     }
-    this.cuePowerElement.value = power
+    this.cuePowerElement.value = String(power)
     this.updatePowerProgress()
   }
 
-  updateTiltSlider(elevation) {
+  updateTiltSlider(elevation: number) {
     if (this.cueTiltElement) {
       this.cueTiltElement.elevation = elevation
     }
   }
 
-  hit = (_) => {
+  hit = (_: any) => {
     if (this.controlsDisabled) {
       return
     }
@@ -1056,7 +1056,7 @@ export class AimInputs {
     // v1.2.11 #F8：不再先清 0 再回弹，维持用户设定百分比
   }
 
-  mousewheel = (e) => {
+  mousewheel = (e: { ctrlKey: any; preventDefault: () => void; deltaY: number }) => {
     if (e.ctrlKey) {
       e.preventDefault()
       return

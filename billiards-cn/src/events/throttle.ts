@@ -7,9 +7,9 @@ import { GameEvent } from "./gameevent"
 export class Throttle {
   period: number
   sentTime: number = 0
-  apply = (_) => {}
+  apply: (event: GameEvent) => void = () => {}
 
-  constructor(period, apply) {
+  constructor(period: number, apply: (event: GameEvent) => void) {
     this.period = period
     this.apply = apply
   }

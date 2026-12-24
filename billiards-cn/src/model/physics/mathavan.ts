@@ -37,7 +37,7 @@ export class Mathavan {
   μw: number
   ee: number
 
-  constructor(M, R, ee, μs, μw) {
+  constructor(M: number, R: number, ee: number, μs: number, μw: number) {
     this.M = M
     this.R = R
     this.ee = ee
@@ -148,7 +148,7 @@ export class Mathavan {
     this.solve(v0 * cos(α), v0 * sin(α), -ω0T * sin(α), ω0T * cos(α), ω0S)
   }
 
-  public solve(vx, vy, ωx, ωy, ωz): void {
+  public solve(vx: number, vy: number, ωx: number, ωy: number, ωz: number): void {
     this.vx = vx
     this.vy = vy
     this.ωx = ωx

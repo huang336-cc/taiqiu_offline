@@ -7,12 +7,12 @@ export class Knuckle {
   pos: Vector3
   radius: number
 
-  constructor(pos, radius) {
+  constructor(pos: Vector3, radius: number) {
     this.pos = pos
     this.radius = radius
   }
 
-  private static willBounce(knuckle, futurePosition) {
+  private static willBounce(knuckle: { pos: any; radius: number }, futurePosition: Vector3) {
     return futurePosition.distanceTo(knuckle.pos) < R + knuckle.radius
   }
 
@@ -26,7 +26,7 @@ export class Knuckle {
 
   static findBouncing(ball: Ball, t: number) {
     const futurePosition = ball.futurePosition(t)
-    return PocketGeometry.knuckles.find((k) =>
+    return PocketGeometry.knuckles.find((k: any) =>
       Knuckle.willBounce(k, futurePosition)
     )
   }

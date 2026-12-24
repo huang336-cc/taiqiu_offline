@@ -1,4 +1,4 @@
-import { Vector3 } from "three"
+import { Vector3, Vector3Like } from "three"
 import { zero, vec, passesThroughZero } from "../utils/three-utils"
 import {
   forceRoll,
@@ -117,7 +117,7 @@ export class Ball {
    * 按死，这条人为截断反而会让强下旋落地少减了它该减的速度，故一并去掉。
    */
 
-  constructor(pos, color?, label?: number, appearance?: BallAppearance) {
+  constructor(pos: Vector3, color?: string|number|undefined, label?: number, appearance?: BallAppearance) {
     this.pos = pos.clone()
     this.label = label
     this.appearance = appearance
@@ -132,7 +132,7 @@ export class Ball {
 
   readonly velBefore: Vector3 = new Vector3()
 
-  update(t) {
+  update(t: number) {
     if (this.state == State.Falling) {
       this.updatePosition(t)
       this.pocket?.updateFall(this, t)
@@ -154,7 +154,7 @@ export class Ball {
     }
   }
 
-  updateMesh(t) {
+  updateMesh(t: number) {
     this.ballmesh?.updateAll(this, t)
   }
 
@@ -327,7 +327,7 @@ export class Ball {
     return this.state === State.Falling
   }
 
-  futurePosition(t) {
+  futurePosition(t: number) {
     this.futurePos.copy(this.pos).addScaledVector(this.vel, t)
     return this.futurePos
   }
@@ -352,11 +352,11 @@ export class Ball {
     }
   }
 
-  static fromSerialised(data) {
+  static fromSerialised(data: { pos: Vector3 }) {
     return Ball.updateFromSerialised(new Ball(vec(data.pos)), data)
   }
 
-  static updateFromSerialised(b, data) {
+  static updateFromSerialised(b: Ball, data: { pos: Vector3; vel?: Vector3Like; rvel?: Vector3Like }) {
     b.pos.copy(data.pos)
     b.vel.copy(data?.vel ?? zero)
     b.rvel.copy(data?.rvel ?? zero)

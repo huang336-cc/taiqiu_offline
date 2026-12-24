@@ -1,3 +1,18 @@
+# v2.6.2 发布说明
+
+发布时间：2026-12-24 17:04:49
+
+完成「未修复问题清单（v2）」最后两项遗留（第 13、14 条）。
+
+**TypeScript 全量严格**
+全仓开启 `noImplicitAny`，清零 350 处隐式 `any`（317 处参数 + 属性/断言等）；补全事件、物理、渲染、AI 决策与 DOM 接口的真实类型。`tsconfig.json` 现为全严格基线，`noEmitOnError` + `strictPropertyInitialization` + `noImplicitAny` 同时生效，`tsc --noEmit` 零错误纳入 CI 阻断。
+
+**页面脚本全部纳入构建**
+`menu-cn.js`、`help-cn.js`、`back-confirm-cn.js`、`ota-ui.js`、`changelog-app.js`、`cue-preview-3d.js`、`skin-preview-3d.js`、`js/home-v2.js`、`js/landscape-tip.js` 共 9 份手写脚本迁入 `src/legacy/` 并由 webpack 多入口产出；`3.2.5MB → 1.4MB`（9 份合计 324,792 → 134,616 字节，压缩 58.6%）。`dist` 下 21 份 JS 现在 100% 来自 webpack（17）/ webpackTools（2）/ 生成脚本（2），`build-scripts-manifest.json` 的 legacy 清零并由 `check-build-scripts.js` 强制校验。
+
+**CI 门禁收敛**
+移除不阻塞的 `strict-preview` 任务（存量已清零，严格检查并入主门禁），工作流只保留一条全量阻断流水线。
+
 # v2.6.1 发布说明
 
 发布时间：2026-12-24 15:51:23

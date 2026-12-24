@@ -9,12 +9,16 @@ import { Session } from "../network/client/session"
 import { BeginEvent } from "../events/beginevent"
 import { HitEvent } from "../events/hitevent"
 import { isFirstShot } from "../utils/utils"
+import { Container } from "../container/container"
+import { StationaryEvent } from "../events/stationaryevent"
+import { StartAimEvent } from "../events/startaimevent"
+import { WatchEvent } from "../events/watchevent"
 
 export class WatchShot extends ControllerBase {
   override get name(): string {
     return "WatchShot"
   }
-  constructor(container, _hitEvent?: HitEvent) {
+  constructor(container: Container, _hitEvent?: HitEvent) {
     super(container)
     this.container.table.outcome = []
     this.container.table.hit()
@@ -24,7 +28,7 @@ export class WatchShot extends ControllerBase {
     this.container.table.cue.aimInputs.setDisabled(true)
   }
 
-  override handleStationary(_) {
+  override handleStationary(_: StationaryEvent) {
     if (Session.isBotMode()) {
       this.container.sendEvent(new BeginEvent())
     }
@@ -36,7 +40,7 @@ export class WatchShot extends ControllerBase {
     return this
   }
 
-  override handleStartAim(_) {
+  override handleStartAim(_: StartAimEvent) {
     this.container.rules.startTurn()
     return new Aim(this.container)
   }
@@ -147,7 +151,7 @@ export class WatchShot extends ControllerBase {
     return new Aim(this.container)
   }
 
-  override handleWatch(event) {
+  override handleWatch(event: WatchEvent) {
     if ("rerack" in event.json) {
       console.log("Respot")
       RerackEvent.applyBallinfoToTable(this.container.table, event.json)

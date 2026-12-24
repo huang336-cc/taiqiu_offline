@@ -162,7 +162,7 @@ export class CueMesh {
     transparent: false,
   })
 
-  static indicateValid(valid) {
+  static indicateValid(valid: boolean) {
     CueMesh.placermaterial.color.setHex(valid ? 0xccffcc : 0xff0000)
   }
 
@@ -279,7 +279,7 @@ export class CueMesh {
     return mesh
   }
 
-  static createCue(tip, but, length): CueMeshes {
+  static createCue(tip: number, but: number, length: number): CueMeshes {
     /**
      * v1.7.0：接入外部资源包的球杆模型（pool_cue.glb）。
      *
@@ -402,7 +402,7 @@ export class CueMesh {
     return { mesh, tiltMesh: tiltGroup, cueBody }
   }
 
-  static cueGeometry(tipRadius, buttRadius, length, segments = 28) {
+  static cueGeometry(tipRadius: number, buttRadius: number, length: number, segments = 28) {
     const group = new Group()
 
     // Material Definitions - 根据皮肤选择颜色

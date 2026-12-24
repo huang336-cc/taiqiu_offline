@@ -96,7 +96,7 @@ export function predictCueStop(
       aimPoint,
       spin
     )
-    table.cue!.aim = (hit.tablejson as { aim: never }).aim
+    table.cue!.aim = hit.tablejson.aim
     table.cue!.hit(cueball)
     let guard = 0
     while (!table.allStationary() && guard++ < MAX_ADVANCE_STEPS) {
@@ -161,7 +161,7 @@ export function simulateShotResult(
       aimPoint,
       spin
     )
-    table.cue!.aim = (hit.tablejson as { aim: never }).aim
+    table.cue!.aim = hit.tablejson.aim
     table.cue!.hit(cueball)
     let guard = 0
     while (!table.allStationary() && guard++ < MAX_ADVANCE_STEPS) {

@@ -41,6 +41,16 @@ module.exports = {
     "js/i18n": "./src/legacy/i18n.js",
     "js/settings-shared": "./src/legacy/settings-shared.js",
     "js/a11y": "./src/legacy/a11y.js",
+    // v2.6.2：历史手写页面脚本全部纳入 webpack 多入口，不再游离于构建体系之外
+    "menu-cn": "./src/legacy/menu-cn.js",
+    "help-cn": "./src/legacy/help-cn.js",
+    "back-confirm-cn": "./src/legacy/back-confirm-cn.js",
+    "ota-ui": "./src/legacy/ota-ui.js",
+    "changelog-app": "./src/legacy/changelog-app.js",
+    "cue-preview-3d": "./src/legacy/cue-preview-3d.js",
+    "skin-preview-3d": "./src/legacy/skin-preview-3d.js",
+    "js/home-v2": "./src/legacy/home-v2.js",
+    "js/landscape-tip": "./src/legacy/landscape-tip.js",
   },
   module: {
     rules: [

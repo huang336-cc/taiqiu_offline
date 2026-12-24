@@ -5,13 +5,14 @@ import { StartAimEvent } from "../events/startaimevent"
 import { WatchShot } from "./watchshot"
 import { Aim } from "./aim"
 import { ControllerBase } from "./controllerbase"
+import { Container } from "../container/container"
 
 export class WatchAim extends ControllerBase {
   override get name() {
     return "WatchAim"
   }
 
-  constructor(container) {
+  constructor(container: Container) {
     super(container)
     this.container.table.cueball = this.container.rules.otherPlayersCueBall()
     // v1.3.58：上一杆击球后球杆已被收起，轮到对手瞄准时把杆重新亮出来

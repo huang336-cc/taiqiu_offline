@@ -1,5 +1,6 @@
-import { AudioListener, AudioLoader, Vector3 } from "three"
+import { AudioListener, AudioLoader, PerspectiveCamera, Vector3 } from "three"
 import { Settings } from "../utils/settings"
+import type { Outcome } from "../model/outcome"
 
 /**
  * 音效系统（v1.3.56）。
@@ -216,7 +217,7 @@ export class Sound {
 
   loadAssets: boolean
 
-  constructor(loadAssets) {
+  constructor(loadAssets: boolean) {
     this.loadAssets = loadAssets
     if (!loadAssets) {
       return
@@ -364,7 +365,7 @@ export class Sound {
     this.compressor.release.value = 0.15
   }
 
-  addCameraToListener(camera) {
+  addCameraToListener(camera: { add: (arg0: AudioListener) => void }) {
     camera.add(this.listener)
   }
 
@@ -372,7 +373,7 @@ export class Sound {
    * 把监听者位置/朝向同步到相机（3D 空间音频随视角变化）。
    * 在容器每帧 update 调用；未提供相机时监听者留在原点朝上。
    */
-  updateListener(camera) {
+  updateListener(camera: PerspectiveCamera) {
     if (!this.listener3d || !camera) return
     try {
       const v = new Vector3()
@@ -559,7 +560,7 @@ export class Sound {
     }
   }
 
-  outcomeToSound(outcome) {
+  outcomeToSound(outcome: Outcome) {
     const pos = outcome.ballA?.pos
     const x = pos ? pos.x : 0
     const y = pos ? pos.y : 0
@@ -597,7 +598,8 @@ export class Sound {
     if (cat) this.emit(cat, speed, x, y)
   }
 
-  processOutcomes(outcomes) {
+  processOutcomes(outcomes: Outcome[] | null) {
+    if (!outcomes) return
     if (outcomes !== this.lastOutcomesRef || this.lastOutcomeIndex > outcomes.length) {
       this.lastOutcomeIndex = 0
       this.lastOutcomesRef = outcomes

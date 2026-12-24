@@ -34,12 +34,12 @@ import { TurnTimer } from "../utils/turntimer"
  */
 export class BrowserContainer {
   container!: Container
-  canvas3d
+  canvas3d!: HTMLCanvasElement
   tableId
   clientId
-  wss
-  lobbyUrl
-  ruletype
+  wss: null = null
+  lobbyUrl: null = null
+  ruletype!: string
   playername: string
   replay: string | null
   messageRelay: MessageRelay | null = null
@@ -77,7 +77,7 @@ export class BrowserContainer {
   localMesh: boolean = false
   turnTimer = new TurnTimer()
   readonly botDelay: number = 500
-  constructor(canvas3d, params) {
+  constructor(canvas3d: HTMLCanvasElement, params: URLSearchParams) {
     this.now = Date.now()
     // 离线单机版：固定本地玩家名，不再从链接读取身份信息
     this.playername = "玩家"
@@ -174,7 +174,7 @@ export class BrowserContainer {
     BrowserContainer.installLanPush()
   }
 
-  cushion(model) {
+  cushion(model: any) {
     switch (model) {
       case "bounceHan":
         return bounceHan
@@ -619,7 +619,7 @@ this.botName === "TheFarJaw"
       this.container.broadcast = (e) => {
         this.broadcast(e)
       }
-      this.container.table.cushionModel = this.cushionModel
+      this.container.table.cushionModel = this.cushionModel as typeof this.container.table.cushionModel
       this.setReplayLink()
       this.initGameLoop()
     } catch (e) {
@@ -627,7 +627,7 @@ this.botName === "TheFarJaw"
       console.error("[Billiards] onAssetsReady setup failed:", msg)
     }
 
-    globalThis.container = this.container
+    ;(globalThis as any).container = this.container
   }
 
   /**
@@ -696,7 +696,7 @@ this.botName === "TheFarJaw"
     globalThis.location.href = "menu.html"
   }
 
-  startReplay(replay) {
+  startReplay(replay: string) {
     let state
     try {
       state = this.parse(replay)
@@ -741,7 +741,7 @@ this.botName === "TheFarJaw"
     this.container.eventQueue.push(breakEvent)
   }
 
-  parse(s) {
+  parse(s: string) {
     try {
       return JSON.parse(s)
     } catch {

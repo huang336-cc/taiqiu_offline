@@ -5,39 +5,39 @@ export function isFirstShot(recorder: Recorder): boolean {
   return !recorder.entries.some((e) => e.event.type === EventType.AIM)
 }
 
-export function round(num) {
+export function round(num: number) {
   return Math.fround(num)
 }
 
-export function round2(num) {
+export function round2(num: number) {
   return Math.round((num + Number.EPSILON) * 100) / 100
 }
 
-export function atan2(y, x) {
+export function atan2(y: number, x: number) {
   return Math.fround(Math.atan2(y, x))
 }
 
-export function pow(x, y) {
+export function pow(x: number, y: number) {
   return Math.fround(Math.pow(x, y))
 }
 
-export function sin(theta) {
+export function sin(theta: number) {
   return Math.fround(Math.sin(theta))
 }
 
-export function cos(theta) {
+export function cos(theta: number) {
   return Math.fround(Math.cos(theta))
 }
 
-export function sqrt(theta) {
+export function sqrt(theta: number) {
   return Math.fround(Math.sqrt(theta))
 }
 
-export function exp(theta) {
+export function exp(theta: number) {
   return Math.fround(Math.exp(theta))
 }
 
-export function hypot(x, y) {
+export function hypot(x: number, y: number) {
   return Math.fround(Math.hypot(x, y))
 }
 

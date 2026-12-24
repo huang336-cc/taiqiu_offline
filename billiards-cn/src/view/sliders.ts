@@ -29,16 +29,16 @@ import {
 } from "../model/physics/constants"
 
 export class Sliders {
-  style
+  style: CSSStyleDeclaration | null
   notify
 
-  constructor(notify?) {
+  constructor(notify?: (() => void)|undefined) {
     this.notify = notify ?? (() => {})
-    this.style = id("constants")?.style ?? {}
+    this.style = id("constants")?.style ?? null
 
     const urlParams = new URLSearchParams(window.location.search)
 
-    const get = (key, fallback) => {
+    const get = (key: string, fallback: number) => {
       const val = Number.parseFloat(urlParams.get(key)!)
       return Number.isNaN(val) ? fallback : val
     }
@@ -71,15 +71,16 @@ export class Sliders {
   }
 
   toggleVisibility() {
+    if (!this.style) return
     this.style.visibility =
       this.style.visibility === "visible" ? "hidden" : "visible"
   }
 
-  getInputElement(id) {
+  getInputElement(id: string) {
     return getInput(id)
   }
 
-  initialiseSlider(id, initialValue, setter) {
+  initialiseSlider(id: string, initialValue: number, setter: (val: number) => void) {
     const slider = this.getInputElement(id)
     if (!slider) {
       return
@@ -87,7 +88,7 @@ export class Sliders {
     slider.step = "0.0001"
     slider.min = slider.step
     slider.max = `${Math.min(initialValue * 4, 2)}`
-    slider.value = initialValue
+    slider.value = String(initialValue)
     setter(initialValue)
     this.showValue(id, initialValue)
     slider.oninput = (e) => {
@@ -98,7 +99,7 @@ export class Sliders {
     }
   }
 
-  showValue(element, value) {
+  showValue(element: any, value: number) {
     const label = document.querySelector(`label[for=${element}]`)
     if (label) label.innerHTML = `${element}=${value}`
   }

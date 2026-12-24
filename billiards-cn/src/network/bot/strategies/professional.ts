@@ -2388,7 +2388,7 @@ export class Professional extends TheFarJaw {
         aimPoint,
         new Vector3(0, 0, 0)
       )
-      probe.cue!.aim = (hit.tablejson as { aim: never }).aim
+      probe.cue!.aim = hit.tablejson.aim
       probe.cue!.hit(probe.cueball)
       let guard = 0
       while (!probe.allStationary() && guard++ < 200000) {

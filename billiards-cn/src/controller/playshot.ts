@@ -2,6 +2,8 @@ import { Controller, Input } from "./controller"
 import { ControllerBase } from "./controllerbase"
 import { Session } from "../network/client/session"
 import { Outcome } from "../model/outcome"
+import { Container } from "../container/container"
+import { StationaryEvent } from "../events/stationaryevent"
 
 /**
  * PlayShot starts balls rolling using cue state, applies rules to outcome
@@ -11,7 +13,7 @@ export class PlayShot extends ControllerBase {
   override get name() {
     return "PlayShot"
   }
-  constructor(container) {
+  constructor(container: Container) {
     super(container)
     this.hit()
   }
@@ -22,7 +24,7 @@ export class PlayShot extends ControllerBase {
     // this.container.table.cue.aimInputs?.animateSliderHit()
   }
 
-  override handleStationary(_) {
+  override handleStationary(_: StationaryEvent) {
     const table = this.container.table
     const outcome = table.outcome
 

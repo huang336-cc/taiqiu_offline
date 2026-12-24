@@ -10,11 +10,11 @@ export interface RespotBody {
 }
 
 export class PlaceBallEvent extends GameEvent {
-  pos
+  pos: Vector3
   respot?: RespotBody
   useStartPos?: boolean
 
-  constructor(pos, respot?: RespotBody, useStartPos?: boolean) {
+  constructor(pos: Vector3, respot?: RespotBody, useStartPos?: boolean) {
     super()
     this.pos = pos
     this.respot = respot
@@ -22,7 +22,7 @@ export class PlaceBallEvent extends GameEvent {
     this.type = EventType.PLACEBALL
   }
 
-  static fromJson(json) {
+  static fromJson(json: any) {
     const respot = json.respot
       ? { id: json.respot.id, pos: vec(json.respot.pos) }
       : undefined

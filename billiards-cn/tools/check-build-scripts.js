@@ -3,8 +3,8 @@
  * v2.6.0：构建体系纳管门禁（第 14 条）。
  *
  * dist 下既有 webpack 多入口产物，也有历史遗留的手写 ES5 脚本与发布期生成数据。
- * 只要每份 JS 都在 build-scripts-manifest.json 里显式登记来源、通过语法检查、
- * 且页面中没有任何悬空引用，的手写脚本就不会再「游离于构建体系之外」。
+ * v2.6.2 起全部页面脚本已迁入 webpack 多入口（legacy 必须为空），每份 JS 仍在
+ * build-scripts-manifest.json 显式登记来源、通过语法检查，且页面无悬空引用。
  *
  * 检查项：
  *   1. dist/**\/*.js 全部在清单中登记来源（webpack / webpackTools / generated / legacy）；
@@ -32,6 +32,9 @@ function walk(dir) {
 }
 
 const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8"))
+if (Array.isArray(manifest.legacy) && manifest.legacy.length) {
+  fail(`仍有未迁入 webpack 的手写脚本（v2.6.2 起清零）：\n  - ${manifest.legacy.join("\n  - ")}`)
+}
 const declared = new Map()
 for (const [source, list] of Object.entries(manifest)) {
   if (typeof list === "string") continue

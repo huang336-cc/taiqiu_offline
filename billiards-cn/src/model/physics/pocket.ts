@@ -7,12 +7,12 @@ export class Pocket {
   pos: Vector3
   radius: number
 
-  constructor(pos, radius) {
+  constructor(pos: Vector3, radius: number) {
     this.pos = pos
     this.radius = radius
   }
 
-  private static willFall(pocket, futurePosition) {
+  private static willFall(pocket: { pos: any; radius: number }, futurePosition: Vector3) {
     // v1.3.94（跳球）：加高度门限，从袋口上方飞过的球不落袋
     if (futurePosition.z > R) {
       return false
@@ -20,14 +20,14 @@ export class Pocket {
     return futurePosition.distanceTo(pocket.pos) < pocket.radius
   }
 
-  public fall(ball, t) {
+  public fall(ball: Ball, t: number) {
     ball.vel.z = -g * t
     ball.state = State.Falling
     ball.pocket = this
     return ball.vel.length()
   }
 
-  public updateFall(ball: Ball, t) {
+  public updateFall(ball: Ball, t: number) {
     ball.vel.addScaledVector(up, -R * 10 * t * g)
     const z = ball.pos.z
     const xypos = ball.pos.clone().setZ(0)
@@ -59,11 +59,11 @@ export class Pocket {
     }
   }
 
-  private restingDepth(ball) {
+  private restingDepth(ball: Ball) {
     return -3 * R - (R * ball.id) / 4
   }
-  static findPocket(pocketCenters, ball: Ball, t: number) {
+  static findPocket(pocketCenters: any[], ball: Ball, t: number) {
     const futurePosition = ball.futurePosition(t)
-    return pocketCenters.find((p) => Pocket.willFall(p, futurePosition))
+    return pocketCenters.find((p: any) => Pocket.willFall(p, futurePosition))
   }
 }

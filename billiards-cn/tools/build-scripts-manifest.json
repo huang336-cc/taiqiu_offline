@@ -1,5 +1,5 @@
 {
-  "说明": "dist 下所有 JS 的来源登记。webpack 主入口/独立工具包由构建脚本产出；generated 由发布/履历脚本生成；legacy 为尚未迁入 webpack 的手写脚本，必须在此显式登记并通过 check-build-scripts.js 语法与引用门禁。",
+  "说明": "dist 下所有 JS 的来源登记。webpack 主入口/独立工具包由构建脚本产出；generated 由发布/履历脚本生成；legacy 仅保留未迁入 webpack 的历史脚本（v2.6.2 起为空，任何新增必须在此登记来源并通过 check-build-scripts.js）。",
   "webpack": [
     "index.js",
     "three_core.js",
@@ -8,17 +8,7 @@
     "three_global.js",
     "js/i18n.js",
     "js/settings-shared.js",
-    "js/a11y.js"
-  ],
-  "webpackTools": [
-    "cue-texture-factory.js",
-    "skin-factory.js"
-  ],
-  "generated": [
-    "changelog-data.js",
-    "changelog-full.js"
-  ],
-  "legacy": [
+    "js/a11y.js",
     "menu-cn.js",
     "help-cn.js",
     "back-confirm-cn.js",
@@ -28,5 +18,14 @@
     "skin-preview-3d.js",
     "js/home-v2.js",
     "js/landscape-tip.js"
-  ]
+  ],
+  "webpackTools": [
+    "cue-texture-factory.js",
+    "skin-factory.js"
+  ],
+  "generated": [
+    "changelog-data.js",
+    "changelog-full.js"
+  ],
+  "legacy": []
 }

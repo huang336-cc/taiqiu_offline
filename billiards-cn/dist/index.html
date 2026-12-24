@@ -197,36 +197,36 @@
       <div class="brand">
         <img class="logo" src="assets/icon-192.png" alt="奥特曼的台球" />
         <h1>奥特曼的台球</h1>
-        <div class="ver">v2.6.1 · 2026-12-24 15:52:04</div>
+        <div class="ver">v2.6.2 · 2026-12-24 17:05:21</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v2.6.1.apk" download
-           data-file="billiards-cn-v2.6.1.apk">
+        <a class="dl" href="billiards-cn-v2.6.2.apk" download
+           data-file="billiards-cn-v2.6.2.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v2.6.1.apk · 约 10.3 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v2.6.2.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v2.6.1.zip" download
-           data-file="release-v2.6.1.zip">
+        <a class="dl" href="release-v2.6.2.zip" download
+           data-file="release-v2.6.2.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v2.6.1.zip · 约 24.8 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v2.6.2.zip · 约 24.8 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v2.6.1.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v2.6.1.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v2.6.2.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v2.6.2.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
@@ -241,6 +241,16 @@
             <div class="qr-s">手机扫码即可试玩或下载；分享时直接发送这张二维码图片，避免聊天软件截断链接查询串。</div>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>v2.6.2 更新要点</h2>
+        <span class="ver-time">2026-12-24 17:04:49</span>
+        <ul class="log">
+          <li><b>TypeScript 全量严格</b>：noImplicitAny 全仓开启，350 处隐式 any 清零（补全事件/物理/视图/AI 决策类型标注），tsc --noEmit 零错误成为硬门禁。</li>
+          <li><b>页面脚本全部纳入构建</b>：菜单/帮助/返回确认/OTA/在线履历/3D 预览等 9 份手写脚本迁入 webpack 多入口，dist JS 100% 由构建产出，不再有游离源码。</li>
+          <li><b>CI 门禁收敛</b>：移除不阻塞的严格预览任务，前端单条流水线全量校验 tsc / ESLint / Jest / harness / build / 四项产物检查。</li>
+        </ul>
       </div>
 
       <div class="card">

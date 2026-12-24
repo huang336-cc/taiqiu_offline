@@ -8,7 +8,7 @@ export class Overlap {
   line = new Line3()
   balls: Ball[]
 
-  constructor(balls) {
+  constructor(balls: Ball[]) {
     this.balls = balls
   }
 

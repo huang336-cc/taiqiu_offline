@@ -11,7 +11,7 @@ export class TableGeometry {
     TableGeometry.scaleToRadius(R)
   }
 
-  static scaleToRadius(R) {
+  static scaleToRadius(R: number) {
     TableGeometry.tableX = R * 43
     TableGeometry.tableY = R * 21
     TableGeometry.X = TableGeometry.tableX + R

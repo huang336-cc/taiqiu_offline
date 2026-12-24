@@ -1,5 +1,6 @@
 import { Replay } from "./replay"
 import { GameEvent } from "../events/gameevent"
+import { Container } from "../container/container"
 
 /**
  * 练习模式单杆回放。
@@ -10,7 +11,7 @@ import { GameEvent } from "../events/gameevent"
  * 练习模式要求的俯视机位。
  */
 export class DrillReplay extends Replay {
-  constructor(container, preShotState: number[], shots: GameEvent[]) {
+  constructor(container: Container, preShotState: number[], shots: GameEvent[]) {
     super(container, preShotState, shots, false, 1500)
     container.view.camera.forceMode(container.view.camera.topView)
   }

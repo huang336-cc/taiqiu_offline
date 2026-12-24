@@ -9,11 +9,11 @@ export interface LineData {
 }
 
 export class ChatEvent extends GameEvent {
-  sender
-  message
+  sender: string | null
+  message: string
   line?: LineData
 
-  constructor(sender, message, line?: LineData) {
+  constructor(sender: string|null, message: string, line?: LineData) {
     super()
     this.sender = sender
     this.message = message
@@ -25,7 +25,7 @@ export class ChatEvent extends GameEvent {
     return controller.handleChat(this)
   }
 
-  static fromJson(json) {
+  static fromJson(json: any) {
     return new ChatEvent(json.sender, json.message, json.line)
   }
 }

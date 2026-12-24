@@ -4,7 +4,7 @@ import { Controller } from "../controller/controller"
 import { Table } from "../model/table"
 
 export class RerackEvent extends GameEvent {
-  ballinfo
+  ballinfo: any
 
   override applyToController(controller: Controller): Controller {
     RerackEvent.applyBallinfoToTable(controller.container.table, this.ballinfo)
@@ -16,16 +16,16 @@ export class RerackEvent extends GameEvent {
     this.type = EventType.RERACK
   }
 
-  static fromJson(json) {
+  static fromJson(json: any) {
     const event = new RerackEvent()
     event.ballinfo = json.ballinfo ?? json
     return event
   }
 
-  static applyBallinfoToTable(table: Table, ballinfo) {
+  static applyBallinfoToTable(table: Table, ballinfo: any) {
     table.updateFromSerialised(ballinfo)
     if (ballinfo?.balls) {
-      ballinfo.balls.forEach((bData) => {
+      ballinfo.balls.forEach((bData: any) => {
         const ball = table.balls[bData.id]
         if (ball) {
           ball.pos.copy(bData.pos)

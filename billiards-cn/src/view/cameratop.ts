@@ -32,7 +32,7 @@ export class CameraTop {
   private static lastZoom: number
   private static cachedDist: number
 
-  static viewPoint(aspectRatio, fov, target = new Vector3()) {
+  static viewPoint(aspectRatio: number, fov: number, target = new Vector3()) {
     if (
       fov !== CameraTop.lastFov ||
       CameraTop.zoomFactor !== CameraTop.lastZoom

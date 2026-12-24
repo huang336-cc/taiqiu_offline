@@ -1,4 +1,4 @@
-import { Controller } from "./controller"
+import { Controller, Input } from "./controller"
 import { ChatEvent } from "../events/chatevent"
 import { NotificationEvent } from "../events/notificationevent"
 import { ScoreEvent } from "../events/scoreevent"
@@ -6,13 +6,14 @@ import { ConcedeEvent } from "../events/concedeevent"
 import { Outcome } from "../model/outcome"
 import { Session } from "../network/client/session"
 import { Tutorial } from "../view/tutorial"
+import { Container } from "../container/container"
 
 const flipP1type = (t: number) => (t === 1 ? 2 : 1)
 
 export abstract class ControllerBase extends Controller {
   readonly scale = 0.001
 
-  constructor(container) {
+  constructor(container: Container) {
     super(container)
     container.table.proximityIndicator.hide()
   }
@@ -89,7 +90,7 @@ export abstract class ControllerBase extends Controller {
     this.container.table.cue.hideTargetLine()
   }
 
-  commonKeyHandler(input) {
+  commonKeyHandler(input: Input) {
     const cue = this.container.table.cue
     const delta = input.t * this.scale
     switch (input.key) {

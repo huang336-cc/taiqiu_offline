@@ -1,40 +1,6 @@
 {
-  "include": [
-    "src/**/*"
-  ],
-  "exclude": [
-    "**/*.spec.ts"
-  ],
+  "extends": "./tsconfig.json",
   "compilerOptions": {
-    "incremental": false,
-    "outDir": "./dist",
-    "module": "preserve",
-    "noImplicitAny": true,
-    "strictNullChecks": true,
-    "noUnusedLocals": true,
-    "noEmitOnError": true,
-    "alwaysStrict": true,
-    "noImplicitReturns": true,
-    "noImplicitThis": true,
-    "noUnusedParameters": true,
-    "strictBindCallApply": true,
-    "strictFunctionTypes": true,
-    "strictPropertyInitialization": true,
-    "noImplicitOverride": true,
-    "exactOptionalPropertyTypes": false,
-    "moduleResolution": "Bundler",
-    "target": "ES2018",
-    "types": [
-      "node"
-    ],
-    "lib": [
-      "ES2021",
-      "DOM"
-    ],
-    "sourceMap": true,
-    "resolveJsonModule": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
     "noEmit": true
   }
 }

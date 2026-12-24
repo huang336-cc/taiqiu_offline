@@ -32,7 +32,8 @@ jobs:
       - name: 安装依赖
         run: npm ci
 
-      - name: TypeScript 类型检查
+      # v2.6.2：noImplicitAny 已在 tsconfig.json 全量开启，类型错误零存量
+      - name: TypeScript 严格类型检查
         run: npx tsc --noEmit
 
       - name: ESLint
@@ -58,23 +59,3 @@ jobs:
 
       - name: dist 脚本来源登记与悬空引用检查
         run: node tools/check-build-scripts.js
-
-  strict-preview:
-    name: TypeScript 渐进严格预览（不阻塞）
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    defaults:
-      run:
-        working-directory: billiards-cn
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: billiards-cn/package-lock.json
-      - run: npm ci
-      - name: 统计 noImplicitAny 存量，用于跟踪收紧进度
-        run: |
-          npm run typecheck:strict 2>&1 | tee /tmp/strict.log || true
-          echo "noImplicitAny 存量: $(grep -c 'TS7006\|TS7005\|TS7031\|TS7034' /tmp/strict.log || true)"

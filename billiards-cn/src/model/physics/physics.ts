@@ -1,15 +1,15 @@
-import { Vector3 } from "three"
+import { Vector3, Vector3Like } from "three"
 import { sin, cos, hypot } from "../../utils/utils"
 import { norm, upCross, up } from "../../utils/three-utils"
 import { muS, muC, g, m, Mz, Mxy, R, I, e, ee, μs, μw } from "./constants"
 import { Mathavan } from "./mathavan"
 
-export function surfaceVelocity(v, w) {
+export function surfaceVelocity(v: any, w: any) {
   return surfaceVelocityFull(v, w).setZ(0)
 }
 
 const sv = new Vector3()
-export function surfaceVelocityFull(v, w) {
+export function surfaceVelocityFull(v: Vector3Like, w: Vector3) {
   return sv.copy(v).addScaledVector(upCross(w), R)
 }
 
@@ -24,7 +24,7 @@ const JUMP_VZ_EFFICIENCY = 0.48
 
 const delta = { v: new Vector3(), w: new Vector3() }
 
-export function sliding(v, w) {
+export function sliding(v: Vector3, w: Vector3) {
   const va = surfaceVelocity(v, w)
   delta.v.copy(norm(va).multiplyScalar(-muS * g))
   delta.w.copy(norm(upCross(va)).multiplyScalar(((5 / 2) * muS * g) / R))
@@ -58,7 +58,7 @@ export function rollingFull(w: Vector3, v: Vector3, t: number) {
   return delta
 }
 
-export function forceRoll(v, w) {
+export function forceRoll(v: Vector3, w: Vector3) {
   const wz = w.z
   w.copy(upCross(v).multiplyScalar(1 / R))
   w.setZ(wz)
@@ -67,7 +67,7 @@ export function forceRoll(v, w) {
 const vr_v = new Vector3()
 const wr_v = new Vector3()
 
-export function rotateApplyUnrotate(theta, v, w, model) {
+export function rotateApplyUnrotate(theta: number, v: Vector3Like, w: Vector3Like, model: { (v: any,w: any): { v: Vector3; w: Vector3 }; (arg0: Vector3,arg1: Vector3): any }) {
   const vr = vr_v.copy(v).applyAxisAngle(up, theta)
   const wr = wr_v.copy(w).applyAxisAngle(up, theta)
 
@@ -88,35 +88,35 @@ const theta_a = Math.asin(epsilon / R)
 const sin_a = sin(theta_a)
 const cos_a = cos(theta_a)
 
-export function s0(v, w) {
+export function s0(v: { x: number; z: number; y: number }, w: { y: number; z: number; x: number }) {
   return new Vector3(
     v.x * sin_a - v.z * cos_a + R * w.y,
     -v.y - R * w.z * cos_a + R * w.x * sin_a
   )
 }
 
-export function c0(v) {
+export function c0(v: { x: number }) {
   return v.x * cos_a
 }
 
-export function Pzs(s) {
+export function Pzs(s: Vector3) {
   const A = 7 / 2 / m
   return s.length() / A
 }
 
-export function Pze(c) {
+export function Pze(c: number) {
   const B = 1 / m
   const coeff = restitutionCushion(new Vector3(c / cos_a, 0, 0))
   return (muC * ((1 + coeff) * c)) / B
 }
 
-export function isGripCushion(v, w) {
+export function isGripCushion(v: Vector3, w: Vector3) {
   const Pze_val = Pze(c0(v))
   const Pzs_val = Pzs(s0(v, w))
   return Pzs_val <= Pze_val
 }
 
-function basisHan(v, w) {
+function basisHan(v: any, w: any) {
   return {
     c: c0(v),
     s: s0(v, w),
@@ -125,7 +125,7 @@ function basisHan(v, w) {
   }
 }
 
-function gripHan(v, w) {
+function gripHan(v: Vector3, w: Vector3) {
   const { c, s, A, B } = basisHan(v, w)
   const ecB = (1 + e) * (c / B)
   const PX = (-s.x / A) * sin_a - ecB * cos_a
@@ -134,7 +134,7 @@ function gripHan(v, w) {
   return impulseToDelta(PX, PY, PZ)
 }
 
-function slipHan(v, w) {
+function slipHan(v: Vector3, w: Vector3) {
   const { c, B } = basisHan(v, w)
   const ecB = (1 + e) * (c / B)
   const mu = muCushion(v)
@@ -186,7 +186,7 @@ export function bounceHanBlend(v: Vector3, w: Vector3) {
   return delta
 }
 
-function impulseToDelta(PX, PY, PZ) {
+function impulseToDelta(PX: number, PY: number, PZ: number) {
   return {
     v: new Vector3(PX / m, PY / m),
     w: new Vector3(
@@ -207,7 +207,7 @@ export function restitutionCushion(v: Vector3) {
   return e
 }
 
-function cartesionToBallCentric(v, w) {
+function cartesionToBallCentric(v: Vector3Like, w: Vector3Like) {
   const mathavan = new Mathavan(m, R, ee, μs, μw)
   mathavan.solve(v.x, v.y, w.x, w.y, w.z)
 

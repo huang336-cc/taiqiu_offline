@@ -3,9 +3,9 @@ import { EventType } from "./eventtype"
 import { Controller } from "../controller/controller"
 
 export class WatchEvent extends GameEvent {
-  json
+  json: any
 
-  constructor(json) {
+  constructor(json: any) {
     super()
     this.type = EventType.WATCHAIM
     this.json = json
@@ -15,7 +15,7 @@ export class WatchEvent extends GameEvent {
     return controller.handleWatch(this)
   }
 
-  static fromJson(json) {
+  static fromJson(json: any) {
     const event = new WatchEvent(json)
     return event
   }

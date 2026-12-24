@@ -3,11 +3,11 @@ import { EventType } from "./eventtype"
 import { Controller } from "../controller/controller"
 
 export class BreakEvent extends GameEvent {
-  init
-  shots
-  diagram
-  retry
-  constructor(init?, shots?, diagram?) {
+  init: number[]
+  shots: any[]
+  diagram?: any
+  retry?: boolean
+  constructor(init: number[] = [], shots: any[] = [], diagram?: any) {
     super()
     this.init = init
     this.shots = shots
@@ -19,7 +19,7 @@ export class BreakEvent extends GameEvent {
     return controller.handleBreak(this)
   }
 
-  static fromJson(json) {
+  static fromJson(json: any) {
     return new BreakEvent(json.init, json.shots, json.diagram)
   }
 }

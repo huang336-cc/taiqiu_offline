@@ -3,8 +3,8 @@ import { EventType } from "./eventtype"
 import { Controller } from "../controller/controller"
 
 export class RejoinEvent extends GameEvent {
-  clientResendFrom
-  serverResendFrom
+  clientResendFrom: string
+  serverResendFrom: string
 
   constructor(clientResendFrom = "", serverResendFrom = "") {
     super()
@@ -17,7 +17,7 @@ export class RejoinEvent extends GameEvent {
     return controller.handleRejoin(this)
   }
 
-  static fromJson(json) {
+  static fromJson(json: any) {
     const event = new RejoinEvent(json.clientResendFrom, json.serverResendFrom)
     return event
   }

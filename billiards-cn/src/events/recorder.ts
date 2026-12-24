@@ -257,7 +257,7 @@ export class Recorder {
     }
   }
 
-  addShotToTray(isPartOfBreak, potCount, balls) {
+  addShotToTray(isPartOfBreak: boolean, potCount: number, balls: any[]) {
     const lastShot = this.lastShot()
     if (lastShot) {
       this.container.ballTray.addShot(isPartOfBreak, potCount, balls, lastShot)

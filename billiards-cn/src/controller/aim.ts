@@ -10,6 +10,7 @@ import { t } from "../utils/i18n"
 import { Tutorial } from "../view/tutorial"
 import { smartDefaultPower } from "../utils/smartpower"
 import { isFirstShot } from "../utils/utils"
+import { Container } from "../container/container"
 
 /**
  * Aim using input events.
@@ -28,7 +29,7 @@ export class Aim extends ControllerBase {
   /** v1.23.30：本回合目标球，供 onFirst 里设置智能力度用 */
   private smartTarget: any = null
 
-  constructor(container, preserveSpin = false) {
+  constructor(container: Container, preserveSpin = false) {
     super(container)
     this.preserveSpinOnFirst = preserveSpin
     const table = this.container.table

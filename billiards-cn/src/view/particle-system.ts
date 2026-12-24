@@ -219,7 +219,7 @@ export class ParticleSystem {
   }
 
   TWO_PI = Math.PI * 2
-  damp = (theta) =>
+  damp = (theta: number) =>
     ((((theta % Math.PI) * 2 + 3 * Math.PI * 2) % Math.PI) * 2 - Math.PI) * 0.1
 
   private updateParticle(i: number, dt: number): boolean {
