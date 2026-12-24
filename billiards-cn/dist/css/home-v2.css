@@ -4648,13 +4648,14 @@ html body #screen-home .lan-row:disabled > svg:first-child {
 }
 
 /* ==========================================================================
-   v2.5.3：首页铺满刘海/挖孔短边后，顶部品牌与主题/设置按钮按安全区避让刘海；
-   背景仍由 #screen-home 延伸到屏幕边缘（不露黑边）。游戏内 play.html 不改。
-   仅在刘海宽度大于原本 2px 内边距时才增加，避免影响无刘海设备的现有排版。
+   v2.5.3：首页铺满刘海/挖孔短边，背景延伸到屏幕边缘（不露黑边）；
+   游戏内 play.html 不改。
+   v2.5.6：原先这里单独给顶栏叠加 env(safe-area-inset-left/right)，而横屏内容区
+   （.lobby / hero / console）并未同步避让，导致左上角品牌图标与版本号相对下方
+   卡片明显内缩「未贴边」。顶栏与内容区统一使用 2px 内边距，保证左右两侧对齐。
    ========================================================================== */
 @media (orientation: landscape) and (max-height: 620px) {
   html body #screen-home.active .topbar {
-    padding-left: max(2px, env(safe-area-inset-left, 0px)) !important;
-    padding-right: max(2px, env(safe-area-inset-right, 0px)) !important;
+    padding: 6px 2px 6px !important;
   }
 }
