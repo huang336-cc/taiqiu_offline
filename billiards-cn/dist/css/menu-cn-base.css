@@ -1,0 +1,342 @@
+:root {
+  --bg-deep: #0b1c14;
+  --bg-panel: rgba(255, 255, 255, 0.06);
+  --bg-panel-strong: rgba(255, 255, 255, 0.1);
+  --felt: #12684a;
+  --felt-light: #1d8a63;
+  --gold: #e8c37a;
+  --gold-dim: #b99753;
+  --text: #f2f3ef;
+  --text-dim: #9fb0a6;
+  --border: rgba(255, 255, 255, 0.12);
+  /* v1.3.7：可用视口高度/宽度，由页面 JS 实测 window.innerHeight/innerWidth 写入，
+     用于精确铺满（规避 WebView / 移动浏览器对 100dvh 的支持差异）。默认值 1vh/1vw 作为兜底。 */
+  --vh: 1vh;
+  --vw: 1vw;
+  --danger: #d9635a;
+  --radius: 14px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  /* v1.3.7：用 JS 实测写入的 --vh 作为高度基准，保证页面精确铺满整个屏幕
+     （无论移动浏览器地址栏、还是 APP 沉浸全屏模式）。未注入时回退 100dvh。 */
+  height: calc(var(--vh, 1dvh) * 100);
+  min-height: calc(var(--vh, 1dvh) * 100);
+  overflow: hidden;
+}
+
+body {
+  background:
+    radial-gradient(
+      ellipse at 50% -10%,
+      #1c4a37 0%,
+      var(--bg-deep) 55%,
+      #060f0b 100%
+    );
+  color: var(--text);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.app {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  overflow-x: hidden;
+  flex-direction: column;
+  /* v1.2.34：底部额外叠加 --vv-bottom，避让 iOS Safari / WebView 底部工具栏 */
+  padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 14px)
+    calc(var(--safe-bottom) + 8px + var(--vv-bottom, 0px)) calc(var(--safe-left) + 14px);
+  /* v1.3.2：移动端浏览器（Android Chrome 等）的底部地址栏常以 overlay 形式压在页面上，
+     但 visualViewport 不会给出额外 bottom 偏移。这里用 max() 保证底部至少有 72px 留白，
+     让“开始游戏”等按钮不被地址栏压住；不支持 max() 的浏览器会自然回退到上一条 padding。 */
+  padding-bottom: calc(var(--safe-bottom) + max(8px + var(--vv-bottom, 0px), 72px));
+  /* v1.1.14：移除「720px 居中限宽」，让菜单页铺满全屏
+     （折叠屏展开、宽屏、常规手机都铺满）。 */
+}
+
+/* v1.3.7：安卓 APP 走沉浸全屏（无地址栏/系统栏），不需要网页端的 72px 底部避让兜底，
+   否则会凭空在底部留出一条黑色。由 JS 在 head 脚本里检测到 billiards.local 虚拟域名时
+   给 <html> 加 .in-app（早于 body 解析，避免首屏闪烁）。 */
+html.in-app .app {
+  padding-bottom: calc(var(--safe-bottom) + 8px);
+}
+
+/* ---------- 顶部标题 ---------- */
+.hero {
+  text-align: center;
+  flex-shrink: 0;
+  margin-bottom: 2px;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 4px;
+  background: linear-gradient(180deg, #fff6e2 0%, var(--gold) 60%, #a97f3d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 2px 18px rgba(232, 195, 122, 0.18);
+}
+
+.hero-sub {
+  margin: 2px 0 0;
+  font-size: 9px;
+  color: var(--text-dim);
+  letter-spacing: 1.5px;
+}
+
+/* ---------- 屏幕切换 ---------- */
+.screen {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.screen.active {
+  display: flex;
+  animation: fade 0.22s ease;
+}
+
+/* v1.23.22：从子屏「返回」时不重放 fade。
+   旧实现所有切屏都跑 fade（opacity 0→1 + translateY 6px→0），返回时旧屏
+   瞬间 display:none、新屏从全透明淡入，中间一瞬露出底层深色背景——从内容
+   345 节的变更履历退出时，巨大 DOM 隐藏重排叠加，肉眼就是明显「闪一下」。
+   返回路径给目标屏加 .no-fade，下一帧移除（只跳过这一次动画，不影响下次进入）。 */
+.screen.active.no-fade {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.screen-title {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--gold);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.section {
+  margin-bottom: 5px;
+  flex-shrink: 0;
+}
+
+.section-title {
+  margin: 0 0 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  letter-spacing: 1.5px;
+}
+
+/* ---------- 玩法卡片 ---------- */
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+.mode-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 5px 9px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    border-color 0.15s,
+    background 0.15s;
+  text-align: center;
+  font-family: inherit;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* 顶部彩色横条：让每张卡有鲜明主题色，扫一眼就知道是哪个玩法 */
+.mode-card-band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--tint, var(--gold));
+  opacity: 0.55;
+  transition: opacity 0.15s, height 0.15s;
+}
+
+.mode-card:active {
+  transform: scale(0.97);
+}
+
+.mode-card.selected {
+  border-color: var(--tint, var(--gold));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--tint, var(--gold)) 18%, transparent),
+    color-mix(in srgb, var(--tint, var(--gold)) 4%, transparent)
+  );
+  box-shadow:
+    0 0 0 1px var(--tint, var(--gold)),
+    0 6px 18px color-mix(in srgb, var(--tint, var(--gold)) 35%, transparent);
+}
+.mode-card.selected .mode-card-band {
+  opacity: 1;
+  height: 4px;
+}
+
+.mode-icon {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  margin: 4px 0 0;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
+}
+
+.mode-name {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  margin-top: 2px;
+}
+
+/* v1.2.11 #F4：模式卡片内「规则」按钮（右上角小块入口） */
+.mode-rule {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  z-index: 2;
+  transition: background 0.15s, color 0.15s;
+}
+.mode-rule:active {
+  background: var(--felt-light);
+  color: #fff;
+}
+
+/* ---------- 分段选择 ---------- */
+.seg {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 2px;
+}
+
+.seg-btn {
+  flex: 1;
+  padding: 5px 3px;
+  font-size: 11px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+/* 圆点状态灯：未选灰色，选中后变金色 */
+.seg-btn .seg-icon {
+  font-size: 9px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.25);
+  transition: color 0.15s;
+}
+.seg-btn.active {
+  background: var(--felt);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.seg-btn.active .seg-icon {
+  color: var(--gold);
+}
+
+.seg-hint {
+  margin: 2px 2px 0;
+  font-size: 9px;
+  color: var(--text-dim);
+  line-height: 1.3;
+  min-height: 0;
+}
+/* v2.3.10：比分栏样式选「转播条」时的小字备注，颜色跟主题强调色同步 */
+.sc-layout-hint {
+  margin: 5px 2px 0;
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ui-accent, var(--gold, #c89534));
+  opacity: 0.95;
+}
+.sc-layout-hint[hidden] {
+  display: none !important;
+}
+
+/* ---------- 皮肤卡片 ---------- */
+.skin-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}

@@ -1,0 +1,611 @@
+html body .app:has(#screen-home.active)::before{display:none !important;}
+html body #screen-home.active{
+  width:100% !important; height:100% !important; min-height:0 !important;
+  padding:0 !important; margin:0 !important; border:0 !important; border-radius:0 !important;
+  box-shadow:none !important; overflow:hidden !important;
+}
+#screen-home .hero-title span{-webkit-text-fill-color:currentColor;}
+
+/* ===== 覆盖旧版 home-redesign.css 的金色标题：原型为继承 --ink 的深墨色 ===== */
+html body #screen-home.active .hero-title span,
+html body #screen-home .hero-title span {
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+}
+
+/* ==========================================================================
+   横屏双栏布局锁定（高特异性覆盖 home-redesign.css 的旧 grid-areas）
+   忠实复刻原型 @media (orientation: landscape) and (max-height:620px) and (min-width:600px)
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 600px) {
+  html body #screen-home.active:not(.match-on) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) clamp(292px, 43%, 424px) !important;
+    grid-template-rows: auto minmax(0, 1fr) auto !important;
+    grid-template-areas: "top top" "hero console" "hero dock" !important;
+    column-gap: 12px !important;
+    padding: 0 14px 10px !important;
+    align-content: stretch !important;
+  }
+  html body #screen-home.active .topbar { grid-area: top !important; padding: 6px 2px 6px !important; }
+  html body #screen-home.active .lobby { display: contents !important; }
+  html body #screen-home.active .hero {
+    grid-area: hero !important; height: auto !important; min-height: 0 !important;
+    padding: 0 !important; border-radius: 20px !important;
+  }
+  html body #screen-home.active .hero-head { padding: 14px 16px 0 !important; max-width: 82% !important; }
+  html body #screen-home.active .hero-title { margin-top: 7px !important; gap: 9px !important; }
+  html body #screen-home.active .hero-title span { font-size: clamp(24px, 3.6vw, 34px) !important; }
+  html body #screen-home.active .hero-art { margin: -10px 2px 0 !important; min-height: 0 !important; }
+  html body #screen-home.active .console {
+    grid-area: console !important; min-height: 0 !important;
+    padding: 10px 12px 8px !important; gap: 13px !important;
+  }
+  /* 原型：横屏下 dock 是 grid item（position:static），不是 fixed 浮层。
+     用 relative 会让它仍占 grid 行但对齐方式不同，导致 hero/console 高度差 ~20px。 */
+  html body #screen-home.active .dock {
+    grid-area: dock !important;
+    position: static !important;
+    left: auto !important; right: auto !important; bottom: auto !important;
+    z-index: 3 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 5px 0 0 !important;
+    background: none !important; backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html body #screen-home.active .dock::before { display: none !important; }
+  html body #screen-home.active .hero-foot { padding: 0 12px 10px !important; }
+  html body #screen-home.active .hero-foot-note { display: none !important; }
+  html body #screen-home.active .console-head { display: none !important; }
+}
+
+/* ===== art-stage 包裹层撑满（对齐原型：#heroArt 即 svg 容器） ===== */
+html body #screen-home .hero-art .art-stage{
+  width: 100%; height: 100%; flex: 1 1 auto;
+  display: flex; align-items: center; justify-content: center;
+  min-width: 0; min-height: 0;
+}
+html body #screen-home .hero-art .art-stage > svg{
+  width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+}
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 600px) {
+  html body #screen-home.active .hero-art { flex: 1 1 auto !important; min-height: 0 !important; }
+  html body #screen-home.active .hero-art .art-stage > svg { width: 100% !important; height: 100% !important; }
+}
+
+/* ==========================================================================
+   中高屏（>620px 高，不满足横屏双栏条件）：强制原型基础纵列布局，
+   覆盖 home-redesign.css 遗留的 144px/400px grid 规则。
+   ========================================================================== */
+@media not all and (orientation: landscape) {
+  html body #screen-home.active:not(.match-on) {
+    display: flex !important; flex-direction: column !important;
+    grid-template-columns: none !important; grid-template-rows: none !important;
+    grid-template-areas: none !important;
+  }
+}
+@media (orientation: landscape) and (min-height: 621px) {
+  html body #screen-home.active:not(.match-on) {
+    display: flex !important; flex-direction: column !important;
+    grid-template-columns: none !important; grid-template-rows: none !important;
+    grid-template-areas: none !important;
+    overflow-y: auto !important;
+  }
+  html body #screen-home.active .topbar,
+  html body #screen-home.active .hero,
+  html body #screen-home.active .console,
+  html body #screen-home.active .dock { grid-area: auto !important; }
+  html body #screen-home.active .hero { width: 100% !important; flex: 0 0 auto !important; }
+  html body #screen-home.active .console { width: 100% !important; flex: 0 0 auto !important; }
+}
+
+/* ==========================================================================
+   v1.17.1 修复：切二级屏时首页必须彻底隐藏 + 消除满屏雪花
+   问题根因：
+   1) 基础规则 #screen-home{display:flex} 是无条件声明，特异性 (1,0,0)
+      压过 .screen{display:none} (0,1,0)；而横屏/竖屏那几条 display:grid/flex
+      !important 都带 .active，首页一旦失去 active 就回退成纵向 flex 堆叠，
+      于是首页的斯诺克卡片、01/02/03、开始游戏按钮全部透在二级屏上方 → 菜单全乱。
+   2) 旧 home-redesign.css 的 #screen-home > * { animation:hrRise ... both }
+      命中 .grain，hrRise 的 to{opacity:1} + fill-mode:both 把噪点层 opacity
+      锁死在 1（覆盖 var(--grain)=0.04），position:fixed 铺满视口 → 满屏雪花。
+   ========================================================================== */
+/* 1) 首页失去 active 时强制隐藏：用 html body 抬高特异性并加 !important，
+      只作用于 :not(.active)，不影响首页自身的横屏 grid / 竖屏 flex 规则。 */
+html body #screen-home:not(.active) {
+  display: none !important;
+}
+/* 2) 噪点层抵消 hrRise 入场动画，恢复 token 里的淡噪点强度。 */
+html body #screen-home > .grain {
+  animation: none !important;
+  opacity: var(--grain) !important;
+  transform: none !important;
+}
+
+/* ==========================================================================
+   v1.17.2 修复：首页细节未与原型对齐（按原型 1:1 复刻）
+   根因：menu-cn.css 里有一批**无作用域的旧首页样式**在污染新 UI。
+     1) .hero { text-align:center }        → hero 区整体居中，
+        导致「本局玩法」标签从左上角跑到中间偏右（原型在左上角）。
+     2) .hero-title { margin:0; font-size:18px; letter-spacing:4px }
+        → 覆盖原型 hero-title 的排版，标题被压小。
+     3) .menu-row（外观定制入口行）样式与原型 .skin-card 打架
+        → 球台外观两张卡被压成 60px 窄方块（原型是 196px 横排宽卡）。
+   ========================================================================== */
+
+/* 1) hero 区恢复左对齐（「本局玩法」「九球」都贴左上角） */
+html body #screen-home .hero {
+  text-align: left !important;
+}
+html body #screen-home .hero-head {
+  text-align: left !important;
+}
+/* eyebrow 保持原型的 inline-flex + baseline 对齐
+   （块级化或 vertical-align:top 都会消掉行内盒的 10px 间距，导致 hero-head 高度差 10px）。
+   左对齐交给父级 text-align:left。 */
+html body #screen-home .hero-head .eyebrow {
+  display: inline-flex !important;
+  align-items: center !important;
+  margin-left: 0 !important;
+}
+
+/* 2) hero 标题排版恢复原型（原型 .hero-title: margin 12px 0 0 / gap 14px，
+      未指定 font-size → 继承浏览器 h1 默认 2em = 32px；
+      span 字号 clamp(42px,4.6vw,58px)，横屏下 30px） */
+html body #screen-home .hero-title {
+  margin: 12px 0 0 !important;
+  gap: 14px !important;
+  letter-spacing: normal !important;
+  /* 原型没有给 .hero-title 设 font-size，h1 默认是 2em(32px)。
+     项目的 menu-cn.css 全局 .hero-title{font-size:18px} 会压掉它 —— 恢复成 2em。 */
+  font-size: 2em !important;
+  text-align: left !important;
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: var(--ink) !important;
+  text-shadow: none !important;
+}
+html body #screen-home .hero-title span {
+  font-size: clamp(42px, 4.6vw, 58px) !important;
+  letter-spacing: 0.04em !important;
+}
+/* 横屏（原型 @media orientation:landscape and max-height:620px） */
+@media (orientation: landscape) and (max-height: 620px) {
+  html body #screen-home .hero-title span { font-size: 30px !important; }
+  html body #screen-home .hero-title em { font-size: 7.5px !important; transform: translateY(-3px) !important; }
+}
+
+/* 4) 横屏 grid 布局与原型逐条对齐：
+      原型 body:not(.match-on){display:grid; grid-template-areas:"top top" "hero console" "hero dock";
+      column-gap:12px; padding:0 14px 10px} —— 没有 row-gap，
+      而 home-redesign.css 给 #screen-home 留了 row-gap:7px，会整体下移 7px。 */
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 600px) {
+  html body #screen-home.active:not(.match-on) {
+    row-gap: normal !important;
+  }
+}
+
+/* 5) 根容器与 hero 的间距对齐原型：
+      原型 body 是纯 flex 纵向（gap:normal），hero 无 margin-bottom。
+      home-redesign.css 给 #screen-home 留了 gap:7px 14px、给 .hero 留了 margin-bottom:6px，
+      在竖屏/桌面下会造成整体 7px 下移。 */
+html body #screen-home.active {
+  gap: normal !important;
+  row-gap: normal !important;
+}
+html body #screen-home.active .hero {
+  margin-bottom: 0 !important;
+}
+
+/* 3) 球台外观：恢复原型 .skin-card 横排宽卡片
+      原型：skin-row = grid 2 列；skin-card = flex 居中 + 38px 缩略图 + 文字 + 箭头
+      之前被 .menu-row 的 width:100%/padding 压成窄条，这里按原型重置。 */
+html body #screen-home .skin-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  /* 原型：skin-row 在 .block-skin（flex column）里用 flex:1 1 auto 撑满剩余高度，
+     卡片再被 grid 的 align-items:stretch 拉齐（原型 83px 行高 / 70px 卡片）。 */
+  flex: 1 1 auto !important;
+  align-content: stretch !important;
+}
+html body #screen-home .skin-card {
+  display: flex !important;
+  /* 关键：menu-cn.css 的全局 .skin-card 是旧版「外观定制」的竖排卡片
+     （flex-direction:column），与原型的横排宽卡片冲突 —— 必须改回 row。 */
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 9px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  /* 关键：旧 home-redesign.css 的全局 .skin-card 带 flex/max-width:calc(25% - 6px)，
+     会把球台外观两张卡压成 43px 的窄方块 —— 必须重置为 auto 才能按 grid 列铺满。 */
+  flex: none !important;
+  max-width: none !important;
+  padding: 7px 9px !important;
+  border-radius: var(--r-sm) !important;
+  border: 1px solid var(--line-soft) !important;
+  background: var(--panel-2) !important;
+  color: inherit !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  text-align: left !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+/* 箭头：原型是横排卡片末尾的右向 chev，靠 margin-left:auto 顶到最右 */
+html body #screen-home .skin-card > .chev {
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+  margin-right: 0 !important;
+  width: 14px !important;
+  height: 14px !important;
+}
+html body #screen-home .skin-thumb {
+  width: 38px !important;
+  height: 38px !important;
+  flex: 0 0 auto !important;
+  border-radius: 10px !important;
+}
+html body #screen-home .skin-copy {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+html body #screen-home .skin-copy em {
+  display: block !important;
+  font-style: normal !important;
+  font-size: 9px !important;
+  letter-spacing: 0.1em !important;
+  color: var(--faint) !important;
+  line-height: 1.2 !important;
+}
+html body #screen-home .skin-copy b {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.03em !important;
+  line-height: 1.2 !important;
+}
+/* 横屏下原型：skin-card{padding:4px 7px} / skin-row{gap:6px}
+   / skin-copy em{display:none} / skin-copy b{10.5px} —— 逐条对齐 */
+@media (orientation: landscape) and (max-height: 620px) {
+  html body #screen-home .skin-card { padding: 4px 7px !important; gap: 7px !important; }
+  html body #screen-home .skin-row { gap: 6px !important; }
+  html body #screen-home .skin-thumb { width: 28px !important; height: 28px !important; border-radius: 10px !important; }
+  html body #screen-home .skin-copy em { display: none !important; }
+  html body #screen-home .skin-copy b { font-size: 10.5px !important; letter-spacing: 0.03em !important; }
+}
+/* 原型更窄一档：min-width:600px 时缩略图 26px；max-height:400px 时 24px */
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 600px) {
+  html body #screen-home .skin-thumb { width: 26px !important; height: 26px !important; }
+}
+@media (orientation: landscape) and (max-height: 400px) and (min-width: 600px) {
+  html body #screen-home .skin-thumb { width: 24px !important; height: 24px !important; }
+}
+
+/* 4) 品牌区对齐原型：奥特曼图标 + 「奥特曼的台球 / ATMAN · BILLIARDS CLUB」 */
+html body #screen-home .brand {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+}
+html body #screen-home .brand-mark {
+  width: 44px !important;
+  height: 44px !important;
+  flex: 0 0 auto !important;
+  display: grid !important;
+  place-items: center !important;
+  border-radius: 13px !important;
+  border: 1px solid var(--line) !important;
+  background: linear-gradient(155deg, rgba(217, 178, 100, 0.22), rgba(217, 178, 100, 0.02)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  overflow: hidden !important;
+}
+html body #screen-home .brand-mark .app-icon-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 12px !important;
+}
+html body #screen-home .brand-text {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+html body #screen-home .brand-text b {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.34em !important;
+  color: var(--ink) !important;
+  font-family: var(--font-body) !important;
+}
+html body #screen-home .brand-text em {
+  display: block !important;
+  font-style: normal !important;
+  font-size: 8px !important;
+  letter-spacing: 0.24em !important;
+  color: var(--dim) !important;
+  white-space: nowrap !important;
+}
+/* 原生「147 球房」残留的 .brand-num 不用了，隐藏以免多出数字 */
+html body #screen-home .brand-num { display: none !important; }
+/* v1.23.35：小字版本号放到标题右侧（橙色圈位置），与标题同一行，跟随 __BILLIARDS_VERSION__ 随 OTA 自动同步 */
+html body #screen-home .brand-title-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  min-width: 0 !important;
+}
+/* 配色跟随当前主题强调色（--hr-accent / --ui-accent），切换主题时与界面同步 */
+html body #screen-home .brand-ver {
+  font-size: 8px !important;
+  font-family: var(--font-num) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+  color: var(--hr-accent, var(--ui-accent, #8c6822)) !important;
+  white-space: nowrap !important;
+  line-height: 1 !important;
+  padding: 1px 3px !important;
+  border: 1px solid var(--ui-field-border, rgba(140, 104, 34, 0.42)) !important;
+  border-radius: 4px !important;
+  background: var(--hr-accent-soft, var(--ui-accent-soft, rgba(140, 104, 34, 0.10))) !important;
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  html body #screen-home .brand-mark { width: 34px !important; height: 34px !important; border-radius: 10px !important; }
+  html body #screen-home .brand-mark .app-icon-img { border-radius: 9px !important; }
+  html body #screen-home .brand-text b { font-size: 12px !important; }
+  html body #screen-home .brand-text em { font-size: 7px !important; }
+}
+/* 原型窄屏断点（max-width:420px）：图标缩到 38px、英文副标题隐藏。
+   这条必须放在上面那条「44px」之后，否则会被覆盖。 */
+@media (max-width: 420px) {
+  html body #screen-home .brand-mark {
+    width: 38px !important; height: 38px !important; border-radius: 11px !important;
+  }
+  html body #screen-home .brand-mark .app-icon-img { border-radius: 10px !important; }
+  html body #screen-home .brand-text em { display: none !important; }
+  /* 原型窄屏：hero-title span 34px、em 隐藏 */
+  html body #screen-home .hero-title span { font-size: 34px !important; }
+  html body #screen-home .hero-title em { display: none !important; }
+}
+
+/* 6) 玩法卡片恢复原型的「2 列横排」形态。
+      原型在所有断点都是 row 横排（只有矮横屏才 4 列竖排）；
+      而项目 menu-cn.css 的全局 .mode-card 是旧版「外观定制」的竖排卡片，
+      会让玩法卡片在竖屏/桌面下变成竖排小球、高度多出 20~28px，连带把 console 撑高。 */
+html body #screen-home .mode-card {
+  flex-direction: row !important;
+  align-items: center !important;
+  text-align: left !important;
+  gap: 10px !important;
+  min-height: 62px !important;
+  padding: 9px 10px !important;
+}
+html body #screen-home .mode-copy { text-align: left !important; }
+/* 宽屏（>=900px 且 >=620px 高）：原型保持 2 列横排 */
+@media (min-width: 900px) and (min-height: 620px) {
+  html body #screen-home .mode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  html body #screen-home .mode-card {
+    min-height: 66px !important;
+  }
+  html body #screen-home .mode-ball {
+    width: 34px !important;
+    height: 34px !important;
+  }
+}
+/* 窄屏（<=420px）：原型 card 169x58、padding 8px、球 30px */
+@media (max-width: 420px) {
+  html body #screen-home .mode-card {
+    min-height: 58px !important;
+    padding: 8px !important;
+    gap: 8px !important;
+  }
+  html body #screen-home .mode-ball {
+    width: 30px !important;
+    height: 30px !important;
+  }
+}
+/* 例外：矮横屏（原型在此断点才改成 4 列竖排小球卡片） */
+@media (orientation: landscape) and (max-height: 620px) {
+  html body #screen-home .mode-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  html body #screen-home .mode-card {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 2px !important;
+    min-height: 48px !important;
+    padding: 4px 3px !important;
+  }
+  html body #screen-home .mode-ball {
+    width: 22px !important;
+    height: 22px !important;
+  }
+  html body #screen-home .mode-copy { text-align: center !important; }
+}
+
+/* ==========================================================================
+   v1.17.5：选择对手的选中态对比度对齐「玩法卡」——金色描边 + 金色渐变底 +
+   内描边 + 上浮，让当前对手一眼可辨（旧版仅浅色底，对比度不足）。
+   仅作用于 #screen-home 的对手分段控件，带 html body 前缀压过旧样式。
+   v1.18.1：渐变底色原先把 #fffdf7（象牙白）写死，导致 felt/midnight 深色主题下
+   高亮仍是浅白块、与深色面板割裂。改用主题感知的 --panel-solid 作混合基底：
+   ivory 象牙白 / felt 深墨绿 / midnight 深紫黑，三套主题底色各自正确。
+   ========================================================================== */
+html body #screen-home .oppo-grid .oppo.active,
+html body #screen-home #opponentSeg .seg-btn.active {
+  border-color: var(--gold) !important;
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--gold) 26%, var(--panel-solid, #fffdf7)),
+    color-mix(in srgb, var(--gold) 9%, var(--panel-solid, #fffdf7))) !important;
+  color: var(--gold-2, var(--gold-deep)) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--gold-deep) 60%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent) !important;
+  transform: translateY(-2px) !important;
+}
+html body #screen-home .oppo-grid .oppo.active b,
+html body #screen-home #opponentSeg .seg-btn.active b {
+  color: var(--gold-2, var(--gold-deep)) !important;
+}
+html body #screen-home .oppo-grid .oppo.active .skill i.on,
+html body #screen-home #opponentSeg .seg-btn.active .skill i.on {
+  background: var(--gold-deep) !important;
+}
+
+/* ==========================================================================
+   v2.0.3：自由训练下难度按钮与局域网入口保留显示但置灰不可选
+   --------------------------------------------------------------------------
+   updateOpponentAvailability() 只加 disabled、不再 display:none；
+   这里用高优先级覆盖 hover/active 的高亮，保证「看得见但点不动」。
+   ========================================================================== */
+html body #screen-home #opponentSeg .seg-btn:disabled,
+html body #screen-home .lan-row:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+  filter: grayscale(0.85);
+  transform: none !important;
+  box-shadow: none !important;
+}
+html body #screen-home #opponentSeg .seg-btn:disabled:hover {
+  border-color: var(--line-soft) !important;
+  background: var(--panel-2) !important;
+  color: var(--ink-2) !important;
+  transform: none !important;
+}
+html body #screen-home .lan-row:disabled:hover {
+  background: transparent !important;
+  border-color: var(--line) !important;
+}
+html body #screen-home #opponentSeg .seg-btn:disabled .skill i.on {
+  background: var(--line) !important;
+  box-shadow: none !important;
+}
+html body #screen-home .lan-row:disabled > svg:first-child {
+  color: var(--faint) !important;
+}
+
+/* ==========================================================================
+   v1.20.9：菜单轻提示（toast）跟随主题
+   --------------------------------------------------------------------------
+   旧实现在 JS 里写死「深蓝底 + 金边 + 金字」，象牙纸主题下像贴上去的一块补丁。
+   改为复用主题层已有的 --notification-* token（与游戏内提示同源）：
+     ivory   米白底 / 墨字 / 黄铜边
+     felt    墨绿底 / 象牙字 / 黄铜边
+     midnight 紫黑底 / 淡紫字 / 电光紫边
+   所有 var() 都带字面量兜底，token 缺失时退化为深底金字。
+   ========================================================================== */
+.menu-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  max-width: 80vw;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--notification-bg-gradient, linear-gradient(180deg, #1b2532 0%, #121a24 100%));
+  color: var(--notification-text-clr-main, #f3d79a);
+  border: 1.5px solid var(--notification-border-clr, #c89534);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.6);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  text-align: center;
+  z-index: 99999;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+
+/* ==========================================================================
+   v1.20.12：竖屏首页 dock 溢出，「开始游戏」被挤出视口
+   --------------------------------------------------------------------------
+   ≤899px 的窄屏规则让「回放（文字版）+ 开始游戏」并排铺满一行：
+     .dock-summary 隐藏、.dock-actions 占满宽度、回放保留文字、开始游戏 flex:1。
+   横屏矮视口另有紧凑规则（回放收成 46px 图标）覆盖，但**竖屏没有**：
+   390px 宽度下两者合计 404px > 可用 366px，开始游戏被推到 x≈386~416，
+   几乎完全落到视口右侧之外，用户看不到也点不到。
+   这里仅对竖屏手机把回放收成 46px 图标按钮、开始游戏占满剩余宽度。
+   用 orientation:portrait 限定，横屏（含 844×390 等）布局完全不受影响。
+   ========================================================================== */
+@media (max-width: 899px) and (orientation: portrait) {
+  #screen-home .dock-actions {
+    width: 100% !important;
+    gap: 8px !important;
+  }
+  #screen-home .dock-actions .btn-replay {
+    flex: 0 0 46px !important;
+    width: 46px !important;
+    min-width: 46px !important;
+    height: 46px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    border-radius: 13px !important;
+  }
+  #screen-home .dock-actions .btn-replay .rp-copy {
+    display: none !important;
+  }
+  #screen-home .dock-actions .btn-replay .rp-key {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  #screen-home .dock-actions .btn-primary {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    /* 竖屏平板（如 768 宽）下不无限拉伸，手机窄宽仍占满剩余空间 */
+    max-width: 420px !important;
+    margin-left: auto !important;
+    height: 46px !important;
+    padding: 0 14px 0 18px !important;
+    justify-content: space-between !important;
+  }
+}
+
+/* ==========================================================================
+   v1.23.1：竖屏窄屏（≤430px）主题圆点由 3 个增至 5 个，缩小间距与直径，
+   让品牌名与齿轮按钮仍能排在同一行、不互相挤压。
+   ========================================================================== */
+@media (max-width: 430px) and (orientation: portrait){
+  #screen-home .topbar{
+    gap: 8px;
+  }
+  #screen-home .theme-dots{
+    gap: 6px;
+    padding: 6px 7px;
+  }
+  #screen-home .theme-dot{
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* ==========================================================================
+   v2.5.3：首页铺满刘海/挖孔短边，背景延伸到屏幕边缘（不露黑边）；
+   游戏内 play.html 不改。
+   v2.5.6：原先这里单独给顶栏叠加 env(safe-area-inset-left/right)，而横屏内容区
+   （.lobby / hero / console）并未同步避让，导致左上角品牌图标与版本号相对下方
+   卡片明显内缩「未贴边」。顶栏与内容区统一使用 2px 内边距，保证左右两侧对齐。
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 620px) {
+  html body #screen-home.active .topbar {
+    padding: 6px 2px 6px !important;
+  }
+}

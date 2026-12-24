@@ -1,0 +1,242 @@
+/* 极窄屏（小手机竖屏）下输入框会被按钮挤没，允许换行 */
+@media (max-width: 360px) {
+  .lan-row {
+    flex-wrap: wrap;
+  }
+  .lan-input {
+    flex: 1 1 100%;
+  }
+  .lan-btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* v1.4.5：双击缩放由 CSS 兜底禁用（与游戏页 index.css 同步） */
+html,
+body {
+  touch-action: manipulation;
+}
+
+
+/* ==========================================================================
+   v2.0.36：设置页右侧快速滑动条（长按/拖动经过每个分组，弹出分组标题标签）
+   颜色全部走主题 token，五个主题自动同步。
+   ========================================================================== */
+#screen-settings {
+  position: relative;
+}
+#screen-settings > .scroll {
+  /* v2.1.0：设置页已有右侧自绘快速滑杆，隐藏原生滚动条避免出现两条滑杆 */
+  padding-right: 34px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+#screen-settings > .scroll::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+.settings-index {
+  position: absolute;
+  right: 7px;
+  top: 62px;
+  bottom: 68px;
+  width: 26px;
+  z-index: 8;
+  touch-action: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.settings-index-track {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: 4px;
+  width: 4px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--ui-line, var(--border));
+}
+.settings-index-tick {
+  position: absolute;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--ui-panel-sub, var(--text-dim));
+  opacity: 0.45;
+  pointer-events: none;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.settings-index-tick.is-active {
+  background: var(--ui-accent, var(--gold));
+  opacity: 1;
+  transform: scale(1.6);
+}
+.settings-index-thumb {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 10px;
+  height: 38px;
+  margin-left: -5px;
+  margin-top: -19px;
+  border-radius: 999px;
+  background: var(--ui-accent, var(--gold));
+  border: 1px solid var(--ui-panel-border, var(--border));
+  box-shadow:
+    0 0 0 2px var(--ui-accent-soft, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.settings-index.is-dragging .settings-index-thumb {
+  transform: scale(1.15);
+  box-shadow:
+    0 0 0 4px var(--ui-accent-soft, transparent),
+    0 3px 12px rgba(0, 0, 0, 0.45);
+}
+.settings-index-tag {
+  position: absolute;
+  right: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ui-panel-top, #fffdf7);
+  color: var(--ui-title, var(--gold));
+  border: 1px solid var(--ui-panel-border, var(--border));
+  box-shadow:
+    0 0 0 2px var(--ui-accent-soft, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.32);
+  font-family: var(--font-family-primary, inherit);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 9;
+}
+.settings-index-tag[hidden] {
+  display: none !important;
+}
+.settings-index-tag::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  transform: rotate(45deg);
+  background: var(--ui-panel-top, #fffdf7);
+  border-top: 1px solid var(--ui-panel-border, var(--border));
+  border-right: 1px solid var(--ui-panel-border, var(--border));
+}
+
+/* v2.0.36：导出路径提示可能较长，允许 toast 自动换行 */
+.menu-toast {
+  word-break: break-all;
+}
+
+/* ==========================================================================
+   v2.3.4 存档回放文件面板（App 内直接列出 + 一键发送，不经过系统文件管理器）
+   --------------------------------------------------------------------------
+   复用 .replay-overlay / .replay-modal 的主题 token，随五套主题自动换肤。
+   ========================================================================== */
+.archive-overlay {
+  z-index: 3200;
+}
+.archive-modal .archive-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.archive-modal .archive-list[hidden],
+.archive-modal .archive-empty[hidden] {
+  display: none !important;
+}
+.archive-item {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ui-accent-soft, rgba(200, 149, 52, 0.1));
+  border: 1px solid var(--ui-line, rgba(200, 149, 52, 0.28));
+}
+.archive-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.archive-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ui-title, var(--ui-accent, #f3d79a));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.archive-sub {
+  font-size: 11px;
+  color: var(--ui-panel-sub, rgba(243, 215, 154, 0.62));
+}
+.archive-send {
+  flex: 0 0 auto;
+  padding: 7px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-panel-border, #c89534);
+  background: var(--ui-accent, #c89534);
+  color: var(--ui-accent-ink, #1a1208);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.archive-send:active {
+  filter: brightness(1.1);
+}
+.archive-empty {
+  padding: 26px 18px 32px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ui-panel-sub, rgba(243, 215, 154, 0.7));
+}
+
+/* v2.4.9 游戏内变更履历就地展开（仅当前版本，不另起屏/弹窗） */
+.changelog-inline {
+  margin: 8px 0 4px;
+  padding: 0 2px;
+}
+.changelog-inline[hidden] {
+  display: none;
+}
+.changelog-inline-body {
+  max-height: 42vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.changelog-inline-body .setting-group {
+  margin: 0;
+}
+.changelog-inline > .btn {
+  margin-top: 8px;
+  width: 100%;
+}

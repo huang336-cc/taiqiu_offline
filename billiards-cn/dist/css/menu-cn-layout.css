@@ -1,0 +1,330 @@
+/* ---------- 按钮 ---------- */
+.actions {
+  margin-top: auto;
+  padding-top: 8px;
+  flex-shrink: 0;
+}
+
+/* ---------- 首页：所有按钮平铺一屏，小屏/底部工具栏时可滚动 ----------
+   v1.3.4：让 content 自然堆顶部 + .actions 用 margin-top:auto 紧贴视口底；
+   v1.3.6：曾加 justify-content:center 上下均分留白，但被用户抱怨"中段大黑"。
+   v1.3.11：双端分化。
+   - APP 端（html.in-app）：去掉 v1.3.6 的 center，恢复 v1.3.4 风格的 content-top + actions 贴底
+     —— 回退到用户已经接受的"之前正常的铺满版本"。
+   - 网页端（html:not(.in-app) 见下方）：height:100% + justify-content:flex-start，
+     让 sec-mode 用 flex:1 撑满中段，外观定制默认展开 + actions 紧贴底。 */
+#screen-home {
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  gap: 7px;
+}
+
+#screen-home .actions {
+  margin-top: auto; /* v1.3.4：推底，紧贴视口底 */
+  padding-top: 2px;
+  flex: 0 0 auto;
+}
+#screen-home::-webkit-scrollbar {
+  display: none;
+}
+
+/* v1.2.34 保留的增强类：无实际变化，仍允许滚动。 */
+#screen-home.scrollable {
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+#screen-home.scrollable::-webkit-scrollbar {
+  display: none;
+}
+
+#screen-home .section {
+  margin-bottom: 0;
+}
+
+/* v1.3.7-flex：sec-mode 用自然高度（不让 4 张卡片均分高度被无限拉高）。
+   v1.3.11：恢复 v1.3.6 baseline —— APP 端 sec-mode 自然高度、卡片 60px icon；
+   网页端（html:not(.in-app) 见下方）让 sec-mode 用 flex:1 撑满中段。 */
+.sec-mode {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.sec-mode .mode-grid {
+  flex: 0 0 auto;
+  min-height: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: 8px;
+}
+
+.sec-mode .mode-card {
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 8px 6px 10px;
+  min-height: 130px;
+}
+
+.sec-mode .mode-icon {
+  width: 60px;
+  height: 60px;
+}
+
+.sec-mode .mode-name {
+  font-size: 15px;
+}
+
+/* ==========================================================================
+   v1.3.16：网页端移动横屏 flex 自适应重构（只作用于 html:not(.in-app)）
+
+   用户诉求：横向组件内元素均分宽度、百分比/vh 自适应浏览器窗口、禁止固定
+   像素切割布局；完整保留 5 大功能区块（①顶部 4 球型卡 ②难度选择
+   ③外观定制三栏 ④开始游戏 ⑤底部 3 按钮）与原有配色/圆角/发光美术效果。
+
+   设计：删除 v1.3.11~v1.3.15 全部以固定 px 硬切的横屏档（max-height:450/500、
+   16:9/9:14、orientation:landscape 三套互相覆盖），改用一套干净的 flex 比例 +
+   grid fr + % / vh(clamp) 自适应。APP 端（html.in-app）走 baseline，零改动。
+   特异性：本块所有规则带 html:not(.in-app) 前缀，高于 L1158/L1209 的 baseline
+   横屏固定 px 规则，自动覆盖之。
+   ========================================================================== */
+@media (orientation: landscape) {
+  /* 消除 web 端 .app 过度预留的 72px 底部（那是给 APP 地址栏的，web 端无此 UI，
+     否则横屏下底部凭空多一条黑）。保留安全区 + 8px 边距即可。 */
+  html:not(.in-app) .app {
+    padding-bottom: calc(var(--safe-bottom, 0px) + 8px);
+  }
+
+  /* #screen-home：全高 flex 列，5 大区块按 flex 比例分配高度，不溢出滚动 */
+  html:not(.in-app) #screen-home {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 1.4vh;
+    overflow: hidden;
+    padding-top: 0.5vh;
+  }
+  /* v1.3.17：mode 区改自然高度（不再 3:2 强占），custom 吸收剩余，actions 贴底。
+     mode-card 内容改为顶部对齐，避免卡片内居中产生大片空白。
+     APP 端（html.in-app）零改动。 */
+  html:not(.in-app) .sec-mode     { flex: 0 0 auto; min-height: 0; }
+  html:not(.in-app) .sec-opponent { flex: 0 0 auto; }
+  html:not(.in-app) .sec-custom   { flex: 2 1 0; min-height: 0; display: flex; flex-direction: column; }
+  html:not(.in-app) #screen-home .actions {
+    flex: 0 0 auto;
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  /* ① 顶部 4 球型卡：grid 4 列 fr 均分宽度（自适应，非固定 px） */
+  html:not(.in-app) .sec-mode .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    flex: 0 0 auto;     /* v1.3.17：随 .sec-mode 自然高度 */
+    min-height: 0;
+    gap: 1vw;
+    align-content: stretch;
+  }
+  html:not(.in-app) .sec-mode .mode-card {
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;   /* v1.3.17：内容顶部对齐 */
+    gap: 0.5vh;                    /* v1.3.17：缩 0.8→0.5vh，更紧凑 */
+    padding: 0.6vh 0.4vw;          /* v1.3.17：缩 1→0.6vh，更紧凑 */
+    overflow: hidden;
+  }
+  /* mode-icon：百分比宽 + 保持方形，禁止固定 px 宽高（覆盖 baseline 56/40px） */
+  html:not(.in-app) .sec-mode .mode-icon {
+    width: auto;
+    height: auto;
+    max-height: 40%;     /* v1.3.17：缩 48%→40%，让卡片高度更紧凑 */
+    max-width: 40%;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    margin: 0;
+    flex: 0 0 auto;
+  }
+  html:not(.in-app) .sec-mode .mode-name {
+    font-size: clamp(11px, 2.2vh, 17px);
+    margin-top: 0;
+    flex: 0 0 auto;
+  }
+  html:not(.in-app) .sec-mode .mode-rule {
+    font-size: clamp(9px, 1.6vh, 12px);
+  }
+
+  /* ② 难度选择：.seg 已是 flex 均分 3 个 btn，仅自适应字号/间距 */
+  html:not(.in-app) .sec-opponent .seg {
+    gap: 1vw;
+    padding: 0.4vh;
+  }
+  html:not(.in-app) .sec-opponent .seg-btn {
+    font-size: clamp(11px, 2vh, 16px);
+    padding: 0.6vh 0.4vw;
+  }
+  html:not(.in-app) .sec-opponent .seg-hint {
+    font-size: clamp(8px, 1.4vh, 11px);
+  }
+
+  /* ③ 外观定制三栏：menu-tiles flex 行均分 3 栏，thumb 吃掉 menu-row 剩余高度。
+     注意：HTML 上是 <div class="menu-rows menu-tiles">，基线 .menu-rows 强制
+     flex-direction:column（特定性 0,1,0），本块用 (0,3,0) 重置为 row 让 3 栏横向并排。 */
+  html:not(.in-app) .sec-custom .menu-tiles {
+    display: flex;
+    flex-direction: row;          /* 覆盖 .menu-rows 的 column */
+    flex: 1 1 0;
+    min-height: 0;
+    gap: 1vw;
+    margin-top: 0.5vh;
+    flex-wrap: nowrap;
+  }
+  html:not(.in-app) .sec-custom .menu-row {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4vh;
+    padding: 0.6vh 0.6vw;
+  }
+  html:not(.in-app) .sec-custom .menu-thumb {
+    /* v1.3.104：改 aspect-ratio 锁死横向比例，不再 flex 撑满行高 ——
+       缩略图源图是 260×120（2.17:1）的横向 3D 渲染，行高很高时
+       若让盒子撑满会被 cover 裁得只剩中间一条。锁定 16:9 更接近源图比例。 */
+    flex: 0 0 auto;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 0;
+    height: auto;
+    object-fit: cover;
+    /* v1.3.104：宽屏下该盒被拉成扁矩形，必须 cover 否则 92×92 方图会被拉伸变形
+       （球桌 3/4 视角被拉扁成"一条"）。cover + center 与二级面板一致。 */
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    border-radius: var(--radius);
+  }
+  html:not(.in-app) .sec-custom .sec-custom-title {
+    font-size: clamp(10px, 1.8vh, 14px);
+    margin-bottom: 0.4vh;
+  }
+  html:not(.in-app) .sec-custom .menu-row-title { font-size: clamp(10px, 1.8vh, 14px); }
+  html:not(.in-app) .sec-custom .menu-row-val   { font-size: clamp(9px, 1.5vh, 12px); }
+
+  /* ④ 开始游戏 + 底部 3 功能按钮：actions-row flex 均分 3 个 btn */
+  html:not(.in-app) #screen-home .actions-row {
+    display: flex;
+    gap: 1vw;
+  }
+  html:not(.in-app) #screen-home .actions .btn-ghost {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: clamp(11px, 2vh, 15px);
+    padding: 0.8vh 0.4vw;
+  }
+  html:not(.in-app) #screen-home .btn-start {
+    font-size: clamp(13px, 2.6vh, 20px);
+    padding: 1vh 0.6vw;
+  }
+}
+
+.sec-opponent {
+  flex: 0 0 auto;
+}
+
+/* v1.3.14：删除外观定制折叠机制。
+   v1.3.13 及之前用 <details>/<summary>/.custom-caret 提供"折叠-展开"两态；
+   现按用户诉求"折叠功能删除"，彻底改为普通 <section> + 永久展开：
+   - HTML：<details ... open> → <section class="sec-custom">，<summary> → <h2 class="sec-custom-title">
+   - CSS：删除 .custom-summary/.custom-summary::-webkit-details-marker/.custom-caret/.sec-custom[open] .custom-caret
+   - JS：v1.3.12 已删除 init() 中的 customDetails.open=false，无需再动。
+   双端（APP + 网页）外观定制一律永久展开，不再有任何折叠痕迹。 */
+.sec-custom {
+  flex: 0 0 auto;
+  padding: 6px 4px;
+}
+
+/* v1.3.14：sec-custom-title 是普通 h2，不再是 <summary>
+   继承 .section-title（margin:0 0 7px, font-size:12px, color dim）
+   这里强制 section-title 的样式生效（防止某些覆盖被继承错），并去掉原 summary
+   的 click/list-style 行为 */
+.sec-custom-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  letter-spacing: 1.5px;
+  cursor: default;
+  user-select: none;
+}
+
+/* 外观定制：三个入口横向平铺成卡片，省掉三行纵向空间 */
+.menu-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.menu-tiles .menu-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 7px 7px 8px;
+  text-align: center;
+}
+
+/* 加高缩略图，露出更多特写画面（背景图由 JS 以 cover 方式填充） */
+.menu-tiles .menu-thumb {
+  width: 100%;
+  height: 64px;
+  border-radius: 9px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.menu-tiles .menu-row-text {
+  gap: 1px;
+  align-items: center;
+}
+
+.menu-tiles .menu-row-title {
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+
+.menu-tiles .menu-row-val {
+  font-size: 10px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.actions-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.btn {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  border: none;
+  border-radius: 11px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.12s, filter 0.15s;
+}
+
