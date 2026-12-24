@@ -1,0 +1,447 @@
+#screen-home .pv-art-diamond{
+  fill: var(--gold-2);
+  opacity: 0.6;
+}
+#screen-home .pv-art-headstring{
+  stroke: rgba(255, 255, 255, 0.28);
+  stroke-width: 0.8;
+  stroke-dasharray: 3 4;
+}
+#screen-home .pv-art-aim{
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-width: 0.9;
+  stroke-dasharray: 5 6;
+}
+#screen-home .pv-art-ghost{
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 0.9;
+}
+#screen-home .pv-art-cue{
+  stroke: url(#pv-cueGrad);
+  stroke-width: 4.2;
+  stroke-linecap: round;
+}
+#screen-home .pv-art-cue-tip{
+  fill: var(--ink);
+  opacity: 0.85;
+}
+#screen-home .pv-art-note{
+  fill: var(--gold);
+  opacity: 0.55;
+  font-family: var(--font-body);
+  font-size: 6.4px;
+  letter-spacing: 1.6px;
+}
+#screen-home .pv-hb .pv-hb-body{
+  filter: drop-shadow(0 1.6px 1.4px rgba(0, 0, 0, 0.5));
+}
+#screen-home .pv-hb .pv-hb-gloss{
+  fill: url(#pv-ballGloss);
+  opacity: 0.85;
+}
+#screen-home .pv-hb .pv-hb-num-bg{
+  fill: #fbf7ea;
+}
+#screen-home .pv-hb .pv-hb-num{
+  fill: #171310;
+  font-family: var(--font-num);
+  font-size: 6.6px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+#screen-home .pv-hb .pv-hb-stripe{
+  fill: #fbf7ea;
+}
+#screen-home .pv-hb.pv-re-rack{
+  /* v1.23.15：缩短时长 + 用 transform-box 限定 SVG 变换盒，减少入场时的布局抖动 */
+  animation: ballIn 0.38s var(--ease-spring) backwards;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes ballIn{
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.82);
+  }
+}
+#screen-home .console{
+  position: relative;
+  flex: 0 0 auto;
+  border-radius: var(--r-xl);
+  border: 1px solid var(--line-soft);
+  background: var(--panel);
+  backdrop-filter: blur(20px) saturate(1.1);
+  -webkit-backdrop-filter: blur(20px) saturate(1.1);
+  padding: 16px 20px 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 50px -34px rgba(0, 0, 0, 0.8);
+}
+html[data-ui-theme="ivory"] #screen-home .console,
+html[data-ui-theme="mist"] #screen-home .console {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 20px 40px -30px rgba(26, 35, 32, 0.28);
+}
+#screen-home .block + .block{
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+#screen-home .console-head{
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 13px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+#screen-home .ch-title{
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+#screen-home .ch-title b{
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+#screen-home .console-head .link-btn{
+  padding-bottom: 1px;
+}
+#screen-home .block-head{
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+#screen-home .step{
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  opacity: 0.95;
+}
+#screen-home .block-head h2{
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+#screen-home .block-head .rule{
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line), transparent);
+}
+#screen-home .block-head .meta{
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+  white-space: nowrap;
+}
+#screen-home .mode-grid{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#screen-home .mode-card{
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  padding: 9px 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-soft);
+  background: var(--panel-2);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  transition: transform 0.22s var(--ease-spring), border-color 0.2s, background 0.24s, box-shadow 0.24s;
+  overflow: hidden;
+}
+#screen-home .mode-card::before{
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2px;
+  height: 0;
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  transform: translateY(-50%);
+  transition: height 0.28s var(--ease-spring);
+  border-radius: 2px;
+}
+#screen-home .mode-card:hover{
+  border-color: var(--line);
+  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--panel-2) 70%, var(--gold) 8%);
+}
+#screen-home .mode-card.selected{
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 15%, transparent), color-mix(in srgb, var(--gold) 3%, transparent));
+  box-shadow: 0 12px 26px -18px rgba(0, 0, 0, 0.9), inset 0 0 0 1px color-mix(in srgb, var(--gold) 14%, transparent);
+}
+#screen-home .mode-card.selected::before{
+  height: 60%;
+}
+/* v1.20.8：维护中的玩法卡（斯诺克球台重做中）——
+   仍占一格保持 4 宫格完整，灰显 + 虚线边框，不可选中 / 不可聚焦。
+   恢复时删掉 menu.html 上的 is-locked 类即可。 */
+#screen-home .mode-card.is-locked{
+  cursor: not-allowed;
+  border-style: dashed;
+  border-color: var(--line-soft);
+  background: color-mix(in srgb, var(--panel-2) 55%, transparent);
+}
+#screen-home .mode-card.is-locked:hover,
+#screen-home .mode-card.is-locked:active{
+  transform: none;
+  border-color: var(--line-soft);
+  background: color-mix(in srgb, var(--panel-2) 55%, transparent);
+}
+#screen-home .mode-card.is-locked::before{ display: none; }
+#screen-home .mode-card.is-locked .mode-ball,
+#screen-home .mode-card.is-locked .mode-copy b{
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+/* 紧凑布局下 em（英文名）本来会被隐藏；锁定时强制保留，用来显示「维护中」 */
+#screen-home .mode-card.is-locked .mode-copy em{
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+}
+#screen-home .mode-card.is-locked .mode-rule{ opacity: 0.6; }
+html[data-ui-theme="ivory"] #screen-home .mode-card.selected,
+html[data-ui-theme="mist"] #screen-home .mode-card.selected {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 24%, var(--panel-solid)), color-mix(in srgb, var(--gold) 9%, var(--panel-solid)));
+  box-shadow: 0 12px 26px -16px color-mix(in srgb, var(--gold-deep) 55%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--gold) 42%, transparent);
+  transform: translateY(-2px);
+}
+html[data-ui-theme="ivory"] #screen-home .mode-card.selected .mode-ball,
+html[data-ui-theme="mist"] #screen-home .mode-card.selected .mode-ball {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 55%, transparent), inset 0 -5px 8px rgba(0, 0, 0, 0.45),
+    inset 0 2px 4px rgba(255, 255, 255, 0.35), 0 3px 6px rgba(0, 0, 0, 0.4);
+}
+html[data-ui-theme="ivory"] #screen-home .mode-card.selected::before,
+html[data-ui-theme="mist"] #screen-home .mode-card.selected::before {
+  height: 72%;
+  width: 3px;
+  background: var(--gold-deep);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gold) 70%, transparent);
+}
+html[data-ui-theme="ivory"] #screen-home .mode-card.selected .mode-copy b,
+html[data-ui-theme="mist"] #screen-home .mode-card.selected .mode-copy b {
+  color: var(--gold-2);
+  font-weight: 700;
+}
+#screen-home .mode-ball{
+  position: relative;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.7), transparent 42%), var(--ball);
+  box-shadow: inset 0 -5px 8px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.35), 0 3px 6px rgba(0, 0, 0, 0.4);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+#screen-home .mode-ball.stripe::before{
+  content: "";
+  position: absolute;
+  inset: 7px 0;
+  background: #fbf7ea;
+  opacity: 0.92;
+}
+#screen-home .mode-ball i{
+  position: relative;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fbf7ea;
+  color: #191410;
+  font-family: var(--font-num);
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+#screen-home .mode-copy{
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#screen-home .mode-copy b{
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+#screen-home .mode-copy em{
+  font-style: normal;
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#screen-home .mode-rule{
+  position: relative;
+  z-index: 3;
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-family: inherit;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+  background: transparent;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  padding: 4px 7px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+#screen-home .mode-rule:hover{
+  color: var(--gold-2);
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.05);
+}
+#screen-home .oppo-grid{
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+#screen-home .oppo{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 4px 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-soft);
+  background: var(--panel-2);
+  color: var(--ink-2);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.2s var(--ease-spring);
+}
+#screen-home .oppo:hover{
+  border-color: var(--line);
+  transform: translateY(-1px);
+}
+#screen-home .oppo b{
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+#screen-home .oppo .skill{
+  display: flex;
+  gap: 2.5px;
+  height: 3px;
+}
+#screen-home .oppo .skill i{
+  width: 9px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+  transition: background 0.25s, box-shadow 0.25s;
+}
+#screen-home .oppo .skill i.on{
+  background: var(--gold);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--gold) 60%, transparent);
+}
+#screen-home .oppo.selected{
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 17%, transparent), color-mix(in srgb, var(--gold) 4%, transparent));
+  color: var(--ink);
+}
+html[data-ui-theme="ivory"] #screen-home .oppo.selected,
+html[data-ui-theme="mist"] #screen-home .oppo.selected {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 22%, var(--panel-solid)), color-mix(in srgb, var(--gold) 7%, var(--panel-solid)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent);
+  color: var(--gold-2);
+  font-weight: 700;
+}
+html[data-ui-theme="ivory"] #screen-home .oppo.selected .skill i.on,
+html[data-ui-theme="mist"] #screen-home .oppo.selected .skill i.on {
+  background: var(--gold-deep);
+}
+#screen-home .oppo-desc{
+  margin: 8px 2px 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--dim);
+  min-height: 1.6em;
+}
+#screen-home .lan-row{
+  margin-top: 9px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  border: 1px dashed var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.2s, border-color 0.2s;
+}
+#screen-home .lan-row:hover{
+  background: var(--panel-2);
+  border-color: var(--gold);
+}
+#screen-home .lan-row > svg:first-child{
+  width: 17px;
+  height: 17px;
+  color: var(--gold);
+  flex: 0 0 auto;
+}
+#screen-home .lan-row span{
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+#screen-home .lan-row b{
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+#screen-home .lan-row em{
+  font-style: normal;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+#screen-home .chev{
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  color: var(--faint);
+  flex: 0 0 auto;
+}
+#screen-home .skin-row{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}

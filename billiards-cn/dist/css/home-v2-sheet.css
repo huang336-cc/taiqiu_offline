@@ -1,0 +1,271 @@
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 600px){#screen-home .sheet{
+    top: 50%;
+    bottom: auto;
+    width: min(760px, 94vw);
+    max-height: calc(100dvh - 22px);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    transform: translate(-50%, -50%);
+    animation: none;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+#screen-home .sheet-grip{
+    display: none;
+  }
+#screen-home .sheet-head{
+    padding: 14px 18px 8px;
+  }
+#screen-home .sheet-head h3{
+    font-size: 21px;
+  }
+#screen-home .sheet-close{
+    top: 12px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+  }
+.sheet-#screen-home{
+    padding: 0 18px 16px;
+  }}
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 600px){#screen-home .skin-grid{
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+#screen-home .skin-grid .opt{
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 10px;
+  }
+#screen-home .skin-grid .opt-thumb{
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    border-radius: 8px;
+  }
+#screen-home .skin-grid .opt-name{
+    font-size: 10.5px;
+    line-height: 1.25;
+  }
+#screen-home .skin-grid .opt-name em{
+    display: none;
+  }
+#screen-home .set-hint{
+    font-size: 10px;
+    margin-top: 8px;
+  }
+#screen-home .sect + .sect{
+    margin-top: 14px;
+  }}
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 600px){#screen-home .steps{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+#screen-home .step-card{
+    padding: 9px 11px;
+    gap: 9px;
+  }
+#screen-home .step-card p{
+    font-size: 10.5px;
+    line-height: 1.5;
+  }
+#screen-home .rule-list{
+    columns: 2;
+    column-gap: 20px;
+    padding-left: 14px;
+  }
+#screen-home .rule-list li{
+    font-size: 11px;
+    line-height: 1.6;
+    margin-bottom: 6px;
+  }}
+#screen-home .pause-actions{
+  gap: 9px;
+}
+#screen-home .pause-actions .btn{
+  height: 52px;
+}
+#screen-home .pause-actions #pauseResume{
+  justify-content: center;
+  padding: 0;
+}
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 600px){#screen-home .pause-actions{
+    max-width: 400px;
+    margin: 0 auto;
+  }
+#screen-home .pause-actions .btn{
+    height: 44px;
+  }}
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 600px){#screen-home .toast{
+    left: 50%;
+    right: auto;
+    top: 7px;
+    bottom: auto;
+    transform: translate(-50%, -8px);
+    max-width: 42vw;
+    font-size: 10.5px;
+    padding: 7px 12px;
+  }
+#screen-home .toast.on{
+    transform: translate(-50%, 0);
+  }
+#screen-home .match-on .toast{
+    left: 58px;
+    right: auto;
+    top: 9px;
+    bottom: auto;
+    transform: translateY(-6px);
+    max-width: 42vw;
+  }
+#screen-home .match-on .toast.on{
+    transform: translateY(0);
+  }}
+#screen-home .hero-foot-note{
+  font-family: var(--font-num);
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: var(--faint);
+  white-space: nowrap;
+  text-transform: uppercase;
+  user-select: none;
+}
+@media (max-width: 899px){#screen-home .hero-foot-note{
+    display: none;
+  }}
+#screen-home .foot-note{
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  color: var(--faint);
+  text-transform: uppercase;
+}
+#screen-home .scene-art{
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: none;
+}
+#screen-home .scene-thumb::after{
+  content: none;
+}
+#screen-home .opt-thumb.scene-thumb{
+  padding: 0;
+}
+#screen-home .scene-stage{
+  position: relative;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  background: var(--panel-2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 30px -18px rgba(0, 0, 0, 0.9);
+  height: clamp(146px, 25vh, 208px);
+  display: flex;
+  flex-direction: column;
+}
+#screen-home .scene-stage .ss-art{
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+#screen-home .scene-stage .ss-info{
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line-soft);
+  background: linear-gradient(to right, color-mix(in srgb, var(--panel) 96%, transparent), color-mix(in srgb, var(--panel-2) 92%, transparent));
+}
+#screen-home .scene-stage .ss-name{
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  margin-right: 2px;
+}
+#screen-home .scene-stage .ss-chip{
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line-soft);
+  background: rgba(255, 255, 255, 0.03);
+}
+#screen-home .scene-stage .ss-live{
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  color: var(--gold-2);
+}
+#screen-home .scene-stage .ss-live i{
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent);
+  animation: ssPulse 2s ease-in-out infinite;
+}
+@keyframes ssPulse{
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+#screen-home .scene-stage.flash .ss-art{
+  animation: ssFade 0.45s var(--ease-out);
+}
+@keyframes ssFade{
+  from {
+    opacity: 0.35;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 600px){#screen-home .scene-stage{
+    display: none;
+  }}
+#screen-home .lobby .console{
+  display: flex;
+  flex-direction: column;
+}
+#screen-home .lobby .console > .block{
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+#screen-home .lobby .console .mode-card{
+  max-height: 86px;
+}
+#screen-home .lobby .console .oppo{
+  max-height: 62px;
+}
+#screen-home .lobby .console .skin-card{
+  max-height: 70px;
+}
+#screen-home .lobby .console > .block-skin{
+  flex-grow: 0.7;
+}
+#screen-home .lobby .console .mode-grid, #screen-home .lobby .console .oppo-grid, #screen-home .lobby .console .skin-row{
+  flex: 1 1 auto;
+  align-content: stretch;
+}
+#screen-home .lobby .console .mode-grid{
+  grid-auto-rows: 1fr;
+}
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 600px){#screen-home .lobby .console .mode-card, #screen-home .lobby .console .oppo{
+    justify-content: center;
+  }}
+
+/* ===== 容器适配（覆盖项目 menu-cn.css 的 .screen 默认样式） ===== */
+html body .app:has(#screen-home.active){padding:0 !important;}

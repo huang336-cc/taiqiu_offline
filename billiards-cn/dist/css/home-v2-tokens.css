@@ -1,0 +1,233 @@
+/* ============================================================
+   home-v2.css — 忠实复刻自 billiards-ui 原型 css/app.css
+   token 原样保留；组件选择器加 #screen-home 作用域；
+   body→容器；[data-theme]→html[data-ui-theme]。
+   ------------------------------------------------------------
+   v1.17.4：球台外观卡样式与 v1.17.2 完全一致（196px 横排宽卡），
+   本行仅用于改变文件 SHA-1，强制 OTA 差量更新把本文件重新下发到
+   真机——此前 v1.17.2/v1.17.3 内容逐字节相同，哈希未变，已装旧包
+   的设备不会重下 CSS，停留在早期窄方块样式。纯注释，无样式影响。
+   ------------------------------------------------------------
+   v1.17.7：再次改变 SHA-1，强制把本文件下发到「清单显示新版本、
+   实际文件却停留在 v1.17.3」的坏状态设备。OTA 的 localHashes() 只读
+   清单记录不校验真实文件，这类设备不会自行修复；哈希一变即可触发
+   plan() 重新下载。纯注释，无样式影响。
+   ============================================================ */
+/* =========================================================
+   球房 · CLUB 147 — 台球游戏 UI 重构
+   设计语言：深夜球房 / 墨绿绒面 + 黄铜 + 象牙纸
+   ========================================================= */
+
+:root {
+  --font-display: "Noto Serif CJK SC", "Songti SC", "Source Han Serif SC", "STSong", serif;
+  --font-body: "Noto Sans CJK SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-num: "Cormorant Garamond", Georgia, "Times New Roman", "Noto Serif CJK SC", serif;
+
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 20px;
+  --r-xl: 26px;
+  --r-2xl: 32px;
+
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ---------------- 主题 · 墨绿绒（默认） ---------------- */
+:root,
+html[data-ui-theme="felt"] {
+  color-scheme: dark;
+  --bg: #06110e;
+  --bg-2: #0a1915;
+  --bg-3: #0d211b;
+  --panel: rgba(255, 255, 255, 0.042);
+  --panel-2: rgba(255, 255, 255, 0.07);
+  --panel-solid: #0b1a15;
+  --ink: #f3ede0;
+  --ink-2: #cbd5cd;
+  --dim: #8b9f93;
+  --faint: rgba(243, 237, 224, 0.34);
+  --line: rgba(226, 199, 134, 0.22);
+  --line-soft: rgba(255, 255, 255, 0.075);
+  --gold: #d9b264;
+  --gold-2: #f2e0ae;
+  --gold-deep: #9a7433;
+  --brass-hi: #f7e8c2;
+  --brass: #c99c4a;
+  --brass-lo: #8a6426;
+  --on-brass: #211806;
+  --felt-1: #1a6650;
+  --felt-2: #0e3f30;
+  --felt-3: #08251c;
+  --rail-1: #33210f;
+  --rail-2: #150c06;
+  --danger: #e06a50;
+  --ok: #7bd3ac;
+  --scrim: rgba(3, 8, 6, 0.62);
+  --shadow: 0 44px 90px -46px rgba(0, 0, 0, 0.95);
+  --glass: rgba(10, 22, 18, 0.66);
+  --halo-1: rgba(36, 122, 94, 0.28);
+  --halo-2: rgba(201, 156, 74, 0.14);
+  --grain: 0.04;
+}/* ---------------- 主题 · 象牙纸 ---------------- */
+
+html[data-ui-theme="ivory"],
+/* ---------------- 主题 · 象牙纸 ---------------- */
+html[data-ui-theme="mist"] {
+  color-scheme: light;
+  --bg: #ece4d5;
+  --bg-2: #f4eee2;
+  --bg-3: #fdf9ef;
+  --panel: #fffdf7;
+  --panel-2: #f6efe1;
+  --panel-solid: #fffdf7;
+  --ink: #191d1a;
+  --ink-2: #3b453f;
+  --dim: #6d776f;
+  --faint: rgba(25, 29, 26, 0.42);
+  --line: rgba(74, 58, 30, 0.2);
+  --line-soft: rgba(74, 58, 30, 0.11);
+  --gold: #8c6822;
+  --gold-2: #6a4e15;
+  --gold-deep: #a8813a;
+  --brass-hi: #f9ecc6;
+  --brass: #cda350;
+  --brass-lo: #9a7330;
+  --on-brass: #241a06;
+  --felt-1: #33775d;
+  --felt-2: #1f503c;
+  --felt-3: #14372a;
+  --rail-1: #4b2f19;
+  --rail-2: #29180c;
+  --danger: #b4402c;
+  --ok: #2f7d5c;
+  --scrim: rgba(40, 32, 16, 0.42);
+  --shadow: 0 30px 64px -38px rgba(56, 42, 20, 0.5);
+  --glass: rgba(255, 252, 243, 0.8);
+  --halo-1: rgba(51, 119, 93, 0.16);
+  --halo-2: rgba(205, 163, 80, 0.18);
+  --grain: 0.055;
+}
+
+/* ---------------- 主题 · 霓虹夜 ---------------- */
+html[data-ui-theme="midnight"] {
+  color-scheme: dark;
+  --bg: #05050c;
+  --bg-2: #090918;
+  --bg-3: #0d0c20;
+  --panel: rgba(255, 255, 255, 0.05);
+  --panel-2: rgba(255, 255, 255, 0.085);
+  --panel-solid: #0b0a1a;
+  --ink: #f0eeff;
+  --ink-2: #c8c3ea;
+  --dim: #8d87b8;
+  --faint: rgba(240, 238, 255, 0.4);
+  --line: rgba(139, 114, 255, 0.32);
+  --line-soft: rgba(255, 255, 255, 0.085);
+  --gold: #8b72ff;
+  --gold-2: #c9b8ff;
+  --gold-deep: #5b43c9;
+  --brass-hi: #cfc2ff;
+  --brass: #7e63f5;
+  --brass-lo: #4b32b5;
+  --on-brass: #0c0618;
+  --felt-1: #2a1f72;
+  --felt-2: #160f42;
+  --felt-3: #0a0726;
+  --rail-1: #1b1436;
+  --rail-2: #08050f;
+  --danger: #ff6e7f;
+  --ok: #46e6c4;
+  --scrim: rgba(3, 3, 10, 0.68);
+  --shadow: 0 44px 90px -46px rgba(0, 0, 0, 0.95);
+  --glass: rgba(12, 10, 30, 0.7);
+  --halo-1: rgba(123, 97, 255, 0.34);
+  --halo-2: rgba(70, 230, 196, 0.12);
+  --grain: 0.045;
+}
+
+/* ---------------- 主题 · 雾霭青灰 ---------------- */
+html[data-ui-theme="mist"] {
+  color-scheme: light;
+  --bg: #e6ebe7;
+  --bg-2: #eff3ef;
+  --bg-3: #f7faf8;
+  --panel: #fafcfa;
+  --panel-2: #f1f4f1;
+  --panel-solid: #fafcfa;
+  --ink: #1a2320;
+  --ink-2: #46524e;
+  --dim: #6d7a76;
+  --faint: rgba(26, 35, 32, 0.42);
+  --line: rgba(26, 35, 32, 0.18);
+  --line-soft: rgba(26, 35, 32, 0.10);
+  --gold: #4a7568;
+  --gold-2: #31554b;
+  --gold-deep: #7ba396;
+  --brass-hi: #cfe3d9;
+  --brass: #8fb3a6;
+  --brass-lo: #527e6f;
+  --on-brass: #12201b;
+  --felt-1: #2f6b58;
+  --felt-2: #1d4a3c;
+  --felt-3: #12332a;
+  --rail-1: #3a4a44;
+  --rail-2: #1d2623;
+  --danger: #b5483a;
+  --ok: #2f7d5c;
+  --scrim: rgba(18, 30, 26, 0.40);
+  --shadow: 0 30px 64px -38px rgba(26, 35, 32, 0.45);
+  --glass: rgba(250, 252, 250, 0.82);
+  --halo-1: rgba(74, 117, 104, 0.16);
+  --halo-2: rgba(169, 196, 186, 0.18);
+  --grain: 0.05;
+}
+
+/* 深色默认规则的底色末端写死了 felt 的墨绿黑（#030806），abyss 需要一条自己的渐变 */
+html[data-ui-theme="abyss"] #screen-home{
+  background:
+    radial-gradient(120% 90% at 15% -10%, var(--halo-1), transparent 55%),
+    radial-gradient(90% 80% at 100% 105%, var(--halo-2), transparent 60%),
+    linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 60%, #04080e 100%);
+}
+
+/* ---------------- 主题 · 深海靛蓝 ---------------- */
+html[data-ui-theme="abyss"] {
+  color-scheme: dark;
+  --bg: #070d16;
+  --bg-2: #0b1420;
+  --bg-3: #0d1724;
+  --panel: rgba(255, 255, 255, 0.045);
+  --panel-2: rgba(255, 255, 255, 0.075);
+  --panel-solid: #0a121d;
+  --ink: #e9eef6;
+  --ink-2: #b9c6d8;
+  --dim: #7f8fa6;
+  --faint: rgba(233, 238, 246, 0.36);
+  --line: rgba(79, 143, 208, 0.26);
+  --line-soft: rgba(255, 255, 255, 0.075);
+  --gold: #4f8fd0;
+  --gold-2: #9cc3e6;
+  --gold-deep: #2c6296;
+  --brass-hi: #cfe2f3;
+  --brass: #7aaede;
+  --brass-lo: #2c5f8f;
+  --on-brass: #07121f;
+  --felt-1: #123a5c;
+  --felt-2: #0b2440;
+  --felt-3: #061729;
+  --rail-1: #10202f;
+  --rail-2: #060d14;
+  --danger: #e0604f;
+  --ok: #46e6c4;
+  --scrim: rgba(2, 6, 12, 0.62);
+  --shadow: 0 44px 90px -46px rgba(0, 0, 0, 0.95);
+  --glass: rgba(9, 18, 30, 0.70);
+  --halo-1: rgba(52, 110, 170, 0.26);
+  --halo-2: rgba(120, 190, 240, 0.10);
+  --grain: 0.045;
+}
+
+

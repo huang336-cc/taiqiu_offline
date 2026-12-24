@@ -13,13 +13,16 @@ const LAYERS = {
     "fonts.css", "index.css", "aiminputs.css", "powerinput.css", "notification.css",
     "chat.css", "menu.css", "wood.css", "ingame-cn.css", "bottombar-v2.css",
     "training.css", "scoreboard-v2.css", "replay-seek.css", "replay-playlist.css",
-    "ball-colors.css", "tray.css", "menu-cn.css", "home-redesign.css", "help-cn.css",
+    "ball-colors.css", "tray.css",
+    "menu-cn-base.css", "menu-cn-cue-preview.css", "menu-cn-layout.css", "menu-cn-controls.css", "menu-cn-changelog-replay.css", "menu-cn-replay.css", "menu-cn-replay-lan.css", "menu-cn-settings.css",
+    "home-redesign.css", "help-cn.css",
   ],
   L2_tokens: ["theme-tokens.css"],
   L3_theme: [
     "ui-theme-pages.css", "ui-theme-play.css", "ui-theme-help.css",
     "theme-shape.css", "theme-ornament.css", "theme-texture.css",
-    "theme-deep.css", "theme-play-deep.css", "theme-scoreboard.css", "home-v2.css",
+    "theme-deep.css", "theme-play-deep.css", "theme-scoreboard.css",
+    "home-v2-tokens.css", "home-v2-shell.css", "home-v2-art.css", "home-v2-cards.css", "home-v2-options.css", "home-v2-score.css", "home-v2-result.css", "home-v2-dock.css", "home-v2-sheet.css", "home-v2-overrides.css",
   ],
   L4_a11y: ["a11y.css"],
 }

@@ -18,7 +18,8 @@ import { PocketGeometry } from "./pocketgeometry"
  *
  * 这里按真实物理给出射线级判据：
  *   · 中袋：必须进入袋口带（|x| < middleKnuckleInset 且 |y| 越过
- *     tableY - 0.5R），且朝袋内分量 > 0.15 倍球速（否则按袋唇反弹）；
+ *     tableY - 0.5R），且朝袋内分量 > 0.15 倍球速（否则不落袋，贴库横向
+ *     滚过袋口不拦截、也不反弹，v2.6.3 起行为）；
  *   · 角袋：射线必须在撞库段 / 撞袋角之前进入袋心圆；反过来说，射线
  *     到袋心圆之前若先穿过长/短库段或擦到两枚袋角（R + knuckleRadius），
  *     物理上必反弹，不能算进袋。
@@ -223,7 +224,7 @@ export function middleMouthPotEntry(
 ): PotEntry | null {
   const speed = Math.hypot(dx, dy)
   if (speed < 1e-9) return null
-  // 朝袋内（库外）的法向分量不足 → 物理按袋唇反弹，不落袋
+  // 朝袋内（库外）的法向分量不足 → 物理不判落袋（横向球放行穿过袋口）
   if ((dy * side) / speed <= 0.15) return null
 
   const inset = PocketGeometry.middleKnuckleInset
@@ -231,8 +232,7 @@ export function middleMouthPotEntry(
   const vy = dy * side
   if (vy <= 1e-9) return null
   const sy0 = oy * side
-  const tBand =
-    (TableGeometry.tableY - 0.5 * R - sy0) / vy
+  const tBand = (TableGeometry.tableY - 0.5 * R - sy0) / vy
   const tRail = (TableGeometry.tableY - sy0) / vy
   const lo = Math.max(0, tBand)
   const hi = tRail

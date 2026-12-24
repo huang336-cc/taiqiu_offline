@@ -1,0 +1,313 @@
+/* 球杆主题 3D 预览浮层（v1.3.52：选中后再点卡片全屏弹出，单指拖动旋转 / 双指捏合缩放） */
+.cue-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  background: rgba(4, 7, 14, 0.94);
+  /* v1.3.52：全屏后必须接收指针——旧实现的 pointer-events:none 会吞掉全部拖动/捏合手势 */
+  touch-action: none;
+  overscroll-behavior: contain;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.cue-preview-overlay.active {
+  display: flex;
+}
+.cue-preview-overlay-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* 画面舞台：撑满剩余空间，圆角金边，收拢内部 canvas */
+.cue-preview-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 215, 122, 0.25);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.55), inset 0 0 30px rgba(0, 0, 0, 0.5);
+}
+.cue-preview-overlay-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  background: #0a1020; /* WebGL alpha:true 时兜底暗蓝，防止 WebView 合成出白 */
+}
+/* 顶栏：主题名居中、操作描述置于其下，关闭按钮绝对定位到右上角。
+   v1.3.58：关闭按钮不再参与 flex 流，避免把标题挤到偏左；
+   左右各留 52px 让位，保证标题在整条顶栏里真正居中。 */
+.cue-preview-head {
+position: relative;
+flex: 0 0 auto;
+display: flex;
+align-items: center;
+justify-content: center;
+min-height: 44px;
+padding: 0 52px;
+}
+.cue-preview-title {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 3px;
+min-width: 0;
+max-width: 100%;
+}
+.cue-preview-close {
+position: absolute;
+top: 0;
+right: 0;
+flex: 0 0 auto;
+width: 44px;
+height: 44px;
+padding: 0;
+border: 1px solid rgba(255, 215, 122, 0.3);
+border-radius: 22px;
+background: rgba(20, 26, 40, 0.85);
+color: var(--gold);
+font-size: 18px;
+line-height: 1;
+font-family: inherit;
+cursor: pointer;
+}
+.cue-preview-close:active {
+  transform: scale(0.94);
+}
+.cue-preview-overlay-canvas.cue-preview-fallback {
+  width: auto;
+  height: auto;
+  max-width: 80%;
+  max-height: 70%;
+  margin: 8% auto 0;
+  border-radius: 10px;
+  background: #0a0e14;
+}
+/* v1.3.52：由绝对定位改为 head/tip 行内的普通流式元素
+   v1.3.58：随 .cue-preview-title 纵向排布，标题居中、描述缩小紧随其下 */
+.cue-preview-overlay-name {
+max-width: 100%;
+font-size: 17px;
+font-weight: 700;
+color: var(--gold);
+letter-spacing: 1px;
+text-align: center;
+overflow: hidden;
+text-overflow: ellipsis;
+white-space: nowrap;
+}
+.cue-preview-overlay-tip {
+font-size: 11px;
+line-height: 1.25;
+text-align: center;
+color: rgba(255, 255, 255, 0.45);
+letter-spacing: 0.5px;
+}
+
+/* v1.17.5：优化全屏预览头部——加高顶栏、主题名与操作提示各自留足行距，
+   避免两行文字挤在 44px 窄条里看起来重叠；提示文字适度提亮。 */
+html body #cuePreviewOverlay .cue-preview-head {
+  min-height: 72px !important;
+  padding: 10px 56px !important;
+}
+html body #cuePreviewOverlay .cue-preview-title {
+  gap: 8px !important;
+}
+html body #cuePreviewOverlay .cue-preview-overlay-name {
+  font-size: 19px !important;
+  line-height: 1.3 !important;
+}
+html body #cuePreviewOverlay .cue-preview-overlay-tip {
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+html body #cuePreviewOverlay .cue-preview-stage {
+  border-radius: 16px !important;
+}
+.skin-card {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.skin-card {
+  flex: 1 1 calc(20% - 7px);
+  max-width: calc(20% - 7px);
+  min-width: 60px;
+  padding: 8px 6px 10px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.skin-card:active {
+  transform: scale(0.96);
+}
+.skin-card.active {
+  border-color: var(--gold);
+  background: linear-gradient(
+    145deg,
+    rgba(232, 195, 122, 0.18),
+    rgba(232, 195, 122, 0.05)
+  );
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+/* v1.3.103：色块回到 30px 扁横条，缩略图改由**真 3D 离屏渲染**出图。
+ *
+ * 病史（两版连续踩坑，一并记录）：
+ *  · v1.3.102 之前：height:30px 固定 + background-size:auto。缩略图是
+ *    150×150 的 canvas dataURL，auto 让图片按原尺寸渲染、只有顶部 30px
+ *    进入可视框 → 2D 手绘把「地面 + 图案」画在画布下方 64%，可见区只剩
+ *    顶部平坦的天空渐变，用户看到的就是一条纯色带。
+ *  · v1.3.102：改为 aspect-ratio:1/1 正方形 + cover —— 元素是看清了，
+ *    但色块从 30px 涨到 65px，**卡片从 75px 被撑到 110px（+47%）**，
+ *    用户反馈「增大了原有的按钮面积」。且 2D 手绘本身是**示意图形**，
+ *    与游戏内真实皮肤无关，用户仍觉得「非实物」。
+ *  · v1.3.103（本版）：两条一起解决 ——
+ *    ① 色块回到 30px，卡片恢复原 75px；
+ *    ② 缩略图不再用手绘，改由 dist/skin-preview-3d.js 用 three.js
+ *       **离屏渲染游戏内真实贴图/几何**（130×60 的横构图，与球桌
+ *       2.04:1 的长宽比天然吻合），cover 铺满。2D 绘制保留为占位与回退。
+ * 宽高比 ≈ 2.17:1（卡片 5 列下宽约 65px / 高 30px）。 */
+.skin-swatch {
+  width: 100%;
+  height: 30px;
+  aspect-ratio: auto;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.skin-name {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.skin-card.active .skin-name {
+  color: var(--text);
+  font-weight: 600;
+}
+/* v1.3.52：球杆主题选中态右上角的「3D」角标，提示「再点一下可全屏预览」。
+   ① 必须限定在 #cueThemeCards 内——.skin-card 是台球桌 / 场景 / 球杆共用的类，
+      不加前缀会让所有卡片都长角标。
+   ② 角标外扩 6px，故给容器补同量上/右内边距；.scroll 是 overflow-y:auto，
+      其 overflow-x 会被计算为 auto，不留白的话角标会被裁掉并触发横向滚动。 */
+#cueThemeCards {
+  padding: 6px 6px 0 0;
+}
+#cueThemeCards .skin-card {
+  position: relative;
+}
+#cueThemeCards .skin-card.active::after {
+  content: "3D";
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  font-size: 9px;
+  line-height: 1.3;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: #c89534;
+  color: #1a1208;
+  font-weight: 800;
+  letter-spacing: 0;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+/* 场景卡片全部可用，不再有「暂不可用」状态。disabled 规则
+   保留供未来真临时禁用，不主动套用。 */
+.skin-card:disabled {
+  opacity: 0.38;
+  filter: grayscale(0.9);
+  cursor: not-allowed;
+  pointer-events: none;
+  border-style: dashed;
+}
+.skin-card:disabled .skin-swatch {
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.lock-badge {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+/* ---------- 外观定制：二级菜单入口行 ---------- */
+.menu-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 2px;
+}
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 9px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: transform 0.12s, border-color 0.15s, background 0.15s;
+}
+.menu-row:active {
+  transform: scale(0.985);
+  border-color: var(--gold);
+}
+.menu-thumb {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+  background: #2a2e38;
+}
+.menu-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.menu-row-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.menu-row-val {
+  font-size: 10px;
+  color: var(--gold);
+}
+.menu-row-arrow {
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
