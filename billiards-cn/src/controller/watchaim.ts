@@ -51,7 +51,7 @@ export class WatchAim extends ControllerBase {
   }
 
   override handleBreak(event: BreakEvent) {
-    if (event.init) {
+    if (event.init && event.init.length > 0) {
       this.container.table.updateFromShortSerialised(event.init)
     }
     return this

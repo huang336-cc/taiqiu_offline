@@ -48,37 +48,40 @@ function buildHallScene(): Scene {
   const scene = new Scene()
 
   // 房间壳：暗暖棕（比纯黑略亮，暗部不至于死黑）
+  // v2.9.0：环境贴图从「大面积柔光箱」改成「小面积高亮吊灯」——
+  // PMREM 的漫反射辐照度 ∝ 光源立体角 × 亮度，旧吊灯 9×3 覆盖过大，
+  // 把整个房间洗平；缩窄成细长灯条后，球面仍能映出标志性的长条高光，
+  // 但环境对房间的漫反射填充大幅降低，直射光与聚光的明暗对比得以保留。
   const room = new Mesh(
     new BoxGeometry(24, 24, 12),
     new MeshBasicMaterial({ side: BackSide })
   )
-  ;(room.material as MeshBasicMaterial).color.setRGB(0.16, 0.13, 0.1)
+  ;(room.material as MeshBasicMaterial).color.setRGB(0.02, 0.017, 0.014)
   scene.add(room)
 
-  // 头顶台球吊灯：长条暖白，HDR 亮度（Color 允许 >1，PMREM 会保留 HDR 范围）
-  // 尺寸故意拉长 —— 球面反射出的就是这条「长高光」，一眼台球厅。
+  // 头顶台球吊灯：细长暖白灯条 + 更高 HDR 亮度（小立体角 → 高光集中）
   const pendant = new Mesh(
-    new PlaneGeometry(9, 3),
+    new PlaneGeometry(8.5, 1.4),
     new MeshBasicMaterial()
   )
-  ;(pendant.material as MeshBasicMaterial).color.setRGB(6.0, 5.2, 4.0)
+  ;(pendant.material as MeshBasicMaterial).color.setRGB(11.0, 9.6, 7.4)
   pendant.position.set(0, 0, 5.2)
   pendant.rotation.x = Math.PI // 面朝下
   scene.add(pendant)
 
-  // 吊灯两翼的次级灯带（稍暗、稍冷，拉开色温层次）
-  for (const dy of [-5.5, 5.5]) {
-    const strip = new Mesh(new PlaneGeometry(6, 1.2), new MeshBasicMaterial())
-    ;(strip.material as MeshBasicMaterial).color.setRGB(1.4, 1.3, 1.15)
+  // 吊灯两翼的次级灯带（细、稍冷，给球侧面一条弱高光）
+  for (const dy of [-4.6, 4.6]) {
+    const strip = new Mesh(new PlaneGeometry(5, 0.55), new MeshBasicMaterial())
+    ;(strip.material as MeshBasicMaterial).color.setRGB(2.4, 2.2, 1.85)
     strip.position.set(0, dy, 5.2)
     strip.rotation.x = Math.PI
     scene.add(strip)
   }
 
-  // 侧墙补光板：昏黄壁灯感，给球的侧面一个暖色反光出处
+  // 侧墙补光板：昏黄壁灯感，给球的侧面一个暖色反光出处（面积收小）
   for (const dx of [-11.9, 11.9]) {
-    const wall = new Mesh(new PlaneGeometry(5, 2.4), new MeshBasicMaterial())
-    ;(wall.material as MeshBasicMaterial).color.setRGB(0.9, 0.66, 0.4)
+    const wall = new Mesh(new PlaneGeometry(4, 1.6), new MeshBasicMaterial())
+    ;(wall.material as MeshBasicMaterial).color.setRGB(0.55, 0.4, 0.24)
     wall.position.set(dx, 0, 2.2)
     wall.rotation.y = dx > 0 ? -Math.PI / 2 : Math.PI / 2
     scene.add(wall)
@@ -86,7 +89,7 @@ function buildHallScene(): Scene {
 
   // 地板：近黑微暖（球底部反射一点地板色，避免下半身悬空感）
   const floor = new Mesh(new PlaneGeometry(23, 23), new MeshBasicMaterial())
-  ;(floor.material as MeshBasicMaterial).color.setRGB(0.09, 0.07, 0.05)
+  ;(floor.material as MeshBasicMaterial).color.setRGB(0.022, 0.018, 0.014)
   floor.position.set(0, 0, -5.9)
   scene.add(floor)
 

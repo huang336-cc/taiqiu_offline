@@ -144,6 +144,23 @@ export class View extends ViewSceneBase {
         this.requestRender()
       }
     }
+    /**
+     * v2.9.0：布景是异步挂载的，applyScene 时置的 shadowMap.needsUpdate 早已被
+     * 首帧消费 —— 此时阴影图里只有球桌，家具/椅子没有投影（「家具飘在地面上」）。
+     * 布景真正就绪后再标脏一次，把整套布景烘进阴影图。
+     *
+     * 用独立于遮罩超时的标记：布景慢于 3s 才到时，遮罩已按兜底撤掉，但仍要在
+     * 到达后补刷阴影（否则房间亮着却没有任何家具影子）。
+     */
+    if (
+      !this.envShadowSynced &&
+      this.activeSceneId &&
+      isSceneEnvironmentReady(this.activeSceneId)
+    ) {
+      this.envShadowSynced = true
+      if (this.renderer) this.renderer.shadowMap.needsUpdate = true
+      this.requestRender()
+    }
   }
 
   /** 上一帧相机是否仍在移动（由 update 逐帧刷新）。 */

@@ -147,13 +147,22 @@ export function buildIndoorScene(sceneId: string): Group | null {
  * 不影响正确性，且保持语义一致）。
  */
 function applyIndoorShadows(g: Group) {
+  /**
+   * v2.9.0：GLB 布景的网格名是材质/节点名（MAT_Floor / MAT_Wall / MAT_CeilingPaint /
+   * hanging_picture_frame_01 / modern_ceiling_lamp_01_glass / solid_batch …），
+   * 旧判据只认 "IndoorFloor"/"Ceiling"/"IndoorWalls"，于是天花板、墙面、挂画、
+   * 吊灯全部成了投影体 —— 方向光被天花板挡出一大片斜切暗区、挂画/钟在墙上
+   * 投出黑斑。这里按名字排除结构件与壁挂/吊顶装饰，只让家具/摆件投影。
+   */
+  const NON_CAST_RE =
+    /floor|wall|wain|plaster|shell|ceil|ground|rug|lattice|paper|skirting|plank|crown|rail|skirt|beam|clock|picture|frame|artwork|lamp|globe|solid_batch/i
   g.traverse((o) => {
     const m = o as Mesh
     if (!(m as unknown as { isMesh?: boolean }).isMesh) return
     const n = m.name || ""
-    const isFloor = n === "IndoorFloor"
-    const isCeiling = n === "Ceiling"
-    const isWall = n === "IndoorWalls"
+    const isFloor = n === "IndoorFloor" || /^MAT_Floor$/i.test(n)
+    const isCeiling = n === "Ceiling" || /ceil/i.test(n)
+    const isWall = n === "IndoorWalls" || /^MAT_Wall$/i.test(n)
     /**
      * v1.3.96：墙**不接收**阴影。
      * 球桌/家具会把方向光挡在背墙上，投出一条参考图里没有的暗带，
@@ -165,9 +174,12 @@ function applyIndoorShadows(g: Group) {
      * 实锤）。参考图的桌影/家具影本就是弥散软影，已改为在 roomFloor 顶点色
      * 里直接烘焙（blob 系列，方向与实时灯一致），实时阴影只负责家具/桌体
      * 自身的明暗。
+     *
+     * v2.9.0：GLB 布景的地板（MAT_Floor）要接收阴影，否则家具/球桌投影全丢；
+     * 上面那段「地面不接收」只适用于程序化 IndoorFloor。
      */
-    m.receiveShadow = !(isWall || isCeiling || isFloor)
-    m.castShadow = !(isFloor || isCeiling)
+    m.receiveShadow = !(isWall || isCeiling) && (!isFloor || /^MAT_Floor$/i.test(n))
+    m.castShadow = !(isFloor || isCeiling || NON_CAST_RE.test(n))
   })
 }
 

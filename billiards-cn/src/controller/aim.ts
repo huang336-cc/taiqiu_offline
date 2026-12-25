@@ -165,7 +165,7 @@ export class Aim extends ControllerBase {
     if (!breakEvent.shots || breakEvent.shots.length === 0) {
       // Broken multiplayer state: both players think they're active.
       // Sync table state and show error notification.
-      if (breakEvent.init) {
+      if (breakEvent.init && breakEvent.init.length > 0) {
         this.container.table.updateFromShortSerialised(breakEvent.init)
       }
       this.container.notifyLocal(

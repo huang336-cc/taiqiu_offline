@@ -131,7 +131,7 @@ export class Init extends ControllerBase {
   }
 
   override handleBreak(event: BreakEvent): Controller {
-    if (event.init) {
+    if (event.init && event.init.length > 0) {
       this.container.table.updateFromShortSerialised(event.init)
       return new Replay(
         this.container,

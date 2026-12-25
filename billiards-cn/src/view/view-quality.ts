@@ -25,6 +25,9 @@ export class ViewQualityBase extends ViewBase {
   protected pendingSceneId: string | null = null
   protected sceneMaskShownAt = 0
   protected sceneMaskToken = 0
+  /** 当前生效的场景 id 与「布景就绪后是否已补刷阴影图」（v2.9.0）。 */
+  protected activeSceneId = ""
+  protected envShadowSynced = false
   /** 布景迟迟不到时的兜底：最多盖 3 秒就必须放行，绝不能永久遮住画面。 */
   static readonly SCENE_MASK_TIMEOUT_MS = 3000
 

@@ -25,7 +25,14 @@ import { Session } from "../network/client/session"
 import { anisotropyForLod } from "../utils/webgl"
 import { TableGeometry } from "./tablegeometry"
 import { buildTableLegs } from "./tablelegs"
-import { INDOOR_AMB_I, INDOOR_DIR_I, INDOOR_HEMI_I } from "./view-lights"
+import {
+  INDOOR_AMB_I,
+  INDOOR_DIR_I,
+  INDOOR_HEMI_I,
+  INDOOR_SPOT_I,
+  INDOOR_SPOT_ANGLE,
+  INDOOR_SPOT_PENUMBRA,
+} from "./view-lights"
 import { ViewRenderBase } from "./view-render"
 
 /** 光源初始化与环境场景切换（v2.6.3 从 view.ts 拆出）。 */
@@ -126,11 +133,11 @@ export abstract class ViewSceneBase extends ViewRenderBase {
      */
     // 强度 14（实测：与 env 0.35 叠加后，台呢明度落在「比改造前亮 20%」档）：只负责「把球压出台呢 + 桌心一小片暖光池」，
     // 不改变房间整体曝光。76 曾把墨绿台呢洗成灰绿（实测）。
-    this.indoorTable = new SpotLight(0xfff3dd, 14)
+    this.indoorTable = new SpotLight(0xfff3dd, INDOOR_SPOT_I)
     this.indoorTable.position.set(0, 0, 2.35)
     this.indoorTable.target.position.set(0, 0, 0)
-    this.indoorTable.angle = 0.72
-    this.indoorTable.penumbra = 0.62
+    this.indoorTable.angle = INDOOR_SPOT_ANGLE
+    this.indoorTable.penumbra = INDOOR_SPOT_PENUMBRA
     this.indoorTable.decay = 2
     this.indoorTable.distance = 0
     this.indoorTable.visible = false
@@ -185,6 +192,8 @@ export abstract class ViewSceneBase extends ViewRenderBase {
   }
 
   applyScene(sceneId: string) {
+    this.activeSceneId = sceneId
+    this.envShadowSynced = false
     // v1.3.94：先告诉环境材质工厂本场景是否有雾，再建几何。
     // 环境材质在**创建时**读取该标志（见 sceneenvironment.envMaterial），
     // 因此必须在 getSceneEnvironment() 之前设置 —— 否则首次进入有雾场景
@@ -268,6 +277,24 @@ export abstract class ViewSceneBase extends ViewRenderBase {
     }
 
     /**
+     * v2.9.0：按场景覆写室内灯光（ENV_SPECS.light）。
+     *
+     * min / room 采用 ShootersPool 式布光：压低环境光/半球光，抬高方向光与
+     * 吊灯聚光并收窄光锥 → 暗房间 + 台面暖光池，台呢与木框的明暗层次更立体。
+     * 未覆写的场景必须显式恢复默认值（applyScene 会被多次调用，不能只改一次）。
+     */
+    const light = spec.light
+    if (this.indoorAmb) this.indoorAmb.intensity = light?.amb ?? INDOOR_AMB_I
+    if (this.indoorHemi) this.indoorHemi.intensity = light?.hemi ?? INDOOR_HEMI_I
+    if (this.indoorDir) this.indoorDir.intensity = light?.dir ?? INDOOR_DIR_I
+    if (this.indoorTable) {
+      this.indoorTable.intensity = light?.spot ?? INDOOR_SPOT_I
+      this.indoorTable.angle = light?.spotAngle ?? INDOOR_SPOT_ANGLE
+      this.indoorTable.penumbra =
+        light?.spotPenumbra ?? INDOOR_SPOT_PENUMBRA
+    }
+
+    /**
      * v1.3.86：阴影总开关。
      *
      * 户外场景本来就有 sun.castShadow，靠 spec.outdoor 打开；
@@ -330,7 +357,7 @@ export abstract class ViewSceneBase extends ViewRenderBase {
        */
       if (spec.indoor) {
         this.scene.environment = getBilliardHallEnvironment(this.renderer)
-        this.scene.environmentIntensity = 0.35
+        this.scene.environmentIntensity = light?.env ?? 0.35
       } else {
         // v1.6.0（P4）：户外场景给一张极简天空环境 —— 球/球杆的 PBR 高光
         // 在户外同样需要反射出处（原先只有室内有）。强度 0.3 且户外明暗
