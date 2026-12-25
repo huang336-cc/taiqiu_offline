@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.9.1",
-  "build": "261226.0200",
-  "generated": "2026-12-25T18:00:10.773Z",
-  "releaseDate": "2026-12-26 01:59:36",
+  "version": "2.9.2",
+  "build": "261226.0208",
+  "generated": "2026-12-25T18:08:29.723Z",
+  "releaseDate": "2026-12-26 02:07:58",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.8.0",
   "apk": {
-    "version": "2.9.1",
-    "name": "billiards-cn-v2.9.1.apk",
+    "version": "2.9.2",
+    "name": "billiards-cn-v2.9.2.apk",
     "size": 10716087,
-    "sha1": "1a1b261f3d597573c55c990f266452040fde8b93",
-    "sha256": "c46b4db9e544c3c45cff29c0b5f0befa81af27118e4aad6df890ecf3426a2816"
+    "sha1": "be9f219664d0a6260192a3e7266399703a4f5b59",
+    "sha256": "674416ae50c6ed6f3389980327818827d090cb979abb95ea1ce2e4f6c2b935bc"
   },
-  "notes": "· 相机与球杆重合修复\n· 避让范围精确\n· 回归验证",
-  "totalBytes": 16099962,
+  "notes": "· 黑八提前落袋兜底修复\n· 相机与球杆重合避让（v2.9.…\n· 稳定性验证",
+  "totalBytes": 16101535,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -319,13 +319,13 @@
     },
     "help.html": {
       "s": 13460,
-      "h": "69ac077523000b93e423082c41a2c97af6dd9d88",
-      "sha256": "76970a994443fea87167e7b8e6407c89688b5215f5d156fb60b921d6a1f4ceb0"
+      "h": "7a007213ee08e421d42cca59e74b13ac95be481d",
+      "sha256": "e422f3da11e6ba8ec5d36af4a24176808e6a9ae5a08f0966fc38c71e27929bdf"
     },
     "index.js": {
-      "s": 799194,
-      "h": "61f3dd93773504ef40bcb11d8486ef0180e29ded",
-      "sha256": "4ef9d1ab5cc0bf26033c8789c8bcc1be727b21327922254d04fb9281561e0dce"
+      "s": 800641,
+      "h": "f9768da8c491679a80cbe21eaafe764969f0e009",
+      "sha256": "2a48b604e6b6292533f882150c164e14622946075604a51c3b9e172a19b2cec4"
     },
     "js/a11y.js": {
       "s": 913,
@@ -358,9 +358,9 @@
       "sha256": "b2d8eddd983e27bf237b75facf04f19ffd8cb85d646e055351c5f61fd36cde9c"
     },
     "menu.html": {
-      "s": 71336,
-      "h": "f8241d6c8f65b2b8503c0de8d4b84b095279d3a6",
-      "sha256": "4573c04b3a206a98f36ddc4110bd0dff43887412bb25d4bd4a245c9a63a91f9d"
+      "s": 71462,
+      "h": "4c174c5f80da5dd93df0298f55e001d05783eb10",
+      "sha256": "75f472a234a35b80da7c1eb2fba6141cc744080bde34b81d715c740cb222e27a"
     },
     "models/background.bin": {
       "s": 992,
@@ -554,8 +554,8 @@
     },
     "play.html": {
       "s": 37570,
-      "h": "bc042805dbc744e10b04183ae2b806aa91faefdf",
-      "sha256": "b0da49ad6290f6017e4377a5701d684efa1c06ccac7a06d783e1e26c8fc035c5"
+      "h": "664b2f47ccce18a7544aa9d910b79b8426a4342a",
+      "sha256": "22ee025bc6b4cd029ea09dd33fafda28db6ea25bf196198590c230542e9824b1"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -764,12 +764,12 @@
     },
     "version.json": {
       "s": 29,
-      "h": "a3d0b50295f4734b09b45d20d623495fbcb7b706",
-      "sha256": "0be5132a32b331086791bb3d49d6dcbbebb622c9b77b7386590d40923710e9a1"
+      "h": "698f51695f905ac666ceeb122f43aef81b3a48ff",
+      "sha256": "32e94b937a9802ae1585b4e24c266307aedebac2f9d371000986c8a9441826de"
     }
   },
   "deleted": [],
-  "sig": "dfj1XwtxovteRJpeananZmuJye8Gxvccvy1pA3j5W+taDXHegbOJ5pAJ+R9ZAWEavaedMyke5nR9oTqrEEUlchQBZPl9a7VxmQwKm3S+iHfhOo86gF1eKxw20YodyEb/Co2ulZbv5yU3z5Rdqalu8nJSbeFbPaetvvbfebR9X8RWb3cByTJfnrMBlAaUCp06QgtNVjkLspOJ6fEui6VN+LoZa6tFSiIooSphbbxCnbjRKFpC82Fa3BxbMqmYtvHu0yPtyQm1iJdIldw7FPhdBvOSK1wjthJlWT/xd3O4q2TSHJX+7XEz2Cu2nqpS1Sl0kUGRZIoP3gKxcBIxO89csQ==",
+  "sig": "iEzWo2evOw+8ZGR2P6yxUoy0cTDGjIUVc+mxE4+QcbO6bFgRXS8J3m4WgiFmiXZJU4ZCFVfocuwzDchrNILWyhDHoEVZs63MDTAKfK8CW2f7zWek1i7EcmjnXKH9ctlQeXuIuKfpFbFmbOM4Th45v7PTY+9dNDxj27eIWyB2J/2j4+Sk4582s6C982+KYGs6VKIpNwvh1Ioq5L8vLvh5MHzb3Kd+Ev7Lhax2N2TSgA2QpKAcCdNq6KBJmKwQRd4KiEVqyxKeRxD2o9hGFfDlDhp5gs9HgEKX3MK9QWSBMeZ8kL7KiqfPpMaPQyLirBgsZXsQSizzcBZx8/+ZlNALYg==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }

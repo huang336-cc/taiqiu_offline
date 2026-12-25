@@ -498,7 +498,16 @@ export class Professional extends TheFarJaw {
     } catch {
       out = []
     }
-    if (out.length > 0) return out
+    // v2.9.1：最终防线 —— 即使前面的进攻/防守/兜底闸门有漏网之鱼，
+    // 只要本方还有非黑 8 目标球，就不允许把黑 8 提前撞进袋判负
+    // （用户回放第 16 杆在 CI 随机噪声下偶发复现）。
+    if (out.length > 0) {
+      if (this.wouldPotEightEarly(context, out)) {
+        const safe = this.safeAvoidBlackEight(context, calculator)
+        if (safe) return safe
+      }
+      return out
+    }
 
     // 兜底：最近合法目标球轻推（一定合法，绝不空杆）
     try {
@@ -508,11 +517,21 @@ export class Professional extends TheFarJaw {
         context.cueBall,
         context.validTargetBalls
       )
-      if (fallback.length > 0) return fallback
+      if (fallback.length > 0) {
+        if (!this.wouldPotEightEarly(context, fallback)) return fallback
+        const safe = this.safeAvoidBlackEight(context, calculator)
+        if (safe) return safe
+        return fallback
+      }
     } catch {
       /* 落到父类 */
     }
-    return super.aim(context, calculator)
+    const sup = super.aim(context, calculator)
+    if (this.wouldPotEightEarly(context, sup)) {
+      const safe = this.safeAvoidBlackEight(context, calculator)
+      if (safe) return safe
+    }
+    return sup
   }
 
   /**
@@ -1575,8 +1594,12 @@ export class Professional extends TheFarJaw {
         pocket: [r4(c.pocket.x), r4(c.pocket.y)],
         difficulty: r4(c.difficulty),
         offenseScore:
-          typeof (c as OffenseCandidate & { offenseScore?: number }).offenseScore === "number"
-            ? r4((c as OffenseCandidate & { offenseScore?: number }).offenseScore!)
+          typeof (c as OffenseCandidate & { offenseScore?: number })
+            .offenseScore === "number"
+            ? r4(
+                (c as OffenseCandidate & { offenseScore?: number })
+                  .offenseScore!
+              )
             : null,
         cutCos: r4(c.cutCos),
         scratchRisk: r4(c.scratchRisk),
@@ -2088,7 +2111,7 @@ export class Professional extends TheFarJaw {
         ? tangentialAim(t)
         : t.pos.clone()
 
-    let lastShot: { hit: any; ball: Ball } | null = null
+    let lastShot: { hit: any; ball: Ball; cushion: boolean } | null = null
     for (const t of lastOrder) {
       // 先试切向/球心主瞄准；贴库停滞时再补一发球心直击作为合法保底。
       const candidates = [aimFor(t)]
@@ -2101,17 +2124,19 @@ export class Professional extends TheFarJaw {
           target,
           new Vector3(0, 0, 0)
         )
-        if (
-          this.probeFirstHitLabel(
-            context,
-            AimEvent.fromJson(direct.tablejson.aim)
-          ) !== null
-        ) {
-          lastShot = { hit: direct, ball: t }
-          break
+        // v2.9.1：最后兜底也不能把黑 8 提前撞进袋（用户回放第 16 杆 CI 偶发复现）
+        const leg = this.probeLegality(
+          context,
+          AimEvent.fromJson(direct.tablejson.aim)
+        )
+        if (leg && leg.firstLabel !== null && !leg.blackEightPotted) {
+          if (!lastShot || (leg.legalCushion && !lastShot.cushion)) {
+            lastShot = { hit: direct, ball: t, cushion: leg.legalCushion }
+          }
+          if (leg.legalCushion) break
         }
       }
-      if (lastShot) break
+      if (lastShot && lastShot.cushion) break
     }
     const lastResort = lastShot?.hit ?? makeShot(lastTarget, 0, lastPower)
     this.lastFallbackTargetLabel =
@@ -2502,6 +2527,64 @@ export class Professional extends TheFarJaw {
     }
   }
 
+  /** 本杆是否会在「本方未清完」时把黑 8 提前撞进袋 */
+  private wouldPotEightEarly(
+    context: BotShotContext,
+    events: GameEvent[]
+  ): boolean {
+    if (!context.validTargetBalls.some((b) => (b.label ?? 0) !== 8))
+      return false
+    const raw = (events[events.length - 1] as any)?.tablejson?.aim
+    if (!raw) return false
+    const leg = this.probeLegality(context, AimEvent.fromJson(raw))
+    return leg ? leg.blackEightPotted : false
+  }
+
+  /**
+   * v2.9.1：黑 8 提前落袋的保底替代杆。
+   * 逐球 × 多档力度 × 多个瞄准点做克隆台试打，挑第一杆「首撞本方球 +
+   * 不打进黑 8」的保守杆，优先选首撞后碰库的合法杆。
+   */
+  private safeAvoidBlackEight(
+    context: BotShotContext,
+    calculator: AimCalculator
+  ): GameEvent[] | null {
+    let best: { events: GameEvent[]; cushion: boolean } | null = null
+    const dir = new Vector3()
+    for (const t of context.validTargetBalls) {
+      if ((t.label ?? 0) === 8) continue
+      dir.copy(t.pos).sub(context.cueBall.pos).normalize()
+      const side = new Vector3(-dir.y, dir.x, 0)
+      const aims = [
+        t.pos.clone(),
+        t.pos.clone().addScaledVector(dir, -0.4 * R),
+        t.pos.clone().addScaledVector(side, 0.5 * R),
+        t.pos.clone().addScaledVector(side, -0.5 * R),
+      ]
+      for (const power of [18 * R, 26 * R, 36 * R]) {
+        for (const aimPoint of aims) {
+          const hit = calculator.generateShot(
+            context.table,
+            0,
+            power,
+            aimPoint,
+            new Vector3(0, 0, 0)
+          )
+          const aj = (hit.tablejson as { aim?: unknown } | undefined)?.aim
+          if (!aj) continue
+          const aim = AimEvent.fromJson(aj)
+          const leg = this.probeLegality(context, aim)
+          if (!leg || leg.firstLabel !== t.label || leg.blackEightPotted)
+            continue
+          const events: GameEvent[] = [aim, hit]
+          if (leg.legalCushion) return events
+          if (!best) best = { events, cushion: false }
+        }
+      }
+    }
+    return best ? best.events : null
+  }
+
   /**
    * v2.7.2：在**克隆台**上原样试打一杆，一次性给出合法性三要素：
    *   · firstLabel      ：母球首撞球的 label（零接触为 null）
@@ -2557,7 +2640,11 @@ export class Professional extends TheFarJaw {
             outcome
               .slice(outcome.indexOf(first) + 1)
               .some((o) => o.type === OutcomeType.Cushion)),
-        blackEightPotted: pots.some((b) => (b.label ?? 0) === 8),
+        // 只有本方还有非黑 8 目标球时，黑 8 提前落袋才是「直接判负」；
+        // 已清完只剩黑 8 时，打进黑 8 正是合法收官。
+        blackEightPotted:
+          context.validTargetBalls.some((b) => (b.label ?? 0) !== 8) &&
+          pots.some((b) => (b.label ?? 0) === 8),
       }
     } catch {
       return null
