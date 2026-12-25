@@ -307,6 +307,11 @@ export class Cue {
   /** 纯视觉的杆身避让抬升（不参与物理/预测） */
   private avoidTilt = 0
 
+  /** v2.9.1：杆身实际视觉抬升角（含瞄高/瞄低与避让邻球），供相机避让重合使用 */
+  get visualTilt(): number {
+    return CueMesh.baseTilt + this.aim.elevation + this.avoidTilt
+  }
+
   updateAimInput() {
     this.aimInputs?.updateVisualState(this.aim.offset.x, this.aim.offset.y)
     this.aimInputs?.updatePowerSlider(this.aim.power / maxPower)

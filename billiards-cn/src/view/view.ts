@@ -117,6 +117,10 @@ export class View extends ViewSceneBase {
 
   update(elapsed: number, aim: AimEvent) {
     this.camera.update(elapsed, aim)
+    // v2.9.1：压低视角或转到杆尾后方时，相机可能钻进球杆模型、杆尾撑满画面
+    if (this.table?.cue) {
+      this.camera.avoidCueOverlap(aim, this.table.cue.length, this.table.cue.visualTilt)
+    }
     // 相机是否仍在插值移动 —— 容器据此决定空闲时能否停渲染（见 isAnimating）。
     const cam = this.camera.camera
     this.cameraMoving =

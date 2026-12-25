@@ -9,11 +9,11 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Android%205.0%2B-brightgreen.svg)](#download)
 [![Permissions](https://img.shields.io/badge/Permissions-INTERNET%20%2B%20APK%20install%20update-brightgreen.svg)](#privacy)
-[![Version](https://img.shields.io/badge/version-v2.9.0-blue.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-v2.9.1-blue.svg)](../../releases/latest)
 
 A fully Chinese, ad-free Android billiards game. Built on a realistic three.js physics engine with a built-in local AI opponent; single-player is fully offline. Optional **LAN multiplayer** (same Wi-Fi, direct connection) is available, requesting only `INTERNET` and `REQUEST_INSTALL_PACKAGES` (installing APK updates; granted at install time, not a runtime permission). It also includes a **match replay mode**: per-shot clip list, pot-point snapping on the timeline, and replay import/export. Single-player makes no network requests at all — the only outbound access is the optional delta-update check (RSA-signed, SHA-256-verified), which can be switched off in settings. Settings expands the current version inline and links to the [full online changelog](https://a7b9dc0cd0da80587.app.workbuddy.host/changelog.html?sharecode=I67DJCFW6E).
 
-- Current version: **v2.9.0** (2026-12-26 01:38:44)
+- Current version: **v2.9.1** (2026-12-26 01:59:36)
 - Game modes: 8-Ball (Chinese black 8), 9-Ball, Snooker, Free Training (place balls freely, no opponent, no scoring), Practice
 - Opponents: Steady / Aggressive / Professional — all computed locally
 

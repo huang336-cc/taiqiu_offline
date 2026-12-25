@@ -398,6 +398,40 @@ export class Camera {
     this.camera.lookAt(this.lookTarget)
   }
 
+  /**
+   * v2.9.1：相机与球杆重合避让。
+   *
+   * 用户实录（2026-12-26 录屏）：某些角度下把视角压低/转到杆尾附近，
+   * 相机水平位置落在杆身范围内（默认 distance=R*37 < 杆长≈R*44），
+   * 且高度接近杆尾抬升高度（baseTilt=0.17rad → 杆尾 z≈0.25m），
+   * 于是相机直接「钻进」球杆，杆尾在近裁剪面被放大到撑满整个画面。
+   *
+   * 判据与修法：把球杆杆尖→杆尾近似为抬升角 cueTilt 的线段，若相机
+   * 水平投影落在杆轴附近（侧向 <3.2R、沿杆 s∈[-R, L+6R]）且高度低于
+   * 杆身对应高度 +4.2R，就把相机抬到安全高度并重新 lookAt 注视点。
+   * 默认瞄准机位（z=R*13）不受影响；只在真正会重合的角度生效。
+   */
+  avoidCueOverlap(aim: AimEvent, cueLength: number, cueTilt: number): boolean {
+    const cam = this.camera.position
+    const dir = unitAtAngle(aim.angle, this.tempVec)
+    const dx = cam.x - aim.pos.x
+    const dy = cam.y - aim.pos.y
+    // 沿杆轴朝杆尾方向为正
+    const s = -(dx * dir.x + dy * dir.y)
+    const lateral = Math.abs(dx * -dir.y + dy * dir.x)
+    const L = cueLength + R * 1.1
+    if (s < -R || s > L + R * 6 || lateral > R * 3.2) return false
+    const sc = Math.max(0, Math.min(L, s))
+    const cueZ = (sc + R) * Math.sin(Math.max(0, cueTilt)) + R * 0.12
+    const minZ = cueZ + R * 4.2
+    if (cam.z >= minZ) return false
+    const ceiling =
+      this.ceilingZ === null ? Infinity : this.ceilingZ - AIM_CEIL_CLEARANCE
+    cam.z = Math.min(minZ, ceiling)
+    this.camera.lookAt(this.lookTarget)
+    return true
+  }
+
   adjustHeight(delta: number) {
     delta = this.height < 10 * R ? delta / 8 : delta
     this.height = MathUtils.clamp(this.height + delta, R * 6, R * 120)

@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.9.0",
-  "build": "261226.0139",
-  "generated": "2026-12-25T17:39:12.891Z",
-  "releaseDate": "2026-12-26 01:38:44",
+  "version": "2.9.1",
+  "build": "261226.0200",
+  "generated": "2026-12-25T18:00:10.773Z",
+  "releaseDate": "2026-12-26 01:59:36",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.8.0",
   "apk": {
-    "version": "2.9.0",
-    "name": "billiards-cn-v2.9.0.apk",
-    "size": 10716086,
-    "sha1": "4c6eab2fe3ed9e3b2b14e3fb7a5d3f90215c1774",
-    "sha256": "1dd3cab8757469ede1d6952fea61e05a5a87e61c99e17106351b4ce89b4d1c64"
+    "version": "2.9.1",
+    "name": "billiards-cn-v2.9.1.apk",
+    "size": 10716087,
+    "sha1": "1a1b261f3d597573c55c990f266452040fde8b93",
+    "sha256": "c46b4db9e544c3c45cff29c0b5f0befa81af27118e4aad6df890ecf3426a2816"
   },
-  "notes": "· CN8 写实球桌材质升级\n· 台球与接触阴影更通透\n· 环境贴图与布光重做\n· 阴影层次修正\n· 修复单人练习误入回放",
-  "totalBytes": 16100062,
+  "notes": "· 相机与球杆重合修复\n· 避让范围精确\n· 回归验证",
+  "totalBytes": 16099962,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -319,13 +319,13 @@
     },
     "help.html": {
       "s": 13460,
-      "h": "313db53557ed0857a591f4455077af5a6a827a29",
-      "sha256": "9d0160bbcdbdfb0c5991560601546e426e5e669eda8f2cea8b737f75d705afff"
+      "h": "69ac077523000b93e423082c41a2c97af6dd9d88",
+      "sha256": "76970a994443fea87167e7b8e6407c89688b5215f5d156fb60b921d6a1f4ceb0"
     },
     "index.js": {
-      "s": 798598,
-      "h": "5261989332bf02ad8cf4a69689a0eb9c8bea0e32",
-      "sha256": "e37b1622ea7e398ef58f386ae2c75311fed08c55aa9814d331d88811ac639efd"
+      "s": 799194,
+      "h": "61f3dd93773504ef40bcb11d8486ef0180e29ded",
+      "sha256": "4ef9d1ab5cc0bf26033c8789c8bcc1be727b21327922254d04fb9281561e0dce"
     },
     "js/a11y.js": {
       "s": 913,
@@ -358,9 +358,9 @@
       "sha256": "b2d8eddd983e27bf237b75facf04f19ffd8cb85d646e055351c5f61fd36cde9c"
     },
     "menu.html": {
-      "s": 72032,
-      "h": "5e5ed0bb6f0dbabc8bd91ca63568db9e3b33ee83",
-      "sha256": "e443a6e6056210ff5e868ab537e7a1654683baf09937d3a69034f6949e3c037d"
+      "s": 71336,
+      "h": "f8241d6c8f65b2b8503c0de8d4b84b095279d3a6",
+      "sha256": "4573c04b3a206a98f36ddc4110bd0dff43887412bb25d4bd4a245c9a63a91f9d"
     },
     "models/background.bin": {
       "s": 992,
@@ -554,8 +554,8 @@
     },
     "play.html": {
       "s": 37570,
-      "h": "3a41701097ecaa142f0965274219092f5fb78a0a",
-      "sha256": "4b95d56a0ecd611fab5e20d2a84e1f73d4a2af411506eda7032ebcb530914ab7"
+      "h": "bc042805dbc744e10b04183ae2b806aa91faefdf",
+      "sha256": "b0da49ad6290f6017e4377a5701d684efa1c06ccac7a06d783e1e26c8fc035c5"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -769,7 +769,7 @@
     }
   },
   "deleted": [],
-  "sig": "fO5PTlSvFq9qBS2aY5cfympmL8W2HvrMurVhc9on3TWMwYAFE9LlT8QfZgUGc/T4LEgiUrHslwRxwzMzajwgfFyBAu2NCLtOFlebxv35BAUrRk0ltIdYVGWf1GBOGD9xJ6T5N0C5/tTTrTq/53QwAX2+S6gqTn+nl+2PVDfnYQcNFhY6GHz61zghOSLiBF+e0rL5+egIScSOqzGIS5g2I2eWOhLXM4s5cqCJe3g0GT6m71zB+bmDillKfbIzCqiFbPP1G6Q3ZS2BcDk6qJFHguRSdhvjWmAO3pvOMdAUT9troy9ByJ+BMXB9DfHEtq1CPqAyVLqzvJPT8cWTcB0+pg==",
+  "sig": "dfj1XwtxovteRJpeananZmuJye8Gxvccvy1pA3j5W+taDXHegbOJ5pAJ+R9ZAWEavaedMyke5nR9oTqrEEUlchQBZPl9a7VxmQwKm3S+iHfhOo86gF1eKxw20YodyEb/Co2ulZbv5yU3z5Rdqalu8nJSbeFbPaetvvbfebR9X8RWb3cByTJfnrMBlAaUCp06QgtNVjkLspOJ6fEui6VN+LoZa6tFSiIooSphbbxCnbjRKFpC82Fa3BxbMqmYtvHu0yPtyQm1iJdIldw7FPhdBvOSK1wjthJlWT/xd3O4q2TSHJX+7XEz2Cu2nqpS1Sl0kUGRZIoP3gKxcBIxO89csQ==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }
