@@ -38,6 +38,7 @@ export function createPoolBallMaterial(label: number, fallback: Color) {
       clearcoat: 1,
       clearcoatRoughness: 0.03,
       reflectivity: 0.3,
+      envMapIntensity: 1.7,
     })
   }
   const m = new MeshPhysicalMaterial({
@@ -49,6 +50,7 @@ export function createPoolBallMaterial(label: number, fallback: Color) {
     clearcoat: 1,
     clearcoatRoughness: 0.03,
     reflectivity: 0.3,
+    envMapIntensity: 1.7,
   })
   m.userData.fallbackColor = fallback.getHex()
   return m

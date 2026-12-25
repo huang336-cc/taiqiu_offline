@@ -1,13 +1,18 @@
 import { R } from "../../model/physics/constants"
 import { getTableSkin, Settings } from "../../utils/settings"
 import { textureAnisotropy } from "../../utils/webgl"
+import { makeValueNoise2D } from "../../utils/noise"
 import {
   BufferAttribute,
   CanvasTexture,
+  ClampToEdgeWrapping,
+  Color,
   Group,
   Matrix4,
   Mesh,
+  MeshPhysicalMaterial,
   Object3D,
+  SRGBColorSpace,
   Texture,
   Vector3,
 } from "three"
@@ -308,19 +313,22 @@ export function recoloredAlbedo(skinId: string): Texture | null {
       d[i] = Math.min(255, cr * k)
       d[i + 1] = Math.min(255, cg * k)
       d[i + 2] = Math.min(255, cb * k)
-    } else if (
-      !isClassic &&
-      r > g * 1.08 &&
-      g > b * 1.15 &&
-      r > 45 &&
-      b < g * 0.9
-    ) {
-      // 木框 / 库边木纹：classic 保留原始写实木纹，其它皮肤才换色
+    } else if (r > g * 1.08 && g > b * 1.15 && r > 45 && b < g * 0.9) {
+      // 木框 / 库边木纹：classic 保留原始木纹比例，但整体压成深胡桃木色
+      // （参考 ShootersPool 球台的深色上漆木框；原木色在 ACES 下偏浅橙，
+      // 与墨绿台呢对比不够「高级」）。
       const lum = r * 0.5 + g * 0.35 + b * 0.15
-      const k = Math.max(0.28, Math.min(1.9, lum / 95))
-      d[i] = Math.min(255, fr * k)
-      d[i + 1] = Math.min(255, fg * k)
-      d[i + 2] = Math.min(255, fb * k)
+      if (isClassic) {
+        const k = Math.max(0.3, Math.min(1.2, lum / 95))
+        d[i] = Math.min(255, 68 * k)
+        d[i + 1] = Math.min(255, 40 * k)
+        d[i + 2] = Math.min(255, 18 * k)
+      } else {
+        const k = Math.max(0.28, Math.min(1.9, lum / 95))
+        d[i] = Math.min(255, fr * k)
+        d[i + 1] = Math.min(255, fg * k)
+        d[i + 2] = Math.min(255, fb * k)
+      }
     }
   }
   ctx.putImageData(id, 0, 0)
@@ -334,6 +342,177 @@ export function recoloredAlbedo(skinId: string): Texture | null {
   tex.needsUpdate = true
   albedoCache.set(skinId, tex)
   return tex
+}
+
+/**
+ * 写实中8桌的「材质细节贴图组」：台呢法线 / 分区粗糙度 / 台呢 sheen 遮罩 /
+ * 木框清漆遮罩。
+ *
+ * 整桌只有一张 albedo 贴图、一个材质，台呢与木框揉在一起，单靠粗糙度常数
+ * 永远是「一块染色塑料」。这里按 albedo 的颜色分区（与 recoloredAlbedo 同一
+ * 套判据）生成 4 张与 UV 对齐的贴图：
+ *   - normalMap：台呢区绒面噪声法线（makeValueNoise2D 无缝），木框区由亮度
+ *     梯度生成细木纹浮雕；其余区域保持平面法线。
+ *   - roughnessMap：台呢 0.92（哑光绒面）/ 木框 0.34（上漆后偏亮）/ 其余 0.45。
+ *   - sheenColorMap：仅台呢区为白，sheen 只作用于台呢，不会让木框泛白。
+ *   - clearcoatMap：仅木框区有清漆（0.55），台呢区为 0。
+ *
+ * 贴图与皮肤无关（只依赖原始 albedo 的区域划分），整个会话只生成一次。
+ */
+interface Cn8DetailMaps {
+  normal: Texture
+  roughness: Texture
+  sheen: Texture
+  clearcoat: Texture
+}
+
+let cn8DetailMaps: Cn8DetailMaps | null = null
+
+function buildCn8DetailMaps(src: Texture): Cn8DetailMaps | null {
+  if (cn8DetailMaps) return cn8DetailMaps
+  const img = src.image as any
+  if (!img || !img.width || typeof document === "undefined") return null
+  const w = img.width as number
+  const h = img.height as number
+  const cv = document.createElement("canvas")
+  cv.width = w
+  cv.height = h
+  const ctx = cv.getContext("2d", { willReadFrequently: true })
+  if (!ctx) return null
+  ctx.drawImage(img, 0, 0)
+  const d = ctx.getImageData(0, 0, w, h).data
+
+  // 区域：0 其它（金属/黑胶等），1 台呢，2 木框
+  const region = new Uint8Array(w * h)
+  const lum = new Float32Array(w * h)
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    const r = d[i]
+    const g = d[i + 1]
+    const b = d[i + 2]
+    lum[p] = (r * 0.299 + g * 0.587 + b * 0.114) / 255
+    if (g > r * 1.25 && g > b * 1.25 && g > 45) region[p] = 1
+    else if (r > g * 1.08 && g > b * 1.15 && r > 45 && b < g * 0.9)
+      region[p] = 2
+  }
+
+  // 高度场：台呢用周期 value-noise 叠出绒面；木框用亮度作浮雕高度
+  const n1 = makeValueNoise2D(1337, 64)
+  const n2 = makeValueNoise2D(7331, 16)
+  const n3 = makeValueNoise2D(997, 8)
+  const height = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x
+      if (region[p] === 1) {
+        height[p] =
+          n1(x * 3.6, y * 3.6) * 0.38 +
+          n2(x * 1.4, y * 1.4) * 0.36 +
+          n3(x * 6.0, y * 6.0) * 0.26
+      } else if (region[p] === 2) {
+        height[p] = lum[p]
+      }
+    }
+  }
+
+  const normalCv = document.createElement("canvas")
+  const roughCv = document.createElement("canvas")
+  const sheenCv = document.createElement("canvas")
+  const coatCv = document.createElement("canvas")
+  for (const c of [normalCv, roughCv, sheenCv, coatCv]) {
+    c.width = w
+    c.height = h
+  }
+  const nctx = normalCv.getContext("2d")!
+  const rctx = roughCv.getContext("2d")!
+  const sctx = sheenCv.getContext("2d")!
+  const cctx = coatCv.getContext("2d")!
+  const nImg = nctx.createImageData(w, h)
+  const rImg = rctx.createImageData(w, h)
+  const sImg = sctx.createImageData(w, h)
+  const cImg = cctx.createImageData(w, h)
+  const nd = nImg.data
+  const rd = rImg.data
+  const sd = sImg.data
+  const cd = cImg.data
+
+  const at = (x: number, y: number): number =>
+    height[((y + h) % h) * w + ((x + w) % w)]
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x
+      const reg = region[p]
+      let nx = 0
+      let ny = 0
+      if (reg !== 0) {
+        // Sobel 梯度 → 切线空间法线
+        const gx =
+          at(x + 1, y - 1) +
+          2 * at(x + 1, y) +
+          at(x + 1, y + 1) -
+          at(x - 1, y - 1) -
+          2 * at(x - 1, y) -
+          at(x - 1, y + 1)
+        const gy =
+          at(x - 1, y + 1) +
+          2 * at(x, y + 1) +
+          at(x + 1, y + 1) -
+          at(x - 1, y - 1) -
+          2 * at(x, y - 1) -
+          at(x + 1, y - 1)
+        const strength = reg === 1 ? 0.32 : 0.32
+        nx = -gx * strength
+        ny = -gy * strength
+      }
+      const len = Math.sqrt(nx * nx + ny * ny + 1) || 1
+      const i = p * 4
+      nd[i] = Math.round(((nx / len) * 0.5 + 0.5) * 255)
+      nd[i + 1] = Math.round(((ny / len) * 0.5 + 0.5) * 255)
+      nd[i + 2] = Math.round(((1 / len) * 0.5 + 0.5) * 255)
+      nd[i + 3] = 255
+
+      const rough = reg === 1 ? 0.92 : reg === 2 ? 0.34 : 0.45
+      const rv = Math.round(rough * 255)
+      rd[i] = rv
+      rd[i + 1] = rv
+      rd[i + 2] = rv
+      rd[i + 3] = 255
+
+      const sv = reg === 1 ? 255 : 0
+      sd[i] = sv
+      sd[i + 1] = sv
+      sd[i + 2] = sv
+      sd[i + 3] = 255
+
+      const cvv = reg === 2 ? Math.round(0.28 * 255) : 0
+      cd[i] = cvv
+      cd[i + 1] = 0
+      cd[i + 2] = 0
+      cd[i + 3] = 255
+    }
+  }
+  nctx.putImageData(nImg, 0, 0)
+  rctx.putImageData(rImg, 0, 0)
+  sctx.putImageData(sImg, 0, 0)
+  cctx.putImageData(cImg, 0, 0)
+
+  const mk = (cv: HTMLCanvasElement, srgb = false): Texture => {
+    const tex = new CanvasTexture(cv)
+    // GLTF 贴图 flipY=false；CanvasTexture 默认 true，不复制会整张上下翻
+    tex.flipY = src.flipY
+    tex.wrapS = tex.wrapT = ClampToEdgeWrapping
+    if (srgb) tex.colorSpace = SRGBColorSpace
+    tex.anisotropy = textureAnisotropy()
+    tex.needsUpdate = true
+    return tex
+  }
+  cn8DetailMaps = {
+    normal: mk(normalCv),
+    roughness: mk(roughCv),
+    sheen: mk(sheenCv, true),
+    clearcoat: mk(coatCv),
+  }
+  return cn8DetailMaps
 }
 
 /** 写实桌换肤：分区重着色 albedo + 发光皮肤给金属轨道补 emissive。 */
@@ -351,6 +530,12 @@ export function applyRealTableSkin(root: Object3D, tableSkinId: string): void {
       const n = String(mat.name || "")
       if (n === "Cn9ft_Albedo") {
         if (tex) mat.map = tex
+        // 台呢 sheen 颜色跟随皮肤色，并提亮一点避免整片发白
+        if (mat.sheenColor) {
+          mat.sheenColor
+            .setHex(ts.clothColor)
+            .lerp(new Color(0xffffff), 0.18)
+        }
         mat.needsUpdate = true
       } else if (/002|005/.test(n) && "emissive" in mat) {
         mat.emissive?.setHex(glow || 0x000000)
@@ -423,6 +608,11 @@ export function loadRealCn8Table(): Promise<Group> {
       const merged = mergeByMaterial(src, filter)
       merged.name = "PoolTableReal"
 
+      // 整桌共用材质：升级为 MeshPhysicalMaterial 并挂上分区细节贴图
+      // （台呢绒面法线 + sheen、木框清漆 + 木纹浮雕 + 粗糙度），
+      // 解决「单张 albedo 贴图 = 一块染色塑料」的质感问题。
+      let tableMaterial: MeshPhysicalMaterial | null = null
+      const oldMats = new Set<any>()
       merged.traverse((o) => {
         const m = o as Mesh
         if (!(m as any).isMesh) return
@@ -432,26 +622,42 @@ export function loadRealCn8Table(): Promise<Group> {
           const n = String(mat.name || "")
           if (n === "Cn9ft_Albedo") {
             if (mat.map && !baseAlbedo) baseAlbedo = mat.map
-            // FBX→GLB 曾把不透明台呢误标成 BLEND，导致桌腿透到台面上
-            // 变成「六根悬浮黑柱」；资源包已修，这里再兜底一次。
-            mat.transparent = false
-            mat.depthWrite = true
-            /**
-             * ⚠️ FBX 导出残留 50× 自发光（KHR_materials_emissive_strength：
-             * emissive=white、emissiveIntensity=50）。资源包作者把发光贴图
-             * 清成全黑来规避「字面被洗成白色」，但材质参数仍在 —— 实机
-             * 台呢被洗成荧光亮绿，完全失去写实中8桌的墨绿质感。
-             * 这里彻底关掉，颜色只由 albedo 与室内灯光决定。
-             */
-            if (mat.emissive) mat.emissive.setHex(0x000000)
-            mat.emissiveIntensity = 1
-            mat.emissiveMap = null
-            // 台呢与木框共用一张贴图，环境反射取折中值（旧桌台呢 0.18 /
-            // 木框 0.7），避免把刚压回墨绿的台呢又洗亮。
-            mat.envMapIntensity = 0.25
-            if ("roughness" in mat) mat.roughness = 0.62
-            if ("metalness" in mat) mat.metalness = 0.04
-            mat.needsUpdate = true
+            if (!tableMaterial) {
+              const detail = baseAlbedo ? buildCn8DetailMaps(baseAlbedo) : null
+              const pm = new MeshPhysicalMaterial({
+                name: "Cn9ft_Albedo",
+                map: mat.map,
+                color: new Color(0xffffff),
+                side: mat.side,
+                roughness: 1.0,
+                metalness: 0.04,
+                envMapIntensity: 0.8,
+                sheen: 0.32,
+                sheenRoughness: 0.5,
+                sheenColor: new Color(0xffffff),
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.24,
+              })
+              pm.transparent = false
+              pm.depthWrite = true
+              if (detail) {
+                pm.normalMap = detail.normal
+                pm.normalScale.set(0.38, 0.38)
+                pm.roughnessMap = detail.roughness
+                pm.sheenColorMap = detail.sheen
+                pm.clearcoatMap = detail.clearcoat
+              }
+              pm.needsUpdate = true
+              tableMaterial = pm
+            }
+            oldMats.add(mat)
+            if (Array.isArray(m.material)) {
+              m.material = m.material.map((mm: any) =>
+                mm === mat ? tableMaterial! : mm
+              )
+            } else {
+              m.material = tableMaterial
+            }
           } else if (/002$/.test(n)) {
             // 金色集球轨道
             if ("metalness" in mat) mat.metalness = 0.65
@@ -466,6 +672,7 @@ export function loadRealCn8Table(): Promise<Group> {
         m.castShadow = true
         m.receiveShadow = true
       })
+      oldMats.forEach((mm) => mm.dispose?.())
       applyRealTableSkin(merged, Settings.get().tableSkin)
       return merged
     })

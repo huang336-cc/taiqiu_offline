@@ -5,6 +5,9 @@ import {
   MeshPhongMaterial,
   CircleGeometry,
   MeshBasicMaterial,
+  DataTexture,
+  RGBAFormat,
+  LinearFilter,
   ArrowHelper,
   Color,
   BufferAttribute,
@@ -30,6 +33,7 @@ export class BallMesh {
   private static _ballGeometry: IcosahedronGeometry | undefined
   private static _shadowGeometry: CircleGeometry | undefined
   private static _shadowMaterial: MeshBasicMaterial | undefined
+  private static _shadowTexture: DataTexture | undefined
   private static readonly _dottedGeometryCache = new Map<
     number | string,
     IcosahedronGeometry
@@ -125,11 +129,49 @@ export class BallMesh {
   private static getShadowGeometry(): CircleGeometry {
     let g = this._shadowGeometry
     if (!g) {
-      g = new CircleGeometry(R * 0.9, Session.getLod() <= 1 ? 9 : 24)
+      // 阴影半径略大于球径：配合径向渐变贴图形成向外弥散的软边
+      g = new CircleGeometry(R * 1.15, Session.getLod() <= 1 ? 12 : 32)
       g.applyMatrix4(new Matrix4().makeTranslation(0, 0, -R * 0.99))
       this._shadowGeometry = g
     }
     return g
+  }
+
+  /**
+   * 径向渐变接触阴影贴图：中心不透明 → 边缘全透明。
+   *
+   * 旧实现是一块 0.55 不透明的纯色圆盘，边缘是硬切边，近看像贴了一张
+   * 深色圆片；换成径向衰减后，球底接触处最实、外圈自然淡出，接近真实
+   * 台呢上的环境遮蔽/软投影（ShootersPool 那种「球被压在台呢上」的观感）。
+   * 用 DataTexture 而非 canvas，避免离屏/无 2D canvas 环境下创建失败。
+   */
+  private static getShadowTexture(): DataTexture {
+    let t = this._shadowTexture
+    if (!t) {
+      const size = 64
+      const data = new Uint8Array(size * size * 4)
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const dx = ((x + 0.5) / size) * 2 - 1
+          const dy = ((y + 0.5) / size) * 2 - 1
+          const r = Math.min(1, Math.sqrt(dx * dx + dy * dy))
+          // smoothstep：中心实、边缘柔，平方让过渡更自然
+          const a = 1 - r
+          const alpha = a * a * (3 - 2 * a)
+          const i = (y * size + x) * 4
+          data[i] = 0
+          data[i + 1] = 0
+          data[i + 2] = 0
+          data[i + 3] = Math.round(alpha * 255)
+        }
+      }
+      t = new DataTexture(data, size, size, RGBAFormat)
+      t.magFilter = LinearFilter
+      t.minFilter = LinearFilter
+      t.needsUpdate = true
+      this._shadowTexture = t
+    }
+    return t
   }
 
   private static getShadowMaterial(): MeshBasicMaterial {
@@ -137,11 +179,13 @@ export class BallMesh {
     if (!m) {
       // v1.7.0：新台呢更亮，原来的不透明深蓝圆盘像一块硬色斑。
       // 改成半透明中性黑（略偏冷），保留「接地」而不抢视觉。
+      // v2.9.0：叠加径向渐变贴图（alpha 通道）→ 软边接触阴影。
       m = new MeshBasicMaterial({
         color: 0x0b100c,
         transparent: true,
         opacity: 0.55,
         depthWrite: false,
+        map: this.getShadowTexture(),
       })
       this._shadowMaterial = m
     }

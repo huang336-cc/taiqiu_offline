@@ -137,12 +137,17 @@ export class ViewBase {
     // ACES 的肩部压缩能把高光层次保留下来。exposure 1.12 补偿 ACES
     // 对中间调的压暗（室内照明仍由 indoor 三件套主导，体感亮度持平）。
     // 环境物体是 toneMapped:false 的烘焙顶点色，不受此影响。
-    room: { mapping: ACESFilmicToneMapping, exposure: 0.98 },
+    // v2.9.0：min/room 改用 ENV_SPECS.light 的「暗房间 + 台面光池」布光后，
+    // 中间调整体下压，曝光相应抬高补偿。
+    room: { mapping: ACESFilmicToneMapping, exposure: 1.08 },
     // v1.8.0：三个资源包 v2 环境同为室内布景，沿用 ACES 保留高光层次。
     // 茶室是深木色调，曝光略抬；细胞舱 / 胚囊本身偏亮，保持 1.0。
     tea: { mapping: ACESFilmicToneMapping, exposure: 1.04 },
     cell: { mapping: ACESFilmicToneMapping, exposure: 1.0 },
     seed: { mapping: ACESFilmicToneMapping, exposure: 1.0 },
+    // v2.9.0：min（默认布景）此前漏在表外 → 走 NoToneMapping，高光直接裁平，
+    // 台呢/墙面亮部糊成一片。补上 ACES，曝光略抬补偿中间调压暗。
+    min: { mapping: ACESFilmicToneMapping, exposure: 1.12 },
   }
   /** 当前 3D 场景环境；null 表示用立方体房间 */
   sceneEnv: Group | null = null

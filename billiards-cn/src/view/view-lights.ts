@@ -104,3 +104,15 @@ export const INDOOR_DIR_I = 0.94 / 0.35102 // v1.3.96: 1.10 → 0.94（amb 升�
  * 同时不至于让天花板死黑（天花板仍有 amb 的 1.948 托底）。
  */
 export const INDOOR_HEMI_I = 0.41 // v1.3.96: 0.50 → 0.41（amb 升档的补偿）
+
+/**
+ * 吊灯聚光灯默认参数（v2.6.0 标定）。
+ *
+ * min / room 在 ENV_SPECS.light 里有覆写（更强的台面光池），这些常量用于
+ * 茶室 / 细胞舱 / 胚囊等未覆写的室内场景，以及场景切换时恢复默认。
+ */
+export const INDOOR_SPOT_I = 14
+
+export const INDOOR_SPOT_ANGLE = 0.72
+
+export const INDOOR_SPOT_PENUMBRA = 0.62

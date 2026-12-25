@@ -102,6 +102,23 @@ export interface EnvSpec {
   indoor: boolean
   /** 该场景已有程序化几何环境（false → view 走立方体房间兜底） */
   geometric: boolean
+  /**
+   * v2.9.0：室内灯光按场景覆写（缺省沿用 INDOOR_* 常量）。
+   *
+   * 参考 ShootersPool 的「暗房间 + 台面聚光池」质感：降低环境光/半球光，
+   * 让方向光与吊灯聚光主导明暗；同时把吊灯聚光收窄、提高强度，使台呢
+   * 呈现由中心向库边衰减的暖光池。只对 min/room 启用，茶室/细胞舱/胚囊
+   * 等风格化场景保持原有标定。
+   */
+  light?: {
+    amb?: number
+    hemi?: number
+    dir?: number
+    spot?: number
+    spotAngle?: number
+    spotPenumbra?: number
+    env?: number
+  }
 }
 
 export function getEnvSpec(id: string): EnvSpec {
@@ -141,6 +158,16 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
     realShadow: false,
     indoor: true,
     geometric: true,
+    // v2.9.0：ShootersPool 式布光（暗房间 + 台面暖光池）
+    light: {
+      amb: 0.35,
+      hemi: 0.15,
+      dir: 1.65,
+      spot: 34,
+      spotAngle: 0.56,
+      spotPenumbra: 0.8,
+      env: 0.4,
+    },
   },
   // v1.8.3：足球场 / 篮球场 / UFC 八角笼三个场景已下线，对应 EnvSpec 移除
   // v1.8.0：三个资源包 v2 环境。都是全封闭室内布景，复用 room 的
@@ -187,6 +214,16 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
     realShadow: false,
     indoor: true,
     geometric: true,
+    // v2.9.0：ShootersPool 式布光（暗房间 + 台面暖光池）
+    light: {
+      amb: 0.35,
+      hemi: 0.15,
+      dir: 1.65,
+      spot: 34,
+      spotAngle: 0.56,
+      spotPenumbra: 0.8,
+      env: 0.4,
+    },
   },
 }
 
