@@ -2,11 +2,7 @@ import { Vector3 } from "three"
 import { Ball } from "../../../model/ball"
 import { R } from "../../../model/physics/constants"
 import { DecisionContext, clamp01 } from "./shotcontext"
-import {
-  OffenseCandidate,
-  enumerateCandidates,
-  distToRail,
-} from "./offense"
+import { OffenseCandidate, enumerateCandidates, distToRail } from "./offense"
 import { predictCueStop } from "./trajectory"
 
 /**
@@ -86,9 +82,12 @@ export function rankClearance(
     const own = clamp01((d - hardest) / spread)
     // ② 难球稀缺性：比它难的球越少 → 它越孤 → 越该先解决
     const harderCount = ballDifficulties.filter((x) => x < d - 1e-6).length
-    const scarcity = clamp01(1 - harderCount / Math.max(1, ballDifficulties.length - 1))
+    const scarcity = clamp01(
+      1 - harderCount / Math.max(1, ballDifficulties.length - 1)
+    )
     // ③ 压舱石惩罚：明显比平均简单 → 留后
-    const avg = ballDifficulties.reduce((s, x) => s + x, 0) / ballDifficulties.length
+    const avg =
+      ballDifficulties.reduce((s, x) => s + x, 0) / ballDifficulties.length
     const ballast = d < avg - 0.12
 
     // 权重取舍：稀缺性（"这颗球不现在打就没人打了"）权重最高，
@@ -173,6 +172,30 @@ export const CLEAR_MIN = 0.6
 export const CLEAR_MAX = 1.45
 
 /**
+ * v2.7.2：开放球台（未分花色）的「数量少的一方」优先目标集。
+ *
+ * 用户规格：开局未分球色时，以**球色数量少的一方**为优先级最高 ——
+ * 打进少的一方即可更早定色、更早清台打黑 8。旧实现只把它当作一个
+ * 1.30× 的乘性系数，在「少的一方最难球 0.36 vs 多的一方直球 0.15」
+ * 这种局面下压不过几何难度，AI 仍会打数量多的一方（用户实录第 3 杆：
+ * 花色剩 6、全色剩 7，AI 却自由球打进 1 号全色定成全色）。
+ *
+ * 本函数返回开放球台里数量少的一组的在台球（黑 8 不计）；
+ * 已分球台 / 数量相同 / 非八球返回 null，零回归。
+ */
+export function openTableAdvantageTargets(targets: Ball[]): Ball[] | null {
+  const solids = targets.filter(
+    (b) => (b.label ?? 0) >= 1 && (b.label ?? 0) <= 7
+  )
+  const stripes = targets.filter(
+    (b) => (b.label ?? 0) >= 9 && (b.label ?? 0) <= 15
+  )
+  if (solids.length === 0 || stripes.length === 0) return null
+  if (solids.length === stripes.length) return null
+  return solids.length < stripes.length ? solids : stripes
+}
+
+/**
  * v2.0.31：开放球台（未分花色）的「已进球花色」优势系数。
  *
  * 场景（用户 2026-12-15 反馈）：8 球玩家开球进了全色一颗 → 全色剩 6、
@@ -221,10 +244,11 @@ export function openTableGroupFactor(
   if (cIsAdvantage && c.difficulty > 0.7) return 1
 
   const diff = Math.abs(solids - stripes)
-  // 优势组上调（diff≥1 起 +0.30，封顶 +0.42），劣势组轻微下调 0.88。
-  // 双向调节让「优势组 vs 劣势组」的比值足够压过球群重心带来的走位偏好。
-  if (cIsAdvantage) return 1 + Math.min(0.42, 0.30 + 0.06 * (diff - 1))
-  return 0.88
+  // v2.7.2：强化到「优先级最高」——优势组 ×1.75 起（封顶 2.2），
+  // 劣势组 ×0.65，使少的一方在走位/袋口价值接近时稳定胜出；
+  // 仍然不许高难度球（>0.7）借加成去搏必失球。
+  if (cIsAdvantage) return Math.min(2.2, 1.75 + 0.08 * (diff - 1))
+  return 0.65
 }
 
 /**
@@ -290,7 +314,10 @@ export function clearanceRoute(
       cue: { ...dctx.cue, pos: stop.clone() } as Ball,
       targets: remaining,
     }
-    const next = enumerateCandidates(virtualCtx, Math.max(0.15, dctx.profile.minCutCos - 0.1))
+    const next = enumerateCandidates(
+      virtualCtx,
+      Math.max(0.15, dctx.profile.minCutCos - 0.1)
+    )
     if (next.length === 0) break
     let best: OffenseCandidate = next[0]
     for (const c of next) if (c.difficulty < best.difficulty) best = c
@@ -309,11 +336,15 @@ export function clearanceRoute(
  * AI 应当转入「稳妥走位、不给对手机会」的模式。
  */
 export function hardBallCount(dctx: DecisionContext, threshold = 0.55): number {
-  const cands = enumerateCandidates(dctx, Math.max(0.15, dctx.profile.minCutCos - 0.1))
+  const cands = enumerateCandidates(
+    dctx,
+    Math.max(0.15, dctx.profile.minCutCos - 0.1)
+  )
   const perBall = new Map<Ball, number>()
   for (const c of cands) {
     const prev = perBall.get(c.ball)
-    if (prev === undefined || c.difficulty < prev) perBall.set(c.ball, c.difficulty)
+    if (prev === undefined || c.difficulty < prev)
+      perBall.set(c.ball, c.difficulty)
   }
   let hard = 0
   for (const b of dctx.targets) {
@@ -327,9 +358,15 @@ export function hardBallCount(dctx: DecisionContext, threshold = 0.55): number {
 /** 台面「堵死程度」0~1：本组球里有多少颗连一个可进袋口都找不到 */
 export function tableClutter(dctx: DecisionContext): number {
   if (dctx.targets.length === 0) return 0
-  const cands = enumerateCandidates(dctx, Math.max(0.15, dctx.profile.minCutCos - 0.1))
+  const cands = enumerateCandidates(
+    dctx,
+    Math.max(0.15, dctx.profile.minCutCos - 0.1)
+  )
   const reachable = new Set<Ball>(cands.map((c) => c.ball))
   const blocked = dctx.targets.filter((b) => !reachable.has(b)).length
   const railHug = dctx.targets.filter((b) => distToRail(b.pos) < 2 * R).length
-  return clamp01(0.7 * (blocked / dctx.targets.length) + 0.3 * (railHug / dctx.targets.length))
+  return clamp01(
+    0.7 * (blocked / dctx.targets.length) +
+      0.3 * (railHug / dctx.targets.length)
+  )
 }

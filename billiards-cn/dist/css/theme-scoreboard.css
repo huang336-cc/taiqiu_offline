@@ -272,11 +272,11 @@ html[data-sc-layout="bar"] body .score-card {
      某个按钮让位」，但该按钮早已不存在，结果比分栏永远被推到画面左侧
      约 6~7% 处（真机截图实测），观感就是「没靠左」。用户明确要求贴左，
      现删除 +70px 让位，直接贴屏幕左边缘（仅留安全区边距）。 */
-  left: max(6px, env(safe-area-inset-left, 0px));
+  left: max(6px, 0px);
   right: auto;
   width: max-content;
   /* 左侧只留 6px 边距、右侧继续给齿轮/全屏按钮留 84px */
-  max-width: calc(100vw - max(6px, env(safe-area-inset-left, 0px)) - 84px - env(safe-area-inset-right, 0px));
+  max-width: calc(100vw - max(6px, 0px) - 84px - 0px);
   height: auto;
   /* v1.23.29 两行结构：上排比分对峙，下排时间胶囊居中贴在其正下方 */
   flex-direction: column;
@@ -476,7 +476,7 @@ html[data-sc-layout="bar"] body.train-mode .score-card .sc-vs {
   display: none;
 }
 html[data-sc-layout="bar"] body.train-mode .score-card {
-  max-width: calc(100vw - 84px - env(safe-area-inset-right, 0px));
+  max-width: calc(100vw - 84px - 0px);
 }
 
 /* ==========================================================================
@@ -542,11 +542,11 @@ html[data-sc-layout="rail"] body .score-card .sc-player {
   overflow: visible;
 }
 html[data-sc-layout="rail"] body .score-card .sc-player[data-player="1"] {
-  left: max(6px, env(safe-area-inset-left, 0px));
+  left: max(6px, 0px);
   right: auto;
 }
 html[data-sc-layout="rail"] body .score-card .sc-player[data-player="2"] {
-  left: calc(max(6px, env(safe-area-inset-left, 0px)) + var(--rail-w) + 6px);
+  left: calc(max(6px, 0px) + var(--rail-w) + 6px);
   right: auto;
 }
 /* 轮次指示：左侧一条金色薄边，比整圈发光克制 */
@@ -761,7 +761,7 @@ html body .score-card .sc-time {
    ========================================================================== */
 html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card {
   top: max(4px, env(safe-area-inset-top, 4px));
-  left: max(4px, env(safe-area-inset-left, 4px));
+  left: max(4px, 0px);
   /* v2.0.20：classic 比分栏整体温和收窄约 10%，进一步让出台面 */
   padding: 2px 5px;
   gap: 1px;

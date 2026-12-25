@@ -30,6 +30,14 @@ import { ClawBreak } from "./strategies/clawbreak"
 import { TheFarJaw } from "./strategies/thefarjaw"
 import { t, foulReason as translateFoul } from "../../utils/i18n"
 import { Duya } from "../../controller/rules/duya"
+import {
+  AiBallInHandDiagnostic,
+  describeOpenTable,
+  recordAiDecision,
+} from "./decision/diagnostic"
+
+const r4 = (v: number): number =>
+  Number.isFinite(v) ? Math.round(v * 10000) / 10000 : 0
 
 class BotContainer {
   table
@@ -67,6 +75,8 @@ export class BotEventHandler {
    * isFirstShot 恒为 false，不能直接用。开球杆进球不分花色（球桌保持开放），
    * 与玩家侧 eightball.ts 的 firstShotPlayed 守卫对称。 */
   private thisShotIsBreak = false
+  /** v2.7.2：本杆自由球摆位诊断（随回放导出） */
+  private lastBallInHand: AiBallInHandDiagnostic | null = null
 
   constructor(
     logs: Logger,
@@ -585,6 +595,13 @@ botName === "TheFarJaw"
         this.buildShotContext(),
         () => this.container.rules.placeBall()
       )
+      this.lastBallInHand = {
+        pos: [r4(choice.pos.x), r4(choice.pos.y)],
+        score: r4(choice.score),
+        easiestDifficulty: r4(choice.easiestDifficulty),
+        risky: choice.risky,
+        evaluated: choice.evaluated,
+      }
       this.logs.info(
         `Bot ball-in-hand: 选定 (${choice.pos.x.toFixed(3)}, ${choice.pos.y.toFixed(3)}) ` +
           `评分=${choice.score.toFixed(3)} 最难/最易杆难度=${choice.easiestDifficulty.toFixed(2)} ` +
@@ -736,7 +753,55 @@ botName === "TheFarJaw"
   private aim() {
     // v1.19.2：出杆路径才带「本杆是否开球杆」—— 自由球摆位评估也用
     // buildShotContext，那一刻 thisShotIsBreak 是上一杆的残留值。
-    return this.strategy.aim(this.buildShotContext(true), this.calculator)
+    const shotCtx = this.buildShotContext(true)
+    const events = this.strategy.aim(shotCtx, this.calculator)
+    // v2.7.2：记录判断依据，随回放 JSON 导出，后续分析无需重建局面复现
+    try {
+      const targets = shotCtx.validTargetBalls
+      const open = describeOpenTable(targets)
+      const strat = this.strategy as any
+      const path = strat.lastShotPath ?? null
+      const candidates = strat.lastCandidateSummary ?? []
+      const reasonParts: string[] = []
+      if (open) {
+        const adv = open.advantage === "solid" ? "全色" : open.advantage === "stripe" ? "花色" : "持平"
+        reasonParts.push(`开放球台 全色${open.solids}/花色${open.stripes}，优先${adv}`)
+      }
+      if (this.lastBallInHand) {
+        const b = this.lastBallInHand
+        reasonParts.push(`自由球摆位(${b.pos[0]},${b.pos[1]}) 评分${b.score} 评估${b.evaluated}点`)
+      }
+      reasonParts.push(`路径=${path ?? "unknown"}`)
+      if (strat.lastNoCand) reasonParts.push("无直接可进候选")
+      if (candidates.length > 0) {
+        const top = candidates[0]
+        reasonParts.push(`最易候选 ${top.label}号 难度${top.difficulty} 袋(${top.pocket[0]},${top.pocket[1]})`)
+      } else if (strat.lastDifficulty != null) {
+        reasonParts.push(`选中难度${r4(strat.lastDifficulty)}`)
+      }
+      recordAiDecision({
+        shotNumber: (this.container.frameRecorder?.count ?? 0) + 1,
+        recordedAt: new Date().toISOString(),
+        profile: this.profile.id ?? "unknown",
+        strategy: this.strategy.name ?? this.strategy.constructor.name,
+        shotPath: path,
+        defenseKind: strat.lastDefenseKind ?? null,
+        difficulty: typeof strat.lastDifficulty === "number" ? r4(strat.lastDifficulty) : null,
+        noCandidate: strat.lastNoCand === true,
+        legalTargets: targets.map((b) => b.label ?? 0).filter((l) => l > 0),
+        opponentBalls: (shotCtx.opponentBalls ?? [])
+          .map((b) => b.label ?? 0)
+          .filter((l) => l > 0),
+        openTable: open,
+        ballInHand: this.lastBallInHand,
+        candidates,
+        candidateCount: strat.lastCandidateCount ?? candidates.length,
+        reason: reasonParts.join("；"),
+      })
+    } catch {
+      // 诊断写失败绝不能影响出杆
+    }
+    return events
   }
 
   private buildShotContext(withTurnFlags = false): BotShotContext {

@@ -23,6 +23,7 @@ import { Table } from "../model/table"
 import { OutcomeType } from "../model/outcome"
 import { encodeBallState, FRAME_MS } from "./ReplayTimeline"
 import { PocketGeometry } from "../view/pocketgeometry"
+import { clearAiDecisions } from "../network/bot/decision/diagnostic"
 
 /**
  * v2.0.11：Outcome 类型 → 音效事件码。Proximity / OffTable 不发声，返回 -1 忽略。
@@ -346,5 +347,6 @@ export class LiveFrameRecorder {
   reset() {
     this.cur = null
     this.shots = []
+    clearAiDecisions()
   }
 }

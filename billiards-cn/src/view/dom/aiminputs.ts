@@ -230,20 +230,9 @@ export class AimInputs {
     const pw = popup.offsetWidth || 256
 
     const tr = trigger.getBoundingClientRect()
-    // v2.4.3：面板直接贴视口最左侧（避让刘海安全区），不再以触发按钮为基准居中；
-    // 这样窄面板靠左停靠，不再压住球桌区域。极窄屏仍兜底夹紧到视口内。
-    let left: number
-    try {
-      const probe = document.createElement("div")
-      probe.style.cssText =
-        "position:fixed;left:0;width:env(safe-area-inset-left,0px);visibility:hidden"
-      document.body.appendChild(probe)
-      left = probe.getBoundingClientRect().width || 0
-      probe.remove()
-    } catch {
-      left = 0
-    }
-    left = Math.max(0, Math.min(left, Math.max(0, vw - pw - margin)))
+    // v2.7.2：游戏画面刘海屏直接全屏、无需左右躲避；白球面板贴视口最左侧。
+    // （仅回放模式列表会根据摄像头侧右挪，见 dist/css/replay-playlist.css）
+    const left = Math.max(0, Math.min(margin, Math.max(0, vw - pw - margin)))
     // 垂直：弹窗底边贴触发按钮顶边上方 gap 处（fixed 的 bottom = 视口底到弹窗底距离）
     //
     // v1.22.9：这里**不再**因为「上方放不下」而把弹窗整体下移。

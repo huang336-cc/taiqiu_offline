@@ -33,6 +33,7 @@ import { Session } from "../network/client/session"
 import { isSceneEnvironmentReady } from "../view/sceneenvironment"
 import { Settings } from "../utils/settings"
 import { Container } from "../container/container"
+import { updateNotchShift } from "../utils/notch"
 
 const CUE_THICK = 1.4
 
@@ -1413,6 +1414,7 @@ export class Replay extends ControllerBase {
     const el = document.getElementById("replayPlaylist")
     if (!el) return
     this.playlistEl = el
+    updateNotchShift() // 回放列表显示时按摄像头侧重算右挪
     el.removeAttribute("hidden")
     el.classList.remove("is-collapsed")
     this.clipListEl = document.getElementById("replayClipList")

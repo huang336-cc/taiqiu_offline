@@ -2,6 +2,7 @@ import { GameEvent } from "../../events/gameevent"
 import { Ball } from "../../model/ball"
 import { Table } from "../../model/table"
 import { AimCalculator } from "./aimcalculator"
+import { AiCandidateDiagnostic } from "./decision/diagnostic"
 
 export interface BotShotContext {
   table: Table
@@ -28,4 +29,7 @@ export interface BotShotContext {
 export interface BotStrategy {
   readonly name: string
   aim(context: BotShotContext, calculator: AimCalculator): GameEvent[]
+  /** v2.7.2：最近一杆枚举出的进攻候选摘要（供回放导出诊断） */
+  lastCandidateSummary?: AiCandidateDiagnostic[] | null
+  lastCandidateCount?: number
 }

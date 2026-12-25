@@ -25,6 +25,7 @@ import { State } from "../model/ball"
 import { VERSION } from "../utils/version"
 import * as physics from "../model/physics/constants"
 import { TableGeometry } from "../view/tablegeometry"
+import { getAiDecisions } from "../network/bot/decision/diagnostic"
 import { PocketGeometry } from "../view/pocketgeometry"
 import { cornerPocketPotEntry, middleMouthPotEntry } from "../view/pocketreach"
 
@@ -450,6 +451,8 @@ export function buildReplayExport(opts: ReplayExportOptions) {
 
   const R = ballR()
   const pockets = pocketList()
+  // v2.7.2：AI 决策诊断按全局杆序号关联（仅 AI 回合有值）
+  const aiDecisions = getAiDecisions()
 
   const shots = indices.map((i) => {
     const s = all[i]
@@ -618,6 +621,8 @@ export function buildReplayExport(opts: ReplayExportOptions) {
         scoreBefore,
         tableBefore,
       },
+      /** v2.7.2：AI 出杆时的判断依据（合法目标、开放球台数量对比、候选评分、自由球摆位）。 */
+      aiDecision: s.owner === "ai" ? (aiDecisions[i + 1] ?? null) : null,
     }
   })
 

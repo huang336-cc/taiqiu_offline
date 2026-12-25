@@ -108,7 +108,7 @@ canvas {
   flex-direction: row;
   align-items: flex-end;
   gap: 0;
-  padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  padding: 0 0px 0 0px;
   background: linear-gradient(rgb(0 64 94), #000214);
   border-radius: 0;
   border-top: 1px solid #2d1e16;

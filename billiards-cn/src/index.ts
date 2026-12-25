@@ -3,6 +3,7 @@ import { AngleInput } from "./view/dom/angleinput"
 import { getCanvas } from "./utils/dom"
 import { VERSION } from "./utils/version"
 import { Settings } from "./utils/settings"
+import { updateNotchShift } from "./utils/notch"
 import { PocketGeometry } from "./view/pocketgeometry"
 import { restartGame as restartMatch } from "./view/notification"
 import { primeReplayCache, readReplayFromStorage } from "./utils/replay-nav"
@@ -118,6 +119,7 @@ function setupViewportFit() {
       bottom = Math.max(0, Math.round(window.innerHeight - vv.height))
     }
     document.documentElement.style.setProperty("--vv-bottom", `${bottom}px`)
+    updateNotchShift()
   }
   update()
 

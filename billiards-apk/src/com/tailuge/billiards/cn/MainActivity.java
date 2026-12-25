@@ -93,8 +93,8 @@ public class MainActivity extends Activity {
             WindowManager.LayoutParams.FLAG_FULLSCREEN
         );
         applyImmersive();
-        // v2.5.3：初始即为首页，允许绘制到刘海/挖孔短边铺满整屏
-        applyCutoutMode(true);
+        // v2.7.2：所有页面（含游戏画面）刘海屏直接全屏绘制，无需躲避
+        applyCutoutMode();
 
         try {
         // v1.23.46：用自定义 WebView 掐掉原生长按菜单（图片识别/Lens/复制）。
@@ -242,8 +242,9 @@ public class MainActivity extends Activity {
              */
             @Override
             public void onPageFinished(WebView view, String url) {
-                // v2.5.3：首页铺满刘海短边，游戏内恢复避让（防刘海遮挡球台/HUD）
-                applyCutoutMode(url != null && url.contains("menu.html"));
+                // v2.7.2：游戏画面全屏不避让；把摄像头位置注入前端，仅回放列表右挪
+                applyCutoutMode();
+                injectCutoutMetrics(view);
                 // v1.8.4：回到主菜单就清空 WebView 历史。
                 //
                 // 病根（用户报「退出主菜单后，系统返回键又回到游戏」）：
@@ -435,21 +436,49 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * v2.5.3：首页铺满刘海屏，游戏内保持默认避让。
-     *
-     * Android 刘海/挖孔屏在横屏下默认 LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER，
-     * WebView 窗口会被系统压进安全区，首页左右各留一条黑边（用户报「首页未铺满屏幕」）。
-     * 仅 menu.html 切到 SHORT_EDGES 让背景延伸到短边刘海区；游戏内（play.html）
-     * 仍用 NEVER，避免刘海遮挡球台与 HUD。页面侧由 CSS safe-area-inset 避让按钮。
+     * v2.7.2：游戏画面中刘海屏直接全屏，无需躲避 —— 所有页面恒为 SHORT_EDGES。
+     * 页面侧左右安全区已归零；只有回放模式的左侧片段列表会根据摄像头位置右挪，
+     * 由 {@link #injectCutoutMetrics(WebView)} 把真实 cutout 宽度注入前端。
      */
-    private void applyCutoutMode(boolean fullBleed) {
+    private void applyCutoutMode() {
         if (android.os.Build.VERSION.SDK_INT < 27) return;
         try {
             WindowManager.LayoutParams lp = getWindow().getAttributes();
-            lp.layoutInDisplayCutoutMode = fullBleed
-                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
+            lp.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(lp);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v2.7.2：读取 Android DisplayCutout 的 boundingRects，自动识别摄像头在左/右/上，
+     * 把像素宽度注入 window.__CUTOUT__ 并触发前端重算 --notch-shift。
+     * 仅回放列表使用该偏移，游戏画面本身保持全屏不避让。
+     */
+    private void injectCutoutMetrics(final WebView view) {
+        if (android.os.Build.VERSION.SDK_INT < 28 || view == null) return;
+        try {
+            android.view.WindowInsets insets =
+                getWindow().getDecorView().getRootWindowInsets();
+            if (insets == null) return;
+            android.view.DisplayCutout cutout = insets.getDisplayCutout();
+            int left = 0, right = 0, top = 0;
+            int midX = getResources().getDisplayMetrics().widthPixels / 2;
+            if (cutout != null) {
+                for (android.graphics.Rect r : cutout.getBoundingRects()) {
+                    if (r.width() >= r.height()) {
+                        // 横屏短边刘海/挖孔：按中心 x 归属左侧或右侧
+                        if (r.centerX() < midX) left = Math.max(left, r.width());
+                        else right = Math.max(right, r.width());
+                    } else {
+                        top = Math.max(top, r.height());
+                    }
+                }
+            }
+            String js = "(function(){window.__CUTOUT__={\"left\":" + left +
+                ",\"right\":" + right + ",\"top\":" + top + "};" +
+                "if(window.updateNotchShift)window.updateNotchShift();})()";
+            view.evaluateJavascript(js, null);
         } catch (Throwable ignored) {}
     }
 

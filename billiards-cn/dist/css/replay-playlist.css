@@ -3,7 +3,8 @@
 
 .replay-playlist {
   position: fixed;
-  left: calc(8px + env(safe-area-inset-left, 0px));
+  /* v2.7.2：游戏画面全屏不避让；仅回放列表按摄像头侧右挪 --notch-shift */
+  left: calc(8px + var(--notch-shift, 0px));
   top: 66px;
   bottom: calc(64px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
   width: 178px;

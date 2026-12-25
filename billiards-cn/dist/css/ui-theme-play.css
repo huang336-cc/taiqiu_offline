@@ -548,7 +548,7 @@ html body.replay-mode .replay-seek-bar .replay-pause-btn.paused {
 html body.replay-mode .replay-exit-btn {
   position: fixed;
   top: calc(10px + env(safe-area-inset-top, 0px));
-  right: calc(10px + env(safe-area-inset-right, 0px));
+  right: calc(10px + 0px);
   left: auto;
   bottom: auto;
   margin: 0;

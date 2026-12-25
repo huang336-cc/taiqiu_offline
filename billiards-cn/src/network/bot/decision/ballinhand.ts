@@ -50,6 +50,7 @@ import {
 import { evaluatePosition } from "./planner"
 import { evalThreat } from "./defense"
 import { buildDecisionContext, DecisionContext } from "./shotcontext"
+import { openTableAdvantageTargets } from "./clearance"
 // 副作用导入：保证物理钩子已安装（幂等），否则 refineStopsPhysics 会静默退回
 // 几何近似（停位误差中位 31.4R ≈ 1 米），评估出来的"安全摆位"是假的。
 import "./physicshooks"
@@ -64,7 +65,7 @@ const GRID = 14
  * 在 16 颗球的牌面上大约是毫秒级。取 12 是实测手感上的平衡点：再多命中率提升
  * 已经不明显，但 AI 自由球时的思考停顿会变得可感。
  */
-const SHORTLIST = 12
+const SHORTLIST = 20
 
 /**
  * 摆位点到目标球的距离上限（米）。
@@ -104,13 +105,29 @@ export function chooseBallInHandPosition(
   profile: DifficultyProfile,
   calculator: AimCalculator,
   shotCtx: BotShotContext,
-  fallback: () => Vector3
+  fallback: () => Vector3,
+  allowAdvantage = true
 ): BallInHandChoice {
   const cueball = table.cueball
   if (!cueball) {
-    return { pos: fallback(), score: 0, easiestDifficulty: 1, risky: true, evaluated: 0 }
+    return {
+      pos: fallback(),
+      score: 0,
+      easiestDifficulty: 1,
+      risky: true,
+      evaluated: 0,
+    }
   }
 
+  // v2.7.2：开放球台（未分花色）时，自由球摆位必须优先服务「数量少的一方」。
+  // 旧版只在正式出杆的 rankPlans 里用 openTableGroupFactor 加权，摆位评估
+  // 却按全桌目标球挑「最容易进的一杆」，结果自然偏向球多的一侧（那里更容易
+  // 找到直球），把开放球台的策略优势整个抵消。
+  const advantage = allowAdvantage ? openTableAdvantageTargets(targets) : null
+  const effectiveTargets = advantage ?? targets
+  const effectiveCtx: BotShotContext = advantage
+    ? { ...shotCtx, validTargetBalls: advantage }
+    : shotCtx
   const obstacles = table.balls.filter((b) => b !== cueball && b.onTable())
   const tx = TableGeometry.tableX - R * 1.2
   const ty = TableGeometry.tableY - R * 1.2
@@ -136,7 +153,11 @@ export function chooseBallInHandPosition(
 
   for (let i = 0; i <= GRID; i++) {
     for (let j = 0; j <= GRID; j++) {
-      const pos = new Vector3(-tx + (i * 2 * tx) / GRID, -ty + (j * 2 * ty) / GRID, 0)
+      const pos = new Vector3(
+        -tx + (i * 2 * tx) / GRID,
+        -ty + (j * 2 * ty) / GRID,
+        0
+      )
       // 不能与任何球重叠（留 2% 余量，避免摆完就贴球）
       let bad = false
       for (const b of obstacles) {
@@ -153,7 +174,7 @@ export function chooseBallInHandPosition(
       // 这里只做**二值筛选**（看得见 / 看不见），排序交给后面的精算评分，
       // 保证短名单里留下的是「几何上可行」的点集，而非「几何上符合某个偏好」的点集。
       let visible = false
-      for (const t of targets) {
+      for (const t of effectiveTargets) {
         const d = pos.distanceTo(t.pos)
         // 贴太近没法瞄准（行程不足）；太远则命中率低到没有意义
         if (d < 2 * R + 0.05) continue
@@ -167,7 +188,7 @@ export function chooseBallInHandPosition(
       // 粗排：可见目标球越多、且离得越近越好（只是排序信号，不是最终评分）
       let visCount = 0
       let minDist = Infinity
-      for (const t of targets) {
+      for (const t of effectiveTargets) {
         const d = pos.distanceTo(t.pos)
         if (d < 2 * R + 0.05 || d > MAX_PLACEMENT_DIST) continue
         if (lineClearance(pos, t.pos, obstacles, cueball, t) < 2 * R) continue
@@ -179,6 +200,19 @@ export function chooseBallInHandPosition(
         rough: visCount + Math.max(0, 1 - minDist / MAX_PLACEMENT_DIST),
       })
     }
+  }
+
+  if (roughPts.length === 0 && advantage) {
+    // 优势组在当前网格下全被挡：回退全桌目标，避免把自由球摆废
+    return chooseBallInHandPosition(
+      table,
+      targets,
+      profile,
+      calculator,
+      shotCtx,
+      fallback,
+      false
+    )
   }
 
   if (roughPts.length === 0) {
@@ -206,7 +240,7 @@ export function chooseBallInHandPosition(
         cand.pos,
         profile,
         calculator,
-        shotCtx
+        effectiveCtx
       )
       if (!best || scored.score > best.score) {
         best = { ...scored, pos: cand.pos.clone() }
@@ -255,7 +289,15 @@ function scorePlacement(
   const ctx = buildCtx(shotCtx, profile, calculator, cueball)
 
   const minCutCos = profile.minCutCos ?? 0
-  const cands = enumerateCandidates(ctx, minCutCos)
+  // v2.7.2：与正式出杆同源的 strict 口径 —— 旧版摆位用宽松枚举选点，
+  // 真出杆时 strictVeto 把薄球/不可行袋口全否掉，出现「摆位评估觉得
+  // 花色 0.32 好打，真打时花色全灭，只能退而打全色」的脱节。
+  const strict = profile.strictCandidateVeto === true
+  const cands = enumerateCandidates(ctx, minCutCos, { strict })
+  if (cands.length === 0 && strict) {
+    // 所有摆位点严格口径都无候选时回退宽松，保证仍可出杆
+    return { ...scorePlacementLoose(cueball, pos, profile, calculator, shotCtx), evaluated: 0 }
+  }
   if (cands.length === 0) {
     // 这个点虽然「看得见」球，但没有任何可打进的线路（切角全超限）
     return { score: -1, easiestDifficulty: 1, risky: false, evaluated: 0 }
@@ -314,6 +356,30 @@ function scorePlacement(
     score,
     easiestDifficulty: Math.min(1, easiest.difficulty),
     risky: allScratch,
+    evaluated: 0,
+  }
+}
+
+/** 严格口径全灭时的宽松回退（保持与旧版摆位行为一致） */
+function scorePlacementLoose(
+  cueball: Ball,
+  pos: Vector3,
+  profile: DifficultyProfile,
+  calculator: AimCalculator,
+  shotCtx: BotShotContext
+): Omit<BallInHandChoice, "pos"> {
+  cueball.pos.copy(pos)
+  cueball.setStationary()
+  const ctx = buildCtx(shotCtx, profile, calculator, cueball)
+  const cands = enumerateCandidates(ctx, profile.minCutCos ?? 0)
+  if (cands.length === 0) return { score: -1, easiestDifficulty: 1, risky: false, evaluated: 0 }
+  if (physicsHooksReady()) refineStopsPhysics(ctx, cands, remainingCenter(ctx.targets))
+  let easiest = cands[0]
+  for (const c of cands) if (c.difficulty < easiest.difficulty) easiest = c
+  return {
+    score: 1 - Math.min(1, easiest.difficulty),
+    easiestDifficulty: Math.min(1, easiest.difficulty),
+    risky: false,
     evaluated: 0,
   }
 }

@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.7.1",
-  "build": "261225.0901",
-  "generated": "2026-12-25T01:01:40.138Z",
-  "releaseDate": "2026-12-25 09:01:05",
+  "version": "2.8.0",
+  "build": "261225.1508",
+  "generated": "2026-12-25T07:08:10.110Z",
+  "releaseDate": "2026-12-25 15:07:36",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
-  "minShell": "2.5.3",
+  "minShell": "2.8.0",
   "apk": {
-    "version": "2.7.1",
-    "name": "billiards-cn-v2.7.1.apk",
-    "size": 10711966,
-    "sha1": "9bf0b0ff458628bedcd64e091f0de51a6f1a72da",
-    "sha256": "bb21dfa2925783a017c1bc158d9b0783a1027a035dd2ee4c372d6e3d4b70f287"
+    "version": "2.8.0",
+    "name": "billiards-cn-v2.8.0.apk",
+    "size": 10716078,
+    "sha1": "bad9b6ab68686a2e5e76c398b749a1ceeb49daeb",
+    "sha256": "8e073852dc820694e59899ba9cee5dd0b00d49ae1ee9ef47870b599af077d885"
   },
-  "notes": "· 发布全流程一键自动化\n· PR 自动合并带安全闸门\n· 文档自动同步不遗漏\n· 本版不改动玩法物理与界面",
-  "totalBytes": 16088141,
+  "notes": "· 开放球台先打少球方\n· 修复回放第8杆无碰库犯规\n· 修复回放第16杆黑8早落\n· 回放导出新增判断数据\n· 刘海屏全屏仅回放列表右挪",
+  "totalBytes": 16094769,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -78,9 +78,9 @@
       "sha256": "6abb5c15381172dfcdc3a39994903ea1448d89aab44c530e75be349c3a38a961"
     },
     "css/bottombar-v2.css": {
-      "s": 41956,
-      "h": "a1e0edb52ab44fc8e8f5a0f9fa175d596d8a68f0",
-      "sha256": "549bfa197a28bfdcaaa7dc2557ed134043d308143dcd50eb8e81b081e49a7ad4"
+      "s": 41786,
+      "h": "9bcca9657487038f264c9fdb554222b6ec5193d6",
+      "sha256": "1da29ebf9ad7019324616fc45f965498a23916ced62606e1ff84578c9d4fa5fd"
     },
     "css/chat.css": {
       "s": 1489,
@@ -153,19 +153,19 @@
       "sha256": "60044b259d31c137f6a5dc92f97c489f39493e70b2e47232362a9feddc5a722b"
     },
     "css/index.css": {
-      "s": 7785,
-      "h": "a193b4572024a0b1f1d2eaa0368efc8d6513eee5",
-      "sha256": "6d78763bef52df5363e911cc705c34dc85860ba6c99cbf579dde180c89979531"
+      "s": 7730,
+      "h": "676bac3664cdd71a505e6c32877bb51219d160d1",
+      "sha256": "d1ea9a6170c2581db0aa6b8a4195af500a38501a1fc5b12a2c0e4d8eeb4d3e2f"
     },
     "css/ingame-cn.css": {
-      "s": 15759,
-      "h": "820e5291f6d020b6bd4ec7bd18c7d160139f3c85",
-      "sha256": "83a8a97af255c4795743b18953422282ac7c0842c0f7ff3d994d90ec9e310378"
+      "s": 15649,
+      "h": "c69066a91b45d82f68bad06e93baf1506c494143",
+      "sha256": "4a69220ca91f2b737d66cf33e756db82146a2ac0da3c76cf622ef9d55762ccba"
     },
     "css/menu-cn-base.css": {
-      "s": 8427,
-      "h": "3d46092a3e9277ce79ab39cc5b2044aa209a123e",
-      "sha256": "15e81a3c2776bed842a8b3e16a889d0cd364601269f935db86cdb09392be1f3d"
+      "s": 8372,
+      "h": "b00ca5e25fab518b59e5a0e9106565ce3f95016b",
+      "sha256": "938409be13c69e5c2e110c1def2f0babd1b29acdca40cbf0db97b014ab8276b1"
     },
     "css/menu-cn-changelog-replay.css": {
       "s": 7317,
@@ -218,9 +218,9 @@
       "sha256": "ceb1fb665497450b557138607c6d8a44ff0bfa881d620e35db9affa27d53e4f2"
     },
     "css/replay-playlist.css": {
-      "s": 12519,
-      "h": "d680fc6eeee3392a77368a62b0d73b93eabd3e63",
-      "sha256": "97e0e5191cd529237fa4dde8b9f115274c178125708d52a79687d7d63bd29e97"
+      "s": 12610,
+      "h": "a0f6659f4bcb55b591307b02bfd09f2a4ec14964",
+      "sha256": "63ac790eaa1d90d50c55dc877f157533c1f5beb529b18a2f8df0d51bf672364e"
     },
     "css/replay-seek.css": {
       "s": 11215,
@@ -228,9 +228,9 @@
       "sha256": "5dc737ae185030cf3cc75c66dcfdbc49be3b5374074ba4c22c33b77341e70cd5"
     },
     "css/scoreboard-v2.css": {
-      "s": 12420,
-      "h": "19a6ebb441755965001d7b126be915df347186d2",
-      "sha256": "d51732a8a56f039f1688f51757d46de1f997bbfd35236b93f28303dd864d7b10"
+      "s": 12393,
+      "h": "fca049d46b5e0299cfb7bcded237919298f5f982",
+      "sha256": "6b3670a8d41e1433e927bfee14debf52dd834da8326d811ee0bb9e1907200b08"
     },
     "css/theme-deep.css": {
       "s": 32088,
@@ -248,9 +248,9 @@
       "sha256": "1743f0295ee9229f4c9ea8a64dc1cb2ec5ab64387419310a48bd90d3d7b2223a"
     },
     "css/theme-scoreboard.css": {
-      "s": 47662,
-      "h": "ef172da13e0ebda54b25ad4261ae43c9e7e8cf4d",
-      "sha256": "9e02ac1b5c35077490ef9159f41f263afa1a1b1a7e596002a826f52b9454a20c"
+      "s": 47471,
+      "h": "b9f5a57a35830edf45c9bffd729c2a544ae03e7a",
+      "sha256": "9a7dbc06cebfe52238b6b96156aaa825857667de23f3df7b6c9fced41ce1c4ec"
     },
     "css/theme-shape.css": {
       "s": 26970,
@@ -288,9 +288,9 @@
       "sha256": "021cc48922db75fc95a7e4cd8dd5c05736c15eb8fea010b34994960b794a7bc6"
     },
     "css/ui-theme-play.css": {
-      "s": 20532,
-      "h": "6101ad285f52d8f955bb657a0c1bf568fefbedd7",
-      "sha256": "4a071e3bdbb289e0d0885b778a1495511004a8a570f4755767b8d2f5969bac49"
+      "s": 20504,
+      "h": "6d360d174c907693988df9e9726b095a6b8aaf32",
+      "sha256": "1d58009c26708ecaad9e83192bce5b39c543ffe82bc3b4474028f9ad8fd1456d"
     },
     "css/wood.css": {
       "s": 830,
@@ -319,13 +319,13 @@
     },
     "help.html": {
       "s": 13460,
-      "h": "2a4a2c61828747003d70858226edece3ee78edf0",
-      "sha256": "18afd13c79d012bb14dfb4a1269c569b650242cd900cad662c8dc054c61050eb"
+      "h": "af9bbb1864a8a0f54038ebeb686df0b65a44dcbf",
+      "sha256": "12623c61bf929a0ac7aee1d9e310a4df498dda0df7f5bcc6f133f11bd1b0a6cb"
     },
     "index.js": {
-      "s": 786825,
-      "h": "b28c495b71afd2daa7a25ffe245a47a77ce313a2",
-      "sha256": "d79d36cd32adea0e64aeddf08519b933f3bb3ec14d96995c2b71d4004283b4ab"
+      "s": 793581,
+      "h": "f684b8d39d63a9be31d21cb41a55c88452aa616c",
+      "sha256": "08ba1ea8034c06668da9695800a08544d8c276ad61ce5024dd28a6157ca6a268"
     },
     "js/a11y.js": {
       "s": 913,
@@ -358,9 +358,9 @@
       "sha256": "b2d8eddd983e27bf237b75facf04f19ffd8cb85d646e055351c5f61fd36cde9c"
     },
     "menu.html": {
-      "s": 71598,
-      "h": "8d448a66e661e6b1bbe6e2175c91d875212c66e5",
-      "sha256": "721081bc28f88cdde9d08f08f0098860edf8548532f27aa387253f642839f2cb"
+      "s": 72015,
+      "h": "cce8db4efe304b1efbeb73d86aa7c91c6ac81798",
+      "sha256": "aa6d16e7d14c83c77637e48bfcfd85f09d30db6be49fdc7bf38028966cf6e633"
     },
     "models/background.bin": {
       "s": 992,
@@ -554,8 +554,8 @@
     },
     "play.html": {
       "s": 37570,
-      "h": "070be1e7d1abe432f7d07ee0ef97bee8c3e9e689",
-      "sha256": "3aff1209fce583d495ebf85840cf2242d93fa0ddf3ea43c768aa2bd59db701bf"
+      "h": "160242c7a50351b7d7187ca4ab060a43eaf03626",
+      "sha256": "4d0cd644eb5ddd8aebb6ec60caeab4a790c09c8e7935a0cf03201b4e0288ff4b"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -764,12 +764,12 @@
     },
     "version.json": {
       "s": 29,
-      "h": "78885ba7b5aa1a95c90900fc8c1a594758cdbe37",
-      "sha256": "2fc89f028241845e6a2bb4d6824e7b4c599296944c343426a72eeb58e0eef4e6"
+      "h": "d16147d0891c65a705c99a6b1d9b74b12d1e4557",
+      "sha256": "5ac26ba8639ea2099f7a7953e80280bdb90a1562e86746c2d2f2202d21eaab76"
     }
   },
   "deleted": [],
-  "sig": "lYSTI+aAqM7tDZQnXziasueI+HVXRhpqBirvmUg1MSibpRNTWZY+gee+/JcdT3sckBefqF7bzUZXU2TMfNXGBji9PbJqYmyoSwrYDGeVeYflXTY+80LE/7yjiKoPVzmYX1I5xeCXpZEEiy6iywKDAN/+r1T32uX1sljBfTNeKFGIeRJJhQ9yAseYWnuabdxAQI7pZk+Hsf4rmUI6fDaYBPixA+rUkdIFWVfIDIs6gbLkUCEfEofZu1vEPh4/sYzyhxSlmHAe46cgNtLF4TtIPtvlA1IHxwUbtJUZNCS3lUYl12/GJMUjWVMmsMY/UjIZntixRDfOiOH29UlNAtuK7Q==",
+  "sig": "CrCNm8VopupLMBOoInXbHyxICiinw31SkrUa4D98auy1f8yPSZgvqo7e4IxrpjGeg9mFHZFDq7Qq1+Grkr2fzVzpZqICw+t7aQNm3QEhnelNleE68nSt1CTIqX+yghvae2KYCQji5ZgMdG7aSNuTrisEZdGYHWLmXK2alKgffTBz1qKd0PWvJUOy0x0N3GjfbysQMQXNhSjGtFPi4QcprI+qhDvIxJfR/N2dic/o2PW0+J0Uh7R5aTEcf+JoABU5Fqb7qXnQMIRUYduMuxOLXWfVvKxri4YBSWwNK/WxghG8kziFyjYwEEK+7uM61SeIbvrnz82K5WfTmKbWxwrjmw==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }

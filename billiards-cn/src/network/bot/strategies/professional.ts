@@ -1,10 +1,11 @@
 import { Ball } from "../../../model/ball"
 import { Respot } from "../../../utils/respot"
-import { OutcomeType } from "../../../model/outcome"
+import { Outcome, OutcomeType } from "../../../model/outcome"
 import { AimCalculator } from "../aimcalculator"
 import { BotShotContext } from "../botstrategy"
 import { TheFarJaw } from "./thefarjaw"
 import { Vector3 } from "three"
+import { AiCandidateDiagnostic } from "../decision/diagnostic"
 import { R, maxPower } from "../../../model/physics/constants"
 import { TableGeometry } from "../../../view/tablegeometry"
 import { AimEvent } from "../../../events/aimevent"
@@ -47,6 +48,9 @@ const TWO_RAIL_PAIRS: {
   }
   return out
 })()
+
+const r4 = (v: number): number =>
+  Number.isFinite(v) ? Math.round(v * 10000) / 10000 : 0
 
 /** 线段 from→to 与库面（ax 方向、坐标 plane）的交点；不相交返回 null */
 function railHit(
@@ -120,6 +124,7 @@ import {
   rankClearance,
   clearanceFactorOf,
   openTableGroupFactor,
+  openTableAdvantageTargets,
 } from "../decision/clearance"
 import { BreakPlan } from "../decision/breaker"
 import { planBreakout } from "../decision/breakout"
@@ -227,6 +232,11 @@ export class Professional extends TheFarJaw {
    * 也便于在游戏内调试面板展示 AI 的思路。
    */
   public override lastDecision: DecisionContext | null = null
+  /** v2.7.2：开放球台（未分花色）时数量少的一方的目标球集合；null=无偏好 */
+  private openAdvantageSet: Set<Ball> | null = null
+  /** v2.7.2：最近一杆枚举出的进攻候选摘要与总数（写入回放导出诊断） */
+  public lastCandidateSummary: AiCandidateDiagnostic[] | null = null
+  public lastCandidateCount = 0
 
   /**
    * v1.3.91：最近一次决策里「选中候选」的**预测母球停位**。
@@ -454,6 +464,8 @@ export class Professional extends TheFarJaw {
     this.lastPositionQuality = null
     this.lastKBallScore = null
     this.lastOpenedCount = null
+    this.lastCandidateSummary = null
+    this.lastCandidateCount = 0
 
     // v2.0.13：局面停滞检测 —— 与上一杆开局球位比对，几乎不变则累加。
     // 这是「贴库球反复无效击球」死循环的兜底信号：正常对局每杆球位都有
@@ -532,6 +544,9 @@ export class Professional extends TheFarJaw {
       potStreak: context.potStreak,
     })
     this.lastDecision = dctx
+    // v2.7.2：开放球台以「球色数量少的一方」为最高优先级（见 clearance.ts）
+    const openAdv = openTableAdvantageTargets(dctx.targets)
+    this.openAdvantageSet = openAdv ? new Set(openAdv) : null
 
     // v1.3.91 ①：安全风险评估（最高优先级）。
     // 若对手手握高收益进攻机会，则不强行挑战自己的高难度球，改打防守。
@@ -704,7 +719,12 @@ export class Professional extends TheFarJaw {
       (this.profile.lookaheadDepth ?? 0) > 0 &&
       !dctx.isBreak
     ) {
-      const ranked = candidates.slice().sort((a, b) => {
+      const advSet = this.openAdvantageSet
+      const rankPool =
+        advSet && best && advSet.has(best.ball)
+          ? candidates.filter((c) => advSet.has(c.ball))
+          : candidates
+      const ranked = rankPool.slice().sort((a, b) => {
         const sa =
           (a as OffenseCandidate & { offenseScore?: number }).offenseScore ?? 0
         const sb =
@@ -1219,6 +1239,8 @@ export class Professional extends TheFarJaw {
             pockets
           )
           if (!probe || probe.scratch || probe.first !== ball.label) continue
+          const leg = this.probeLegality(context, aim)
+          if (!leg || !leg.legalCushion || leg.blackEightPotted) continue
           const gain = probe.potted ? d0 + 1 : d0 - probe.distAfter
           if (gain > 0.08 && (!best || gain > best.gain)) {
             best = { gain, events: [aim, shot.hit] }
@@ -1435,9 +1457,16 @@ export class Professional extends TheFarJaw {
     // 首撞非目标犯规）。重试与主杆用同一把尺子：物理首撞 ∈ 本方球。
     const legalDefTargets = new Set<Ball>(context.validTargetBalls)
     const defHitOk = (aimEv: AimEvent): boolean => {
-      const lbl = this.probeFirstHitLabel(context, aimEv)
-      if (lbl === null) return false
-      const b = context.table.balls.find((x) => x.label === lbl)
+      const leg = this.probeLegality(context, aimEv)
+      if (
+        !leg ||
+        leg.firstLabel === null ||
+        leg.blackEightPotted ||
+        !leg.legalCushion
+      ) {
+        return false
+      }
+      const b = context.table.balls.find((x) => x.label === leg.firstLabel)
       return !!b && legalDefTargets.has(b)
     }
     const defAim = AimEvent.fromJson(hit.tablejson.aim)
@@ -1535,6 +1564,33 @@ export class Professional extends TheFarJaw {
     plans: OffenseCandidate[],
     dctx: DecisionContext
   ): OffenseCandidate {
+    // v2.7.2：保存候选诊断（在优势组筛选之前，完整记录 AI 看到的所有线路）
+    this.lastCandidateCount = plans.length
+    this.lastCandidateSummary = plans
+      .slice()
+      .sort((a, b) => a.difficulty - b.difficulty)
+      .slice(0, 12)
+      .map((c) => ({
+        label: c.ball.label ?? null,
+        pocket: [r4(c.pocket.x), r4(c.pocket.y)],
+        difficulty: r4(c.difficulty),
+        offenseScore:
+          typeof (c as OffenseCandidate & { offenseScore?: number }).offenseScore === "number"
+            ? r4((c as OffenseCandidate & { offenseScore?: number }).offenseScore!)
+            : null,
+        cutCos: r4(c.cutCos),
+        scratchRisk: r4(c.scratchRisk),
+      }))
+    // v2.7.2：开放球台优先打数量少的一方。只要优势组存在难度 ≤ 进攻阈值
+    // 的可行候选，就只在优势组内选杆；优势组全是不可行球时才回退全桌。
+    const advSet = this.openAdvantageSet
+    if (advSet) {
+      const advPlans = plans.filter((c) => advSet.has(c.ball))
+      const thr = this.offenseThreshold(dctx)
+      if (advPlans.length > 0 && advPlans.some((c) => c.difficulty <= thr)) {
+        plans = advPlans
+      }
+    }
     const p = this.profile
     for (const c of plans) {
       const value = p.positionPlay ? pocketValue(c, dctx) : 1
@@ -1847,12 +1903,16 @@ export class Professional extends TheFarJaw {
     const probeHitsTarget = (
       aimEv: AimEvent,
       t: Ball,
-      strict: boolean
+      strict: boolean,
+      needCushion = true
     ): boolean => {
-      const lbl = this.probeFirstHitLabel(context, aimEv)
-      if (lbl === null) return false // 空杆 / 物理异常：任何情况都不放行
+      const leg = this.probeLegality(context, aimEv)
+      if (!leg || leg.firstLabel === null) return false // 空杆 / 物理异常
+      // v2.7.2：兜底杆同样不得提前打进黑 8、不得「首撞后无球碰库」犯规
+      if (leg.blackEightPotted) return false
+      if (needCushion && !leg.legalCushion) return false
       if (!strict) return true // 认命模式：碰到任何球都算守住底线
-      return lbl === t.label
+      return leg.firstLabel === t.label
     }
     const makeShot = (
       t: Ball,
@@ -1892,7 +1952,8 @@ export class Professional extends TheFarJaw {
     // 完全无解时兜底（此时犯规不可避免，但至少不会把对手的球撞进袋）。
     const tryRound = (
       strict: boolean,
-      aimMode: "ghost" | "center" = "ghost"
+      aimMode: "ghost" | "center" = "ghost",
+      needCushion = true
     ): { hit: any; ball: Ball } | null => {
       for (const t of ordered) {
         if (!strict && !legalSet.has(t)) continue // 认命轮只考虑合法目标，别主动瞄对方球
@@ -1920,14 +1981,24 @@ export class Professional extends TheFarJaw {
           aimPoint
         )
         if (
-          probeHitsTarget(AimEvent.fromJson(noisy.tablejson.aim), t, strict)
+          probeHitsTarget(
+            AimEvent.fromJson(noisy.tablejson.aim),
+            t,
+            strict,
+            needCushion
+          )
         ) {
           return { hit: noisy, ball: t }
         }
         // ② 零噪声重出（兜底使命优先于拟人误差）
         const clean = makeShot(t, 0, basePower, aimPoint)
         if (
-          probeHitsTarget(AimEvent.fromJson(clean.tablejson.aim), t, strict)
+          probeHitsTarget(
+            AimEvent.fromJson(clean.tablejson.aim),
+            t,
+            strict,
+            needCushion
+          )
         ) {
           return { hit: clean, ball: t }
         }
@@ -1939,7 +2010,10 @@ export class Professional extends TheFarJaw {
     const chosenShot: { hit: any; ball: Ball } | null =
       tryRound(true, "ghost") ??
       tryRound(true, "center") ?? // v2.0.15：贴库球 ghost 失效时，球心正撞兜底（仍严守首撞本方球）
-      tryRound(false)
+      tryRound(true, "ghost", false) ??
+      tryRound(true, "center", false) ??
+      tryRound(false) ??
+      tryRound(false, "ghost", false)
     if (chosenShot) {
       this.lastShotPath = desperate ? "safety:desp" : "safety"
       return [AimEvent.fromJson(chosenShot.hit.tablejson.aim), chosenShot.hit]
@@ -2282,8 +2356,16 @@ export class Professional extends TheFarJaw {
         // 首撞不是解球目标（或母球零接触）就换下一档力度；全部不行则放弃
         // 这条解球线（返回 null，上层转稳妥兜底）。
         const aimEvent = AimEvent.fromJson(hit.tablejson.aim)
-        const firstLabel = this.probeFirstHitLabel(context, aimEvent)
-        if (firstLabel !== bestTarget.label) continue
+        // v2.7.2：解球杆必须「首撞目标 + 首撞后碰库/进球 + 不提前打进黑 8」，
+        // 否则镜像法先撞库再薄碰目标、两球都停死即「击球后无球碰库」犯规。
+        const leg = this.probeLegality(context, aimEvent)
+        if (
+          !leg ||
+          leg.firstLabel !== bestTarget.label ||
+          !leg.legalCushion ||
+          leg.blackEightPotted
+        )
+          continue
         if (near >= 2.2 * R) return [aimEvent, hit]
         if (!fallback || near > fallback.clearance) {
           fallback = { events: [aimEvent, hit], clearance: near }
@@ -2351,8 +2433,14 @@ export class Professional extends TheFarJaw {
           continue
         }
         const aimEvent = AimEvent.fromJson(hit.tablejson.aim)
-        if (this.probeFirstHitLabel(context, aimEvent) !== line.target.label) {
-          continue // 首撞不是目标球 → 换下一个角度
+        const leg = this.probeLegality(context, aimEvent)
+        if (
+          !leg ||
+          leg.firstLabel !== line.target.label ||
+          !leg.legalCushion ||
+          leg.blackEightPotted
+        ) {
+          continue // 首撞不是目标球 / 犯规 / 提前打进黑 8 → 换下一个角度
         }
         if (!this.probeKickStop(context, calculator, aimPoint, power)) {
           continue // 母球会进袋 → 同样不能要
@@ -2409,6 +2497,68 @@ export class Professional extends TheFarJaw {
           ? cueCollisions[0].ballB
           : cueCollisions[0].ballA
       return firstOther?.label ?? null
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * v2.7.2：在**克隆台**上原样试打一杆，一次性给出合法性三要素：
+   *   · firstLabel      ：母球首撞球的 label（零接触为 null）
+   *   · legalCushion    ：有球落袋，或首次碰撞之后有球碰库（八球规则无犯规口径）
+   *   · blackEightPotted：本方未清完时黑 8 是否提前落袋（直接判负）
+   *
+   * 与 `probeFirstHitLabel` 同源，但把首撞、碰库、黑 8 三项合并为一次物理模拟：
+   * 用户回放第 8 杆（解球首撞前碰库、撞后无球碰库犯规）与第 16 杆
+   * （安全球把 3 号推向黑 8 致黑 8 提前落袋）均由防守/解球/兜底路径
+   * 漏检这两项导致，这里统一把住闸门。
+   */
+  private probeLegality(
+    context: BotShotContext,
+    aim: AimEvent
+  ): {
+    firstLabel: number | null
+    legalCushion: boolean
+    blackEightPotted: boolean
+  } | null {
+    try {
+      const clones = context.table.balls
+        .filter((b: Ball) => b.onTable())
+        .map((b: Ball) => {
+          const nb = new Ball(b.pos.clone(), undefined, b.label)
+          nb.setStationary()
+          return nb
+        })
+      const probe = new Table(clones)
+      probe.cue = new Cue()
+      probe.cueball = clones[0]
+      probe.cue!.aim = aim
+      probe.cue!.hit(probe.cueball)
+      let guard = 0
+      while (!probe.allStationary() && guard++ < 200000) {
+        probe.advance(0.001953125)
+      }
+      const outcome = probe.outcome
+      const pots = Outcome.pots(outcome)
+      const first = Outcome.firstCollision(
+        Outcome.cueBallFirst(clones[0], outcome)
+      )
+      const firstOther =
+        first === undefined
+          ? null
+          : first.ballA === clones[0]
+            ? first.ballB
+            : first.ballA
+      return {
+        firstLabel: firstOther?.label ?? null,
+        legalCushion:
+          pots.length > 0 ||
+          (first !== undefined &&
+            outcome
+              .slice(outcome.indexOf(first) + 1)
+              .some((o) => o.type === OutcomeType.Cushion)),
+        blackEightPotted: pots.some((b) => (b.label ?? 0) === 8),
+      }
     } catch {
       return null
     }

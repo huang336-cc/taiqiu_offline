@@ -58,9 +58,9 @@ body.replay-mode #menu {
      v1.1.23：增加左侧 50px 内边距，将整个底部栏左移，让右侧按钮离 R 角更远
      v1.1.37：左侧内边距从 8px → 2px，让 ①②③ 三颗按钮左移吃回空白带；右侧安全区保持 */
   padding: 0
-    max(26px, env(safe-area-inset-right, 16px))
+    max(26px, 0px)
     calc(var(--cn-safe-bottom, 0px) + var(--vv-bottom, 0px))
-    max(2px, env(safe-area-inset-left, 2px));
+    max(2px, 0px);
   /* v1.2.32：高度增加 --vv-bottom，避让 iOS Safari / WebView 底部工具栏 overlay
      v2.0.20：主高度 70px → 60px（温和档，让更多球台视野）；安全区叠加不变 */
   height: calc(60px + var(--cn-safe-bottom, 0px) + var(--vv-bottom, 0px));
@@ -271,7 +271,7 @@ html.ios-safari-landscape .panel {
      left/bottom 由 aiminputs.ts 的 positionCueBallPopup() 依据触发按钮实时计算并夹紧。 */
   position: fixed;
   /* v2.4.3：默认也贴最左侧（JS 会按安全区再校准一次） */
-  left: env(safe-area-inset-left, 0px);
+  left: 0px;
   right: auto;
   transform: none;
   /* 紧贴底部栏上方（底部栏高 60px + 底部安全区 + iOS 工具栏高度）
@@ -807,7 +807,7 @@ html.ios-safari-landscape .panel {
 #menu {
   position: fixed;
   top: max(14px, env(safe-area-inset-top, 14px));
-  right: max(14px, env(safe-area-inset-right, 14px));
+  right: max(14px, 0px);
   z-index: 1500;
   width: auto;
   height: auto;
@@ -868,7 +868,7 @@ html.ios-safari-landscape .panel {
   top: max(80px, calc(env(safe-area-inset-top, 14px) + 66px));
   /* v1.18.17：与设置齿轮完全同尺寸，两者宽度一致（gear 56px + 2px 边框 = 60px 外径），
      因此直接用与 #menu 相同的 right 即可圆心对齐，不再需要补偿偏移。 */
-  right: max(14px, env(safe-area-inset-right, 14px));
+  right: max(14px, 0px);
   z-index: 1500;
   /* v1.18.10：显式锁定尺寸，杜绝继承 .menuButton 的 width:100% 把按钮撑满屏幕、
      图标经 align-items:center 被顶到屏幕正中。
@@ -930,7 +930,7 @@ html.ios-safari-landscape .panel {
 .far-zoom-slider {
   position: fixed;
   top: max(80px, calc(env(safe-area-inset-top, 14px) + 66px));
-  right: calc(max(14px, env(safe-area-inset-right, 14px)) + 68px);
+  right: calc(max(14px, 0px) + 68px);
   z-index: 1600;
   width: 170px;
   padding: 9px 12px 7px;

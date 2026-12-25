@@ -7,7 +7,12 @@ module.exports = new Proxy(
   {
     get(_t, name) {
       if (name === "__esModule") return true
-      return class JsmStub {}
+      return class JsmStub {
+        setMeshoptDecoder() {}
+        setDRACOLoader() {}
+        setKTX2Loader() {}
+        loadAsync() { return Promise.resolve({ scene: {}, animations: [] }) }
+      }
     },
   }
 )
