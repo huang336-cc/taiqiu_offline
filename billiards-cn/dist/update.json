@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.7.0",
-  "build": "261225.0055",
-  "generated": "2026-12-24T16:55:02.265Z",
-  "releaseDate": "2026-12-25 00:54:17",
+  "version": "2.7.1",
+  "build": "261225.0901",
+  "generated": "2026-12-25T01:01:40.138Z",
+  "releaseDate": "2026-12-25 09:01:05",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.5.3",
   "apk": {
-    "version": "2.7.0",
-    "name": "billiards-cn-v2.7.0.apk",
-    "size": 10711964,
-    "sha1": "8027f38d695fd124d8e7b9702182f7862b0ef6b8",
-    "sha256": "61cd466ba901a3f337919fd5936112d6c1490022c31f2636741586561ad5405c"
+    "version": "2.7.1",
+    "name": "billiards-cn-v2.7.1.apk",
+    "size": 10711966,
+    "sha1": "9bf0b0ff458628bedcd64e091f0de51a6f1a72da",
+    "sha256": "bb21dfa2925783a017c1bc158d9b0783a1027a035dd2ee4c372d6e3d4b70f287"
   },
-  "notes": "· 中袋口不再「隐形反弹」\n· 专业档选球恢复常理\n· 无直接机会时不再乱推\n· 8 个巨型单文件按职责拆分\n· 回归与门禁全部通过",
-  "totalBytes": 16088809,
+  "notes": "· 发布全流程一键自动化\n· PR 自动合并带安全闸门\n· 文档自动同步不遗漏\n· 本版不改动玩法物理与界面",
+  "totalBytes": 16088141,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -319,13 +319,13 @@
     },
     "help.html": {
       "s": 13460,
-      "h": "e123b3bca7cca80f210c1c9ef32f221131c9bba1",
-      "sha256": "c3fdc16ecd238674d9dc4229e0e8d8b24be4628612c7b214fdf17b4e85ca358c"
+      "h": "2a4a2c61828747003d70858226edece3ee78edf0",
+      "sha256": "18afd13c79d012bb14dfb4a1269c569b650242cd900cad662c8dc054c61050eb"
     },
     "index.js": {
       "s": 786825,
-      "h": "632965cba1d47af1226baecb39f805f12aa15273",
-      "sha256": "993b4ecac0a28875e95a2821b84c1cd3f072629f83b3a2616639943f896bc10f"
+      "h": "b28c495b71afd2daa7a25ffe245a47a77ce313a2",
+      "sha256": "d79d36cd32adea0e64aeddf08519b933f3bb3ec14d96995c2b71d4004283b4ab"
     },
     "js/a11y.js": {
       "s": 913,
@@ -358,9 +358,9 @@
       "sha256": "b2d8eddd983e27bf237b75facf04f19ffd8cb85d646e055351c5f61fd36cde9c"
     },
     "menu.html": {
-      "s": 72266,
-      "h": "953ecc9a7bd9366c2c58e44be6f454c6bb4d507e",
-      "sha256": "dd70d2dc98c14d895e8647e2193ea2c2d80fddadbdfd8aedf69fe5437f1855a9"
+      "s": 71598,
+      "h": "8d448a66e661e6b1bbe6e2175c91d875212c66e5",
+      "sha256": "721081bc28f88cdde9d08f08f0098860edf8548532f27aa387253f642839f2cb"
     },
     "models/background.bin": {
       "s": 992,
@@ -554,8 +554,8 @@
     },
     "play.html": {
       "s": 37570,
-      "h": "4507cba5fe844d629b56915a4506412cfa129642",
-      "sha256": "a97dc123ef8c38c5adec999dd34676dbc35cafe5065a6469358fa96da459e263"
+      "h": "070be1e7d1abe432f7d07ee0ef97bee8c3e9e689",
+      "sha256": "3aff1209fce583d495ebf85840cf2242d93fa0ddf3ea43c768aa2bd59db701bf"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -764,15 +764,12 @@
     },
     "version.json": {
       "s": 29,
-      "h": "64c5bb4847e65665d5e4430165b8e31e281006e7",
-      "sha256": "aaa5df7cc871d1ca396566b4374d010ea3c1de8bd1c3a9da3bfad2895ab92595"
+      "h": "78885ba7b5aa1a95c90900fc8c1a594758cdbe37",
+      "sha256": "2fc89f028241845e6a2bb4d6824e7b4c599296944c343426a72eeb58e0eef4e6"
     }
   },
-  "deleted": [
-    "css/home-v2.css",
-    "css/menu-cn.css"
-  ],
-  "sig": "hAeQf2ocw/pWFh8yCrOXyrV7tcDGVoPiZumTsOWcFvGwSFvm0vCeZa+XQRiElBz1v6sj97NfFASrlZOr8mvIvY27ohixLdLC42cSoAOHR2+YWLqBWsaofI50lL2q4yDkr3tHbVqL3I11Ji4WZNPwKpzq6gt6fBFVdFsh3bwBmqR3bhTlp/PaxPoiqgbkxYliWRFkYlQTzrFF3ntgFQwFSLqTPiKyygFw6Tb7+OG95gXDmoa1kD/dp1CL4rHM7KLm8Bfcn7ZWCU4zOhSYd1bXJ2+uiDw3nB8mDP8AVCtzP52bqAlrRKS6bpm6ClFvbTx+YwpV6p4N+Vo+NNzwUrqnXA==",
+  "deleted": [],
+  "sig": "lYSTI+aAqM7tDZQnXziasueI+HVXRhpqBirvmUg1MSibpRNTWZY+gee+/JcdT3sckBefqF7bzUZXU2TMfNXGBji9PbJqYmyoSwrYDGeVeYflXTY+80LE/7yjiKoPVzmYX1I5xeCXpZEEiy6iywKDAN/+r1T32uX1sljBfTNeKFGIeRJJhQ9yAseYWnuabdxAQI7pZk+Hsf4rmUI6fDaYBPixA+rUkdIFWVfIDIs6gbLkUCEfEofZu1vEPh4/sYzyhxSlmHAe46cgNtLF4TtIPtvlA1IHxwUbtJUZNCS3lUYl12/GJMUjWVMmsMY/UjIZntixRDfOiOH29UlNAtuK7Q==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }

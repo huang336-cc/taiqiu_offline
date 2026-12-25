@@ -30,6 +30,25 @@ updated: "2026-12-23"
 > 或 ② 用户明确说「推送 GitHub」时才推。**patch 小版本默认不推**——发布完不要顺手同步 GitHub，
 > 否则每个小版本都产生 commit/Release，打扰用户。此约束详见 `taiqiu-github/SKILL.md` 顶部。
 
+## ⚡ 全自动一键发布（2026-12-25 用户要求：AI 自行跑完，禁止让用户手动）
+
+用户说「发布」「合并并发布」「推一版」「不想手动执行」时，**AI 直接端到端跑完**：
+合并 PR → 升号构建 → OTA/APK/ZIP 投放 → 文档更新 →（按规则）GitHub main/Release → 校验。
+**禁止**把「你去点 Merge」「你自己跑一下脚本」「以后两步」留给用户操作；也不要在结束时只给手动步骤。
+
+一键入口（自动完成全链路，推荐每次发布直接执行）：
+
+```bash
+bash <repo>/.codebuddy/skills/taiqiu-release/scripts/release-all.sh \
+  --version=2.7.1 --body=/tmp/body.txt [--merge-pr=2] [--github=auto|always|never] [--message="..."]
+```
+
+- `--merge-pr=N`：先校验 PR 可合并 + CI 全绿再 squash 合并（冲突/红灯直接中止，不发布）；不传则跳过合并。
+- `--version` 可省略，用 `--bump=patch|minor|major` 自动算新版本；AI 仍按下方规则评估改动量选版本。
+- `--github`：`auto`（默认，仅 minor/major 推送，遵守推送触发约束）/ `always`（用户要求推 GitHub、或本次改动含需同步的技能脚本）/ `never`。
+- 脚本自动：publish.sh 全链 → 追加 `RELEASE_NOTES.md` 本版段 → 更新中英文 README 版本与日期 → 重打 ZIP 并重验线上与清单 → api_sync main → release.py 上传 APK+ZIP → verify.py → 等 main CI 并汇报。
+- 只改线上/OTA、不推 GitHub 时用 `--github=never`；需要查看计划可加 `--dry`。
+
 ## 触发后的默认动作
 
 1. 用户说「发布」但没说版本号 → **先评估本次变更量，再自行决定升号级别**，并说明"这次按 x.y.z 发布"：

@@ -197,36 +197,36 @@
       <div class="brand">
         <img class="logo" src="assets/icon-192.png" alt="奥特曼的台球" />
         <h1>奥特曼的台球</h1>
-        <div class="ver">v2.7.0 · 2026-12-25 00:55:02</div>
+        <div class="ver">v2.7.1 · 2026-12-25 09:01:40</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v2.7.0.apk" download
-           data-file="billiards-cn-v2.7.0.apk">
+        <a class="dl" href="billiards-cn-v2.7.1.apk" download
+           data-file="billiards-cn-v2.7.1.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v2.7.0.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v2.7.1.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v2.7.0.zip" download
-           data-file="release-v2.7.0.zip">
+        <a class="dl" href="release-v2.7.1.zip" download
+           data-file="release-v2.7.1.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v2.7.0.zip · 约 24.9 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v2.7.1.zip · 约 24.9 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v2.7.0.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v2.7.0.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v2.7.1.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v2.7.1.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
@@ -241,6 +241,17 @@
             <div class="qr-s">手机扫码即可试玩或下载；分享时直接发送这张二维码图片，避免聊天软件截断链接查询串。</div>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>v2.7.1 更新要点</h2>
+        <span class="ver-time">2026-12-25 09:01:05</span>
+        <ul class="log">
+          <li><b>发布全流程一键自动化</b>：新增 release-all.sh / release_all.py，把合并 PR、升号构建、OTA/APK/ZIP 投放、发布说明与 README 更新、GitHub 同步与 Release、全量校验串成一次执行，由 AI 直接跑完。</li>
+          <li><b>PR 自动合并带安全闸门</b>：先校验 PR 可合并且 CI 全绿，再 squash 合并继续发布；冲突或红灯直接中止，不再需要手动点 Merge。</li>
+          <li><b>文档自动同步不遗漏</b>：每版自动把本版说明写入 RELEASE_NOTES、更新中英文 README 版本与日期，并在打 ZIP 前完成，保证包内说明与线上一致。</li>
+          <li><b>本版不改动玩法物理与界面</b>：游戏内容与 v2.7.0 完全一致（中袋回弹、专业档 AI 选球与巨型文件拆分已在上版生效），本版仅升级发布工具与技能文档。</li>
+        </ul>
       </div>
 
       <div class="card">
