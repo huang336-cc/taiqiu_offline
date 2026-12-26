@@ -33,6 +33,13 @@ export class Hud {
   private readonly scDiffEl: HTMLElement | null
   private readonly p1BallsEl: HTMLElement | null
   private readonly p2BallsEl: HTMLElement | null
+  /** v2.10.0：九球模式「下一颗目标球」提示（3 种比分栏版式共用） */
+  private readonly scNextEl: HTMLElement | null
+  private readonly scNextLabelEl: HTMLElement | null
+  private readonly scNextIconEl: HTMLElement | null
+  private lastNextLabel = -1
+  private lastNextColor = ""
+  private lastNextText = ""
   /** v2.1.19：已进球完整列表（滑窗数据源）与左右点击/滑动事件绑定 */
   private readonly ballViews = new WeakMap<HTMLElement, PocketedBallView[]>()
   /** 系列赛总比分行（仅人机对战显示）：「系列赛 你 X : Y 电脑」 */
@@ -82,6 +89,9 @@ export class Hud {
     this.scDiffEl = id("scDiff")
     this.p1BallsEl = id("p1Balls")
     this.p2BallsEl = id("p2Balls")
+    this.scNextEl = id("scNextBall")
+    this.scNextLabelEl = id("scNextLabel")
+    this.scNextIconEl = id("scNextIcon")
     // v2.1.19：已进球列表支持左右滑窗（点击区域左右均分：左半看旧球，右半看新球）
     // v2.3.10：滑窗触摸区扩为整条转播比分栏并左右对半分（左半控玩家1、右半控玩家2），
     // 包含下方时间胶囊区域；点击仍在各自半区内左右均分。
@@ -368,6 +378,58 @@ export class Hud {
 
     this.renderPlayerBalls(this.p1BallsEl, this.playerPocketed[1], table)
     this.renderPlayerBalls(this.p2BallsEl, this.playerPocketed[2], table)
+    this.updateNextBall(table)
+  }
+
+  /**
+   * v2.10.0：九球 / 独牙模式（必须依次击打台面最小号球）在比分栏提示下一颗目标球。
+   * 与规则 NineBall.nextCandidateBall() 同源：取台面最小号非母球。
+   * 仅在球号/颜色/语言变化时改 DOM，不造成每帧重绘。
+   */
+  private updateNextBall(table: Table) {
+    const el = this.scNextEl
+    if (!el) return
+    const nineBall =
+      this.ruleName === "nineball" || this.ruleName === "duya"
+    if (!nineBall) {
+      if (!el.hidden) {
+        el.hidden = true
+        this.scNextEl?.closest("#scoreCard")?.classList.remove("has-next")
+      }
+      return
+    }
+    const ball = table.balls
+      .filter((b) => b.onTable() && typeof b.label === "number" && b.label >= 1)
+      .sort((a, b) => (a.label ?? 0) - (b.label ?? 0))[0]
+    if (!ball || ball.label == null) {
+      el.hidden = true
+      this.scNextEl?.closest("#scoreCard")?.classList.remove("has-next")
+      return
+    }
+    const label = ball.label
+    const color = ball.ballmesh?.color
+      ? "#" + ball.ballmesh.color.getHexString()
+      : "#cccccc"
+    const i18n = (window as any).BilliardsI18n
+    const text: string = i18n?.t?.("下一颗", undefined, "play") || "下一颗"
+    if (text !== this.lastNextText && this.scNextLabelEl) {
+      this.scNextLabelEl.textContent = text
+      this.lastNextText = text
+    }
+    if (label !== this.lastNextLabel || color !== this.lastNextColor) {
+      if (this.scNextIconEl) {
+        this.scNextIconEl.innerHTML = ""
+        this.scNextIconEl.appendChild(
+          Hud.ballEl({ label, color, striped: label > 8 })
+        )
+      }
+      this.lastNextLabel = label
+      this.lastNextColor = color
+    }
+    if (el.hidden) {
+      el.hidden = false
+      this.scNextEl?.closest("#scoreCard")?.classList.add("has-next")
+    }
   }
 
   private renderPlayerBalls(

@@ -1137,3 +1137,65 @@ html[data-sc-layout="bar"] body .score-card .sc-player-balls.sc-has-next::after 
   border-radius: 0 2px 2px 0;
   background: linear-gradient(270deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
 }
+
+/* ==========================================================================
+   v2.10.0：九球模式「下一颗目标球」提示
+   3 种比分栏版式（classic 两列卡片 / bar 转播积分条 / rail 侧挂卷轴）
+   各自定位，统一使用 --sc-* 主题变量，五套主题自动跟随。
+   ========================================================================== */
+html body .score-card .sc-next {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  pointer-events: none;
+  border: 1px solid var(--sc-gold);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--sc-wood-1), var(--sc-wood-2));
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.32);
+}
+html body .score-card .sc-next:not([hidden]) {
+  display: inline-flex;
+}
+html body .score-card .sc-next-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--sc-gold);
+}
+html body .score-card .sc-next .sc-ball {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  border: 1.5px solid var(--sc-gold);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* classic：卡片内比分行与时间行之间居中一条 */
+html[data-sc-layout="classic"] body .score-card .sc-next,
+html:not([data-sc-layout]) body .score-card .sc-next {
+  align-self: center;
+  margin: 1px auto 2px;
+  padding: 2px 10px 2px 8px;
+}
+/* bar：转播条中央（取代对峙冒号，不额外撑高比分栏） */
+html[data-sc-layout="bar"] body .score-card .sc-next {
+  position: absolute;
+  left: 50%;
+  top: calc(max(5px, env(safe-area-inset-top, 0px)) + 17px);
+  transform: translateX(-50%);
+  padding: 1px 9px 1px 7px;
+  z-index: 3;
+}
+html[data-sc-layout="bar"] body .score-card.has-next .sc-vs {
+  display: none;
+}
+/* rail：顶部中央时间/系列赛胶囊下方，紧凑悬浮 */
+html[data-sc-layout="rail"] body .score-card .sc-next {
+  position: absolute;
+  left: 50%;
+  top: calc(max(8px, env(safe-area-inset-top, 0px)) + 48px);
+  transform: translateX(-50%);
+  padding: 2px 9px 2px 7px;
+}
