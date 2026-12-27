@@ -82,8 +82,12 @@ export class Hud {
     this.p1Element = id("p1Score")
     this.p2Element = id("p2Score")
     this.breakScoreElement = id("breakScore")
-    this.p1PlayerEl = document.querySelector<HTMLElement>(".sc-player[data-player='1']")
-    this.p2PlayerEl = document.querySelector<HTMLElement>(".sc-player[data-player='2']")
+    this.p1PlayerEl = document.querySelector<HTMLElement>(
+      ".sc-player[data-player='1']"
+    )
+    this.p2PlayerEl = document.querySelector<HTMLElement>(
+      ".sc-player[data-player='2']"
+    )
     this.p1LabelEl = id("scP1Label")
     this.p2LabelEl = id("scP2Label")
     this.scDiffEl = id("scDiff")
@@ -101,8 +105,7 @@ export class Hud {
     // 每局开局即展示「你 0 : 0 电脑」，随结算累加。
     this.scSeriesEl = id("scSeries")
     try {
-      this.ruleName =
-        new URLSearchParams(location.search).get("ruletype") ?? ""
+      this.ruleName = new URLSearchParams(location.search).get("ruletype") ?? ""
     } catch {
       this.ruleName = ""
     }
@@ -121,7 +124,8 @@ export class Hud {
         const raw = localStorage.getItem("billiards_cn_settings_v1")
         if (raw) {
           const s = JSON.parse(raw)
-          if (s && (s.language === "en" || s.language === "zh")) return s.language === "en"
+          if (s && (s.language === "en" || s.language === "zh"))
+            return s.language === "en"
         }
       } catch (_) {}
       return false
@@ -169,7 +173,9 @@ export class Hud {
   /** mm:ss 格式化（v2.0.13 抽出来供回放时钟定格复用） */
   private static fmtClock(seconds: number): string {
     const s = Math.max(0, Math.floor(seconds))
-    const mm = Math.floor(s / 60).toString().padStart(2, "0")
+    const mm = Math.floor(s / 60)
+      .toString()
+      .padStart(2, "0")
     const ss = (s % 60).toString().padStart(2, "0")
     return `${mm}:${ss}`
   }
@@ -180,7 +186,9 @@ export class Hud {
     this.timerStart = performance.now()
     const render = () => {
       if (!this.timeTextElement) return
-      const elapsedSec = Math.floor((performance.now() - this.timerStart) / 1000)
+      const elapsedSec = Math.floor(
+        (performance.now() - this.timerStart) / 1000
+      )
       this.timeTextElement.textContent = Hud.fmtClock(elapsedSec)
     }
     render()
@@ -355,11 +363,10 @@ export class Hud {
    * 因此把新增球号归到 activePlayer 是正确的。
    */
   updatePocketedBalls(table: Table) {
-    const pocketed = table.balls
-      .filter(
-        (b): b is Ball =>
-          typeof b.label === "number" && b.label >= 1 && !b.onTable()
-      )
+    const pocketed = table.balls.filter(
+      (b): b is Ball =>
+        typeof b.label === "number" && b.label >= 1 && !b.onTable()
+    )
     const currentSet = new Set<number>(pocketed.map((b) => b.label as number))
 
     // 重开局检测：桌面所有球归位 → 复位双方归因
@@ -389,8 +396,9 @@ export class Hud {
   private updateNextBall(table: Table) {
     const el = this.scNextEl
     if (!el) return
-    const nineBall =
-      this.ruleName === "nineball" || this.ruleName === "duya"
+    const layout =
+      document.documentElement.getAttribute("data-sc-layout") || "classic"
+    const nineBall = this.ruleName === "nineball" || this.ruleName === "duya"
     if (!nineBall) {
       if (!el.hidden) {
         el.hidden = true
@@ -429,6 +437,57 @@ export class Hud {
     if (el.hidden) {
       el.hidden = false
       this.scNextEl?.closest("#scoreCard")?.classList.add("has-next")
+    }
+    // bar / rail 版式：按当前布局精确计算提示的视口坐标（与比分栏锚点严格对齐）
+    this.layoutNextBall(layout, el)
+  }
+
+  private nextPosSig = ""
+
+  private layoutNextBall(layout: string, el: HTMLElement) {
+    // 始终放在卡片顶层（fixed 不受 .sc-meta transform 影响），位置全部内联写入
+    const card = el.closest("#scoreCard") as HTMLElement | null
+    if (!card) return
+    if (el.parentElement !== card) {
+      card.appendChild(el)
+      this.nextPosSig = ""
+    }
+    let left: number
+    let top: number
+    let tx: string
+    let ty: string
+    if (layout === "classic") {
+      const r = card.getBoundingClientRect()
+      left = r.x + r.width / 2
+      top = r.bottom + 4
+      tx = "-50%"
+      ty = "0"
+    } else if (layout === "bar") {
+      const timeEl = card.querySelector<HTMLElement>("#scTime")
+      const tr = (timeEl ?? card).getBoundingClientRect()
+      left = tr.right + 6
+      top = tr.y + tr.height / 2
+      tx = "0"
+      ty = "-50%"
+    } else {
+      // rail：左上角两块侧挂牌正下方左对齐
+      const cards = Array.from(
+        document.querySelectorAll<HTMLElement>("#scoreCard .sc-player")
+      )
+        .map((c) => c.getBoundingClientRect())
+        .filter((r) => r.width > 0)
+      if (!cards.length) return
+      left = Math.min(...cards.map((r) => r.left))
+      top = Math.max(...cards.map((r) => r.bottom)) + 5
+      tx = "0"
+      ty = "0"
+    }
+    const sig = `${left.toFixed(1)}:${top.toFixed(1)}:${tx}:${ty}`
+    if (sig !== this.nextPosSig) {
+      this.nextPosSig = sig
+      el.style.left = `${Math.round(left * 10) / 10}px`
+      el.style.top = `${Math.round(top * 10) / 10}px`
+      el.style.transform = `translate(${tx}, ${ty})`
     }
   }
 
@@ -479,15 +538,15 @@ export class Hud {
     const isWindow = this.isBallWindowLayout
     // 只在球序列变化或版式切换时重建 DOM
     const mode = isWindow ? "window" : "all"
-    if (
-      container.dataset.key === key &&
-      container.dataset.mode === mode
-    ) {
+    if (container.dataset.key === key && container.dataset.mode === mode) {
       this.updateBallHints(container)
       return
     }
     // 记录重建前的滚动状态：是否停在最新端 + 当时的像素位置
-    const prevMaxScroll = Math.max(0, container.scrollWidth - container.clientWidth)
+    const prevMaxScroll = Math.max(
+      0,
+      container.scrollWidth - container.clientWidth
+    )
     const prevScroll = container.scrollLeft
     const wasAtNewest = prevMaxScroll <= 1 || prevScroll >= prevMaxScroll - 2
 
@@ -516,7 +575,10 @@ export class Hud {
     }
     const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth)
     container.classList.toggle("sc-has-prev", container.scrollLeft > 2)
-    container.classList.toggle("sc-has-next", container.scrollLeft < maxScroll - 2)
+    container.classList.toggle(
+      "sc-has-next",
+      container.scrollLeft < maxScroll - 2
+    )
   }
 
   private static ballEl(b: PocketedBallView): HTMLElement {
@@ -549,7 +611,10 @@ export class Hud {
     const step = this.ballStep(container)
     if (step <= 0) return
     const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth)
-    const target = Math.max(0, Math.min(maxScroll, Math.round(container.scrollLeft / step) * step))
+    const target = Math.max(
+      0,
+      Math.min(maxScroll, Math.round(container.scrollLeft / step) * step)
+    )
     this.animateScrollTo(container, target)
   }
 
@@ -575,7 +640,10 @@ export class Hud {
     const step = this.ballStep(container)
     if (step <= 0) return
     const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth)
-    const target = Math.max(0, Math.min(maxScroll, container.scrollLeft + delta * step))
+    const target = Math.max(
+      0,
+      Math.min(maxScroll, container.scrollLeft + delta * step)
+    )
     this.animateScrollTo(container, target)
   }
 
@@ -587,10 +655,7 @@ export class Hud {
    *   松手吸附到最近整颗球。
    * - 点击（无位移）在该选手半区内再左右均分：左半看旧球、右半看新球（滚动一颗球）。
    */
-  private bindBallWindow(
-    p1: HTMLElement | null,
-    p2: HTMLElement | null
-  ) {
+  private bindBallWindow(p1: HTMLElement | null, p2: HTMLElement | null) {
     if (!p1 || !p2) return
     const card = p1.closest<HTMLElement>(".score-card")
     if (!card || card.dataset.ballWindowBound === "1") return
@@ -709,7 +774,10 @@ export class Hud {
           : "#cccccc"
         return { label, color, striped: label > 8 }
       })
-    return { p1: build(this.playerPocketed[1]), p2: build(this.playerPocketed[2]) }
+    return {
+      p1: build(this.playerPocketed[1]),
+      p2: build(this.playerPocketed[2]),
+    }
   }
 
   /**
