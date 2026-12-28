@@ -1140,13 +1140,15 @@ html[data-sc-layout="bar"] body .score-card .sc-player-balls.sc-has-next::after 
 }
 
 /* ==========================================================================
-   v2.10.1：九球「下一颗目标球」附属小胶囊
-   原则：完全不进入原比分栏布局流 —— 原比分栏宽高、内部元素位置一律不动。
-   外观与比分栏原生胶囊一致（半透明深底、金边圆角、小字 + 小球号），
-   三版式各自挂在「不挡内容」的边缘位置（视口坐标由 hud.ts 精确计算）：
-     classic → 卡片下沿外侧居中
-     bar     → 下方时间胶囊正右侧、同水平线对齐
-     rail    → 左上角两块侧挂牌正下方左对齐
+   v2.10.2：九球「下一颗目标球」胶囊（配色与主题同步 / 球与文字同水平中线）
+   --------------------------------------------------------------------------
+   1) 直接使用比分栏既有的 --sc-time-bg / --sc-time-bd / --sc-time-fg，
+      五套主题（ivory / mist / felt / abyss / midnight）自动同步；
+   2) #scNextIcon 显式 inline-flex 居中，修复 .sc-ball 按基线对齐导致球
+      比胶囊中线偏低的问题；
+   3) bar 转播条：#scNextBall 进入 #scMeta 排在难度胶囊与时间胶囊之间，
+      三者统一宽度 66px、高度 20px、字号、描边、圆角与主题配色；
+   4) classic / rail：仍为卡片外附属胶囊，卡片自身尺寸零变化。
    ========================================================================== */
 html body .score-card .sc-next {
   display: none;
@@ -1154,38 +1156,80 @@ html body .score-card .sc-next {
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   box-sizing: border-box;
   height: 20px;
-  padding: 0 7px;
+  padding: 0 6px;
   line-height: 1;
   white-space: nowrap;
   pointer-events: none;
-  background: rgba(10, 16, 22, 0.88);
-  border: 1.5px solid var(--sc-gold);
-  border-radius: 6px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  background: var(--sc-time-bg, rgba(0, 0, 0, 0.5));
+  border: 1px solid var(--sc-time-bd, rgba(200, 149, 52, 0.75));
+  border-radius: 999px;
+  box-shadow: none;
+  color: var(--sc-time-fg, #fff6e2);
   z-index: 40;
 }
 html body .score-card .sc-next:not([hidden]) {
   display: inline-flex;
 }
 html body .score-card .sc-next-label {
-  font-size: 10px;
+  font-size: clamp(9px, 1.15vmin, 10px);
   font-weight: 700;
   line-height: 1;
-  /* 固定浅米色：胶囊底色为深黑玻璃，不能用随主题深浅的 --sc-cream（部分主题是深色会看不清） */
-  color: #f6e3b8;
+  color: inherit;
+}
+html body .score-card .sc-next-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
 }
 html body .score-card .sc-next .sc-ball {
-  width: 14px;
-  height: 14px;
-  font-size: 8px;
+  width: 12px;
+  height: 12px;
+  font-size: 7px;
   line-height: 1;
+  vertical-align: middle;
   border: 1px solid rgba(0, 0, 0, 0.45);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
 }
 html body .score-card .sc-next .sc-ball-num {
-  font-size: 8px;
+  font-size: 7px;
   line-height: 1;
+}
+
+/* 转播条：难度 / 下一颗 / 时间 三枚胶囊完全统一大小与配色 */
+html[data-sc-layout="bar"] body .score-card .sc-diff,
+html[data-sc-layout="bar"] body .score-card .sc-time,
+html[data-sc-layout="bar"] body .score-card .sc-next {
+  box-sizing: border-box;
+  width: 66px !important;
+  min-width: 66px !important;
+  max-width: 66px !important;
+  height: 20px;
+  padding: 0 !important;
+  gap: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--sc-time-bd, rgba(200, 149, 52, 0.75)) !important;
+  border-radius: 999px;
+  background: var(--sc-time-bg, rgba(0, 0, 0, 0.5)) !important;
+  color: var(--sc-time-fg, #fff6e2) !important;
+  font-size: clamp(9px, 1.15vmin, 10px);
+  font-weight: 700;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+html[data-sc-layout="bar"] body .score-card .sc-next {
+  position: static;
+  left: auto;
+  top: auto;
+  transform: none;
+  margin: 0;
+}
+html[data-sc-layout="bar"] body .score-card .sc-next .sc-ball {
+  width: 12px;
+  height: 12px;
 }

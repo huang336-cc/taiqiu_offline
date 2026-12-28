@@ -445,9 +445,32 @@ export class Hud {
   private nextPosSig = ""
 
   private layoutNextBall(layout: string, el: HTMLElement) {
-    // 始终放在卡片顶层（fixed 不受 .sc-meta transform 影响），位置全部内联写入
     const card = el.closest("#scoreCard") as HTMLElement | null
     if (!card) return
+    const meta = card.querySelector<HTMLElement>("#scMeta")
+    const timeEl = card.querySelector<HTMLElement>("#scTime")
+    const clearInline = () => {
+      if (el.style.left || el.style.top || el.style.transform) {
+        el.style.left = ""
+        el.style.top = ""
+        el.style.transform = ""
+        this.nextPosSig = ""
+      }
+    }
+
+    if (layout === "bar" && meta) {
+      // v2.10.2：转播条下把「下一颗」作为信息行成员塞进难度与时间之间，
+      // 与 #scDiff / #scTime 共用同一套胶囊尺寸与主题配色。
+      if (el.parentElement !== meta) {
+        if (timeEl) meta.insertBefore(el, timeEl)
+        else meta.appendChild(el)
+        this.nextPosSig = ""
+      }
+      clearInline()
+      return
+    }
+
+    // classic / rail：仍作为卡片附属小胶囊，独立定位不改动比分栏自身尺寸
     if (el.parentElement !== card) {
       card.appendChild(el)
       this.nextPosSig = ""
@@ -462,13 +485,6 @@ export class Hud {
       top = r.bottom + 4
       tx = "-50%"
       ty = "0"
-    } else if (layout === "bar") {
-      const timeEl = card.querySelector<HTMLElement>("#scTime")
-      const tr = (timeEl ?? card).getBoundingClientRect()
-      left = tr.right + 6
-      top = tr.y + tr.height / 2
-      tx = "0"
-      ty = "-50%"
     } else {
       // rail：左上角两块侧挂牌正下方左对齐
       const cards = Array.from(
