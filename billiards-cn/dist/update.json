@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.10.7",
-  "build": "261228.1402",
-  "generated": "2026-12-28T06:02:25.430Z",
-  "releaseDate": "2026-12-28 14:01:56",
+  "version": "2.10.8",
+  "build": "261228.1605",
+  "generated": "2026-12-28T08:05:23.886Z",
+  "releaseDate": "2026-12-28 16:04:49",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.8.0",
   "apk": {
-    "version": "2.10.7",
-    "name": "billiards-cn-v2.10.7.apk",
-    "size": 10720196,
-    "sha1": "a5353ed052e82c555b78917c81a51e4ad4c18471",
-    "sha256": "6e194d9e339e88fcb1d25d89eeeff12dcec534b8a51d64d0684b6af4b4342ced"
+    "version": "2.10.8",
+    "name": "billiards-cn-v2.10.8.apk",
+    "size": 10720186,
+    "sha1": "abd4ac6fc28309c883c4693bb21534a2636d61ac",
+    "sha256": "379ba0b6387e046f5d561ac65257ac6a9ede557a8c0db4759e4ea6715e921f1b"
   },
-  "notes": "· 透明栏透出场景\n· 球桌与相机零变化\n· 交互与回放自洽\n· 验证全过",
-  "totalBytes": 16110337,
+  "notes": "· 统一极简场景光照方向\n· 顶灯主导光池\n· 其余场景不变\n· 验证全过",
+  "totalBytes": 16110349,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -319,13 +319,13 @@
     },
     "help.html": {
       "s": 13468,
-      "h": "aebba1121cd9bcb5a18ee5cb0c6ee95b2579a0c8",
-      "sha256": "83b95a2b31976b23e7a88de90323f8fea1000a48898464699d93a7194067cbe5"
+      "h": "5175392e28466e46d66056a4756ca450cf2219ec",
+      "sha256": "21972b8206ca4f7364eda3d8d302fca598b9d85d7142d5155c56bc45d527977d"
     },
     "index.js": {
-      "s": 804004,
-      "h": "d155bed6781eb72b2760c9c36103cc2f121d6c2a",
-      "sha256": "5978a499cbf1a1f4ee2cd24616f862758d4cd6792742e011e5aa06860ce8a1f4"
+      "s": 804002,
+      "h": "af913c4d8b8cbc0e099e7193f0605379ec3f1d5f",
+      "sha256": "0572927463bd15fd82a9ae14c68caffe9d6c43a8d11a479be4ab62b20495f8b3"
     },
     "js/a11y.js": {
       "s": 913,
@@ -358,9 +358,9 @@
       "sha256": "b2d8eddd983e27bf237b75facf04f19ffd8cb85d646e055351c5f61fd36cde9c"
     },
     "menu.html": {
-      "s": 71593,
-      "h": "9f16e254ffbc34e9e82ffbf03752958a0b0dbdbd",
-      "sha256": "850fd01a6f5e020001506fda0467caa609caf7b7f6e63e28f0d8ae6e81e482a1"
+      "s": 71607,
+      "h": "7e675092455fb7260e22824283631b6a717945fb",
+      "sha256": "ea9b8af0a81426af3bb327cf768bb2a23c75d473625766820fdd662d5a88530c"
     },
     "models/background.bin": {
       "s": 992,
@@ -554,8 +554,8 @@
     },
     "play.html": {
       "s": 37905,
-      "h": "6fb22ab516254bcccaab617f9ae43670a1734aaf",
-      "sha256": "81596376c3fc1f8095f51a912a878e46cb2a8d6d0dbea1c15bf9f1c022e97efb"
+      "h": "65d985019e4a76a40dcb17a6f7359d197efbd3b2",
+      "sha256": "110423081977c631d7bf6dfcc74a3ce0f8c98888f62386c7259b42cdc24f31bc"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -764,12 +764,12 @@
     },
     "version.json": {
       "s": 29,
-      "h": "8133fe025e05dbe9047cd9dde0c9022194f0a0e7",
-      "sha256": "7779bb60545412e54c793ac4769d423a059a5903ce437c291759c28af957fcf5"
+      "h": "bd25576aa8192d9cc2afd3f929f608642d5aa414",
+      "sha256": "a492007f0962f486995c2db9249948638d209d33b3bfc638756967165e727b43"
     }
   },
   "deleted": [],
-  "sig": "JDwmZ8nQjWYNylY45j/FVFjV7Oy+xQd346ax06OVt4+J8fHfF9b6Od7D6DZ+1Bfr0sYmUpwvl0bohuG2FVXkxW58cOtyv7+wSRqQwd9k+lszSm0Khla0hvvi+dVCDnQglpmfqrM1XWgqB8rwb5IpnNde96+PKRGXqwjUmzMMMR8VqqXcAgeYLxdoTEjG+7huEnFG79H4n8qt38HcoQRvdKwmAHLAteDXFKgwwZtcK9s/LumQ3wMfMY33CAdszz7e5MyYqHs70d4MOX2QC6Tqy0D5Y+bIS/ZzVNSDH/pQde/3F713xduqe/w8+O/gBEuKwynubcK9SErEw6x8GBd+oA==",
+  "sig": "Bm47VCu8AqAp6nw2x0jdVvd6hZbXqzxnBXY/XFsDWiCQ0PscN2ghfIrcbcelzFTHw0Rq/Ho/59clYcBjKukHmlLMXrpHPgNH3g+b5sX8nglRdxcqfSVqV3t9SndpqhsDzUKoNjKoSNWNQ29naAd9sF7Z03/ug69S/Ct90UEqp74LtepEP0Z/MlzCv/O+cgvZVW15NjK6/h8syQiS0RNF2Qx79HvnI0NN66/D0MmFb8o3AiR2rM30HyccnTUrilPl+tbcM6X9WW65AtnbCwDqSCHBXTd6EhzjEuS/6bRetENhRap3Ke9RNn2GGkhjdLRzcsBNjFvbOZcFKXwO3iD5CA==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }

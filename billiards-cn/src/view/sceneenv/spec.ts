@@ -214,13 +214,22 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
     realShadow: false,
     indoor: true,
     geometric: true,
-    // v2.9.0：ShootersPool 式布光（暗房间 + 台面暖光池）
+    /**
+     * v2.10.8：统一为「球桌顶灯」主导，消除地板侧向斜光。
+     *
+     * v2.9.0 的 dir=1.65 走低仰角斜射方向 (0.75,-0.85,0.55)，使地板出现
+     * 明显从侧边射入的亮带与斜影，而球桌实际由正上方 (0,0,2.35) 的
+     * SpotLight 照明 —— 两者光照方向矛盾（用户实录反馈）。
+     * 现在把方向光压到 0.08（仅留极弱立体感），主照明交给顶灯 SpotLight，
+     * 并放宽光锥到 0.80rad（光池半径约 2.4m，覆盖球桌及周围一圈地板），
+     * 由 amb/hemi 托住暗房间基调：地板与球桌的光照方向一致，均来自顶上。
+     */
     light: {
-      amb: 0.35,
-      hemi: 0.15,
-      dir: 1.65,
-      spot: 34,
-      spotAngle: 0.56,
+      amb: 0.28,
+      hemi: 0.18,
+      dir: 0.08,
+      spot: 40,
+      spotAngle: 0.8,
       spotPenumbra: 0.8,
       env: 0.4,
     },
