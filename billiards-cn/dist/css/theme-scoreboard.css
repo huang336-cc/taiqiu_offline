@@ -1198,16 +1198,23 @@ html body .score-card .sc-next .sc-ball-num {
   font-size: 7px;
   line-height: 1;
 }
-
-/* 转播条：难度 / 下一颗 / 时间 三枚胶囊完全统一大小与配色 */
+/* 三版式统一：难度 / 下一颗 / 时间三枚胶囊恒定 66×20px、同字号同描边同圆角同主题色。
+   并列高优先级选择器用于压过 v2.0.28 / v2.1.3 / v2.2.0 等历史覆盖规则。 */
+html body .score-card .sc-diff,
+html body .score-card .sc-time,
+html body .score-card .sc-next,
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-time,
 html[data-sc-layout="bar"] body .score-card .sc-diff,
 html[data-sc-layout="bar"] body .score-card .sc-time,
-html[data-sc-layout="bar"] body .score-card .sc-next {
+html[data-sc-layout="bar"] body .score-card .sc-next,
+html[data-sc-layout="rail"] body .score-card .sc-diff,
+html[data-sc-layout="rail"] body .score-card .sc-time,
+html[data-sc-layout="rail"] body .score-card .sc-next {
   box-sizing: border-box;
   width: 66px !important;
   min-width: 66px !important;
   max-width: 66px !important;
-  height: 20px;
+  height: 20px !important;
   padding: 0 !important;
   gap: 2px;
   display: inline-flex;
@@ -1217,10 +1224,18 @@ html[data-sc-layout="bar"] body .score-card .sc-next {
   border-radius: 999px;
   background: var(--sc-time-bg, rgba(0, 0, 0, 0.5)) !important;
   color: var(--sc-time-fg, #fff6e2) !important;
-  font-size: clamp(9px, 1.15vmin, 10px);
+  font-size: clamp(9px, 1.15vmin, 10px) !important;
   font-weight: 700;
   line-height: 1;
   flex: 0 0 auto;
+}
+html body .score-card .sc-time svg,
+html:not([data-sc-layout="bar"]):not([data-sc-layout="rail"]) body .score-card .sc-time svg,
+html[data-sc-layout="bar"] body .score-card .sc-time svg,
+html[data-sc-layout="rail"] body .score-card .sc-time svg {
+  width: 10px;
+  height: 10px;
+  opacity: 0.9;
 }
 html[data-sc-layout="bar"] body .score-card .sc-next {
   position: static;
@@ -1228,8 +1243,4 @@ html[data-sc-layout="bar"] body .score-card .sc-next {
   top: auto;
   transform: none;
   margin: 0;
-}
-html[data-sc-layout="bar"] body .score-card .sc-next .sc-ball {
-  width: 12px;
-  height: 12px;
 }
