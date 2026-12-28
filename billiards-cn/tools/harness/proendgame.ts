@@ -63,31 +63,41 @@ const SCENES: Scene[] = [
 
 function runScene(sc: Scene, calculator: AimCalculator) {
   const balls: Ball[] = []
-  const present = new Map<number, [number, number]>(sc.balls.map(([l, x, y]) => [l, [x, y]]))
+  const present = new Map<number, [number, number]>(
+    sc.balls.map(([l, x, y]) => [l, [x, y]])
+  )
   for (let i = 0; i < 16; i++) {
     const b = new Ball(new Vector3(0, 0, 0), undefined, i === 0 ? null : i)
     const p = i === 0 ? sc.cue : present.get(i)
     if (p) b.pos.set(p[0], p[1], 0)
-    else { b.pos.set(-99, -99, 0); b.state = State.InPocket }
+    else {
+      b.pos.set(-99, -99, 0)
+      b.state = State.InPocket
+    }
     balls.push(b)
   }
   const table = new Table(balls)
   table.cue = new Cue()
   table.cueball = balls[0]
-  const targets = balls.filter((b) => b.onTable() && (b.label ?? 0) >= 9 && (b.label ?? 0) <= 15)
+  const targets = balls.filter(
+    (b) => b.onTable() && (b.label ?? 0) >= 9 && (b.label ?? 0) <= 15
+  )
   const strategy = new Professional(DIFFICULTY.Professional)
-  const events = strategy.aim({
-    table,
-    cueBall: balls[0],
-    validTargetBalls: targets,
-    opponentBalls: [],
-    ballInHand: false,
-    pockets: calculator.pockets,
-    ruleName: "eightball",
-    onEightBall: false,
-    isBreak: false,
-    potStreak: 0,
-  } as any, calculator)
+  const events = strategy.aim(
+    {
+      table,
+      cueBall: balls[0],
+      validTargetBalls: targets,
+      opponentBalls: [],
+      ballInHand: false,
+      pockets: calculator.pockets,
+      ruleName: "eightball",
+      onEightBall: false,
+      isBreak: false,
+      potStreak: 0,
+    } as any,
+    calculator
+  )
 
   const last = events[events.length - 1] as any
   const aimJson = last?.tablejson?.aim
@@ -106,11 +116,43 @@ function runScene(sc: Scene, calculator: AimCalculator) {
   return { shot: sc.shot, path: strategy.lastShotPath || "?", potted, scratch }
 }
 
+/**
+ * v2.10.4：固定出杆噪声种子，消除 CI 偶发波动。
+ * 专业档出杆噪声由 decision/error.ts 按难度动态缩放，同一局面连续跑 10 次
+ * 约 1 次两杆同时打丢（终局进球 1/3 < 2），导致与代码改动无关的红灯。
+ * 用确定性 PRNG 后，只要 AI 决策或物理退化仍会立刻失败，且回归可复现；
+ * 其它探针（botcheck 24 局 / foulaudit 10 局）继续用真实 Math.random 做统计。
+ */
+function seedRandom(seed: number): () => void {
+  const orig = Math.random
+  let a = seed >>> 0
+  Math.random = () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  return () => {
+    Math.random = orig
+  }
+}
+
 function main() {
+  const restoreRandom = seedRandom(42)
+  try {
+    runMain()
+  } finally {
+    restoreRandom()
+  }
+}
+
+function runMain() {
   const calculator = new AimCalculator()
   const results = SCENES.map((sc) => runScene(sc, calculator))
   for (const r of results) {
-    console.log(`  shot #${r.shot}: path=${r.path} potted=[${r.potted.join(",")}] scratch=${r.scratch}`)
+    console.log(
+      `  shot #${r.shot}: path=${r.path} potted=[${r.potted.join(",")}] scratch=${r.scratch}`
+    )
   }
   const defensive = results.filter((r) => r.path.startsWith("def:"))
   const pottedCount = results.filter((r) => r.potted.length > 0).length
@@ -122,7 +164,8 @@ function main() {
     console.error(`✗ 终局进球不足：${pottedCount}/${results.length}（应 ≥2）`)
     process.exitCode = 1
   }
-  if (!process.exitCode) console.log("✓ proendgame.ts 通过（无无效防守，主动进攻并进球）")
+  if (!process.exitCode)
+    console.log("✓ proendgame.ts 通过（无无效防守，主动进攻并进球）")
 }
 
 main()
