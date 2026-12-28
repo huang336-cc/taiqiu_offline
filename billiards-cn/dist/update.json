@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.10.5",
-  "build": "261228.1328",
-  "generated": "2026-12-28T05:28:43.259Z",
-  "releaseDate": "2026-12-28 13:28:02",
+  "version": "2.10.6",
+  "build": "261228.1349",
+  "generated": "2026-12-28T05:49:01.159Z",
+  "releaseDate": "2026-12-28 13:48:28",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.8.0",
   "apk": {
-    "version": "2.10.5",
-    "name": "billiards-cn-v2.10.5.apk",
-    "size": 10720186,
-    "sha1": "fc52e15cc4118d713d525d22a613cc1c39b05f6b",
-    "sha256": "c486d3a998536074eed98bddd25107b640006472167e2c608cd70220bdef5de6"
+    "version": "2.10.6",
+    "name": "billiards-cn-v2.10.6.apk",
+    "size": 10720181,
+    "sha1": "4423e9e722a2e9540316a15c5ff574bf3b224936",
+    "sha256": "adea86b3b7860fc7fdb2380bfd97971ced20227da619a387b53e7e343918b798"
   },
-  "notes": "· 修复 CI 偶发红灯\n· 保留统计覆盖\n· 操作栏透明效果不变\n· 验证全过",
-  "totalBytes": 16109690,
+  "notes": "· 还原球桌与相机\n· 按钮不再挡视野\n· 保留透明操作栏\n· 验证全过",
+  "totalBytes": 16109610,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -243,9 +243,9 @@
       "sha256": "8e299edcbd546e229d10e90d3ce3608fe1c44043d9f7d2902c2a15f14dd801dc"
     },
     "css/theme-play-deep.css": {
-      "s": 13708,
-      "h": "43e7eaa5bcecc3c6c47ba9bead2c946ab2f7822a",
-      "sha256": "ce532c0267af87a203235592e74c8e20d4077a02d0fdd746f499b56b6be645ae"
+      "s": 13570,
+      "h": "b67594c71cd62ee75c221640d536630d2d1b3917",
+      "sha256": "63b18edb99d1f293e253b4e97d4aff6dfce6ddfcde1907329f28df4f321c9ba4"
     },
     "css/theme-scoreboard.css": {
       "s": 51277,
@@ -319,8 +319,8 @@
     },
     "help.html": {
       "s": 13468,
-      "h": "65fc872b3d4d591c06b1f5729ad7be37e6f6500c",
-      "sha256": "50b5143247a154306f99d65721241a126e50079c44afe3dd820633d9b7e4f13f"
+      "h": "ab7dcc1fd02f2584f8a4e761dd6d66cd2cfb5362",
+      "sha256": "22a92808121a7d60af76a23347b209786e4d79b35cb831a9e6464f8ce7378a13"
     },
     "index.js": {
       "s": 803442,
@@ -358,9 +358,9 @@
       "sha256": "b2d8eddd983e27bf237b75facf04f19ffd8cb85d646e055351c5f61fd36cde9c"
     },
     "menu.html": {
-      "s": 71576,
-      "h": "c5038238bd0053e1ba2fb11f4bc9b532e4f0afa3",
-      "sha256": "7cb109a0796d2a572e608dc0a263945aace0fe49a95daa8822ab6eaaf20d1758"
+      "s": 71634,
+      "h": "8d665f246d7b45d3e23a6cd46b25dc81984045b8",
+      "sha256": "77cf20f02799385db0cafe0ec68736d42f42fbe824d27b8d87aa79c83e44957d"
     },
     "models/background.bin": {
       "s": 992,
@@ -554,8 +554,8 @@
     },
     "play.html": {
       "s": 37905,
-      "h": "b75e6f3cb47172b2584faf139a2a3c77c9b47e24",
-      "sha256": "b2b4c8ae0a9da822a52049f91bbe898d9df9814a9988bb6a3f70cbd520a4bb70"
+      "h": "23a3e5b001ed0771362d8c5cf2de95595c3ff4cd",
+      "sha256": "e8b1c1716e771244c9fe5b815e3fe27d517bd40f83651149f2f363fcfcf4e499"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -769,7 +769,7 @@
     }
   },
   "deleted": [],
-  "sig": "SGvoi8NCF8Ajf4Wrx2g5MtYyAsUYASoNkS181AhNxwB9Pu5fczJfxXDXvnfQSVQ0QII+06vDhIypg7EVgAV6WIneH9vbkwY6wxmmHYmkMmAo/QdrdFuqZv9tgX86rhIOFPxdspBP9OznXqgXfVi+eFQr6gvAN0B7EtMFeiZHjqPZ8XzWO6oEzPbaxXTYQpSgd2hvcHtJ5LIHScW0hq28zddAyNgLIGtiSAekOaVq+UdehCO47rOyRHdy58jqDtFJ+kPTIWLdg37SWCDrv3ZaAzSeZTpW3Z3wPpeb/QXlYgL7cjZIzLcMEd7RJaluwm/ihhvRM3O+o1lf7IQAsThOKQ==",
+  "sig": "Vwy7bDli1ESKUi3WEQhZcJ/FuRf2E8voe7scAuDAdOin6bxI9B8G0xroXI3DuOKV8ZN0G6Xboif63fbo8DF08ziPGj2ZZNItqrYbItBy+UXnlWCZamKftFNZpipcn7Sr+lh5YiBVfSq5ftCSmAPPbVVnVs/V+5nOfYmmkxz32jaxt3mhliiNACs4IFeqc6YPTMzp6GSeWf2GoVNaVz07BNo4oE4WqsoxoQYx9Dkofs8XkGi+FbsIKlcPEYrWrhZHn9kXmvUcJyrgKHlTzPOm0PZPiwsfe7xyXDTg1tLEkWCggReBxUqJWwQe2F9RCp4YLhaCJkIQrTK7cdsyMr32UA==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }
