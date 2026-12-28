@@ -326,3 +326,25 @@ html[data-sc-layout="bar"] body .score-card .sc-player.is-active {
 html body .panel::before {
   display: none !important;
 }
+
+/* ==========================================================================
+   v2.10.4：底部操作栏改为透明，去除底部填充色
+   --------------------------------------------------------------------------
+   原先 #panel（.panel.wood-texture）在 index.css / ingame-cn.css /
+   bottombar-v2.css / ui-theme-play.css 各层都被填上整条深色渐变与 1px 上边界，
+   把球台画面底部遮住一条。现在容器背景与上边框全部透明，仅保留各按钮自身
+   木纹金边样式，让操作栏悬浮在球台画面之上；回放模式隐藏逻辑不变。
+   ========================================================================== */
+html body .panel,
+html body.lod-low .panel {
+  /* 从 flex 流移出、悬浮在 3D 画布之上：#viewP1 得以铺满整个视口，
+     透明底栏直接透出球台/房间画面，不再露出 body 黑底填充条 */
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  background: transparent !important;
+  border-top: 0 !important;
+  box-shadow: none !important;
+}
