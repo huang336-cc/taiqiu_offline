@@ -165,13 +165,13 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
      * 地板与球桌光照方向一致，均来自顶上。
      */
     light: {
-      amb: 0.28,
-      hemi: 0.18,
-      dir: 0.08,
-      spot: 40,
-      spotAngle: 0.8,
-      spotPenumbra: 0.8,
-      env: 0.4,
+      amb: 0.68,
+      hemi: 0.42,
+      dir: 0.1,
+      spot: 52,
+      spotAngle: 0.86,
+      spotPenumbra: 0.85,
+      env: 0.55,
     },
   },
   // v1.8.3：足球场 / 篮球场 / UFC 八角笼三个场景已下线，对应 EnvSpec 移除
@@ -194,9 +194,12 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
      * amb/hemi/env 沿用默认（明亮漫射基调不变），光池以球桌为中心。
      */
     light: {
-      dir: 0.45,
-      spot: 24,
-      spotAngle: 0.85,
+      amb: 2.65,
+      hemi: 0.6,
+      dir: 0.55,
+      spot: 34,
+      spotAngle: 0.88,
+      env: 0.5,
     },
   },
   cell: {
@@ -215,9 +218,12 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
      * amb/hemi/env 沿用默认（明亮漫射基调不变），光池以球桌为中心。
      */
     light: {
-      dir: 0.45,
-      spot: 24,
-      spotAngle: 0.85,
+      amb: 2.65,
+      hemi: 0.6,
+      dir: 0.55,
+      spot: 34,
+      spotAngle: 0.88,
+      env: 0.5,
     },
   },
   seed: {
@@ -236,9 +242,12 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
      * amb/hemi/env 沿用默认（明亮漫射基调不变），光池以球桌为中心。
      */
     light: {
-      dir: 0.45,
-      spot: 24,
-      spotAngle: 0.85,
+      amb: 2.65,
+      hemi: 0.6,
+      dir: 0.55,
+      spot: 34,
+      spotAngle: 0.88,
+      env: 0.5,
     },
   },
   // v1.14.0：资源包「极简」空房间。同为全封闭室内布景，复用 room 的室内
@@ -263,13 +272,13 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
      * 由 amb/hemi 托住暗房间基调：地板与球桌的光照方向一致，均来自顶上。
      */
     light: {
-      amb: 0.28,
-      hemi: 0.18,
-      dir: 0.08,
-      spot: 40,
-      spotAngle: 0.8,
-      spotPenumbra: 0.8,
-      env: 0.4,
+      amb: 0.68,
+      hemi: 0.42,
+      dir: 0.1,
+      spot: 52,
+      spotAngle: 0.86,
+      spotPenumbra: 0.85,
+      env: 0.55,
     },
   },
 }

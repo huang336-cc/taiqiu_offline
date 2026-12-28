@@ -11,21 +11,55 @@
 ;(function () {
   "use strict"
   var KEY = "billiards_cn_settings_v1"
-  var $ = function (id) { return document.getElementById(id) }
+  var $ = function (id) {
+    return document.getElementById(id)
+  }
 
   function readSettings() {
-    try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {} } catch (e) { return {} }
+    try {
+      return JSON.parse(localStorage.getItem(KEY) || "{}") || {}
+    } catch (e) {
+      return {}
+    }
   }
 
   var MODES = {
-    nineball:     { name: "九球",     en: "NINE BALL",     desc: "按序击球，先打进 9 号者胜。",   rack: "nineball",     no: "01" },
-    eightball:    { name: "八球",     en: "EIGHT BALL",    desc: "清完己方色球，再打进 8 号。",   rack: "eightball",    no: "01" },
-    snooker:      { name: "斯诺克",   en: "SNOOKER",       desc: "红球与彩球交替，比谁得分更高。", rack: "snooker",      no: "01" },
+    nineball: {
+      name: "九球",
+      en: "NINE BALL",
+      desc: "按序击球，先打进 9 号者胜。",
+      rack: "nineball",
+      no: "01",
+    },
+    eightball: {
+      name: "八球",
+      en: "EIGHT BALL",
+      desc: "清完己方色球，再打进 8 号。",
+      rack: "eightball",
+      no: "01",
+    },
+    snooker: {
+      name: "斯诺克",
+      en: "SNOOKER",
+      desc: "红球与彩球交替，比谁得分更高。",
+      rack: "snooker",
+      no: "01",
+    },
     // v2.0.0：独牙改为自由训练；左侧预览只显示母球（rack 返回空数组）
-    freetraining: { name: "自由训练", en: "FREE TRAINING", desc: "自由摆球练球，不计分、无对手。", rack: "freetraining", no: "01" },
+    freetraining: {
+      name: "自由训练",
+      en: "FREE TRAINING",
+      desc: "自由摆球练球，不计分、无对手。",
+      rack: "freetraining",
+      no: "01",
+    },
   }
   var OPP_LABEL = {
-    solo: "自己练习", ClawBreak: "稳健 AI", TheFarJaw: "激进 AI", Professional: "专业 AI", lan: "局域网对战",
+    solo: "自己练习",
+    ClawBreak: "稳健 AI",
+    TheFarJaw: "激进 AI",
+    Professional: "专业 AI",
+    lan: "局域网对战",
   }
 
   /* ── 与原原型一致的场景 / 球杆 / 球色表 ────────────────────────────── */
@@ -51,15 +85,28 @@
     { id: "nihong", c1: "#ff7be0", c2: "#3a1d6e" },
   ]
   var BALL_COLORS = {
-    1: "#f2c230", 2: "#2d6fd1", 3: "#d0443a", 4: "#7b4ba8", 5: "#e07a2e",
-    6: "#2e8b57", 7: "#8b3a33", 8: "#171717",
-    9: "#f2c230", 10: "#2d6fd1", 11: "#d0443a", 12: "#7b4ba8", 13: "#e07a2e",
-    14: "#2e8b57", 15: "#8b3a33",
+    1: "#f2c230",
+    2: "#2d6fd1",
+    3: "#d0443a",
+    4: "#7b4ba8",
+    5: "#e07a2e",
+    6: "#2e8b57",
+    7: "#8b3a33",
+    8: "#171717",
+    9: "#f2c230",
+    10: "#2d6fd1",
+    11: "#d0443a",
+    12: "#7b4ba8",
+    13: "#e07a2e",
+    14: "#2e8b57",
+    15: "#8b3a33",
   }
   function sceneOf(id) {
-    for (var i = 0; i < SCENES.length; i++) if (SCENES[i].id === id) return SCENES[i]
+    for (var i = 0; i < SCENES.length; i++)
+      if (SCENES[i].id === id) return SCENES[i]
     // v1.21.2：默认场景改为极简，脏 id 也回落到极简
-    for (var j = 0; j < SCENES.length; j++) if (SCENES[j].id === "min") return SCENES[j]
+    for (var j = 0; j < SCENES.length; j++)
+      if (SCENES[j].id === "min") return SCENES[j]
     return SCENES[0]
   }
   function cueOf(id) {
@@ -68,32 +115,58 @@
   }
 
   /* ── 球台几何（与原型一致 viewBox 640×330） ────────────────────────── */
-  var HW = 640, HH = 330
-  var TX = 46, TY = 40, TW = 548, TH = 250
+  var HW = 640,
+    HH = 330
+  var TX = 46,
+    TY = 40,
+    TW = 548,
+    TH = 250
   var PAD = 16
-  var FX = TX + PAD, FY = TY + PAD
-  var FW = TW - PAD * 2, FH = TH - PAD * 2
+  var FX = TX + PAD,
+    FY = TY + PAD
+  var FW = TW - PAD * 2,
+    FH = TH - PAD * 2
 
   function rackPositions(kind) {
     var cy = FY + FH / 2
     var fx = FX + FW * 0.705
-    var out = [], row, i
+    var out = [],
+      row,
+      i
     if (kind === "nineball") {
       var counts = [1, 2, 3, 2, 1]
       counts.forEach(function (n, r) {
-        for (var k = 0; k < n; k++) out.push({ x: fx + r * 14.5, y: cy + (k - (n - 1) / 2) * 16.5 })
+        for (var k = 0; k < n; k++)
+          out.push({ x: fx + r * 14.5, y: cy + (k - (n - 1) / 2) * 16.5 })
       })
       var order = [1, 2, 3, 4, 9, 5, 6, 7, 8]
-      return out.map(function (p, k) { p.num = order[k]; return p })
+      return out.map(function (p, k) {
+        p.num = order[k]
+        return p
+      })
     }
     if (kind === "eightball") {
-      for (row = 0; row < 5; row++) for (i = 0; i <= row; i++) out.push({ x: fx + row * 14, y: cy + (i - row / 2) * 16 })
+      for (row = 0; row < 5; row++)
+        for (i = 0; i <= row; i++)
+          out.push({ x: fx + row * 14, y: cy + (i - row / 2) * 16 })
       var order8 = [1, 9, 14, 2, 8, 10, 3, 11, 15, 4, 12, 5, 13, 6, 7]
-      return out.map(function (p, k) { p.num = order8[k]; return p })
+      return out.map(function (p, k) {
+        p.num = order8[k]
+        return p
+      })
     }
     if (kind === "snooker") {
-      var d = 16, gapX = 13.9, apexX = FX + FW * 0.685
-      for (row = 0; row < 5; row++) for (i = 0; i <= row; i++) out.push({ x: apexX + row * gapX, y: cy + (i - row / 2) * d, num: 0, color: "#b8382c" })
+      var d = 16,
+        gapX = 13.9,
+        apexX = FX + FW * 0.685
+      for (row = 0; row < 5; row++)
+        for (i = 0; i <= row; i++)
+          out.push({
+            x: apexX + row * gapX,
+            y: cy + (i - row / 2) * d,
+            num: 0,
+            color: "#b8382c",
+          })
       var baulkX = FX + FW * 0.207
       out.push({ x: baulkX, y: FY + 18, num: 0, color: "#e8c33c" })
       out.push({ x: baulkX, y: FY + FH - 18, num: 0, color: "#2f7d4f" })
@@ -116,17 +189,35 @@
 
   function ballSvg(x, y, num, color, stripe, delay, prefix) {
     var id = prefix + num + "-" + Math.round(x)
-    var numHtml = num ? '<circle class="pv-hb-num-bg" r="3.5"/><text class="pv-hb-num" y=".3">' + num + "</text>" : ""
-    var stripeHtml = stripe
-      ? '<clipPath id="clip-' + id + '"><circle r="8"/></clipPath><g clip-path="url(#clip-' + id + ')"><rect class="pv-hb-stripe" x="-8" y="-3.2" width="16" height="6.4"/></g>'
+    var numHtml = num
+      ? '<circle class="pv-hb-num-bg" r="3.5"/><text class="pv-hb-num" y=".3">' +
+        num +
+        "</text>"
       : ""
-    return '<g class="pv-hb pv-re-rack" style="animation-delay:' + delay + 'ms" transform="translate(' + x + ' ' + y + ')">' +
+    var stripeHtml = stripe
+      ? '<clipPath id="clip-' +
+        id +
+        '"><circle r="8"/></clipPath><g clip-path="url(#clip-' +
+        id +
+        ')"><rect class="pv-hb-stripe" x="-8" y="-3.2" width="16" height="6.4"/></g>'
+      : ""
+    return (
+      '<g class="pv-hb pv-re-rack" style="animation-delay:' +
+      delay +
+      'ms" transform="translate(' +
+      x +
+      " " +
+      y +
+      ')">' +
       '<ellipse cx="0" cy="2.6" rx="8.4" ry="2.6" fill="rgba(0,0,0,.4)"/>' +
-      '<circle class="pv-hb-body" r="8" style="fill:' + color + '"/>' +
+      '<circle class="pv-hb-body" r="8" style="fill:' +
+      color +
+      '"/>' +
       stripeHtml +
       '<circle class="pv-hb-gloss" r="8"/>' +
       numHtml +
       "</g>"
+    )
   }
 
   function renderHero() {
@@ -138,7 +229,6 @@
     var m = MODES[rule]
 
     var cu = cueOf(settings.cue)
-    var sc = sceneOf(settings.scene)
     var isThree = m.rack === "threecushion"
     var isSnooker = m.rack === "snooker"
     var cx = FX + FW * (isThree ? 0.5 : isSnooker ? 0.16 : 0.255)
@@ -152,97 +242,246 @@
       ballMarkup += ballSvg(b.x, b.y, b.num, color, stripe, i * 32, "h")
     })
 
-    var cueBall = '<g class="pv-hb"><ellipse cx="0" cy="2.6" rx="8.4" ry="2.6" fill="rgba(0,0,0,.4)"/>' +
+    var cueBall =
+      '<g class="pv-hb"><ellipse cx="0" cy="2.6" rx="8.4" ry="2.6" fill="rgba(0,0,0,.4)"/>' +
       '<circle class="pv-hb-body" r="8" style="fill:#fbf7ea"/><circle class="pv-hb-gloss" r="8"/></g>'
 
     var target = balls[0] || { x: FX + FW * 0.72, y: cy }
     var ang = Math.atan2(target.y - cy, target.x - cx)
-    var dx = Math.cos(ang), dy = Math.sin(ang)
+    var dx = Math.cos(ang),
+      dy = Math.sin(ang)
     var cueStart = { x: cx - dx * 15, y: cy - dy * 15 }
     var cueLen = 236
     var cueEnd = { x: cueStart.x - dx * cueLen, y: cueStart.y - dy * cueLen }
 
     // 袋口（原型统一 6 袋；三库开伦也带袋口轮廓）
     var pockets = [
-      [TX + 4, TY + 4], [HW / 2, TY + 4], [TX + TW - 4, TY + 4],
-      [TX + 4, TY + TH - 4], [HW / 2, TY + TH - 4], [TX + TW - 4, TY + TH - 4],
-    ].map(function (p) { return '<circle class="pv-art-pocket" cx="' + p[0] + '" cy="' + p[1] + '" r="9.5"/>' }).join("")
+      [TX + 4, TY + 4],
+      [HW / 2, TY + 4],
+      [TX + TW - 4, TY + 4],
+      [TX + 4, TY + TH - 4],
+      [HW / 2, TY + TH - 4],
+      [TX + TW - 4, TY + TH - 4],
+    ]
+      .map(function (p) {
+        return (
+          '<circle class="pv-art-pocket" cx="' +
+          p[0] +
+          '" cy="' +
+          p[1] +
+          '" r="9.5"/>'
+        )
+      })
+      .join("")
 
     var diamonds = ""
     for (var d = 1; d <= 7; d++) {
       var dxp = FX + (FW / 8) * d
-      diamonds += '<circle class="pv-art-diamond" cx="' + dxp + '" cy="' + (TY + 5.5) + '" r="1.1"/>' +
-                  '<circle class="pv-art-diamond" cx="' + dxp + '" cy="' + (TY + TH - 5.5) + '" r="1.1"/>'
+      diamonds +=
+        '<circle class="pv-art-diamond" cx="' +
+        dxp +
+        '" cy="' +
+        (TY + 5.5) +
+        '" r="1.1"/>' +
+        '<circle class="pv-art-diamond" cx="' +
+        dxp +
+        '" cy="' +
+        (TY + TH - 5.5) +
+        '" r="1.1"/>'
     }
     for (var e = 1; e <= 3; e++) {
       var dyp = FY + (FH / 4) * e
-      diamonds += '<circle class="pv-art-diamond" cx="' + (TX + 5.5) + '" cy="' + dyp + '" r="1.1"/>' +
-                  '<circle class="pv-art-diamond" cx="' + (TX + TW - 5.5) + '" cy="' + dyp + '" r="1.1"/>'
+      diamonds +=
+        '<circle class="pv-art-diamond" cx="' +
+        (TX + 5.5) +
+        '" cy="' +
+        dyp +
+        '" r="1.1"/>' +
+        '<circle class="pv-art-diamond" cx="' +
+        (TX + TW - 5.5) +
+        '" cy="' +
+        dyp +
+        '" r="1.1"/>'
     }
 
     art.innerHTML =
-      '<svg viewBox="0 0 ' + HW + " " + HH + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + m.name + '球台示意">' +
+      '<svg viewBox="0 0 ' +
+      HW +
+      " " +
+      HH +
+      '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' +
+      m.name +
+      '球台示意">' +
       "<defs>" +
-        '<linearGradient id="pv-heroFelt" x1="0" y1="0" x2="0.4" y2="1">' +
-          '<stop offset="0" style="stop-color:var(--felt-1)"/>' +
-          '<stop offset="1" style="stop-color:var(--felt-2)"/>' +
-        "</linearGradient>" +
-        '<radialGradient id="pv-feltLight" cx="32%" cy="18%" r="80%">' +
-          '<stop offset="0" stop-color="#fff" stop-opacity=".16"/>' +
-          '<stop offset=".55" stop-color="#fff" stop-opacity="0"/>' +
-          '<stop offset="1" stop-color="#000" stop-opacity=".22"/>' +
-        "</radialGradient>" +
-        '<radialGradient id="pv-ballGloss" cx="33%" cy="26%" r="72%">' +
-          '<stop offset="0" stop-color="#fff" stop-opacity=".78"/>' +
-          '<stop offset=".42" stop-color="#fff" stop-opacity=".12"/>' +
-          '<stop offset=".72" stop-color="#fff" stop-opacity="0"/>' +
-          '<stop offset="1" stop-color="#000" stop-opacity=".3"/>' +
-        "</radialGradient>" +
-        '<linearGradient id="pv-cueGrad" gradientUnits="userSpaceOnUse" x1="' + cueEnd.x + '" y1="' + cueEnd.y + '" x2="' + cueStart.x + '" y2="' + cueStart.y + '">' +
-          '<stop offset="0" stop-color="#20140c"/>' +
-          '<stop offset=".18" stop-color="' + cu.c2 + '"/>' +
-          '<stop offset=".62" stop-color="' + cu.c1 + '"/>' +
-          '<stop offset="1" stop-color="#f0e4c8"/>' +
-        "</linearGradient>" +
-        '<linearGradient id="pv-railGrad" x1="0" y1="0" x2="0" y2="1">' +
-          '<stop offset="0" style="stop-color:var(--rail-1)"/>' +
-          '<stop offset=".5" style="stop-color:var(--rail-1)"/>' +
-          '<stop offset="1" style="stop-color:var(--rail-2)"/>' +
-        "</linearGradient>" +
+      '<linearGradient id="pv-heroFelt" x1="0" y1="0" x2="0.4" y2="1">' +
+      '<stop offset="0" style="stop-color:var(--felt-1)"/>' +
+      '<stop offset="1" style="stop-color:var(--felt-2)"/>' +
+      "</linearGradient>" +
+      '<radialGradient id="pv-feltLight" cx="32%" cy="18%" r="80%">' +
+      '<stop offset="0" stop-color="#fff" stop-opacity=".16"/>' +
+      '<stop offset=".55" stop-color="#fff" stop-opacity="0"/>' +
+      '<stop offset="1" stop-color="#000" stop-opacity=".22"/>' +
+      "</radialGradient>" +
+      '<radialGradient id="pv-ballGloss" cx="33%" cy="26%" r="72%">' +
+      '<stop offset="0" stop-color="#fff" stop-opacity=".78"/>' +
+      '<stop offset=".42" stop-color="#fff" stop-opacity=".12"/>' +
+      '<stop offset=".72" stop-color="#fff" stop-opacity="0"/>' +
+      '<stop offset="1" stop-color="#000" stop-opacity=".3"/>' +
+      "</radialGradient>" +
+      '<linearGradient id="pv-cueGrad" gradientUnits="userSpaceOnUse" x1="' +
+      cueEnd.x +
+      '" y1="' +
+      cueEnd.y +
+      '" x2="' +
+      cueStart.x +
+      '" y2="' +
+      cueStart.y +
+      '">' +
+      '<stop offset="0" stop-color="#20140c"/>' +
+      '<stop offset=".18" stop-color="' +
+      cu.c2 +
+      '"/>' +
+      '<stop offset=".62" stop-color="' +
+      cu.c1 +
+      '"/>' +
+      '<stop offset="1" stop-color="#f0e4c8"/>' +
+      "</linearGradient>" +
+      '<linearGradient id="pv-railGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" style="stop-color:var(--rail-1)"/>' +
+      '<stop offset=".5" style="stop-color:var(--rail-1)"/>' +
+      '<stop offset="1" style="stop-color:var(--rail-2)"/>' +
+      "</linearGradient>" +
       "</defs>" +
-      '<rect class="pv-art-frame" x="' + TX + '" y="' + TY + '" width="' + TW + '" height="' + TH + '" rx="16"/>' +
-      '<rect x="' + (TX + 3) + '" y="' + (TY + 3) + '" width="' + (TW - 6) + '" height="' + (TH - 6) + '" rx="14" fill="url(#pv-railGrad)" opacity=".55"/>' +
-      '<rect class="pv-art-frame-in" x="' + (TX + 10) + '" y="' + (TY + 10) + '" width="' + (TW - 20) + '" height="' + (TH - 20) + '" rx="12" opacity=".55"/>' +
-      '<rect class="pv-art-trim" x="' + (TX + 11) + '" y="' + (TY + 11) + '" width="' + (TW - 22) + '" height="' + (TH - 22) + '" rx="11"/>' +
-      '<rect class="pv-art-felt" x="' + FX + '" y="' + FY + '" width="' + FW + '" height="' + FH + '" rx="5"/>' +
-      '<rect x="' + FX + '" y="' + FY + '" width="' + FW + '" height="' + FH + '" rx="5" fill="url(#pv-feltLight)"/>' +
-      '<rect x="' + FX + '" y="' + FY + '" width="' + FW + '" height="' + FH + '" rx="5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/>' +
-      '<line class="pv-art-headstring" x1="' + (FX + FW * 0.25) + '" y1="' + FY + '" x2="' + (FX + FW * 0.25) + '" y2="' + (FY + FH) + '"/>' +
-      pockets + diamonds +
-      '<g transform="translate(' + cueStart.x + " " + cueStart.y + ') rotate(' + (ang * 180 / Math.PI) + ')">' +
-        '<path class="pv-art-aim" d="M16 0 H' + (Math.hypot(target.x - cx, target.y - cy) - 12) + '"/>' +
+      '<rect class="pv-art-frame" x="' +
+      TX +
+      '" y="' +
+      TY +
+      '" width="' +
+      TW +
+      '" height="' +
+      TH +
+      '" rx="16"/>' +
+      '<rect x="' +
+      (TX + 3) +
+      '" y="' +
+      (TY + 3) +
+      '" width="' +
+      (TW - 6) +
+      '" height="' +
+      (TH - 6) +
+      '" rx="14" fill="url(#pv-railGrad)" opacity=".55"/>' +
+      '<rect class="pv-art-frame-in" x="' +
+      (TX + 10) +
+      '" y="' +
+      (TY + 10) +
+      '" width="' +
+      (TW - 20) +
+      '" height="' +
+      (TH - 20) +
+      '" rx="12" opacity=".55"/>' +
+      '<rect class="pv-art-trim" x="' +
+      (TX + 11) +
+      '" y="' +
+      (TY + 11) +
+      '" width="' +
+      (TW - 22) +
+      '" height="' +
+      (TH - 22) +
+      '" rx="11"/>' +
+      '<rect class="pv-art-felt" x="' +
+      FX +
+      '" y="' +
+      FY +
+      '" width="' +
+      FW +
+      '" height="' +
+      FH +
+      '" rx="5"/>' +
+      '<rect x="' +
+      FX +
+      '" y="' +
+      FY +
+      '" width="' +
+      FW +
+      '" height="' +
+      FH +
+      '" rx="5" fill="url(#pv-feltLight)"/>' +
+      '<rect x="' +
+      FX +
+      '" y="' +
+      FY +
+      '" width="' +
+      FW +
+      '" height="' +
+      FH +
+      '" rx="5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/>' +
+      '<line class="pv-art-headstring" x1="' +
+      (FX + FW * 0.25) +
+      '" y1="' +
+      FY +
+      '" x2="' +
+      (FX + FW * 0.25) +
+      '" y2="' +
+      (FY + FH) +
+      '"/>' +
+      pockets +
+      diamonds +
+      '<g transform="translate(' +
+      cueStart.x +
+      " " +
+      cueStart.y +
+      ") rotate(" +
+      (ang * 180) / Math.PI +
+      ')">' +
+      '<path class="pv-art-aim" d="M16 0 H' +
+      (Math.hypot(target.x - cx, target.y - cy) - 12) +
+      '"/>' +
       "</g>" +
-      '<circle class="pv-art-ghost" cx="' + (cx + dx * 92) + '" cy="' + (cy + dy * 92) + '" r="8"/>' +
-      '<line class="pv-art-cue" x1="' + cueEnd.x + '" y1="' + cueEnd.y + '" x2="' + cueStart.x + '" y2="' + cueStart.y + '"/>' +
-      '<circle class="pv-art-cue-tip" cx="' + cueStart.x + '" cy="' + cueStart.y + '" r="2.1"/>' +
-      '<g transform="translate(' + cx + " " + cy + ')">' + cueBall + "</g>" +
+      '<circle class="pv-art-ghost" cx="' +
+      (cx + dx * 92) +
+      '" cy="' +
+      (cy + dy * 92) +
+      '" r="8"/>' +
+      '<line class="pv-art-cue" x1="' +
+      cueEnd.x +
+      '" y1="' +
+      cueEnd.y +
+      '" x2="' +
+      cueStart.x +
+      '" y2="' +
+      cueStart.y +
+      '"/>' +
+      '<circle class="pv-art-cue-tip" cx="' +
+      cueStart.x +
+      '" cy="' +
+      cueStart.y +
+      '" r="2.1"/>' +
+      '<g transform="translate(' +
+      cx +
+      " " +
+      cy +
+      ')">' +
+      cueBall +
+      "</g>" +
       ballMarkup +
       // v2.5.5：移除球桌左下角「CLUB 147」铭牌，只保留底部玩法编号
-      '<text class="pv-art-note" x="' + (HW / 2) + '" y="' + (HH - 8) + '" text-anchor="middle">TABLE NO. 01 · ' + m.en + "</text>" +
+      '<text class="pv-art-note" x="' +
+      HW / 2 +
+      '" y="' +
+      (HH - 8) +
+      '" text-anchor="middle">TABLE NO. 01 · ' +
+      m.en +
+      "</text>" +
       "</svg>"
 
     var hero = $("hero")
     if (hero) {
-      // v1.23.15：默认极简(min)场景不再写死场景色，让球桌台呢跟随五套界面主题的
-      // --felt 色板（SVG 渐变已改用 var(--felt-1/--felt-2)），切主题时纯 CSS 变量
-      // 实时生效、无需重建 SVG。仅当用户显式选了具体场景时才用场景色覆盖。
-      if (settings.scene && settings.scene !== "min") {
-        hero.style.setProperty("--felt-1", sc.c1)
-        hero.style.setProperty("--felt-2", sc.c2)
-      } else {
-        hero.style.removeProperty("--felt-1")
-        hero.style.removeProperty("--felt-2")
-      }
+      // v2.11.1：首页球台台呢固定用局内「经典原木」同款墨绿
+      // （clothColor 0x1f6b34 / clothColor2 0x124a22）。此前跟随所选场景色，
+      // 选「中式茶室」时台呢会被染成场景的棕色（#5a4322），与局内绿色台呢割裂。
+      // 场景色只保留在场景缩略图上，不再覆盖球桌台呢。
+      hero.style.setProperty("--felt-1", "#1f6b34")
+      hero.style.setProperty("--felt-2", "#124a22")
     }
   }
 
@@ -261,13 +500,20 @@
 
   function paintModeBalls() {
     Object.keys(MODES).forEach(function (rule) {
-      var card = document.querySelector('#modeGrid .mode-card[data-rule="' + rule + '"]')
+      var card = document.querySelector(
+        '#modeGrid .mode-card[data-rule="' + rule + '"]'
+      )
       if (!card) return
-      var color = rule === "nineball" ? "#f2c230"
-        : rule === "eightball" ? "#f7f4ea"
-        : rule === "snooker" ? "#c0392b"
-        : rule === "freetraining" ? "#e0a92e"
-        : "#9b7bff"
+      var color =
+        rule === "nineball"
+          ? "#f2c230"
+          : rule === "eightball"
+            ? "#f7f4ea"
+            : rule === "snooker"
+              ? "#c0392b"
+              : rule === "freetraining"
+                ? "#e0a92e"
+                : "#9b7bff"
       card.style.setProperty("--ball", color)
     })
   }
@@ -275,7 +521,10 @@
   function bindNewButtons() {
     function go(id, screen) {
       var b = $(id)
-      if (b) b.addEventListener("click", function () { if (window.__menuShowScreen) window.__menuShowScreen(screen) })
+      if (b)
+        b.addEventListener("click", function () {
+          if (window.__menuShowScreen) window.__menuShowScreen(screen)
+        })
     }
     go("btnRules", "rules")
     go("btnAllSettings", "settings")
@@ -283,9 +532,10 @@
     go("btnGuideDock", "guide")
 
     var lan = $("btnLanEntry")
-    if (lan) lan.addEventListener("click", function () {
-      if (window.__menuSelectOpponent) window.__menuSelectOpponent("lan")
-    })
+    if (lan)
+      lan.addEventListener("click", function () {
+        if (window.__menuSelectOpponent) window.__menuSelectOpponent("lan")
+      })
     setInterval(function () {
       if (!lan) return
       var s = readSettings()
@@ -318,7 +568,9 @@
       el.style.animation = "none"
     })
     void art.getBoundingClientRect()
-    Array.prototype.forEach.call(balls, function (el, i) { el.setAttribute("style", styles[i]) })
+    Array.prototype.forEach.call(balls, function (el, i) {
+      el.setAttribute("style", styles[i])
+    })
   }
 
   function init() {
@@ -351,20 +603,37 @@
       var artSig = [s.lastRule, s.scene, s.cue].join("|")
       var textSig = [s.lastRule, s.lastOpponent].join("|")
       var oppSig = s.lastOpponent || "solo"
-      if (artSig !== sig.art) { sig.art = artSig; renderHero() }
-      if (textSig !== sig.text) { sig.text = textSig; updateHeroText() }
-      if (oppSig !== sig.opp) { sig.opp = oppSig; replayHeroBalls() }
+      if (artSig !== sig.art) {
+        sig.art = artSig
+        renderHero()
+      }
+      if (textSig !== sig.text) {
+        sig.text = textSig
+        updateHeroText()
+      }
+      if (oppSig !== sig.opp) {
+        sig.opp = oppSig
+        replayHeroBalls()
+      }
     }
     setInterval(refresh, 250)
 
     document.querySelectorAll("#modeGrid .mode-card").forEach(function (c) {
-      c.addEventListener("click", function () { setTimeout(function () { renderHero(); updateHeroText() }, 0) })
+      c.addEventListener("click", function () {
+        setTimeout(function () {
+          renderHero()
+          updateHeroText()
+        }, 0)
+      })
     })
     document.querySelectorAll(".theme-dot").forEach(function (d) {
-      d.addEventListener("click", function () { setTimeout(syncDots, 0) })
+      d.addEventListener("click", function () {
+        setTimeout(syncDots, 0)
+      })
     })
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init)
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", init)
   else init()
 })()

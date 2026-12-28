@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.11.0",
-  "build": "261228.1741",
-  "generated": "2026-12-28T09:41:30.352Z",
-  "releaseDate": "2026-12-28 17:40:56",
+  "version": "2.11.1",
+  "build": "261228.2313",
+  "generated": "2026-12-28T15:13:26.144Z",
+  "releaseDate": "2026-12-28 23:12:51",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.8.0",
   "apk": {
-    "version": "2.11.0",
-    "name": "billiards-cn-v2.11.0.apk",
-    "size": 10720183,
-    "sha1": "0c4efb82ad1687db0b904118a50a27fdc56d9081",
-    "sha256": "de379161f0326d7b4c262f309378a2bf6cfda83b6a74315c22a7308a666df943"
+    "version": "2.11.1",
+    "name": "billiards-cn-v2.11.1.apk",
+    "size": 10720189,
+    "sha1": "08bc2efab51dbe68034b35de0a7287e12554e902",
+    "sha256": "378971e2c9955b27f137fa44e547fc913153c9ca66c653678a07b4e9730902cc"
   },
-  "notes": "· 球材质物理标定\n· 环境贴图升级\n· 阴影精度提升\n· 验证全过",
-  "totalBytes": 16110851,
+  "notes": "· 修复比分栏空胶囊\n· 提升玩家名清晰度\n· 恢复首页台呢绿色\n· 提亮室内场景\n· 验证全过",
+  "totalBytes": 16111049,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -248,9 +248,9 @@
       "sha256": "9961fd3c5d61deaef44a9268c2bb879c7b884378e6cfb4fc9ff21162049a77b0"
     },
     "css/theme-scoreboard.css": {
-      "s": 51277,
-      "h": "3ebf42f83a5c5949df279a46138fdda52e17748b",
-      "sha256": "fd710df87b366268bbd2c1887df6e72c0c223eb7e56a846adccff1a050f94c8d"
+      "s": 51680,
+      "h": "b849b999502d99c73b0267cc38862c2a618ce0f3",
+      "sha256": "5ef54b3e9d4c02a1d44c5aaa831875567a115b56410edf38d04f7f3931df5c25"
     },
     "css/theme-shape.css": {
       "s": 26970,
@@ -319,13 +319,13 @@
     },
     "help.html": {
       "s": 13468,
-      "h": "df31400b9df54880da71c21990e3df11a627cf06",
-      "sha256": "1064d53bd7ae24d65b75087348dcfdce6964e8e2f32f2bb8e7891e7352981448"
+      "h": "38c0658cfa5557a0ed5c34cc1e1b69cd4751cea6",
+      "sha256": "c75cdee42f39e3e0dd1720a4e2f80e7b89273c840d93600d6296902fbdb36734"
     },
     "index.js": {
-      "s": 804434,
-      "h": "575c0d23049814eab5ee70fb73a155fd75ab66e0",
-      "sha256": "cbf7b505fdfb607723d7d4a06aa60fc6d59da8699e28b233b0a2fda4989c2106"
+      "s": 804510,
+      "h": "d730cbfbeab5760fd9a553f44996c31f3aa97767",
+      "sha256": "9001527bdad6418e1800612444597de2dd867526dd0ea28b24b32f1cefdd527a"
     },
     "js/a11y.js": {
       "s": 913,
@@ -333,9 +333,9 @@
       "sha256": "b154c2b4c225ca4027c3a61a4f46e099749157a1f2ed7354cc4fb4fb388de502"
     },
     "js/home-v2.js": {
-      "s": 10181,
-      "h": "6479a8c327999872f8bce1e3be115369eb710ee6",
-      "sha256": "31b9f271d6016fec2036e13749862af578dc66ba1bf769f34f89acc40ee04205"
+      "s": 9737,
+      "h": "5e4bf1f0c7b1ae0e89e581afd71f2683741171ed",
+      "sha256": "93e6a0473eacf6095421ada2aac1533622b449a7905dd7d5ed5db4370d641116"
     },
     "js/i18n.js": {
       "s": 64898,
@@ -358,9 +358,9 @@
       "sha256": "b2d8eddd983e27bf237b75facf04f19ffd8cb85d646e055351c5f61fd36cde9c"
     },
     "menu.html": {
-      "s": 71677,
-      "h": "dd6ca9eb501f48e9cef58cfa48ac4af9b8aee260",
-      "sha256": "e87ddfd5ce5a50f8f905a291b85f9a08ca0966800f07e9d6db2980817bc3aace"
+      "s": 71840,
+      "h": "7fe30962bd6b2f338342a650ca372e2dc54b2b09",
+      "sha256": "cbdb86216d7bac0922ec9adad3895e770aed9bec95aa8da7e946a5ce04910f93"
     },
     "models/background.bin": {
       "s": 992,
@@ -554,8 +554,8 @@
     },
     "play.html": {
       "s": 37905,
-      "h": "8a40c303f86687091e0b84cd0adee8904d3e5f81",
-      "sha256": "19632a479db271b66af61f9e4fa1290489d3ef6d0e334a734dd2b3bbd51b5a7b"
+      "h": "9bc3a63cecc2309d95892f63786bfd7933382da3",
+      "sha256": "2fe95cc75931e687b56f51e57c11bc04abc2ee5ba219967f173e214583f4604f"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -764,12 +764,12 @@
     },
     "version.json": {
       "s": 29,
-      "h": "d667d02973e6ef0e527a08e5848f57a46d506f77",
-      "sha256": "66a3bc48f46785d89fafef7c5108740fe6bf8910cd18fd9664e4875f04467928"
+      "h": "a159b8f8fd068014b952267bdd41ffd353b8027a",
+      "sha256": "36c6bab58d42612dbd3b5510a5061c4517c68402f715a0886b4134b26cdf03d6"
     }
   },
   "deleted": [],
-  "sig": "DJljp99+XRw0gMh7TurgiwKyiJY2nCm+NIW22hE2XZpEVuEC1Xn2zRNW5SeDWib2ITHeXnuJ5aNvOJMi9SOVgfm7E9NrhFSpzy+uGBROiNfUgCuweULPJPnMvGKpUT0x1qQGsQmUEVU19nkI1RH4rXXE4EXLS5hHA/wB4/jegk5FwOWFJmGuKIUHd3uXZ+L1kqmzchkHPyiVu5sXWkT70djhcUDO6cLD1sU+EqIGjmHYH99Iov/dY9LTiSg1EQXvkCyFPAAaGkQzrXCDL96ueLiGEf9R9kbns2OSkycsXzxlz5+9YtONoB/cY2g+mgRbOJ+eOB2ZsT86csHeGUPCsg==",
+  "sig": "gCVj9UtyaNaSH0b7PzcXc0R6xvGSk13rLtadC99MXf21sJ9pxKVEUojO6qZCtMpXvmKkCJaOPmRskpp+QISDph67n8b/VmVJNg5qUNU27sZZs3cBTTJX6jots9Rfsqk+2z4zJiT8nd1e1fvDLni2W9Xep8XR7y+PHk2hg8mT4aSojrRdFZ8nHWJ8d8d0EpY75QNIx4q8MKKVEbpZKEKLUn1z1WdX6pDTsEUQCa7Rurn5VtUUNbtL2iLZS7Nom3vNFQzoxV8wSiyA9Fkdu4PA657Vyhte3ZQNRYsyVfBtx7F42wSUgEdLUw3OKLlv5CmMJVPD5OdGUOAsqUugbJz6mA==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }

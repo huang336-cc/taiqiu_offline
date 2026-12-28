@@ -362,10 +362,10 @@ html[data-sc-layout="bar"] body .score-card .sc-player-head {
   gap: 4px;
 }
 html[data-sc-layout="bar"] body .score-card .sc-player-label {
-  font-size: 10px;
+  font-size: 11px;
   white-space: nowrap;
   letter-spacing: 0.02em;
-  opacity: 0.92;
+  opacity: 1;
 }
 html[data-sc-layout="bar"] body .score-card .sc-player-score {
   /* v2.1.5：对手（非当前回合）比分数字收小、压暗，与当前回合拉开字号/亮度对比。
@@ -1243,4 +1243,11 @@ html[data-sc-layout="bar"] body .score-card .sc-next {
   top: auto;
   transform: none;
   margin: 0;
+}
+/* v2.11.1：上面「三枚胶囊统一尺寸」规则无条件写了 display:inline-flex，
+   会压过 hidden 属性的 UA display:none —— 八球模式下 #scNextBall 内容为空
+   却仍显示成空胶囊，classic 版式里还正好盖住左侧玩家名（用户反馈看不清）。
+   这里显式让 hidden 生效。 */
+html body .score-card .sc-next[hidden] {
+  display: none !important;
 }
