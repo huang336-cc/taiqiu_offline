@@ -59,33 +59,48 @@ function buildHallScene(): Scene {
   ;(room.material as MeshBasicMaterial).color.setRGB(0.02, 0.017, 0.014)
   scene.add(room)
 
-  // 头顶台球吊灯：细长暖白灯条 + 更高 HDR 亮度（小立体角 → 高光集中）
-  const pendant = new Mesh(
-    new PlaneGeometry(8.5, 1.4),
-    new MeshBasicMaterial()
-  )
-  ;(pendant.material as MeshBasicMaterial).color.setRGB(11.0, 9.6, 7.4)
-  pendant.position.set(0, 0, 5.2)
-  pendant.rotation.x = Math.PI // 面朝下
-  scene.add(pendant)
+  /**
+   * v2.11.0：从单条灯带升级为「三头台球吊灯」灯盘 + 台呢反射。
+   *
+   * 真实台球吊灯是三只沿桌长排列的灯罩，球面上会映出三团错落的高光，
+   * 而非一条僵硬的长条；球下半部还会映出淡绿色台呢，这是「球坐在台面上」
+   * 的关键视觉线索。三头灯盘总发光面积与旧灯条接近，避免漫反射把房间洗亮。
+   */
+  for (const dx of [-2.6, 0, 2.6]) {
+    const shade = new Mesh(
+      new CircleGeometry(0.38, 24),
+      new MeshBasicMaterial()
+    )
+    ;(shade.material as MeshBasicMaterial).color.setRGB(9.0, 7.8, 6.0)
+    shade.position.set(dx, 0, 5.2)
+    shade.rotation.x = Math.PI // 面朝下
+    scene.add(shade)
+  }
 
   // 吊灯两翼的次级灯带（细、稍冷，给球侧面一条弱高光）
   for (const dy of [-4.6, 4.6]) {
     const strip = new Mesh(new PlaneGeometry(5, 0.55), new MeshBasicMaterial())
-    ;(strip.material as MeshBasicMaterial).color.setRGB(2.4, 2.2, 1.85)
+    ;(strip.material as MeshBasicMaterial).color.setRGB(1.8, 1.65, 1.4)
     strip.position.set(0, dy, 5.2)
     strip.rotation.x = Math.PI
     scene.add(strip)
   }
 
-  // 侧墙补光板：昏黄壁灯感，给球的侧面一个暖色反光出处（面积收小）
+  // 侧墙补光板：昏黄壁灯感，给球的侧面一个暖色反光出处
   for (const dx of [-11.9, 11.9]) {
     const wall = new Mesh(new PlaneGeometry(4, 1.6), new MeshBasicMaterial())
-    ;(wall.material as MeshBasicMaterial).color.setRGB(0.55, 0.4, 0.24)
+    ;(wall.material as MeshBasicMaterial).color.setRGB(0.6, 0.43, 0.26)
     wall.position.set(dx, 0, 2.2)
     wall.rotation.y = dx > 0 ? -Math.PI / 2 : Math.PI / 2
     scene.add(wall)
   }
+
+  // 台呢绿反射面（球下方）：给球下半身一抹克制的绿色环境反光，
+  // 让白球与花色球都与台面产生光学关联，而不是悬空的纯白球体。
+  const felt = new Mesh(new PlaneGeometry(11, 5.5), new MeshBasicMaterial())
+  ;(felt.material as MeshBasicMaterial).color.setRGB(0.055, 0.17, 0.085)
+  felt.position.set(0, 0, -1.2)
+  scene.add(felt)
 
   // 地板：近黑微暖（球底部反射一点地板色，避免下半身悬空感）
   const floor = new Mesh(new PlaneGeometry(23, 23), new MeshBasicMaterial())
@@ -111,15 +126,18 @@ function buildSkyScene(): Scene {
   const scene = new Scene()
 
   // 天穹：顶部冷蓝天、地平线亮白（单面朝内的球体，仅作辐射来源）
-  const dome = new Mesh(new SphereGeometry(60, 24, 16), new MeshBasicMaterial({ side: BackSide }))
+  const dome = new Mesh(
+    new SphereGeometry(60, 24, 16),
+    new MeshBasicMaterial({ side: BackSide })
+  )
   const cols = new Float32Array(dome.geometry.attributes.position.count * 3)
   const pos = dome.geometry.attributes.position
   for (let i = 0; i < pos.count; i++) {
-    const h = Math.max(0, Math.min(1, pos.getZ(i) / 60 * 0.5 + 0.5))
+    const h = Math.max(0, Math.min(1, (pos.getZ(i) / 60) * 0.5 + 0.5))
     // 地平线 (0.62,0.66,0.70) → 天顶 (0.16,0.28,0.52)
     cols[i * 3] = 0.62 + (0.16 - 0.62) * h
     cols[i * 3 + 1] = 0.66 + (0.28 - 0.66) * h
-    cols[i * 3 + 2] = 0.70 + (0.52 - 0.70) * h
+    cols[i * 3 + 2] = 0.7 + (0.52 - 0.7) * h
   }
   dome.geometry.setAttribute("color", new BufferAttribute(cols, 3))
   ;(dome.material as MeshBasicMaterial).vertexColors = true
@@ -170,9 +188,7 @@ export function getOutdoorSkyEnvironment(renderer: WebGLRenderer): Texture {
  * 调用方把它赋给 `scene.environment`，再按场景调
  * `scene.environmentIntensity` 控制反射强度。
  */
-export function getBilliardHallEnvironment(
-  renderer: WebGLRenderer
-): Texture {
+export function getBilliardHallEnvironment(renderer: WebGLRenderer): Texture {
   const hit = cache.get(renderer)
   if (hit) return hit
 

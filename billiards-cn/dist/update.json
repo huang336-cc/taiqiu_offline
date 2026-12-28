@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.10.9",
-  "build": "261228.1626",
-  "generated": "2026-12-28T08:26:48.507Z",
-  "releaseDate": "2026-12-28 16:26:15",
+  "version": "2.11.0",
+  "build": "261228.1741",
+  "generated": "2026-12-28T09:41:30.352Z",
+  "releaseDate": "2026-12-28 17:40:56",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.8.0",
   "apk": {
-    "version": "2.10.9",
-    "name": "billiards-cn-v2.10.9.apk",
-    "size": 10720187,
-    "sha1": "602f53b43f8d25cfa0d0e8f063b57955988bc22d",
-    "sha256": "87cc38e63a0b90e219c160582f33b617cbf2434f3760078a924523bc0264218f"
+    "version": "2.11.0",
+    "name": "billiards-cn-v2.11.0.apk",
+    "size": 10720183,
+    "sha1": "0c4efb82ad1687db0b904118a50a27fdc56d9081",
+    "sha256": "de379161f0326d7b4c262f309378a2bf6cfda83b6a74315c22a7308a666df943"
   },
-  "notes": "· 全场景统一顶灯主导\n· 明亮场景斜影消除\n· 地板光照方向一致\n· 验证全过",
-  "totalBytes": 16110485,
+  "notes": "· 球材质物理标定\n· 环境贴图升级\n· 阴影精度提升\n· 验证全过",
+  "totalBytes": 16110851,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -319,13 +319,13 @@
     },
     "help.html": {
       "s": 13468,
-      "h": "9d2ec2362c8dc692105a1a01f42f5042bd0ba5b6",
-      "sha256": "5b01ba581561cda9327026b16204a81b1861f234850f21222612cb16f158ed1e"
+      "h": "df31400b9df54880da71c21990e3df11a627cf06",
+      "sha256": "1064d53bd7ae24d65b75087348dcfdce6964e8e2f32f2bb8e7891e7352981448"
     },
     "index.js": {
-      "s": 804114,
-      "h": "1afadbfe940d866f82a4310809cb495c92499a7e",
-      "sha256": "627ba3c817db385615d165b689f5a71ab05b7de2390a80870e8cd9cbe529ee75"
+      "s": 804434,
+      "h": "575c0d23049814eab5ee70fb73a155fd75ab66e0",
+      "sha256": "cbf7b505fdfb607723d7d4a06aa60fc6d59da8699e28b233b0a2fda4989c2106"
     },
     "js/a11y.js": {
       "s": 913,
@@ -358,9 +358,9 @@
       "sha256": "b2d8eddd983e27bf237b75facf04f19ffd8cb85d646e055351c5f61fd36cde9c"
     },
     "menu.html": {
-      "s": 71631,
-      "h": "592850f5aff2d2c0a7499efc7345adcd1c020f5e",
-      "sha256": "de736fc5ed7b2cede628b0e9ac0afd84174cdd99976ad54146f9d34e8727ae30"
+      "s": 71677,
+      "h": "dd6ca9eb501f48e9cef58cfa48ac4af9b8aee260",
+      "sha256": "e87ddfd5ce5a50f8f905a291b85f9a08ca0966800f07e9d6db2980817bc3aace"
     },
     "models/background.bin": {
       "s": 992,
@@ -554,8 +554,8 @@
     },
     "play.html": {
       "s": 37905,
-      "h": "f307aa0cc64696a705d66936ea0a6ec885a8f932",
-      "sha256": "cd78a7ca2a20d268fb66327d371672f5221a5365ae33f9b6fb3bea9163f0dd68"
+      "h": "8a40c303f86687091e0b84cd0adee8904d3e5f81",
+      "sha256": "19632a479db271b66af61f9e4fa1290489d3ef6d0e334a734dd2b3bbd51b5a7b"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -764,12 +764,12 @@
     },
     "version.json": {
       "s": 29,
-      "h": "bd25576aa8192d9cc2afd3f929f608642d5aa414",
-      "sha256": "a492007f0962f486995c2db9249948638d209d33b3bfc638756967165e727b43"
+      "h": "d667d02973e6ef0e527a08e5848f57a46d506f77",
+      "sha256": "66a3bc48f46785d89fafef7c5108740fe6bf8910cd18fd9664e4875f04467928"
     }
   },
   "deleted": [],
-  "sig": "LC4aSQBy53ntSFFKBrJKCbvXYtSrkzihp6e6/vsaq2Wncke8vyuDvNhpwr71cnOxV09bXKkkWo/T8X3zKbPoHjIDZHBZnWQwjeqBk9vFA6PYfeZLUhZ7kjagsWW+nJq6Mfq9OfhZczVLT1txWfU1860CSAieEbIZQL6zb/9O/me1+1o3UWQIXL23KJCn+bPCOpm2A4nZvm5CZH6W1Y0pXv4Vrg22y5b519MQiNv3IHmsibz+Ef3zgKvvB/+zLOk2kibDz66+aLLIS/ViHhW1DKYD+Y3MfzN7ui+XJ0YZdRpelqOdX0tPCjVyUs/WZ6mbdYRUPbupG4GT/pV4P6XgtA==",
+  "sig": "DJljp99+XRw0gMh7TurgiwKyiJY2nCm+NIW22hE2XZpEVuEC1Xn2zRNW5SeDWib2ITHeXnuJ5aNvOJMi9SOVgfm7E9NrhFSpzy+uGBROiNfUgCuweULPJPnMvGKpUT0x1qQGsQmUEVU19nkI1RH4rXXE4EXLS5hHA/wB4/jegk5FwOWFJmGuKIUHd3uXZ+L1kqmzchkHPyiVu5sXWkT70djhcUDO6cLD1sU+EqIGjmHYH99Iov/dY9LTiSg1EQXvkCyFPAAaGkQzrXCDL96ueLiGEf9R9kbns2OSkycsXzxlz5+9YtONoB/cY2g+mgRbOJ+eOB2ZsT86csHeGUPCsg==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }

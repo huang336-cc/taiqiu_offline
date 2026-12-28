@@ -142,7 +142,10 @@ export abstract class ViewSceneBase extends ViewRenderBase {
     this.indoorTable.distance = 0
     this.indoorTable.visible = false
     this.indoorTable.castShadow = true
-    this.indoorTable.shadow.mapSize.set(1024, 1024)
+    // v2.11.0：中高画质档用 2048² 顶灯阴影图，球与球杆在台呢上的投影更细腻；
+    // 低档仍 1024² 保帧率。
+    const spotShadowSize = Session.getLod() >= 3 ? 2048 : 1024
+    this.indoorTable.shadow.mapSize.set(spotShadowSize, spotShadowSize)
     // 聚光灯的阴影相机是透视相机，视锥由 angle + focus 决定（没有
     // left/right/top/bottom）；focus 0.92 把阴影贴图的采样集中在光锥
     // 中轴附近 → 球桌区域的纹素密度最高，球的接触阴影最锐利。
@@ -274,6 +277,12 @@ export abstract class ViewSceneBase extends ViewRenderBase {
       // 低画质档（0 极速 / 1 流畅）不投影：吊灯阴影是氛围项，
       // 低端机优先保帧率（实测软件渲染下第二张 1024² 阴影图 +11% 帧时）。
       this.indoorTable.castShadow = Session.getLod() >= 2
+      const wantSize = Session.getLod() >= 3 ? 2048 : 1024
+      if (this.indoorTable.shadow.mapSize.x !== wantSize) {
+        this.indoorTable.shadow.mapSize.set(wantSize, wantSize)
+        this.indoorTable.shadow.map?.dispose()
+        this.indoorTable.shadow.map = null
+      }
     }
 
     /**
@@ -285,13 +294,13 @@ export abstract class ViewSceneBase extends ViewRenderBase {
      */
     const light = spec.light
     if (this.indoorAmb) this.indoorAmb.intensity = light?.amb ?? INDOOR_AMB_I
-    if (this.indoorHemi) this.indoorHemi.intensity = light?.hemi ?? INDOOR_HEMI_I
+    if (this.indoorHemi)
+      this.indoorHemi.intensity = light?.hemi ?? INDOOR_HEMI_I
     if (this.indoorDir) this.indoorDir.intensity = light?.dir ?? INDOOR_DIR_I
     if (this.indoorTable) {
       this.indoorTable.intensity = light?.spot ?? INDOOR_SPOT_I
       this.indoorTable.angle = light?.spotAngle ?? INDOOR_SPOT_ANGLE
-      this.indoorTable.penumbra =
-        light?.spotPenumbra ?? INDOOR_SPOT_PENUMBRA
+      this.indoorTable.penumbra = light?.spotPenumbra ?? INDOOR_SPOT_PENUMBRA
     }
 
     /**
