@@ -158,13 +158,18 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
     realShadow: false,
     indoor: true,
     geometric: true,
-    // v2.9.0：ShootersPool 式布光（暗房间 + 台面暖光池）
+    /**
+     * v2.10.9：与极简场景统一为「球桌顶灯」主导（暗房间 + 台面暖光池）。
+     * v2.9.0 的 dir=1.65 低仰角斜射会在地板投出侧向光带与斜影，
+     * 与正上方的吊灯 SpotLight 方向矛盾；压低 dir 并放宽顶灯光锥后，
+     * 地板与球桌光照方向一致，均来自顶上。
+     */
     light: {
-      amb: 0.35,
-      hemi: 0.15,
-      dir: 1.65,
-      spot: 34,
-      spotAngle: 0.56,
+      amb: 0.28,
+      hemi: 0.18,
+      dir: 0.08,
+      spot: 40,
+      spotAngle: 0.8,
       spotPenumbra: 0.8,
       env: 0.4,
     },
@@ -182,6 +187,17 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
     realShadow: false,
     indoor: true,
     geometric: true,
+    /**
+     * v2.10.9：与极简/室内统一顶灯主导，消除地板斜向方向光阴影。
+     * 默认 INDOOR_DIR_I=2.678 的低仰角斜射在 cell/seed 等浅色地板上
+     * 投出明显斜带；压到 0.45 并把顶灯 14→24、光锥 0.72→0.85，
+     * amb/hemi/env 沿用默认（明亮漫射基调不变），光池以球桌为中心。
+     */
+    light: {
+      dir: 0.45,
+      spot: 24,
+      spotAngle: 0.85,
+    },
   },
   cell: {
     far: 70,
@@ -192,6 +208,17 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
     realShadow: false,
     indoor: true,
     geometric: true,
+    /**
+     * v2.10.9：与极简/室内统一顶灯主导，消除地板斜向方向光阴影。
+     * 默认 INDOOR_DIR_I=2.678 的低仰角斜射在 cell/seed 等浅色地板上
+     * 投出明显斜带；压到 0.45 并把顶灯 14→24、光锥 0.72→0.85，
+     * amb/hemi/env 沿用默认（明亮漫射基调不变），光池以球桌为中心。
+     */
+    light: {
+      dir: 0.45,
+      spot: 24,
+      spotAngle: 0.85,
+    },
   },
   seed: {
     far: 70,
@@ -202,6 +229,17 @@ export const ENV_SPECS: Record<string, EnvSpec> = {
     realShadow: false,
     indoor: true,
     geometric: true,
+    /**
+     * v2.10.9：与极简/室内统一顶灯主导，消除地板斜向方向光阴影。
+     * 默认 INDOOR_DIR_I=2.678 的低仰角斜射在 cell/seed 等浅色地板上
+     * 投出明显斜带；压到 0.45 并把顶灯 14→24、光锥 0.72→0.85，
+     * amb/hemi/env 沿用默认（明亮漫射基调不变），光池以球桌为中心。
+     */
+    light: {
+      dir: 0.45,
+      spot: 24,
+      spotAngle: 0.85,
+    },
   },
   // v1.14.0：资源包「极简」空房间。同为全封闭室内布景，复用 room 的室内
   // 三件套灯光；amb 归零避免全局绿灯染色。

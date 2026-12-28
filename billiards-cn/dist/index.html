@@ -197,36 +197,36 @@
       <div class="brand">
         <img class="logo" src="assets/icon-192.png" alt="奥特曼的台球" />
         <h1>奥特曼的台球</h1>
-        <div class="ver">v2.10.8 · 2026-12-28 16:05:23</div>
+        <div class="ver">v2.10.9 · 2026-12-28 16:26:48</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v2.10.8.apk" download
-           data-file="billiards-cn-v2.10.8.apk">
+        <a class="dl" href="billiards-cn-v2.10.9.apk" download
+           data-file="billiards-cn-v2.10.9.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v2.10.8.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v2.10.9.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v2.10.8.zip" download
-           data-file="release-v2.10.8.zip">
+        <a class="dl" href="release-v2.10.9.zip" download
+           data-file="release-v2.10.9.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v2.10.8.zip · 约 24.9 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v2.10.9.zip · 约 24.9 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v2.10.8.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v2.10.8.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v2.10.9.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v2.10.9.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
@@ -241,6 +241,17 @@
             <div class="qr-s">手机扫码即可试玩或下载；分享时直接发送这张二维码图片，避免聊天软件截断链接查询串。</div>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>v2.10.9 更新要点</h2>
+        <span class="ver-time">2026-12-28 16:26:15</span>
+        <ul class="log">
+          <li><b>全场景统一顶灯主导</b>：room 与极简同步压低侧向方向光（dir 1.65→0.08）、顶灯 34→40、光锥 0.56→0.80，消除地板侧向斜光与斜影，保留暗房间 + 台面暖光池。</li>
+          <li><b>明亮场景斜影消除</b>：tea / cell / seed 的默认斜射方向光 2.678→0.45、顶灯 14→24、光锥 0.72→0.85，环境光/半球光/反射强度沿用原值，明亮漫射基调不变。</li>
+          <li><b>地板光照方向一致</b>：五个场景均以球桌正上方吊灯为主光源，俯视左侧地板左上/左下亮度差从 5.6~9.3 降到 0.3~2.6，不再有从侧边射入的明暗带。</li>
+          <li><b>验证全过</b>：五场景灯光参数、相机 aspect、透明底栏逐项实测通过且 0 报错；tsc/ESLint、14 套件 60/60、物理 harness 7/7、四项门禁与启动冒烟 5/5 全过。</li>
+        </ul>
       </div>
 
       <div class="card">
