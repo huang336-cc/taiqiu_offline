@@ -14,6 +14,8 @@ import { R } from "./physics/constants"
 import { ProximityIndicator } from "../view/proximityindicator"
 import { checkProximity } from "../utils/proximity"
 import { ShotStartUtils, type ShotStartConditions } from "../utils/shotstart"
+import { BallMesh } from "../view/ballmesh"
+import { BallShadows } from "../view/ballshadows"
 import { Mesh, Object3D, Scene, Vector3, Vector3Like } from "three"
 
 interface Pair {
@@ -32,6 +34,8 @@ export class Table {
   cueball: Ball
   cushionModel = bounceHanBlend
   mesh: Mesh | Object3D | null = null
+  /** v2.11.2：整桌共享的实例化接触阴影（合入上游 shadow mesh 优化）。 */
+  ballShadows?: BallShadows
   /** v2.0.0：自由训练加/删球时需要往场景里挂/摘网格，这里记住 addToScene 传入的场景。 */
   private scene?: any
   /** Initial conditions of the current shot, captured in `hit()` so a depth-
@@ -66,6 +70,8 @@ export class Table {
     this.balls.forEach((a) => {
       a.updateMesh(t)
     })
+    // 所有球位置写完后每帧只上传一次实例矩阵
+    this.ballShadows?.commit()
   }
 
   advance(t: number) {
@@ -492,7 +498,20 @@ export class Table {
 
   addToScene(scene: Scene) {
     this.scene = scene
+    // v2.11.2：先建实例化球影并挂到每颗球上，再挂球体 —— 16 颗球的接触
+    // 阴影从 16 次 draw call 降为 1 次，视觉与逐球 Mesh 一致。
+    if (!this.ballShadows) {
+      this.ballShadows = new BallShadows(
+        BallMesh.shadowGeometry(),
+        BallMesh.shadowMaterial(),
+        32
+      )
+      scene.add(this.ballShadows.mesh)
+    } else if (this.ballShadows.mesh.parent !== scene) {
+      scene.add(this.ballShadows.mesh)
+    }
     this.balls.forEach((b) => {
+      b.ballmesh?.attachShadows(this.ballShadows!)
       b.ballmesh?.addToScene(scene)
     })
     if (this.cue) {
@@ -553,6 +572,7 @@ export class Table {
   addBall(ball: Ball) {
     this.balls.push(ball)
     this.initialiseBalls(this.balls)
+    if (this.ballShadows) ball.ballmesh?.attachShadows(this.ballShadows)
     ball.ballmesh?.addToScene(this.scene)
   }
 

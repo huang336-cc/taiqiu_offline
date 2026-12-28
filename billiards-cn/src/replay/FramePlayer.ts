@@ -21,7 +21,12 @@ export type ReplaySpeed = (typeof REPLAY_SPEEDS)[number]
 export interface FramePlayerHost {
   table: any // Table：balls / cue / cueball / showTraces
   view: any // View：camera
-  updateScoreHud: (p1: number, p2: number, b: number, active?: 0 | 1 | 2) => void
+  updateScoreHud: (
+    p1: number,
+    p2: number,
+    b: number,
+    active?: 0 | 1 | 2
+  ) => void
   /**
    * v2.0.17：回放时钟随进度更新。参数是当前播放帧对应的对局时间（秒），
    * 由 FramePlayer 每帧从 cursorMs 换算后回调。未注入时静默跳过。
@@ -50,7 +55,10 @@ export interface FramePlayerHost {
 /** BallReturn 在回放中需要的最小接口。 */
 export interface FramePlayerBallReturn {
   update: (dt: number, balls: any[], replayMode: boolean) => boolean
-  registerFromReplay: (ball: any, at?: { x: number; y: number; z: number }) => boolean
+  registerFromReplay: (
+    ball: any,
+    at?: { x: number; y: number; z: number }
+  ) => boolean
   /** v2.1.10：该球是否已由代理球接管（决定原 mesh 在 Falling 阶段是否隐藏）。 */
   hasAnim?: (ball: any) => boolean
   resetReplay: () => void
@@ -94,7 +102,11 @@ export class FramePlayer {
   private prevStates: number[] = []
   private prevPos: Vector3[] = []
 
-  constructor(timeline: ReplayTimeline, host: FramePlayerHost, traceLayer: ReplayTraceLayer) {
+  constructor(
+    timeline: ReplayTimeline,
+    host: FramePlayerHost,
+    traceLayer: ReplayTraceLayer
+  ) {
     this.timeline = timeline
     this.host = host
     this.traceLayer = traceLayer
@@ -312,7 +324,7 @@ export class FramePlayer {
       if (bm) {
         bm.updatePosition(this.pos)
         bm.mesh.visible = visible
-        if (bm.shadow) bm.shadow.visible = visible && false /* 回放阴影跟随场景，简化关闭 */
+        bm.setShadowVisible?.(false) /* 回放阴影跟随场景，简化关闭 */
       }
     }
 
@@ -343,7 +355,10 @@ export class FramePlayer {
       const pocketed = timeline.pocketedAt(frame)
       this.host.updateReplayPocketedBalls(pocketed.p1, pocketed.p2)
     } catch (e) {
-      console.warn("[replay] pocketed balls render failed:", (e as Error)?.message)
+      console.warn(
+        "[replay] pocketed balls render failed:",
+        (e as Error)?.message
+      )
     }
 
     // 3) 轨迹：同杆前进走增量追加，仅 seek / 跨杆 / 倒退才全量重建。

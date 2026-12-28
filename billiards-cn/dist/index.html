@@ -197,36 +197,36 @@
       <div class="brand">
         <img class="logo" src="assets/icon-192.png" alt="奥特曼的台球" />
         <h1>奥特曼的台球</h1>
-        <div class="ver">v2.11.1 · 2026-12-28 23:13:26</div>
+        <div class="ver">v2.11.2 · 2026-12-29 00:31:45</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v2.11.1.apk" download
-           data-file="billiards-cn-v2.11.1.apk">
+        <a class="dl" href="billiards-cn-v2.11.2.apk" download
+           data-file="billiards-cn-v2.11.2.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v2.11.1.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v2.11.2.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v2.11.1.zip" download
-           data-file="release-v2.11.1.zip">
+        <a class="dl" href="release-v2.11.2.zip" download
+           data-file="release-v2.11.2.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v2.11.1.zip · 约 24.9 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v2.11.2.zip · 约 24.9 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v2.11.1.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v2.11.1.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v2.11.2.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v2.11.2.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
@@ -241,6 +241,17 @@
             <div class="qr-s">手机扫码即可试玩或下载；分享时直接发送这张二维码图片，避免聊天软件截断链接查询串。</div>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>v2.11.2 更新要点</h2>
+        <span class="ver-time">2026-12-29 00:31:09</span>
+        <ul class="log">
+          <li><b>合入实例化球体阴影</b>：采用上游 shadow mesh 思路，把 16 颗球各自的接触阴影合并为 1 次实例化绘制，保留原软边径向渐变与逐球显隐逻辑。</li>
+          <li><b>绘制调用明显下降</b>：实测 min 场景 48→33、tea 场景 52→37，约减少 30% draw call；自由训练加球 / 删球 / 清空 / 再加球时阴影槽位复用正常、无残留幽灵阴影。</li>
+          <li><b>冻结静态场景矩阵</b>：合入上游 opt transforms，桌体、房间与桌腿挂载后烘焙一次矩阵并关闭逐帧矩阵重算。</li>
+          <li><b>兼容性与回归</b>：新增 3 条实例化阴影单测；16 套件 65/65 单测、物理 harness 7/7、tsc/ESLint、四项门禁与启动冒烟 5/5 全过；Three.js 升至 0.188 实测会改变画面色调与取景，本次保持 0.185.1 不改动画面基线。</li>
+        </ul>
       </div>
 
       <div class="card">

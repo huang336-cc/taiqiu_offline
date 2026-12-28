@@ -6,6 +6,7 @@ import {
   Fog,
   HemisphereLight,
   NoToneMapping,
+  Object3D,
   PCFShadowMap,
   SpotLight,
 } from "three"
@@ -161,9 +162,15 @@ export abstract class ViewSceneBase extends ViewRenderBase {
 
     // Request D-v2：3D 房间（天空盒）作为环境，台球桌置于房间中央，
     // 得到「台球桌放在真实场景里的 3D 效果」。
-    if (this.assets.background) this.scene.add(this.assets.background)
+    if (this.assets.background) {
+      this.scene.add(this.assets.background)
+      this.freezeStaticTransforms(this.assets.background)
+    }
     this.scene.add(this.assets.table)
     this.table.mesh = this.assets.table
+    // v2.11.2：合入上游 `opt transforms` —— 桌体与房间挂载后不再移动，
+    // 烘焙一次矩阵并关闭逐帧矩阵重算（多网格场景下省掉每帧大量矩阵更新）。
+    this.freezeStaticTransforms(this.assets.table)
     // v1.3.95：真实高度的桌腿 —— 物理台面保持 z=0、地面已下沉到 GROUND_Z，
     // 桌子会悬空，这里把 0.597m 的支撑补出来。
     this.rebuildTableLegs()
@@ -192,6 +199,22 @@ export abstract class ViewSceneBase extends ViewRenderBase {
     this.tableLegs = buildTableLegs()
     this.tableLegsKey = key
     this.scene.add(this.tableLegs)
+    this.freezeStaticTransforms(this.tableLegs)
+  }
+
+  /**
+   * 把不再移动的静态布景的局部/世界矩阵烘焙一次，并关闭 matrixAutoUpdate /
+   * matrixWorldAutoUpdate，避免 three 每帧递归重算它们的矩阵（桌体、房间、
+   * 桌腿都是纯静态）。仅可在物体已加入场景且变换就绪后调用。
+   */
+  private freezeStaticTransforms(root: Object3D | null): void {
+    if (!root) return
+    root.traverse((o) => o.updateMatrix())
+    root.updateMatrixWorld(true)
+    root.traverse((o) => {
+      o.matrixAutoUpdate = false
+      o.matrixWorldAutoUpdate = false
+    })
   }
 
   applyScene(sceneId: string) {
@@ -390,7 +413,7 @@ export abstract class ViewSceneBase extends ViewRenderBase {
     if (!balls) return
     for (const b of balls) {
       const bm = (b as any).ballmesh
-      if (bm && bm.shadow) bm.shadow.visible = visible
+      bm?.setShadowVisible?.(visible)
     }
   }
 }

@@ -28,6 +28,7 @@ import { BallAppearance } from "./ballappearance"
 import type { Ball } from "../model/ball"
 import { Settings } from "../utils/settings"
 import { createPoolBallMaterial } from "./poolassets"
+import { BallShadows } from "./ballshadows"
 
 export class BallMesh {
   private static _ballGeometry: IcosahedronGeometry | undefined
@@ -126,6 +127,15 @@ export class BallMesh {
     return 5
   }
 
+  /** v2.11.2：供 Table 的实例化阴影复用同一份几何体 / 材质。 */
+  static shadowGeometry(): CircleGeometry {
+    return BallMesh.getShadowGeometry()
+  }
+
+  static shadowMaterial(): MeshBasicMaterial {
+    return BallMesh.getShadowMaterial()
+  }
+
   private static getShadowGeometry(): CircleGeometry {
     let g = this._shadowGeometry
     if (!g) {
@@ -194,6 +204,11 @@ export class BallMesh {
 
   mesh!: Mesh
   shadow!: Mesh
+  /** v2.11.2：合入上游实例化球影 —— 挂接后阴影写入共享 InstancedMesh 的槽位。 */
+  shadows?: BallShadows
+  shadowSlot = -1
+  /** 接触阴影是否应当可见（隐藏球 / 户外真实阴影模式下为 false）。 */
+  private shadowVisible = true
   spinAxisArrow!: ArrowHelper
   trace!: Trace
   color: Color
@@ -212,7 +227,11 @@ export class BallMesh {
     this.ghosts.forEach((g) => scene.remove(g))
     this.ghosts = []
   }
-  constructor(color: number | string | Color, label?: number, appearance?: BallAppearance) {
+  constructor(
+    color: number | string | Color,
+    label?: number,
+    appearance?: BallAppearance
+  ) {
     this.color = new Color(color)
     this.initColor = this.color
     this.initLabel = label
@@ -225,6 +244,33 @@ export class BallMesh {
   private readonly initLabel?: number
   private readonly initAppearance?: BallAppearance
 
+  /** 挂接共享实例化阴影，成功返回 true（容量满时返回 false 走单球 Mesh 兜底）。 */
+  attachShadows(shadows: BallShadows): boolean {
+    const slot = shadows.allocate()
+    if (slot < 0) return false
+    this.shadows = shadows
+    this.shadowSlot = slot
+    // 共享模式下单球 Mesh 永远不进场景，避免重复绘制
+    this.shadow.visible = false
+    if (this.shadowVisible) shadows.setSlot(slot, this.mesh.position)
+    else shadows.hideSlot(slot)
+    return true
+  }
+
+  /**
+   * 切换接触阴影显隐。共享实例化模式写槽位矩阵（缩放到 0 隐藏），
+   * 未挂接时回退到单球 Mesh 的 visible。
+   */
+  setShadowVisible(visible: boolean): void {
+    this.shadowVisible = visible
+    if (this.shadows && this.shadowSlot >= 0) {
+      if (visible) this.shadows.setSlot(this.shadowSlot, this.mesh.position)
+      else this.shadows.hideSlot(this.shadowSlot)
+    } else if (this.shadow) {
+      this.shadow.visible = visible
+    }
+  }
+
   updateAll(ball: Ball, t: number) {
     // v2.1.10：球进洞（State.InPocket）或刚开始下落（State.Falling）后立刻隐藏
     // mesh 与接触阴影，不再残留在袋口可见。下落过程统一交给 BallReturn 代理球
@@ -232,7 +278,7 @@ export class BallMesh {
     // 复位：若球被重新摆回台面，则恢复可见。
     if (ball.state === State.InPocket || ball.state === State.Falling) {
       this.mesh.visible = false
-      this.shadow.visible = false
+      this.setShadowVisible(false)
       return
     }
     /**
@@ -250,7 +296,7 @@ export class BallMesh {
      */
     if (ball.offTable) {
       this.mesh.visible = false
-      this.shadow.visible = false
+      this.setShadowVisible(false)
       return
     }
     /**
@@ -268,13 +314,11 @@ export class BallMesh {
      */
     if (ball.pos.z < -0.5 * R) {
       this.mesh.visible = false
-      this.shadow.visible = false
+      this.setShadowVisible(false)
       return
     }
     if (!this.mesh.visible) this.mesh.visible = true
-    if (!this.shadow.visible) {
-      this.shadow.visible = true
-    }
+    if (!this.shadowVisible) this.setShadowVisible(true)
 
     const isStationary = ball.state === State.Stationary
     const positionChanged = !this.mesh.position.equals(ball.pos)
@@ -294,7 +338,11 @@ export class BallMesh {
 
   updatePosition(pos: Vector3) {
     this.mesh.position.copy(pos)
-    this.shadow.position.copy(pos)
+    if (this.shadows && this.shadowSlot >= 0) {
+      this.shadows.setSlot(this.shadowSlot, pos)
+    } else {
+      this.shadow.position.copy(pos)
+    }
   }
 
   readonly m = new Matrix4()
@@ -436,7 +484,11 @@ export class BallMesh {
    *
    * @param dotColor  点标记颜色；传 null 表示这颗球不加点
    */
-  private static addDots(geometry: IcosahedronGeometry, baseColor: number | string | Color, dotColor: number | null) {
+  private static addDots(
+    geometry: IcosahedronGeometry,
+    baseColor: number | string | Color,
+    dotColor: number | null
+  ) {
     const count = geometry.attributes.position.count
     const color = new Color(baseColor)
 
@@ -470,7 +522,7 @@ export class BallMesh {
 
   addToScene(scene: Scene) {
     scene.add(this.mesh)
-    scene.add(this.shadow)
+    if (!this.shadows) scene.add(this.shadow)
     scene.add(this.spinAxisArrow)
     scene.add(this.trace.line)
   }
@@ -484,13 +536,24 @@ export class BallMesh {
     if (!scene) return
     scene.remove(this.mesh)
     scene.remove(this.shadow)
+    if (this.shadows && this.shadowSlot >= 0) {
+      this.shadows.release(this.shadowSlot)
+    }
+    this.shadows = undefined
+    this.shadowSlot = -1
     scene.remove(this.spinAxisArrow)
     scene.remove(this.trace.line)
     this.ghosts.forEach((g) => scene.remove(g))
     this.ghosts = []
   }
 
-  private static colorVerticesForFace(face: number, verticies: { setXYZ(i: number, x: number, y: number, z: number): void }, r: number, g: number, b: number) {
+  private static colorVerticesForFace(
+    face: number,
+    verticies: { setXYZ(i: number, x: number, y: number, z: number): void },
+    r: number,
+    g: number,
+    b: number
+  ) {
     verticies.setXYZ(face * 3 + 0, r, g, b)
     verticies.setXYZ(face * 3 + 1, r, g, b)
     verticies.setXYZ(face * 3 + 2, r, g, b)

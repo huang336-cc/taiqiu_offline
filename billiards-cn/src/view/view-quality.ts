@@ -81,6 +81,9 @@ export class ViewQualityBase extends ViewBase {
     // 球体几何/材质按档位缓存，必须先清缓存再逐颗重建（见 BallMesh）
     BallMesh.resetQualityCaches()
     this.table?.balls?.forEach((b: any) => b.ballmesh?.applyQuality?.())
+    // 共享实例化阴影持有旧几何体（已被 resetQualityCaches 释放），换上新档位的
+    const ballShadows = (this.table as any)?.ballShadows
+    if (ballShadows) ballShadows.mesh.geometry = BallMesh.shadowGeometry()
     this.requestRender()
   }
 
