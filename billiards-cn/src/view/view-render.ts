@@ -64,10 +64,29 @@ export abstract class ViewRenderBase extends ViewQualityBase {
     this.renderCamera(this.camera)
   }
 
+  /** v2.10.7：缓存底栏预留高度，变化时刷新相机视口偏移 */
+  private lastBarHeight = -1
+
+  /** 读取底部透明操作栏的预留高度（回放模式隐藏时为 0） */
+  private bottomBarHeight(): number {
+    if (typeof document === "undefined") return 0
+    const panel = document.getElementById("panel")
+    if (!panel) return 0
+    const cs = getComputedStyle(panel)
+    if (cs.display === "none" || cs.visibility === "hidden") return 0
+    const h = panel.offsetHeight
+    return Number.isFinite(h) && h > 0 ? h : 0
+  }
+
   renderCamera(cam: Camera) {
     const sizeChanged = this.updateSize()
     const width = this.windowWidth
     const height = this.windowHeight
+    // v2.10.7：底栏悬浮在铺满全屏的画布之上，用相机视口偏移把原有构图
+    // 锁定在上方 contentH 像素，底部 barH 像素显示场景向下延伸的地板/墙面。
+    const barH = this.bottomBarHeight()
+    const contentH = Math.max(1, height - barH)
+    const barChanged = barH !== this.lastBarHeight
 
     // v1.1.10：渲染器惰性重建。
     // 折叠屏折叠瞬间容器为 0，构造时 renderer() 返回 undefined；
@@ -80,7 +99,8 @@ export abstract class ViewRenderBase extends ViewQualityBase {
         this.renderer.setViewport(0, 0, width, height)
         this.renderer.setScissor(0, 0, width, height)
         this.renderer.setScissorTest(true)
-        cam.camera.aspect = width / height
+        cam.camera.aspect = width / contentH
+        cam.camera.setViewOffset(width, contentH, 0, 0, width, height)
         cam.camera.updateProjectionMatrix()
         this.lastFov = cam.camera.fov
         // 重建后需要重新应用场景的 clearColor / toneMapping
@@ -100,7 +120,20 @@ export abstract class ViewRenderBase extends ViewQualityBase {
         this.renderer.setScissorTest(true)
       }
 
-      cam.camera.aspect = width / height
+      cam.camera.aspect = width / contentH
+    }
+
+    // v2.10.7：尺寸或底栏高度变化时同步视口偏移与投影矩阵。
+    // 放在 computeFilmOffset 之前，保证 filmOffset 基于最终投影矩阵计算。
+    if (sizeChanged || barChanged) {
+      if (barH > 0 && height > contentH) {
+        cam.camera.setViewOffset(width, contentH, 0, 0, width, height)
+      } else {
+        cam.camera.clearViewOffset()
+      }
+      this.lastBarHeight = barH
+      cam.camera.updateProjectionMatrix()
+      this.lastFov = cam.camera.fov
     }
 
     /**
