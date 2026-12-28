@@ -46,8 +46,14 @@ export function updateNotchShift(): NotchMetrics {
         : top > 0
           ? "center"
           : "none"
-  // 摄像头在左时列表右挪其宽度；居中 / 右侧 / 无刘海时列表在左侧本就不被挡
-  const shift = side === "left" ? Math.ceil(left) : 0
+  // 摄像头在左时列表右挪其宽度；居中 / 右侧 / 无刘海时列表在左侧本就不被挡。
+  // v2.11.3：部分机型 DisplayCutout / safe-area 报出的左侧挖孔宽度偏大（2400 宽
+  // 上报到 ~360px），会把列表整个推到屏幕 15% 处、盖掉台面视野。实际挖孔约
+  // 占 6% 屏宽，所以右移量封顶 6vw：列表左缘落在红线处（≈6% 屏宽）既避开
+  // 摄像头又不挡球桌。
+  const maxShift = Math.round((window.innerWidth || 0) * 0.06)
+  const shift =
+    side === "left" ? Math.min(Math.ceil(left), Math.max(0, maxShift)) : 0
   const root = document.documentElement
   root.style.setProperty("--notch-shift", `${shift}px`)
   root.style.setProperty("--notch-left", `${Math.ceil(left)}px`)

@@ -3,8 +3,10 @@
 
 .replay-playlist {
   position: fixed;
-  /* v2.7.2：游戏画面全屏不避让；仅回放列表按摄像头侧右挪 --notch-shift */
-  left: calc(8px + var(--notch-shift, 0px));
+  /* v2.7.2：游戏画面全屏不避让；仅回放列表按摄像头侧右挪 --notch-shift。
+     v2.11.3：右移量用 min() 封顶 6vw（≈红线处），挖孔宽度报大时不会把列表
+     推到台面中间；避开摄像头同时保留球桌视野。 */
+  left: calc(8px + min(var(--notch-shift, 0px), 6vw));
   top: 66px;
   bottom: calc(64px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
   width: 178px;

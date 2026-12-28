@@ -8,7 +8,11 @@ import {
 import { BallShadows } from "../src/view/ballshadows"
 
 function makeShadows(count = 4) {
-  return new BallShadows(new BoxGeometry(1, 1, 1), new MeshBasicMaterial(), count)
+  return new BallShadows(
+    new BoxGeometry(1, 1, 1),
+    new MeshBasicMaterial(),
+    count
+  )
 }
 
 function matrixAt(mesh: InstancedMesh, slot: number): Matrix4 {
@@ -43,6 +47,17 @@ describe("BallShadows（实例化接触阴影）", () => {
     const hidden = matrixAt(bs.mesh, slot)
     expect(hidden.elements[0]).toBeCloseTo(0)
     expect(hidden.elements[11]).toBe(0)
+  })
+
+  it("setSlot / hideSlot 直接标脏实例缓冲（回放旁路不经过 commit 也能上传）", () => {
+    const bs = makeShadows(2)
+    const slot = bs.allocate()
+    const v0 = bs.mesh.instanceMatrix.version
+    bs.setSlot(slot, new Vector3(1, 0, 0))
+    expect(bs.mesh.instanceMatrix.version).toBeGreaterThan(v0)
+    const v1 = bs.mesh.instanceMatrix.version
+    bs.hideSlot(slot)
+    expect(bs.mesh.instanceMatrix.version).toBeGreaterThan(v1)
   })
 
   it("release 后槽位可复用，且旧矩阵清零", () => {

@@ -57,11 +57,16 @@ export class BallShadows {
       slot,
       this.matrix.makeTranslation(pos.x, pos.y, pos.z)
     )
+    // v2.11.3：回放模式走 replayFrameDriver 旁路，不经过 Table.updateBallMesh，
+    // 以前只在 commit() 里置 needsUpdate，导致回放里隐藏/移动后的槽位没有
+    // 上传，GPU 仍显示进入回放前（开球前球堆）的旧阴影。这里写入即标脏。
+    this.mesh.instanceMatrix.needsUpdate = true
   }
 
   hideSlot(slot: number): void {
     if (slot < 0 || slot >= this.total) return
     this.mesh.setMatrixAt(slot, this.zero)
+    this.mesh.instanceMatrix.needsUpdate = true
   }
 
   /** 每帧在所有球更新完位置后提交一次矩阵缓冲。 */
