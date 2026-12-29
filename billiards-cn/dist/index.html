@@ -197,36 +197,36 @@
       <div class="brand">
         <img class="logo" src="assets/icon-192.png" alt="奥特曼的台球" />
         <h1>奥特曼的台球</h1>
-        <div class="ver">v2.12.0 · 2026-12-29 09:10:37</div>
+        <div class="ver">v2.13.0 · 2026-12-29 13:35:30</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v2.12.0.apk" download
-           data-file="billiards-cn-v2.12.0.apk">
+        <a class="dl" href="billiards-cn-v2.13.0.apk" download
+           data-file="billiards-cn-v2.13.0.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v2.12.0.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v2.13.0.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v2.12.0.zip" download
-           data-file="release-v2.12.0.zip">
+        <a class="dl" href="release-v2.13.0.zip" download
+           data-file="release-v2.13.0.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v2.12.0.zip · 约 24.9 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v2.13.0.zip · 约 24.9 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v2.12.0.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v2.12.0.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v2.13.0.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v2.13.0.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
@@ -241,6 +241,17 @@
             <div class="qr-s">手机扫码即可试玩或下载；分享时直接发送这张二维码图片，避免聊天软件截断链接查询串。</div>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>v2.13.0 更新要点</h2>
+        <span class="ver-time">2026-12-29 13:34:43</span>
+        <ul class="log">
+          <li><b>台呢摩擦模型物理标定</b>：合入 feat/cloth-friction-model，滚阻改用法向力前移量 D（八球 0.55mm / 斯诺克 0.60mm / 开伦 0.40mm），滑动摩擦随滑移速度从 μr 平滑渐近 μs=0.20，竖轴自旋衰减独立为 10 rad/s²，滑动→纯滚动在单步过零裁剪后精确切换。</li>
+          <li><b>斯诺克台呢绒毛方向性</b>：新增 nap 各向异性滚阻（顺毛更快、逆毛更慢，慢球显著、快球趋近各向同性，沿开球区→黑球点方向），八球与开伦保持各向同性。</li>
+          <li><b>辅助线同源走位积分</b>：按与物理引擎一致的 1/512 步长复现撞击前球速与 3D 自转（高低杆、侧旋衰减、nap 全覆盖），并修正 2D 瞄准方向到台面 XY 平面的坐标映射；throwcheck 28 组样本全过、最大误差 0.028°（修复前 1.650°）。</li>
+          <li><b>质量验证</b>：新增 6 个摩擦/辅助线单测（18 套件 79/79）、物理 harness 7/7、throwcheck 28/28、tsc/ESLint、四项门禁、启动冒烟 5/5 全过。</li>
+        </ul>
       </div>
 
       <div class="card">

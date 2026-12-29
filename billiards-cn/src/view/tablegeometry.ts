@@ -1,4 +1,4 @@
-import { R, setmu } from "../model/physics/constants"
+import { R, setrollOffsetD, setnapStrength } from "../model/physics/constants"
 
 export class TableGeometry {
   static tableX: number
@@ -32,7 +32,10 @@ export class TableGeometry {
     TableGeometry.tableX = TableGeometry.X - R
     TableGeometry.tableY = TableGeometry.Y - R
     TableGeometry.hasPockets = true
-    setmu(0.0141)
+    // 斯诺克：小球 R=26.25mm + 有绒毛台呢（略慢），D=0.60mm；
+    // 绒毛方向从开球区(−X)指向黑球点(+X)，慢球顺毛更快、逆毛更慢
+    setrollOffsetD(0.0006)
+    setnapStrength(0.08)
   }
 
   static configureForRule(ruleType: string, tableSize: number = 10): void {
@@ -48,13 +51,16 @@ export class TableGeometry {
       TableGeometry.tableX = R * (UMB_TABLE_X / 2 - 1) * sizeScale
       TableGeometry.tableY = R * (UMB_TABLE_Y / 2 - 1) * sizeScale
       TableGeometry.hasPockets = false
+      // 开伦/三库：台呢加热、更快，D=0.40mm（μr≈0.009）
+      setrollOffsetD(0.0004)
+      setnapStrength(0)
     } else {
       TableGeometry.tableX = R * 43 * sizeScale
       TableGeometry.tableY = R * 21 * sizeScale
       TableGeometry.hasPockets = true
-      // v1.3.65：0.0066 → 0.0141。等效滚动阻力系数 μr = mu/√2 由 0.0047 提到
-      // ≈0.0100（真实台呢量级），慢滚距离减半。详见 constants.ts 顶部注释。
-      setmu(0.0141)
+      // 八球/九球：标准台呢 D=0.55mm（μr≈0.012）
+      setrollOffsetD(0.00055)
+      setnapStrength(0)
     }
     TableGeometry.X = TableGeometry.tableX + R
     TableGeometry.Y = TableGeometry.tableY + R

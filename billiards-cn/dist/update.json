@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.12.0",
-  "build": "261229.0910",
-  "generated": "2026-12-29T01:10:37.964Z",
-  "releaseDate": "2026-12-29 09:10:06",
+  "version": "2.13.0",
+  "build": "261229.1335",
+  "generated": "2026-12-29T05:35:30.759Z",
+  "releaseDate": "2026-12-29 13:34:43",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.8.0",
   "apk": {
-    "version": "2.12.0",
-    "name": "billiards-cn-v2.12.0.apk",
-    "size": 10720187,
-    "sha1": "36666a90bb955483e22de2c7c0c5fceb0f908ab1",
-    "sha256": "2ea766ccf7c89f7a4022225a8a5ad4777ee48abb3f683da54742b5223aeb190e"
+    "version": "2.13.0",
+    "name": "billiards-cn-v2.13.0.apk",
+    "size": 10720186,
+    "sha1": "ba02f031cd3db42aeb225f9ad79d972c7f155554",
+    "sha256": "d5805f8447c001f9979ee3a9cad0977e47086886bb6710b21ffb8873f83a8a9c"
   },
-  "notes": "· 回放列表继续左移\n· 侧挂牌「电脑/对手」牌让位到右…\n· 球在台呢的阴影重做\n· 验证",
-  "totalBytes": 16115796,
+  "notes": "· 台呢摩擦模型物理标定\n· 斯诺克台呢绒毛方向性\n· 辅助线同源走位积分\n· 质量验证",
+  "totalBytes": 16116976,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -319,13 +319,13 @@
     },
     "help.html": {
       "s": 13468,
-      "h": "4ecba01bcb7d836c3b8ffd8679b4001cdb26b302",
-      "sha256": "d5aa304064d33a84f94af36adb168ec506d9067fe2388fce29ca123984806940"
+      "h": "305e8ccb755fe9496b126bd81f5d65eb72c496e2",
+      "sha256": "8dfacd546538f2c0581674400f0736ebab722d7b33752ea4dcae77233a419294"
     },
     "index.js": {
-      "s": 808174,
-      "h": "1b3d41bd84dae60f246a9ddd384e573d6fc1eb65",
-      "sha256": "e279c2d392faa4b49fdc724aa7376a3c8544462b6bbcd6908a9d545c8d5d2cf3"
+      "s": 809683,
+      "h": "06201f194a3edfda385ecebe4c41ac2f8da9d88a",
+      "sha256": "dc41d6d43f5f1e9746cc22f7cd9a018467bac624738866d4db51608d4469f894"
     },
     "js/a11y.js": {
       "s": 913,
@@ -358,9 +358,9 @@
       "sha256": "b2d8eddd983e27bf237b75facf04f19ffd8cb85d646e055351c5f61fd36cde9c"
     },
     "menu.html": {
-      "s": 72031,
-      "h": "104bbf80acca5e4bfee2ff5f27d79191fd9c156a",
-      "sha256": "4877f3e9a8d37678e807d9e90196dbea3accce292dd7ac64b9b2dcc3ca5cc7c4"
+      "s": 71830,
+      "h": "a4d1aa7f2d12fb1390715b5a08c81827a75d810d",
+      "sha256": "997668083a0457baac0dfec8aeb770e330357cb6a903db410cc0c0ee4f3a90c0"
     },
     "models/background.bin": {
       "s": 992,
@@ -554,8 +554,8 @@
     },
     "play.html": {
       "s": 37905,
-      "h": "16aeec898304852f4e1b4d167e7d27b9dff73701",
-      "sha256": "531b281de4423b120066970fb67be80cc4cd2246c0671ac960eae1fbd0bb797d"
+      "h": "1f3b99754e14ef420fb943791a0d2511becc54f8",
+      "sha256": "a26c3115e275a495ce6c3f6088b5860d59a6ac36bb8933787bb892e2c4cb6856"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -693,9 +693,9 @@
       "sha256": "20a5af28cde6322975b1ef25c963f9a1648db3392f6015d3ac2e1347cd1c8377"
     },
     "skin-factory.js": {
-      "s": 135493,
-      "h": "6b9e13ac4883fbb6f2fd59d8944abae496562edc",
-      "sha256": "547eafd638dd345e065525e466483bf93867a56f1ce5945b7468bb3189c35894"
+      "s": 135365,
+      "h": "3fb15798882ae2fe656b0ac9f24f8f851486bb8d",
+      "sha256": "53f3143eac1f1abbd126fd5daf9e4a8296d8b9848480b73e762f0b2fab9ce134"
     },
     "skin-preview-3d.js": {
       "s": 9969,
@@ -764,12 +764,12 @@
     },
     "version.json": {
       "s": 29,
-      "h": "9abf13e588ef6cd8bd548b5ff8424a6c9ed1b24f",
-      "sha256": "8b2689076e4cf4072a9668cfb78a275be6a6ef02a33fe466d830f0ab59e68745"
+      "h": "26c5d049ba2bc9605792afa1e99f852749fee5b4",
+      "sha256": "45c4af6b62085ce8583e26f7a95a81c93d549225ce610b2676e2c01abbae1909"
     }
   },
   "deleted": [],
-  "sig": "K9nQIHM+3xtlbGGdzhU3hYZFwFjbJUFFpyKB/HjofVNLsi3RT83xMNKgHd8xcWhvrdGjzvuqRaLu/rjq90Y2d8X/ynSEfidIsaPHF6fZ7k+7dJ3mc8Ik2HZO6uCAxnjw1l16PH7nYHS6Lhoq5ozrjLiEfoxGH/9uPl+OTGYUKCiEXuT/jO5D30xITo8dtIvZBKPkLLUH2eoLyBkkN0E8D1wY3DvOJ1Jj2GeffPxkEf+H83WsR1qQRT2R6lhPRkPOEDb+1a8PqOnfhO2Uu4PQ/JhBatksGsXLU/K1nOZIialqEQy/q0uqJwV9cC/YfbjMNVaoLlDvfq+WIECWnUoP+A==",
+  "sig": "EOjE1H/t8bTWPmGjiB9M4ncTIjZNpJnLSw4AAZtf1o5dZHknmLQ/oAj8+ayoE6rRm24SukdTohcb8ELvlkfYoJBEptKOkXPGJG9g8mIJCDQEUp34fmhNZEUhZNRJs5zqU7JbNjHIG0yg0AET2VGS4Sn2g2CC+rYUOBTDAbYkIgQ5Og0OrCIwgQC75MFNTr6g+a2UJJi8UQzzveLfkC8SKLhJBQLEVj1hcQ06OORt1xWJwrZMBmrXEobxwrpzfB5mwTYHH5DMpqXuFIp6AsW5PF8DCsHqhX2+yKURt7FsGzTyZdDq4QOMj1sOHQqGPahooBLneMP4jlTkBRjezG+vBg==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }

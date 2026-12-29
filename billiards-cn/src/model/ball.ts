@@ -83,7 +83,13 @@ export class Ball {
   readonly label: number | undefined
   readonly appearance: BallAppearance | undefined
 
-  static readonly transition = 0.05
+  /**
+   * 数值判定「已经纯滚动」的接触点滑移阈值（m/s）。
+   *
+   * 真正的滑→滚过渡由 updateVelocity 在单步内求滑移过零时刻完成；
+   * 该阈值仅用于落地/外部直接置状态时的数值兜底（float32 量化量级）。
+   */
+  static readonly slipEpsilon = 1e-4
 
   /**
    * v1.3.65：滚动状态下「线速度低于此值即判定静止」的显式阈值（m/s）。
@@ -242,25 +248,44 @@ export class Ball {
   }
 
   private updateVelocity(t: number) {
-    if (this.inMotion()) {
-      if (this.isRolling()) {
-        this.state = State.Rolling
-        // v1.3.65：线速度已低到肉眼不可见时直接停球，不再等侧旋衰减完
-        // （阈值取 1 cm/s，理由见 Ball.haltSpeed 注释）。
-        if (this.vel.length() < Ball.haltSpeed) {
-          this.setStationary()
-          return
-        }
-        forceRoll(this.vel, this.rvel)
-        this.addDelta(t, rollingFull(this.rvel, this.vel, t))
-      } else {
-        this.state = State.Sliding
-        this.addDelta(t, sliding(this.vel, this.rvel))
+    if (!this.inMotion()) return
+    if (this.isRolling()) {
+      this.state = State.Rolling
+      // v1.3.65：线速度已低到肉眼不可见时直接停球，不再等侧旋衰减完
+      // （阈值取 1 cm/s，理由见 Ball.haltSpeed 注释）。
+      if (this.vel.length() < Ball.haltSpeed) {
+        this.setStationary()
+        return
       }
+      forceRoll(this.vel, this.rvel)
+      this.addDelta(t, rollingFull(this.rvel, this.vel, t))
+      return
+    }
+
+    this.state = State.Sliding
+    const delta = sliding(this.vel, this.rvel)
+    // 接触点滑移速度（球底相对台呢）：s = v + ω×(0,0,-R)
+    const sx = this.vel.x - R * this.rvel.y
+    const sy = this.vel.y + R * this.rvel.x
+    const slip0 = Math.hypot(sx, sy)
+    const nx = this.vel.x + delta.v.x * t - R * (this.rvel.y + delta.w.y * t)
+    const ny = this.vel.y + delta.v.y * t + R * (this.rvel.x + delta.w.x * t)
+    const crossed = slip0 > 0 && sx * nx + sy * ny <= 0
+    if (crossed) {
+      // 单步内滑移过零：按过零比例裁剪本步摩擦冲量，随后精确切入纯滚动
+      const slip1 = Math.hypot(nx, ny)
+      const frac = slip0 / (slip0 + slip1)
+      delta.v.multiplyScalar(frac)
+      delta.w.multiplyScalar(frac)
+    }
+    const halted = this.addDelta(t, delta)
+    if (crossed && !halted) {
+      forceRoll(this.vel, this.rvel)
+      this.state = State.Rolling
     }
   }
 
-  private addDelta(t: number, delta: { v: Vector3; w: Vector3 }) {
+  private addDelta(t: number, delta: { v: Vector3; w: Vector3 }): boolean {
     // 1. Mutate by t upfront for the check, matching your existing structure
     delta.v.multiplyScalar(t)
     delta.w.multiplyScalar(t)
@@ -268,10 +293,11 @@ export class Ball {
     // 2. Separate logic: Let passesZero handle the check, and handle the state mutation cleanly
     if (this.passesZero(delta)) {
       this.setStationary()
-    } else {
-      this.vel.add(delta.v)
-      this.rvel.add(delta.w)
+      return true
     }
+    this.vel.add(delta.v)
+    this.rvel.add(delta.w)
+    return false
   }
 
   private passesZero(delta: { v: Vector3; w: Vector3 }): boolean {
@@ -296,10 +322,10 @@ export class Ball {
 
   isRolling() {
     return (
-      // v1.3.94：空中的球绝不算 Rolling（滚动是台面约束运动，空中无接触点）
+      // 空中的球绝不算 Rolling（滚动是台面约束运动，空中无接触点）
       this.state !== State.Airborne &&
       this.rvel.lengthSq() !== 0 &&
-      surfaceVelocityFull(this.vel, this.rvel).length() < Ball.transition
+      surfaceVelocityFull(this.vel, this.rvel).length() < Ball.slipEpsilon
     )
   }
 

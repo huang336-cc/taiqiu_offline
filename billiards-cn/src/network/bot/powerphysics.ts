@@ -29,12 +29,12 @@ export function aRoll(): number {
  * 推导：物体球被撞后纯平动，无自旋。
  *   - 滑动段：减速度 a_slide = μs·g，速度从 v0 降到 v1 = (5/7)·v0，
  *     滑行距离 d_slide = (v0² − v1²)/(2·a_slide) = (24/49)·v0²/(2·a_slide)
- *   - 滚动段：减速度 a_roll = mu·g/√2，速度从 v1 降到 0，
+ *   - 滚动段：减速度 a_roll = rollingDecel()，速度从 v1 降到 0，
  *     滚行距离 d_roll = v1²/(2·a_roll) = (25/49)·v0²/(2·a_roll)
  *   总距离 D = d_slide + d_roll = v0² · [ (24/49)/(2·a_slide) + (25/49)/(2·a_roll) ]
  * 令 D = v0²/(2·a_obj)，得 a_obj = 1 / (2 · [ (24/49)/(2·a_slide) + (25/49)/(2·a_roll) ])
  *
- * 用当前 mu/muS 实时计算（不硬编码），台呢参数调整后自动跟随。
+ * 用当前 muS/rollingDecel() 实时计算（不硬编码），台呢参数调整后自动跟随。
  */
 export function aObject(): number {
   const aSlide = muS * g

@@ -3,10 +3,9 @@ import {
   R,
   e,
   m,
-  mu,
+  rollOffsetD,
   muC,
   muS,
-  rho,
   μs,
   μw,
   ee,
@@ -16,10 +15,9 @@ import {
   setR,
   sete,
   setm,
-  setmu,
+  setrollOffsetD,
   setmuC,
   setmuS,
-  setrho,
   setμs,
   setμw,
   setee,
@@ -46,10 +44,13 @@ export class Sliders {
     this.initialiseSlider("R", get("R", R), setR)
     this.initialiseSlider("m", get("m", m), setm)
     this.initialiseSlider("e", get("e", e), sete)
-    this.initialiseSlider("mu", get("mu", mu), setmu)
+    this.initialiseSlider(
+      "rollOffsetD",
+      get("rollOffsetD", rollOffsetD),
+      setrollOffsetD
+    )
     this.initialiseSlider("muS", get("muS", muS), setmuS)
     this.initialiseSlider("muC", get("muC", muC), setmuC)
-    this.initialiseSlider("rho", get("rho", rho), setrho)
     this.initialiseSlider("μs", get("μs", μs), setμs)
     this.initialiseSlider("μw", get("μw", μw), setμw)
     this.initialiseSlider("ee", get("ee", ee), setee)

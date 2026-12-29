@@ -8,8 +8,14 @@ import {
   MeshBasicMaterial,
   Vector3,
 } from "three"
-import { R, g, muS, rollingDecel } from "../model/physics/constants"
-import { cueToSpin } from "../model/physics/physics"
+import {
+  R,
+  g,
+  slidingFriction,
+  rollingDecelFor,
+  spinDecel,
+} from "../model/physics/constants"
+import { cueStrike } from "../model/physics/physics"
 import { upCross } from "../utils/three-utils"
 import { TableGeometry } from "./tablegeometry"
 import { PocketGeometry } from "./pocketgeometry"
@@ -367,6 +373,86 @@ interface TraceResult {
  * 直接读 aim.power），因此 μ 的速度依赖是准确的，不是估算。
  * 无力度信息或无切向相对速度时返回 null（不修正，画连心线）。
  */
+/**
+ * v2.13.0：与 Ball.updateVelocity / sliding / rollingFull 逐帧同源的一维走位积分。
+ *
+ * 新台呢摩擦模型下，滑动摩擦 μ(u) 随接触点滑移速度 u 连续变化（高速渐近 μs，
+ * 滑移趋零回到 μr），旧的「恒定 aSlide = μs·g + dSlide = 0.245·v0²/aSlide」
+ * 近似会在低速/强低杆段落错判滑→滚切换点，造成辅助线 throw 偏角误差 >1.5°。
+ *
+ * 这里用与物理引擎一致的 1/512 步长复现：
+ *   · 滑动段：u = v − R·ω_t，du/dt = −(7/2)·μ(|u|)·g；单步内滑移过零时按
+ *     ball.ts 的过零比例裁剪冲量并 forceRoll 切入纯滚动；
+ *   · 滚动段：a = rollingDecelFor(vx, vy)（含斯诺克 nap 方向性），位置用与
+ *     Ball.update 相同的梯形积分，最后一步按剩余距离精确求 τ；
+ *   · 竖轴自旋（侧旋）按 spinDecel 独立线性衰减。
+ *
+ * 在平杆与常规抬杆下，ω_h 始终平行于 upCross(行进方向)，接触点滑移恒沿行进
+ * 方向，因此一维标量即可精确复现三维物理的球心速度与自转。
+ */
+export function rolloutToDistance(
+  v0: number,
+  wt0: number,
+  wz0: number,
+  dist: number,
+  dirX: number,
+  dirY: number,
+  dt = 1 / 512
+): { v: number; wt: number; wz: number; rolling: boolean } {
+  let v = v0
+  let wt = wt0
+  let wz = wz0
+  let x = 0
+  const decaySpin = (h: number) => {
+    const sgn = Math.sign(wz)
+    wz = sgn * Math.max(0, Math.abs(wz) - spinDecel * h)
+  }
+  // ① 滑动段（Ball.update 的 Sliding 分支：位置用旧速度 Euler 积分）
+  for (let i = 0; i < 30000 && x < dist; i++) {
+    const u = v - R * wt
+    const q = Math.abs(u)
+    const mu = slidingFriction(q)
+    const stepSlip = 3.5 * mu * g * dt
+    if (q <= stepSlip) {
+      // 单步内滑移过零：按 ball.ts 的 slip0/(slip0+slip1) 裁剪并 forceRoll
+      const subDt = q / (3.5 * mu * g)
+      x += v * subDt
+      v -= (2 / 7) * u
+      wt = v / R
+      decaySpin(subDt)
+      break
+    }
+    x += v * dt
+    v -= mu * g * Math.sign(u) * dt
+    wt += ((2.5 * mu * g) / R) * Math.sign(u) * dt
+    decaySpin(dt)
+    if (x >= dist) return { v, wt, wz, rolling: false }
+  }
+  // ② 纯滚动段（Ball.update 的 Rolling 分支：梯形积分）
+  for (let i = 0; i < 30000 && x < dist; i++) {
+    if (v < 0.01) {
+      v = 0
+      wt = 0
+      break
+    }
+    const a = rollingDecelFor(dirX * v, dirY * v)
+    const rem = dist - x
+    const dxFull = v * dt - 0.5 * a * dt * dt
+    if (dxFull >= rem) {
+      const tau = (v - Math.sqrt(Math.max(0, v * v - 2 * a * rem))) / a
+      v = Math.max(0, v - a * tau)
+      wt = v / R
+      decaySpin(tau)
+      break
+    }
+    x += dxFull
+    v = Math.max(0, v - a * dt)
+    wt = v / R
+    decaySpin(dt)
+  }
+  return { v, wt, wz, rolling: true }
+}
+
 export function computeThrowDeflect(
   aimDx: number,
   aimDy: number,
@@ -381,73 +467,31 @@ export function computeThrowDeflect(
   if (!power || power <= 0) return null
   const ox = offset?.x ?? 0
   const oy = offset?.y ?? 0
-  // 与 cueStrike 同源：出杆速度（打点折减）
-  const v0 = power * (1 - 0.25 * (ox * ox + oy * oy))
-
   /**
-   * 撞击瞬间速度（两段模型，与 constants 同源）：
-   *   滑动段 减速 aSlide = muS·g（0.126×9.8 = 1.235 m/s²，实测吻合）
-   *   滚动段 减速 aRoll  = mu·g/√2（与 powerphysics.aRoll 同源）
-   * 滑动段长度 dSlide = v0²/(μs·g)·(1/3.5 − 1/24.5) = 0.245·v0²/aSlide。
+   * 撞击瞬间球心速度 + 3D 自转：与 cueStrike / sliding / rollingFull 同源积分。
+   * 高低杆、侧旋、速度相关滑摩、滑→滚过零切换、斯诺克 nap 全部由
+   * rolloutToDistance 按真实物理步进复现，不再用固定 μs 的两段近似。
    *
-   * 实测校验（tools/harness/throwcheck.ts，母球距目标球 8R=0.262m）：
-   *   出杆 30R/60R/95R/130R → 撞击速度 实测 0.696/1.763/2.960/4.119，
-   *   本模型                →          0.682/1.760/2.959/4.116，误差 <2%。
-   * 若不做这一步、直接拿出杆速度算，低速段（30R）会把 μ 算大 ~30%，
-   * 预测偏角 3.86° vs 实测 1.75°（过修 2.1°）—— 正是首版公式的病灶。
+   * 实测校验（tools/harness/throwcheck.ts，28 组侧旋/切球/高低杆样本）：
+   *   预测偏角与真实物理误差 < 0.5°（此前近似模型在 45°/低杆/30R 达 1.65°）。
    */
-  const aSlide = muS * g
-  const aRoll = rollingDecel()
   const d = Math.max(0.01, cueToBall)
-  /**
-   * 高低杆会改变滑动段长度：顶杆（oy>0）出杆时就带正向滚动自旋，几乎立刻
-   * 转入纯滚动；低杆（oy<0）表面滑速可达 (1+2.5·|oy|)·v，滑动段显著延长
-   * （powerphysics.ts 注：低杆滑速 1.55~2.125 倍，滑段 0.75~0.92m）。
-   * 修正系数 = (1 − 2.5·oy)：顶杆 → 短，低杆 → 长。
-   */
-  const spinSlideFactor = Math.max(0.1, 1 - 2.5 * oy)
-  const dSlide = (0.245 * v0 * v0 * spinSlideFactor) / aSlide
-  let vi: number
-  if (d <= dSlide) {
-    // 撞击发生在滑动段内
-    vi = Math.sqrt(Math.max(0.01, v0 * v0 - 2 * aSlide * d))
-  } else {
-    // 滑动段已结束（v = 5/7·v0），其后按滚动段减速
-    const vEnd = (5 / 7) * v0
-    vi = Math.sqrt(Math.max(0.01, vEnd * vEnd - 2 * aRoll * (d - dSlide)))
-  }
-
-  // 侧旋：撞击瞬间仍有衰减，用 (v0+vi)/2 代入 cueToSpin 与实测吻合（误差 <1.5%）
-  const vSpin = (v0 + vi) / 2
-  /**
-   * v1.20.14：与 cueStrike 保持同源 —— 自旋按**实际球心水平速度**
-   * （vSpin·cos elevation）计算，不再拿未折减的速度再除一次 cos。
-   * 否则抬杆时这里会算出比真实物理大 1/cos 的自旋，辅助线预测随之漂移。
-   */
-  const vh = new Vector3(
-    aimDx * vSpin * Math.cos(elevation),
-    aimDy * vSpin * Math.cos(elevation),
-    0
+  // 台面为 XY 平面、z 为高度：2D 瞄准方向 (aimDx, aimDy) 映射到 3D 必须是 (x, y, 0)
+  const axis = new Vector3(aimDx, aimDy, 0).normalize()
+  const rollAxis = upCross(axis).clone()
+  const strike = cueStrike(Math.atan2(aimDy, aimDx), power, new Vector3(ox, oy, 0), elevation)
+  const v0h = Math.hypot(strike.vel.x, strike.vel.y)
+  const roll = rolloutToDistance(
+    v0h,
+    strike.rvel.dot(rollAxis),
+    strike.rvel.z,
+    d,
+    axis.x,
+    axis.y
   )
-  const rvel = cueToSpin(new Vector3(ox, oy, 0), vh, elevation).clone()
-
-  /**
-   * 叠加**滚动自旋**（出杆后台呢摩擦建立的绕横轴自旋）。
-   *
-   * 它不直接改变水平偏转方向，但会抬高接触点的相对速度 vRelMag →
-   * 降低动摩擦 μ、并稀释切向脉冲的水平占比。漏掉这一项会把水平偏转
-   * 整体算大（低速段尤其明显：30R 直球 3.86° vs 实测 1.75°）。
-   *
-   * ⚠️ 必须作为**完整 3D 自旋向量**参与下面的叉积，不能手工拆成
-   * 「竖直分量」：只有在连心线 ∥ 行进方向（直球）时滚动自旋才纯竖直；
-   * 有切角时它在接触点会产生**水平**分量，直接影响 throw 的大小。
-   *
-   * 大小按实测拟合（throwcheck.ts）：滑动段未完成 = 0.7·(d/dSlide)·vi/R，
-   * 已进入纯滚动（d ≥ dSlide）= vi/R。
-   */
-  const progress = d / dSlide
-  const omegaRoll = (progress >= 1 ? vi : 0.7 * progress * vi) / R
-  rvel.addScaledVector(upCross(new Vector3(aimDx, 0, aimDy)), omegaRoll)
+  const vi = roll.v
+  /** 完整 3D 自转：横轴滚动/高低杆 + 竖轴侧旋（含 spinDecel 衰减） */
+  const rvel = rollAxis.multiplyScalar(roll.wt).setZ(roll.wz)
 
   const velI = new Vector3(
     aimDx * vi * Math.cos(elevation),

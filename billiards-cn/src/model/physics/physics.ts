@@ -1,7 +1,20 @@
 import { Vector3, Vector3Like } from "three"
 import { sin, cos, hypot } from "../../utils/utils"
 import { norm, upCross, up } from "../../utils/three-utils"
-import { muS, muC, g, m, Mz, Mxy, R, I, e, ee, μs, μw } from "./constants"
+import {
+  muC,
+  g,
+  m,
+  R,
+  I,
+  e,
+  ee,
+  μs,
+  μw,
+  spinDecel,
+  slidingFriction,
+  rollingDecelFor,
+} from "./constants"
 import { Mathavan } from "./mathavan"
 
 export function surfaceVelocity(v: any, w: any) {
@@ -26,35 +39,35 @@ const delta = { v: new Vector3(), w: new Vector3() }
 
 export function sliding(v: Vector3, w: Vector3) {
   const va = surfaceVelocity(v, w)
-  delta.v.copy(norm(va).multiplyScalar(-muS * g))
-  delta.w.copy(norm(upCross(va)).multiplyScalar(((5 / 2) * muS * g) / R))
-  delta.w.setZ(-(5 / 2) * (Mz / (m * R * R)) * Math.sign(w.z))
+  const mu = slidingFriction(va.length())
+  delta.v.copy(norm(va).multiplyScalar(-mu * g))
+  delta.w.copy(norm(upCross(va)).multiplyScalar(((5 / 2) * mu * g) / R))
+  delta.w.setZ(-spinDecel * Math.sign(w.z))
   return delta
 }
 
 export function rollingFull(w: Vector3, v: Vector3, t: number) {
   const mag = hypot(w.x, w.y)
-  const zmag = Math.abs(w.z)
   const zsign = Math.sign(w.z)
   const eps = 0.1
 
   if (mag < eps) {
     delta.v.set(-v.x / t, -v.y / t, 0)
-    const spindownFactor = zmag > 24 ? 12 : 1
-    delta.w.set(
-      -w.x / t,
-      -w.y / t,
-      -(5 / 2) * (Mz / (m * R * R)) * spindownFactor * zsign
-    )
+    delta.w.set(-w.x / t, -w.y / t, -spinDecel * zsign)
     return delta
   }
 
-  const kw = ((5 / 7) * Mxy) / (m * R * R) / mag
-  const dwx = -kw * w.x
-  const dwy = -kw * w.y
+  const speed = hypot(v.x, v.y)
+  const decel = rollingDecelFor(v.x, v.y)
 
-  delta.w.set(dwx, dwy, -(5 / 2) * (Mz / (m * R * R)) * zsign)
-  delta.v.set(R * (w.y + dwy) - v.x, -R * (w.x + dwx) - v.y, 0)
+  // 减速向量沿行进方向反向；角减速度保持纯滚动关系 Δω_h = upCross(Δv)/R
+  if (speed > 0) {
+    const scale = -decel / speed
+    delta.v.set(v.x * scale, v.y * scale, 0)
+  } else {
+    delta.v.set(0, 0, 0)
+  }
+  delta.w.set(-delta.v.y / R, delta.v.x / R, -spinDecel * zsign)
   return delta
 }
 
