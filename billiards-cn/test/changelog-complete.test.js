@@ -72,9 +72,12 @@ describe("变更履历：游戏内仅当前版本 + 在线完整归档", () => {
     expect(page).toMatch(/src="changelog-full\.js(\?v=[0-9.]+)?"/)
     expect(page).toMatch(/src="changelog-app\.js(\?v=[0-9.]+)?"/)
     expect(page).not.toContain('<div class="setting-group">')
+    // v2.13.1：关闭滚动锚定，避免虚拟滚动改 topSpacer 时被浏览器二次补偿 scrollTop
+    expect(page).toContain("overflow-anchor:none")
     const app = fs.readFileSync(path.join(DIST, "changelog-app.js"), "utf8")
     expect(app).toContain("requestAnimationFrame")
     expect(app).toContain("clSearch")
+    expect(app).toContain("overflowAnchor")
   })
 
   test("菜单就地展开而非独立屏，并提供在线完整履历跳转按钮", () => {

@@ -26,6 +26,13 @@
   }
   if (!viewport || !win || !topSpacer || !botSpacer) return
 
+  // v2.13.1：关闭浏览器滚动锚定（scroll anchoring）。虚拟滚动自己用
+  // topSpacer / botSpacer 维护滚动高度；快速滑动时挂载窗口前移会让 topSpacer
+  // 一次长高上千像素，Chrome 的滚动锚定会再替用户补一次 scrollTop，与惯性
+  // 滚动叠加成正反馈，轻滑一下就被放大成瞬间滑到底。CSS 里已声明同款规则，
+  // 这里再写一次兜底（防止旧 HTML 被缓存）。
+  viewport.style.overflowAnchor = "none"
+
   var OVERSCAN = 3
   var MARGIN = 10
 

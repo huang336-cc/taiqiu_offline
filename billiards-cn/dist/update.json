@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.13.0",
-  "build": "261229.1335",
-  "generated": "2026-12-29T05:35:30.759Z",
-  "releaseDate": "2026-12-29 13:34:43",
+  "version": "2.13.1",
+  "build": "261229.1513",
+  "generated": "2026-12-29T07:13:59.719Z",
+  "releaseDate": "2026-12-29 15:13:21",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.8.0",
   "apk": {
-    "version": "2.13.0",
-    "name": "billiards-cn-v2.13.0.apk",
-    "size": 10720186,
-    "sha1": "ba02f031cd3db42aeb225f9ad79d972c7f155554",
-    "sha256": "d5805f8447c001f9979ee3a9cad0977e47086886bb6710b21ffb8873f83a8a9c"
+    "version": "2.13.1",
+    "name": "billiards-cn-v2.13.1.apk",
+    "size": 10720191,
+    "sha1": "5d6b47204f328f439e5b399e72342d7d3a8e2d61",
+    "sha256": "ee65c41a86a6a6280714652900e03fd2b019c284178b780b348f3ef763565cf7"
   },
-  "notes": "· 台呢摩擦模型物理标定\n· 斯诺克台呢绒毛方向性\n· 辅助线同源走位积分\n· 质量验证",
-  "totalBytes": 16116976,
+  "notes": "· 修复快速滑动冲底\n· 修复履历列表不跟手\n· 补充回归校验",
+  "totalBytes": 16116466,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -319,13 +319,13 @@
     },
     "help.html": {
       "s": 13468,
-      "h": "305e8ccb755fe9496b126bd81f5d65eb72c496e2",
-      "sha256": "8dfacd546538f2c0581674400f0736ebab722d7b33752ea4dcae77233a419294"
+      "h": "12146228d91a039abf9f537c84efcaab5a82f794",
+      "sha256": "0aae8d031d2542695e301f6f2b6559ef6189acf2f5a1880871cdd7d0ff58df04"
     },
     "index.js": {
       "s": 809683,
-      "h": "06201f194a3edfda385ecebe4c41ac2f8da9d88a",
-      "sha256": "dc41d6d43f5f1e9746cc22f7cd9a018467bac624738866d4db51608d4469f894"
+      "h": "fe9c3530384aa2b2e69903058ab94c010ca1b869",
+      "sha256": "fa663acc09a88897003deee21c0ab288d43c0d3853b212a6bfb44153c460adcf"
     },
     "js/a11y.js": {
       "s": 913,
@@ -358,9 +358,9 @@
       "sha256": "b2d8eddd983e27bf237b75facf04f19ffd8cb85d646e055351c5f61fd36cde9c"
     },
     "menu.html": {
-      "s": 71830,
-      "h": "a4d1aa7f2d12fb1390715b5a08c81827a75d810d",
-      "sha256": "997668083a0457baac0dfec8aeb770e330357cb6a903db410cc0c0ee4f3a90c0"
+      "s": 71320,
+      "h": "5d6b2b4a26e5af0ec157ac59818fa3c6cfb3d023",
+      "sha256": "e9c7f24b2d554f54865975f60ee0af6b2c4ae93c886d0948ef8ff495fb143afc"
     },
     "models/background.bin": {
       "s": 992,
@@ -554,8 +554,8 @@
     },
     "play.html": {
       "s": 37905,
-      "h": "1f3b99754e14ef420fb943791a0d2511becc54f8",
-      "sha256": "a26c3115e275a495ce6c3f6088b5860d59a6ac36bb8933787bb892e2c4cb6856"
+      "h": "d5e9d56b8bdf6b97252f0a7e1d362151219f74bd",
+      "sha256": "e879cc03bcebadba6a86e6851ae5553bfefb56f585c04d59cde4745679ad0fb1"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -764,12 +764,12 @@
     },
     "version.json": {
       "s": 29,
-      "h": "26c5d049ba2bc9605792afa1e99f852749fee5b4",
-      "sha256": "45c4af6b62085ce8583e26f7a95a81c93d549225ce610b2676e2c01abbae1909"
+      "h": "06cb47b9d133a83c60d889d9c1dd8ac2ac912387",
+      "sha256": "bb7e3b62a7d10999a63b86f9616e666c5c345eab5fedc2085e32882b8be89c90"
     }
   },
   "deleted": [],
-  "sig": "EOjE1H/t8bTWPmGjiB9M4ncTIjZNpJnLSw4AAZtf1o5dZHknmLQ/oAj8+ayoE6rRm24SukdTohcb8ELvlkfYoJBEptKOkXPGJG9g8mIJCDQEUp34fmhNZEUhZNRJs5zqU7JbNjHIG0yg0AET2VGS4Sn2g2CC+rYUOBTDAbYkIgQ5Og0OrCIwgQC75MFNTr6g+a2UJJi8UQzzveLfkC8SKLhJBQLEVj1hcQ06OORt1xWJwrZMBmrXEobxwrpzfB5mwTYHH5DMpqXuFIp6AsW5PF8DCsHqhX2+yKURt7FsGzTyZdDq4QOMj1sOHQqGPahooBLneMP4jlTkBRjezG+vBg==",
+  "sig": "dfTheqB6zmVeUp/aoeeDOU7XgcVNyitgMFZINw7CwvjpNrIpjlQx8Gq4O8RPZ3+6D9LIJTyM8rTdhTBFf0hxQraKfmg3EJnes2McHpys82O1Oqndftp5NLXWm2S82EBgOROeHyu78WJAq4SX0vyN4uzAPpfMitw+CdXL29QaVJHM1kGkg70aoZuJms8CLcrHu6gn81Nv7fiG+uGdUQ92/Ahu5lDJof21b0hp6PFxNLiurTz8BNW6IY9mfRCz9KFRvmY0FahPZyx3BBrirp+V81XRwyZ8kMsR7pvZl9rOC/u5qJ1OmoNHD36PZXpgvPFDUrWePM3MkpkPa+buJtO2YQ==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }

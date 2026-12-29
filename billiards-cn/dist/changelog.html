@@ -18,7 +18,11 @@
   .chip{padding:7px 12px;border:1px solid #30363d;border-radius:10px;background:#171a1e;color:#c5cbd2;font-size:13px;cursor:pointer}
   .chip.on{background:#f0c36a;border-color:#f0c36a;color:#14171a;font-weight:600}
   .stat{color:#8b939b;font-size:12px}
-  #clViewport{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 18px 32px}
+  /* v2.13.1：关闭浏览器滚动锚定（scroll anchoring）。虚拟滚动自己用
+     topSpacer / botSpacer 维护滚动高度；快速滑动时挂载窗口前移会让
+     topSpacer 一次性长高，Chrome 的滚动锚定会再替用户补一次 scrollTop，
+     与惯性滚动叠加成正反馈，轻滑一下就被一路放大到页面底部。 */
+  #clViewport{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overflow-anchor:none;-webkit-overflow-scrolling:touch;padding:0 18px 32px}
   main{max-width:880px;margin:0 auto}
   /* A：浏览器原生跳过屏幕外分组的布局与绘制，不依赖 JS 也能生效 */
   .setting-group{
@@ -65,7 +69,7 @@
 <!--ARCHIVE_BODY_START-->
 <!-- 全量履历正文已拆至 changelog-full.js（window.__FULL_CHANGELOG_HTML），由 changelog-app.js 按需挂载渲染。 -->
 <!--ARCHIVE_BODY_END-->
-<script src="changelog-full.js?v=2.13.0"></script>
-<script src="changelog-app.js?v=2.13.0"></script>
+<script src="changelog-full.js?v=2.13.1"></script>
+<script src="changelog-app.js?v=2.13.1"></script>
 </body>
 </html>
