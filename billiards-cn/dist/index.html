@@ -197,36 +197,36 @@
       <div class="brand">
         <img class="logo" src="assets/icon-192.png" alt="奥特曼的台球" />
         <h1>奥特曼的台球</h1>
-        <div class="ver">v2.11.3 · 2026-12-29 01:17:52</div>
+        <div class="ver">v2.12.0 · 2026-12-29 09:10:37</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v2.11.3.apk" download
-           data-file="billiards-cn-v2.11.3.apk">
+        <a class="dl" href="billiards-cn-v2.12.0.apk" download
+           data-file="billiards-cn-v2.12.0.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v2.11.3.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v2.12.0.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v2.11.3.zip" download
-           data-file="release-v2.11.3.zip">
+        <a class="dl" href="release-v2.12.0.zip" download
+           data-file="release-v2.12.0.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v2.11.3.zip · 约 24.9 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v2.12.0.zip · 约 24.9 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v2.11.3.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v2.11.3.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v2.12.0.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v2.12.0.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
@@ -241,6 +241,17 @@
             <div class="qr-s">手机扫码即可试玩或下载；分享时直接发送这张二维码图片，避免聊天软件截断链接查询串。</div>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>v2.12.0 更新要点</h2>
+        <span class="ver-time">2026-12-29 09:10:06</span>
+        <ul class="log">
+          <li><b>回放列表继续左移</b>：刘海避让的右移封顶由 6vw 收紧到 3vw（CSS 与 JS 同步），2400×1080 / Dpr 2.5 实测片段列表左缘由 164px 左移到 92px，正好落在红线处，左侧台面视野不再被列表压住。</li>
+          <li><b>侧挂牌「电脑/对手」牌让位到右上角</b>：rail 版式回放模式下按「退出回放」按钮的实际宽度中英文自适应，把电脑/对手牌贴到按钮左边 8px，左上只留玩家牌；列表只需避让玩家牌，实测左缘由 148px 收到 78px，列表、玩家牌、对手牌、退出按钮互不重叠。</li>
+          <li><b>球在台呢的阴影重做</b>：旧版是各向同性的黑色圆盘叠加强顶灯全黑阴影，斜看像球底垫了一圈黑贴纸；现改为朝背光方向拖尾的各向异性高斯贴片（接触点实、受光侧收紧、背光侧 1.9R 柔尾、四边淡出），并把顶灯真实阴影从 intensity 1 / radius 2.5 调成 0.5 / 8 做浅柔底层，球体接地自然、不再有硬描边。</li>
+          <li><b>验证</b>：新增球影贴片方向性单测（16 套件 68/68）、物理 harness 7/7、tsc/ESLint、四项门禁、启动冒烟 5/5 全过；回放 classic / rail 中英文 0 报错，绘制调用维持 33 次。</li>
+        </ul>
       </div>
 
       <div class="card">

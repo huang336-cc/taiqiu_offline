@@ -6,6 +6,8 @@ import {
   Vector3,
 } from "three"
 import { BallShadows } from "../src/view/ballshadows"
+import { BallMesh } from "../src/view/ballmesh"
+import { R } from "../src/model/physics/constants"
 
 function makeShadows(count = 4) {
   return new BallShadows(
@@ -73,5 +75,39 @@ describe("BallShadows（实例化接触阴影）", () => {
     bs.release(first)
     expect(bs.allocate()).toBe(first)
     expect(bs.allocate()).toBe(-1)
+  })
+})
+
+
+/** v2.11.4：球影从各向同性圆盘改为朝背光侧拖尾的方向性软投影贴片。 */
+describe("台呢球影贴片（v2.11.4）", () => {
+  it("贴片沿背光方向拉长，受光侧收紧，四边无硬切", () => {
+    const g = BallMesh.shadowGeometry()
+    expect(g.type).toBe("PlaneGeometry")
+    const pos = g.attributes.position
+    // 与 indoorDir 一致：光子 +x/-y 来，影子朝 -x/+y 拖
+    const len = Math.hypot(0.75, 0.85)
+    const dx = -0.75 / len
+    const dy = 0.85 / len
+    let minProj = Infinity
+    let maxProj = -Infinity
+    let minZ = Infinity
+    let maxZ = -Infinity
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i)
+      const y = pos.getY(i)
+      const z = pos.getZ(i)
+      const proj = x * dx + y * dy
+      minProj = Math.min(minProj, proj)
+      maxProj = Math.max(maxProj, proj)
+      minZ = Math.min(minZ, z)
+      maxZ = Math.max(maxZ, z)
+    }
+    // 受光侧 1.1R / 背光拖尾侧 1.9R
+    expect(minProj).toBeCloseTo(-1.1 * R, 4)
+    expect(maxProj).toBeCloseTo(1.9 * R, 4)
+    // 贴片贴在台呢表面（略高于台呢 0.015R），不随球心高度漂浮
+    expect(maxZ).toBeCloseTo(-0.985 * R, 4)
+    expect(minZ).toBeCloseTo(-0.985 * R, 4)
   })
 })

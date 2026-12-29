@@ -1369,22 +1369,22 @@ export class Replay extends ControllerBase {
     // （用户反馈「侧挂牌下左侧列表完全不显示」）。改为按左侧挂牌实际位置
     // 把列表放到挂右边，既恢复显示又不遮住玩家/对手牌。
     if (layout === "rail") {
-      // v2.1.4：侧挂牌改到左上角后，列表也跟着贴左上（两块牌右侧、与牌顶对齐），
+      // v2.1.4：侧挂牌改到左上角后，列表也跟着贴左上（牌右侧、与牌顶对齐），
       // 不再从屏幕中部开始压住球台视野。
+      // v2.11.4：回放模式下「电脑/对手」牌由 CSS 挪到右上角（退出回放按钮左侧），
+      // 列表只需避让留在左上角的玩家牌，于是能再往左移一大截、避免两牌夹击。
       let left = 8
       let plateTop = 8
       let plateBottom = 0
-      for (const sel of [
-        '.sc-player[data-player="1"]',
-        '.sc-player[data-player="2"]',
-      ]) {
-        const pl = card?.querySelector(sel) as HTMLElement | null
-        const r = pl?.getBoundingClientRect()
-        if (r && r.width > 0) {
-          left = Math.max(left, Math.round(r.right + 8))
-          plateTop = Math.max(8, Math.round(r.top))
-          plateBottom = Math.max(plateBottom, Math.round(r.bottom))
-        }
+      this.syncReplayAiPlateOffset()
+      const pl = card?.querySelector(
+        '.sc-player[data-player="1"]'
+      ) as HTMLElement | null
+      const r = pl?.getBoundingClientRect()
+      if (r && r.width > 0) {
+        left = Math.max(left, Math.round(r.right + 8))
+        plateTop = Math.max(8, Math.round(r.top))
+        plateBottom = Math.max(plateBottom, Math.round(r.bottom))
       }
       const maxLeft = Math.max(
         8,
@@ -1408,6 +1408,23 @@ export class Replay extends ControllerBase {
       }
     }
     el.style.top = `${Math.round(top)}px`
+  }
+
+  /**
+   * v2.11.4：把右上角「电脑/对手」侧挂牌定位到退出回放按钮左侧。
+   * 按钮宽度随语言（退出回放 / Exit Replay）和字号变化，不能写死 CSS 估算值；
+   * 量出按钮左缘后把「牌右缘到视口右缘」的距离写入 --replay-ai-right 供
+   * theme-scoreboard.css 的 rail 回放规则使用。
+   */
+  private syncReplayAiPlateOffset(): void {
+    const btn = document.getElementById("replayExitBtn")
+    const root = document.documentElement
+    if (!btn) return
+    const r = btn.getBoundingClientRect()
+    if (!r.width) return
+    const gap = 8
+    const right = Math.max(gap, Math.round(window.innerWidth - r.left + gap))
+    root.style.setProperty("--replay-ai-right", `${right}px`)
   }
 
   private setupReplayPlaylist() {

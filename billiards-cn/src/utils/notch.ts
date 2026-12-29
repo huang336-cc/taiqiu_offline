@@ -51,7 +51,8 @@ export function updateNotchShift(): NotchMetrics {
   // 上报到 ~360px），会把列表整个推到屏幕 15% 处、盖掉台面视野。实际挖孔约
   // 占 6% 屏宽，所以右移量封顶 6vw：列表左缘落在红线处（≈6% 屏宽）既避开
   // 摄像头又不挡球桌。
-  const maxShift = Math.round((window.innerWidth || 0) * 0.06)
+  // v2.11.4：用户要求列表继续左移（让出左侧台面视野），封顶收紧到 3vw。
+  const maxShift = Math.round((window.innerWidth || 0) * 0.03)
   const shift =
     side === "left" ? Math.min(Math.ceil(left), Math.max(0, maxShift)) : 0
   const root = document.documentElement

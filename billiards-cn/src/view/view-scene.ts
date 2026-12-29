@@ -156,7 +156,12 @@ export abstract class ViewSceneBase extends ViewRenderBase {
     this.indoorTable.shadow.focus = 0.92
     this.indoorTable.shadow.bias = -0.0006
     this.indoorTable.shadow.normalBias = 0.02
-    this.indoorTable.shadow.radius = 2.5
+    // v2.11.4：球影重做配套。顶灯近乎垂直照射，真实阴影会绕球底一圈；旧参数
+    // radius 2.5 + 全黑（intensity 1）与程序化圆盘叠加成硬黑描边，正是用户
+    // 截图里「阴影投射很假」的来源。这里只让真实阴影做一层很浅的柔化底：
+    // 半强度 + 大核（8）把边缘摊开，方向性拖尾交给程序化贴片。
+    this.indoorTable.shadow.radius = 8
+    this.indoorTable.shadow.intensity = 0.5
     this.scene.add(this.indoorTable)
     this.scene.add(this.indoorTable.target)
 

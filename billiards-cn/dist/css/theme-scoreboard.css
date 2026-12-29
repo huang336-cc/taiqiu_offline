@@ -549,6 +549,13 @@ html[data-sc-layout="rail"] body .score-card .sc-player[data-player="2"] {
   left: calc(max(6px, 0px) + var(--rail-w) + 6px);
   right: auto;
 }
+/* v2.11.4：回放模式下左侧要留给片段列表（列表移到只剩玩家牌右侧），
+   把「电脑/对手」牌挪到右上角、紧贴「退出回放」按钮左边，避免与列表重叠。
+   --replay-ai-right 由 replay.ts 按退出按钮实际宽度写入（中英文按钮宽度不同）。 */
+html[data-sc-layout="rail"] body.replay-mode .score-card .sc-player[data-player="2"] {
+  left: auto;
+  right: var(--replay-ai-right, calc(10px + 96px + 8px));
+}
 /* 轮次指示：左侧一条金色薄边，比整圈发光克制 */
 html[data-sc-layout="rail"] body .score-card .sc-player.is-active {
   border-color: color-mix(in srgb, var(--sc-gold-2) 85%, transparent);

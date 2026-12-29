@@ -3,7 +3,7 @@ import {
   Matrix4,
   Mesh,
   MeshPhongMaterial,
-  CircleGeometry,
+  PlaneGeometry,
   MeshBasicMaterial,
   DataTexture,
   RGBAFormat,
@@ -32,7 +32,7 @@ import { BallShadows } from "./ballshadows"
 
 export class BallMesh {
   private static _ballGeometry: IcosahedronGeometry | undefined
-  private static _shadowGeometry: CircleGeometry | undefined
+  private static _shadowGeometry: PlaneGeometry | undefined
   private static _shadowMaterial: MeshBasicMaterial | undefined
   private static _shadowTexture: DataTexture | undefined
   private static readonly _dottedGeometryCache = new Map<
@@ -128,7 +128,7 @@ export class BallMesh {
   }
 
   /** v2.11.2：供 Table 的实例化阴影复用同一份几何体 / 材质。 */
-  static shadowGeometry(): CircleGeometry {
+  static shadowGeometry(): PlaneGeometry {
     return BallMesh.getShadowGeometry()
   }
 
@@ -136,12 +136,34 @@ export class BallMesh {
     return BallMesh.getShadowMaterial()
   }
 
-  private static getShadowGeometry(): CircleGeometry {
+  /** 投影方向：与室内方向光（indoorDir.position = 0.75,-0.85,0.55）一致，
+   *  光线从 +x/-y 射向原点，影子朝 -x/+y 拖出。 */
+  private static readonly SHADOW_ANGLE = Math.atan2(0.85, -0.75)
+
+  private static getShadowGeometry(): PlaneGeometry {
     let g = this._shadowGeometry
     if (!g) {
-      // 阴影半径略大于球径：配合径向渐变贴图形成向外弥散的软边
-      g = new CircleGeometry(R * 1.15, Session.getLod() <= 1 ? 12 : 32)
-      g.applyMatrix4(new Matrix4().makeTranslation(0, 0, -R * 0.99))
+      /**
+       * v2.11.4（球影重做）：从「以球心为中心的圆盘」改成「有方向的软投影贴片」。
+       *
+       * 旧实现是半径 1.15R 的圆盘贴图，中心最黑、四周各向同性 —— 斜视角下
+       * 球底一圈都是深色晕，看起来像球下面垫了块黑贴纸（用户反馈「阴影投射
+       * 很假」）。真实台呢上的球影是：紧贴接触点最实，朝背光方向拉出短而柔的
+       * 尾巴，受光侧几乎干净。
+       *
+       * 现用 3.0R × 2.4R 的平面贴片，接触点放在局部原点：
+       *   - 贴片长轴 (+X) 对准背光方向，长 1.9R 做柔和拖尾；
+       *   - 受光侧 (-X) 只留 1.1R，梯度收紧（0.42R）；
+       *   - 横向 (±Y) 0.82R，保证球左右两侧仍有收口。
+       * 贴图 alpha 为各向异性高斯 × 边界淡出，四边严格归零，不会有硬切边。
+       */
+      const W = 3.0 * R
+      const H = 2.4 * R
+      const offX = 0.4 * R // 接触点距贴片中心 +0.4R：受光侧 1.1R / 背光侧 1.9R
+      g = new PlaneGeometry(W, H)
+      g.translate(offX, 0, 0)
+      g.rotateZ(BallMesh.SHADOW_ANGLE)
+      g.translate(0, 0, -R * 0.985)
       this._shadowGeometry = g
     }
     return g
@@ -160,19 +182,37 @@ export class BallMesh {
     if (!t) {
       const size = 64
       const data = new Uint8Array(size * size * 4)
+      const W = 3.0 * R
+      const H = 2.4 * R
+      const offX = 0.4 * R
+      const sxLit = 0.42 * R
+      const sxShadow = 1.0 * R
+      const sy = 0.82 * R
+      const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
-          const dx = ((x + 0.5) / size) * 2 - 1
-          const dy = ((y + 0.5) / size) * 2 - 1
-          const r = Math.min(1, Math.sqrt(dx * dx + dy * dy))
-          // smoothstep：中心实、边缘柔，平方让过渡更自然
-          const a = 1 - r
-          const alpha = a * a * (3 - 2 * a)
+          const u = (x + 0.5) / size
+          const v = (y + 0.5) / size
+          // 贴片局部坐标：接触点在原点，+X 为背光拖尾方向
+          const lx = (u - 0.5) * W + offX
+          const ly = (v - 0.5) * H
+          const sx = lx < 0 ? sxLit : sxShadow
+          let alpha = Math.exp(
+            -(lx * lx) / (2 * sx * sx) - (ly * ly) / (2 * sy * sy)
+          )
+          // 贴片边界淡出，保证纹理在 UV 四边严格归零（无可见直边）
+          const fadeX = clamp01(
+            Math.min((lx + 1.1 * R) / (0.4 * R), (1.9 * R - lx) / (0.4 * R))
+          )
+          const fadeY = clamp01(
+            Math.min((ly + 1.2 * R) / (0.35 * R), (1.2 * R - ly) / (0.35 * R))
+          )
+          alpha *= fadeX * fadeY
           const i = (y * size + x) * 4
           data[i] = 0
           data[i + 1] = 0
           data[i + 2] = 0
-          data[i + 3] = Math.round(alpha * 255)
+          data[i + 3] = Math.round(clamp01(alpha) * 255)
         }
       }
       t = new DataTexture(data, size, size, RGBAFormat)
@@ -190,10 +230,12 @@ export class BallMesh {
       // v1.7.0：新台呢更亮，原来的不透明深蓝圆盘像一块硬色斑。
       // 改成半透明中性黑（略偏冷），保留「接地」而不抢视觉。
       // v2.9.0：叠加径向渐变贴图（alpha 通道）→ 软边接触阴影。
+      // v2.11.4：带方向拖尾后不再需要靠高不透明度压边，0.50 + 贴图梯度
+      // 让接触点实、拖尾柔和，斜视角下不再像一圈黑晕。
       m = new MeshBasicMaterial({
         color: 0x0b100c,
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.5,
         depthWrite: false,
         map: this.getShadowTexture(),
       })
