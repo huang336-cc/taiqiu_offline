@@ -1,4 +1,9 @@
-import { R, setrollOffsetD, setnapStrength } from "../model/physics/constants"
+import {
+  R,
+  setrollOffsetD,
+  setnapStrength,
+  setcushionNoseRatio,
+} from "../model/physics/constants"
 
 export class TableGeometry {
   static tableX: number
@@ -36,6 +41,8 @@ export class TableGeometry {
     // 绒毛方向从开球区(−X)指向黑球点(+X)，慢球顺毛更快、逆毛更慢
     setrollOffsetD(0.0006)
     setnapStrength(0.08)
+    // 斯诺克库边鼻高 37mm / 球径 52.5mm
+    setcushionNoseRatio(0.705)
   }
 
   static configureForRule(ruleType: string, tableSize: number = 10): void {
@@ -54,6 +61,8 @@ export class TableGeometry {
       // 开伦/三库：台呢加热、更快，D=0.40mm（μr≈0.009）
       setrollOffsetD(0.0004)
       setnapStrength(0)
+      // 开伦库边鼻高 37mm / 球径 61.5mm（UMB 37±1mm）
+      setcushionNoseRatio(0.602)
     } else {
       TableGeometry.tableX = R * 43 * sizeScale
       TableGeometry.tableY = R * 21 * sizeScale
@@ -61,6 +70,8 @@ export class TableGeometry {
       // 八球/九球：标准台呢 D=0.55mm（μr≈0.012）
       setrollOffsetD(0.00055)
       setnapStrength(0)
+      // 池球库边鼻高 = 球径的 63.5%（WPA 62.5%~64.5%）
+      setcushionNoseRatio(0.635)
     }
     TableGeometry.X = TableGeometry.tableX + R
     TableGeometry.Y = TableGeometry.tableY + R

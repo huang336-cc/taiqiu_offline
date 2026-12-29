@@ -112,10 +112,17 @@ export let I: number
 export let e = 0.86 // Han cushion coefficient of restitution - unused
 export let muC = 0.85 // Han cushion friction- unused
 
-// Fixed angle of cushion contact point above ball center
-export const sinθ = 2 / 5
-// Fixed angle of cushion contact point above ball center
-export const cosθ = Math.sqrt(21) / 5
+/**
+ * 库边鼻高比 = 库边鼻高 / 球直径。
+ *   池球 0.635（WPA 规范 62.5%~64.5%）
+ *   斯诺克 37mm / 52.5mm ≈ 0.705
+ *   开伦 37mm / 61.5mm ≈ 0.602（UMB 规范 37±1mm）
+ * 接触点相对球心的正弦：sinθ = 2·ratio − 1（鼻高 = R·(1+sinθ)）。
+ */
+export let cushionNoseRatio = 0.635
+// 接触点高度角：sinθ 为接触点高出球心的距离与 R 之比
+export let sinθ = 2 * cushionNoseRatio - 1
+export let cosθ = Math.sqrt(1 - sinθ * sinθ)
 
 export const offCenterLimit = 0.45
 export const maxPower = 160 * R
@@ -168,6 +175,11 @@ export function setμw(val: number) {
 }
 export function setee(val: number) {
   ee = val
+}
+export function setcushionNoseRatio(val: number) {
+  cushionNoseRatio = val
+  sinθ = Math.max(0, Math.min(0.95, 2 * val - 1))
+  cosθ = Math.sqrt(1 - sinθ * sinθ)
 }
 
 export function setstronge_omega_ratio(val: number) {

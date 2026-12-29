@@ -289,7 +289,7 @@ export class Table {
     if (TableGeometry.hasPockets) {
       const k = Knuckle.findBouncing(a, t)
       if (k) {
-        const knuckleIncidentSpeed = k.bounce(a)
+        const knuckleIncidentSpeed = k.bounce(a, this.cushionModel)
         this.outcome.push(Outcome.cushion(a, knuckleIncidentSpeed, this.time))
         return false
       }
