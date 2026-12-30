@@ -175,10 +175,10 @@ export class Table {
   }
 
   /** 处理中袋袋口带；返回 true 表示本次推进已被消耗（落袋）。 */
-  private applyMiddleMouth(a: Ball, fp: Vector3, t: number): boolean {
+  private applyMiddleMouth(a: Ball, fp: Vector3): boolean {
     const action = Table.middleMouthAction(a, fp)
     if (!action) return false
-    const mouthSpeed = action.pocket.fall(a, t)
+    const mouthSpeed = action.pocket.fall(a)
     this.outcome.push(Outcome.pot(a, mouthSpeed, this.time))
     return true
   }
@@ -266,7 +266,7 @@ export class Table {
       // 朝袋内落袋；贴库横向滚过袋口不拦截（v2.6.3 起不再反弹）。
       if (
         TableGeometry.hasPockets &&
-        this.applyMiddleMouth(a, futurePosition, t)
+        this.applyMiddleMouth(a, futurePosition)
       ) {
         return false
       }
@@ -294,10 +294,10 @@ export class Table {
         return false
       }
       // 袋口带判定：朝袋内落袋（横向滚过袋口放行，不再反弹）。
-      if (this.applyMiddleMouth(a, futurePosition, t)) return false
+      if (this.applyMiddleMouth(a, futurePosition)) return false
       const p = Pocket.findPocket(PocketGeometry.pocketCenters, a, t)
       if (p) {
-        const pocketIncidentSpeed = p.fall(a, t)
+        const pocketIncidentSpeed = p.fall(a)
         this.outcome.push(Outcome.pot(a, pocketIncidentSpeed, this.time))
         return false
       }
