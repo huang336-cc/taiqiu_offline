@@ -17,6 +17,7 @@ export class TableConfig {
    */
   static apply(ruleType: string, tableSize: number = 10): void {
     TableGeometry.configureForRule(ruleType, tableSize)
+    PocketGeometry.configureForRule(ruleType)
     PocketGeometry.scaleToRadius(R)
   }
 
