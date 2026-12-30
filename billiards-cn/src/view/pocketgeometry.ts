@@ -50,9 +50,13 @@ export class PocketGeometry {
     PocketGeometry.PY = TableGeometry.tableY + R * (0.8 / 0.5)
     PocketGeometry.knuckleRadius = (R * 0.31) / 0.5
     PocketGeometry.middleKnuckleRadius = (R * 0.2) / 0.5
-    // 袋口按「两库边鼻尖间距」计：角袋 = √2·inset，中袋 = 2·inset
+    // 袋口按「两库边鼻尖间距」计：
+    //   角袋：鼻尖间距 = √2·(inset + b) − 2b → inset = (mouth + 2b)/√2 − b
+    //   中袋：鼻尖间距 = 2·inset
     PocketGeometry.knuckleInset =
-      (PocketGeometry.cornerMouth * R) / Math.SQRT2
+      (PocketGeometry.cornerMouth * R + 2 * PocketGeometry.knuckleRadius) /
+        Math.SQRT2 -
+      PocketGeometry.knuckleRadius
     PocketGeometry.middleKnuckleInset = (PocketGeometry.sideMouth * R) / 2
     PocketGeometry.cornerRadius = (R * 1.05) / 0.5
     PocketGeometry.middleRadius = (R * 0.82) / 0.5
