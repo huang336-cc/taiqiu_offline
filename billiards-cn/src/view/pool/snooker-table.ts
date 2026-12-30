@@ -1,5 +1,5 @@
 import { R } from "../../model/physics/constants"
-import { Group, Matrix4, Mesh } from "three"
+import { Color, Group, Matrix4, Mesh, MeshPhysicalMaterial } from "three"
 import { BASE, loader, mergeByMaterial } from "./gltf-kit"
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -25,6 +25,64 @@ export const SNOOKER = {
 
 export let snookerTablePromise: Promise<Group> | null = null
 
+/** 把 GLB 自带的标准材质升级为物理材质（保留原有贴图/颜色/法线等全部属性） */
+function toPhysical(mat: any): MeshPhysicalMaterial {
+  if (!mat) return mat
+  if (mat.isMeshPhysicalMaterial) return mat
+  const pm = new MeshPhysicalMaterial()
+  pm.copy(mat)
+  pm.name = mat.name
+  return pm
+}
+
+/**
+ * 参考 ShootersPool 的台面质感标定：
+ *   - 台呢 / 库边：有绒毛织物 → 加 sheen（掠射角绒面泛光），粗糙度不低于 0.68，
+ *     去掉塑料高光；
+ *   - 木框：上漆实木 → clearcoat 清漆 + 较低粗糙度，增强环境反射；
+ *   - 袋口：哑光黑色。
+ */
+function tuneSnookerMaterial(mat: any): any {
+  if (!mat) return mat
+  const n = String(mat.name || "")
+  const pm = toPhysical(mat)
+  pm.transparent = false
+  pm.depthWrite = true
+  pm.envMapIntensity = 0.55
+  pm.emissive?.setHex(0x000000)
+  pm.emissiveIntensity = 1
+  pm.emissiveMap = null
+
+  if (/Cloth/i.test(n)) {
+    pm.roughness = Math.max(pm.roughness ?? 0, 0.78)
+    pm.metalness = 0
+    pm.sheen = 0.34
+    pm.sheenRoughness = 0.58
+    pm.sheenColor = new Color(0xbfd8c2)
+    pm.clearcoat = 0
+    pm.envMapIntensity = 0.5
+  } else if (/Cushion/i.test(n)) {
+    pm.roughness = Math.max(pm.roughness ?? 0, 0.7)
+    pm.metalness = 0
+    pm.sheen = 0.22
+    pm.sheenRoughness = 0.62
+    pm.sheenColor = new Color(0xbfd8c2)
+    pm.clearcoat = 0
+    pm.envMapIntensity = 0.5
+  } else if (/Frame/i.test(n)) {
+    pm.roughness = Math.min(pm.roughness ?? 1, 0.42)
+    pm.clearcoat = 0.85
+    pm.clearcoatRoughness = 0.28
+    pm.envMapIntensity = 0.9
+  } else if (/Pocket/i.test(n)) {
+    pm.roughness = Math.max(pm.roughness ?? 0, 0.9)
+    pm.metalness = 0.05
+    pm.clearcoat = 0
+  }
+  pm.needsUpdate = true
+  return pm
+}
+
 /** 真实 12 尺斯诺克桌（米制 Y-up → 工程 Z-up，scale=1）。 */
 export function loadSnookerTable(): Promise<Group> {
   if (snookerTablePromise) return snookerTablePromise
@@ -44,29 +102,21 @@ export function loadSnookerTable(): Promise<Group> {
 
       const merged = mergeByMaterial(src)
       merged.name = "SnookerTable12ft"
+      const oldMats = new Set<any>()
       merged.traverse((o) => {
         const m = o as Mesh
         if (!(m as any).isMesh) return
         const mats = Array.isArray(m.material) ? m.material : [m.material]
-        for (const mat of mats as any[]) {
-          if (!mat) continue
-          const n = String(mat.name || "")
-          // 原 FBX 可能把不透明台呢误标成 BLEND，兜底修正避免桌腿透到台面
-          mat.transparent = false
-          mat.depthWrite = true
-          mat.envMapIntensity = 0.55
-          if (n === "Snooker12_Cloth" && "roughness" in mat) {
-            mat.roughness = Math.max(mat.roughness ?? 0, 0.62)
-          }
-          // FBX 残留自发光把台呢洗亮，统一关掉
-          if (mat.emissive) mat.emissive.setHex(0x000000)
-          mat.emissiveIntensity = 1
-          mat.emissiveMap = null
-          mat.needsUpdate = true
-        }
+        const tuned = mats.map((mat: any) => {
+          if (!mat) return mat
+          if (!mat.isMeshPhysicalMaterial) oldMats.add(mat)
+          return tuneSnookerMaterial(mat)
+        })
+        m.material = Array.isArray(m.material) ? tuned : tuned[0]
         m.castShadow = true
         m.receiveShadow = true
       })
+      oldMats.forEach((mat) => mat.dispose?.())
       return merged
     })
     .catch((e) => {
