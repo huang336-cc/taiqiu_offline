@@ -12,6 +12,8 @@ import { AngleInput } from "./angleinput"
 import { AimSlider } from "./aimslider"
 import { maxPower } from "../../model/physics/constants"
 import { PowerRail } from "./powerrail"
+import { FineStick } from "./finestick"
+import { FanDock } from "./fandock"
 import { isImmersiveScheme, setHudLocked } from "../control-scheme"
 
 export class AimInputs {
@@ -51,8 +53,20 @@ export class AimInputs {
   private readonly spinDockElement: HTMLElement | null
   private readonly spinDockBallElement: HTMLElement | null
   private readonly spinDockDotElement: HTMLElement | null
-  /** 左下「抬杆」入口，点按打开原白球操作弹窗（杆法快捷档 + 抬杆高度） */
+  /** 左下「抬杆」入口（按住弹抬杆浮层，滑动调节） */
   private readonly tiltDockElement: HTMLElement | null
+  /** v2.16.0（P1）：左侧精细瞄准摇杆 */
+  fineStick: FineStick | null = null
+  /** v2.16.0（P2）：右下扇形快捷入口（杆法预设 + 写实档） */
+  private fanDock: FanDock | null = null
+  /** v2.16.0：按住白球按钮弹出的大号击球点盘 */
+  private readonly spinPadElement: HTMLElement | null
+  private readonly spinPadBallElement: HTMLElement | null
+  private readonly spinPadDotElement: HTMLElement | null
+  /** v2.16.0：按住抬杆按钮弹出的抬杆面板 */
+  private readonly tiltPadElement: HTMLElement | null
+  private readonly tiltPadValElement: HTMLElement | null
+  private readonly tiltPadGaugeElement: HTMLElement | null
 
   ballWidth = 0
   ballHeight = 0
@@ -85,6 +99,12 @@ export class AimInputs {
     this.spinDockBallElement = id("spinDockBall")
     this.spinDockDotElement = id("spinDockDot")
     this.tiltDockElement = id("tiltDock")
+    this.spinPadElement = id("spinPad")
+    this.spinPadBallElement = id("spinPadBall")
+    this.spinPadDotElement = id("spinPadDot")
+    this.tiltPadElement = id("tiltPad")
+    this.tiltPadValElement = id("tiltPadVal")
+    this.tiltPadGaugeElement = id("tiltPadGauge")
     // v1.22.8：击球点快捷档（高杆/中杆/低杆）—— 白球圆盘下方三个按钮
     this.spinPresetElements = Array.from(
       this.cuePopupElement?.querySelectorAll<HTMLButtonElement>(".spinPreset") ?? []
@@ -94,6 +114,8 @@ export class AimInputs {
     if (this.cueTipElement) this.cueTipElement.style.opacity = ""
     // 初始化白球弹窗整体透明度（读持久化设置）
     this.applyCuePopupOpacity(Settings.get().cuePopupOpacity)
+    // v2.16.0：按住浮层（大号白球盘）同样跟随「白球弹窗透明度 / 圆点透明度」设置
+    this.applyPadOpacity()
     if (this.cueHitElement) {
       const params = new URLSearchParams(location.search)
       const shotClockSeconds = params.get("shotClock")
@@ -129,6 +151,8 @@ export class AimInputs {
     // v2.14.0：拉杆在 addListeners 之后创建（构造只挂事件，不依赖初始状态）
     this.powerRail = new PowerRail(this)
     this.powerRail.sync(Number(this.cuePowerElement?.value ?? 0))
+    this.fineStick = new FineStick(this)
+    this.fanDock = new FanDock(this)
     this.updateVisualState(0, 0)
     this.syncAltAction(null)
     if (Session.isSpectator()) {
@@ -192,9 +216,9 @@ export class AimInputs {
     this.cuePopupOpacityElement?.addEventListener("input", this.onCuePopupOpacityChange)
     // v1.1.17：② 白球击球点面板
     this.cueBallTriggerElement?.addEventListener("click", this.toggleCueBallPopup)
-    // v2.14.0：沉浸模式左下常驻白球盘（按住拖动直接设击球点，双击回中）与抬杆入口
+    // v2.16.0：左下白球 / 抬杆按钮均为「按住弹浮层、滑动改值、抬手缩回」
     this.spinDockElement?.addEventListener("pointerdown", this.onDockPointerDown)
-    this.tiltDockElement?.addEventListener("click", this.toggleCueBallPopup)
+    this.tiltDockElement?.addEventListener("pointerdown", this.onTiltDockPointerDown)
     id("cueballPopup")?.addEventListener("click", this.onPopupClick)
     document.addEventListener("click", this.onDocClick)
     // v1.3.76：点/滑主界面先收起打点面板，且本次手势不改瞄准（捕获阶段优先）
@@ -360,6 +384,11 @@ export class AimInputs {
     this.controlsDisabled = disabled || Session.isSpectator()
     // v2.14.0：沉浸模式下控件锁定（对手回合 / 击球 / 回放等）时隐藏操作层
     setHudLocked(this.controlsDisabled)
+    // v2.16.0：控件被锁定（击球 / 对手回合等）时收起仍开着的按住浮层
+    if (this.controlsDisabled) {
+      this.closeHoldPad(this.spinPadElement)
+      this.closeHoldPad(this.tiltPadElement)
+    }
     // v1.4.0：控件**启用瞬间 = 新回合瞄准开始**，此时复位白球击球点。
     //
     // 用户反馈「每个回合前都要将白球击球点位置重置（v1.3.46 已实现但未
@@ -888,20 +917,62 @@ export class AimInputs {
     this.container.lastEventTime = performance.now()
   }
 
-  /* ---------- v2.14.0：左下常驻白球盘（沉浸操作方式） ---------- */
+  /* ---------- v2.16.0：左下白球 / 抬杆按钮 —— 按住弹大浮层、滑动改值、抬手缩回 ---------- */
   private dockPointerId: number | null = null
   private dockDownX = 0
   private dockDownY = 0
+  private dockStartX = 0
+  private dockStartY = 0
   private dockMoved = false
   private lastDockTapAt = -1e9
+  private tiltPointerId: number | null = null
+  private tiltDownY = 0
+  private tiltStartElev = 0
+  /** 抬杆可调上限（与 AngleInput 的 72° 一致） */
+  private static readonly TILT_MAX = (2 * Math.PI) / 5
+  /** 抬杆拖动全量程（px）：上滑 150px = 0° → 72° */
+  private static readonly TILT_TRAVEL = 150
+
+  /**
+   * 把浮层定位在「手指右上方」：底边高于手指 12px、左边在手指右侧 16px，
+   * 并夹在视口安全区内（右侧/顶部放不下时回退到屏幕边缘）。
+   */
+  private openHoldPad(el: HTMLElement | null, x: number, y: number): void {
+    if (!el) return
+    if (el.hidden) el.hidden = false
+    const rect = el.getBoundingClientRect()
+    const w = rect.width || (el === this.spinPadElement ? 172 : 184)
+    const h = rect.height || (el === this.spinPadElement ? 172 : 140)
+    const vw = (typeof window !== "undefined" && window.innerWidth) || 360
+    const vh = (typeof window !== "undefined" && window.innerHeight) || 640
+    const margin = 8
+    let left = Math.max(margin, x + 16)
+    if (left + w > vw - margin) left = Math.max(margin, vw - w - margin)
+    let top = y - h - 12
+    if (top + h > vh - margin) top = Math.max(margin, vh - h - margin)
+    if (top < margin) top = margin
+    el.style.left = Math.round(left) + "px"
+    el.style.top = Math.round(top) + "px"
+    el.setAttribute("aria-hidden", "false")
+    el.classList.add("is-open")
+  }
+
+  private closeHoldPad(el: HTMLElement | null): void {
+    if (!el) return
+    el.classList.remove("is-open")
+    el.setAttribute("aria-hidden", "true")
+  }
 
   private onDockPointerDown = (e: PointerEvent) => {
     if (this.controlsDisabled || !this.spinDockBallElement) return
+    if (e.pointerType === "mouse" && e.button !== 0) return
     e.preventDefault()
     e.stopPropagation()
     this.dockPointerId = e.pointerId
     this.dockDownX = e.clientX
     this.dockDownY = e.clientY
+    this.dockStartX = this.container.table.cue.aim.offset.x
+    this.dockStartY = this.container.table.cue.aim.offset.y
     this.dockMoved = false
     try {
       this.spinDockElement?.setPointerCapture(e.pointerId)
@@ -909,9 +980,9 @@ export class AimInputs {
       /* 捕获失败时由 window 监听兜底 */
     }
     this.spinDockElement?.classList.add("is-dragging")
+    this.openHoldPad(this.spinPadElement, e.clientX, e.clientY)
     // 与弹窗圆盘一致：拖动打点期间显示 3D 击球路线
     this.container.table.cue.beginAimInteraction()
-    this.applySpinFromPointer(this.spinDockBallElement, e)
     window.addEventListener("pointermove", this.onDockPointerMove, true)
     window.addEventListener("pointerup", this.onDockPointerUp, true)
     window.addEventListener("pointercancel", this.onDockPointerUp, true)
@@ -921,13 +992,20 @@ export class AimInputs {
     if (e.pointerId !== this.dockPointerId || !this.spinDockBallElement) return
     if (this.controlsDisabled) return
     e.preventDefault()
-    if (
-      Math.abs(e.clientX - this.dockDownX) > 4 ||
-      Math.abs(e.clientY - this.dockDownY) > 4
-    ) {
-      this.dockMoved = true
-    }
-    this.applySpinFromPointer(this.spinDockBallElement, e)
+    const dx = e.clientX - this.dockDownX
+    const dy = e.clientY - this.dockDownY
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) this.dockMoved = true
+    // 相对位移映射：滑满浮层白球的一整条直径 = 打点满量程（与弹窗圆盘同一灵敏度）
+    const rect = this.spinPadBallElement?.getBoundingClientRect()
+    const half = rect && rect.width > 0 ? rect.width / 2 : 74
+    const nx = this.dockStartX - dx / half / AimInputs.TIP_SCALE
+    const ny = this.dockStartY - dy / half / AimInputs.TIP_SCALE
+    this.container.table.cue.setSpin(
+      new Vector3(nx, ny, 0),
+      this.container.table,
+      false
+    )
+    this.container.lastEventTime = performance.now()
   }
 
   private onDockPointerUp = (e: PointerEvent) => {
@@ -937,6 +1015,7 @@ export class AimInputs {
     this.dockPointerId = null
     this.dockMoved = false
     this.spinDockElement?.classList.remove("is-dragging")
+    this.closeHoldPad(this.spinPadElement)
     this.container.table.cue.endAimInteraction()
     try {
       if (this.spinDockElement?.hasPointerCapture(e.pointerId)) {
@@ -957,6 +1036,80 @@ export class AimInputs {
     } else {
       this.lastDockTapAt = now
     }
+  }
+
+  /* ---------- v2.16.0：抬杆按钮（按住弹面板，上下滑动调节） ---------- */
+  private onTiltDockPointerDown = (e: PointerEvent) => {
+    if (this.controlsDisabled) return
+    if (e.pointerType === "mouse" && e.button !== 0) return
+    e.preventDefault()
+    e.stopPropagation()
+    this.tiltPointerId = e.pointerId
+    this.tiltDownY = e.clientY
+    this.tiltStartElev = this.container.table.cue.aim.elevation
+    try {
+      this.tiltDockElement?.setPointerCapture(e.pointerId)
+    } catch {
+      /* 捕获失败由 window 监听兜底 */
+    }
+    this.tiltDockElement?.classList.add("is-active")
+    this.openHoldPad(this.tiltPadElement, e.clientX, e.clientY)
+    this.updateTiltPad(this.tiltStartElev)
+    window.addEventListener("pointermove", this.onTiltPointerMove, true)
+    window.addEventListener("pointerup", this.onTiltPointerUp, true)
+    window.addEventListener("pointercancel", this.onTiltPointerUp, true)
+  }
+
+  private onTiltPointerMove = (e: PointerEvent) => {
+    if (e.pointerId !== this.tiltPointerId) return
+    if (this.controlsDisabled) return
+    e.preventDefault()
+    const dy = e.clientY - this.tiltDownY
+    const max = AimInputs.TILT_MAX
+    const next =
+      this.tiltStartElev - (dy / AimInputs.TILT_TRAVEL) * max
+    const elev = Math.max(0, Math.min(max, next))
+    this.container.table.cue.setElevation(elev)
+    this.updateTiltPad(this.container.table.cue.aim.elevation)
+    this.container.lastEventTime = performance.now()
+  }
+
+  private onTiltPointerUp = (e: PointerEvent) => {
+    if (e.pointerId !== this.tiltPointerId) return
+    this.tiltPointerId = null
+    this.tiltDockElement?.classList.remove("is-active")
+    this.closeHoldPad(this.tiltPadElement)
+    try {
+      if (this.tiltDockElement?.hasPointerCapture(e.pointerId)) {
+        this.tiltDockElement.releasePointerCapture(e.pointerId)
+      }
+    } catch {
+      /* 无捕获时忽略 */
+    }
+    window.removeEventListener("pointermove", this.onTiltPointerMove, true)
+    window.removeEventListener("pointerup", this.onTiltPointerUp, true)
+    window.removeEventListener("pointercancel", this.onTiltPointerUp, true)
+  }
+
+  /** 同步抬杆浮层：角度数字 + 示意杆的倾角（--tilt 由 CSS 驱动） */
+  private updateTiltPad(elev: number) {
+    const deg = (Math.max(0, elev) * 180) / Math.PI
+    if (this.tiltPadValElement) {
+      this.tiltPadValElement.textContent = Math.round(deg) + "°"
+    }
+    this.tiltPadGaugeElement?.style.setProperty("--tilt", deg.toFixed(1) + "deg")
+  }
+
+  /** v2.16.0：按住浮层继承「白球弹窗透明度 / 圆点透明度」两个既有设置 */
+  private applyPadOpacity() {
+    const s = Settings.get()
+    this.applyCuePopupOpacity(s.cuePopupOpacity)
+    this.applySpinDotOpacity(s.spinDotOpacity ?? 1)
+  }
+
+  /** v2.16.0：球杆主题变更时同步右侧竖向球杆的配色（由 Cue.applyCueTheme 调用） */
+  refreshCueTheme(themeId?: string) {
+    this.powerRail?.refreshTheme(themeId)
   }
 
   resetSpin = (_: any) => {
@@ -1010,6 +1163,10 @@ export class AimInputs {
     if (this.cueTipElement) {
       this.cueTipElement.style.opacity = String(clamped)
     }
+    // v2.16.0：按住弹出的大号白球盘小圆点同步透明度
+    if (this.spinPadDotElement) {
+      this.spinPadDotElement.style.opacity = String(clamped)
+    }
     const pct = Math.round(clamped * 100)
     if (this.spinDotOpacityElement) {
       this.spinDotOpacityElement.value = String(pct)
@@ -1036,6 +1193,10 @@ export class AimInputs {
     const clamped = Math.min(1, Math.max(0.2, Number.isFinite(opacity) ? opacity : 1))
     if (this.cuePopupElement) {
       this.cuePopupElement.style.opacity = String(clamped)
+    }
+    // v2.16.0：按住弹出的大号白球盘同步透明度
+    if (this.spinPadBallElement) {
+      this.spinPadBallElement.style.opacity = String(clamped)
     }
     const pct = Math.round(clamped * 100)
     if (this.cuePopupOpacityElement) {
@@ -1071,8 +1232,16 @@ export class AimInputs {
       dockDot.left = px.toString() + "%"
       dockDot.top = py.toString() + "%"
     }
+    // v2.16.0：按住弹出的大号白球盘小圆点同步
+    const padDot = this.spinPadDotElement?.style
+    if (padDot) {
+      padDot.left = px.toString() + "%"
+      padDot.top = py.toString() + "%"
+    }
     // v1.22.8：快捷档高亮随击球点同步
     this.syncSpinPresetActive(y)
+    // v2.16.0：扇形快捷（高/低杆 / 写实档）高亮同步
+    this.fanDock?.sync()
     this.showOverlap()
   }
 
@@ -1183,6 +1352,8 @@ export class AimInputs {
     if (this.cueTiltElement) {
       this.cueTiltElement.elevation = elevation
     }
+    // v2.16.0：抬杆浮层的角度读数 / 示意杆同步（任意来源的抬杆变化都走这里）
+    this.updateTiltPad(elevation)
   }
 
   hit = (_: any) => {

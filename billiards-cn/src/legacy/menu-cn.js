@@ -294,6 +294,9 @@
       cur = document.documentElement.getAttribute("data-control-scheme") || ""
     } catch (e) {}
     if (!CONTROL_SCHEMES[cur]) cur = CONTROL_SCHEMES[settings.controlScheme] ? settings.controlScheme : "classic"
+    // v2.16.0：说明文字只在选中「沉浸」后显示（选经典时收起，不占版面）
+    var hint = document.getElementById("controlSchemeHint")
+    if (hint) hint.hidden = cur !== "immersive"
     var btns = document.querySelectorAll("[data-scheme-value]")
     for (var i = 0; i < btns.length; i++) {
       var on = btns[i].getAttribute("data-scheme-value") === cur

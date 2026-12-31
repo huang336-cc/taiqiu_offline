@@ -135,37 +135,37 @@
         setTimeout(updateViewportFit, 1000);
       })();
     </script>
-    <link rel="stylesheet" type="text/css" href="css/fonts.css?v=2.15.0" />
-    <link rel="stylesheet" type="text/css" href="css/index.css?v=2.15.0" />
-    <link rel="stylesheet" type="text/css" href="css/aiminputs.css?v=2.15.0" />
-    <link rel="stylesheet" type="text/css" href="css/powerinput.css?v=2.15.0" />
-    <link rel="stylesheet" type="text/css" href="css/notification.css?v=2.15.0" />
-    <link rel="stylesheet" type="text/css" href="css/chat.css?v=2.15.0" />
-    <link rel="stylesheet" type="text/css" href="css/menu.css?v=2.15.0" />
-    <link rel="stylesheet" type="text/css" href="css/wood.css?v=2.15.0" />
-    <link rel="stylesheet" type="text/css" href="css/ingame-cn.css?v=2.15.0" />
+    <link rel="stylesheet" type="text/css" href="css/fonts.css?v=2.16.0" />
+    <link rel="stylesheet" type="text/css" href="css/index.css?v=2.16.0" />
+    <link rel="stylesheet" type="text/css" href="css/aiminputs.css?v=2.16.0" />
+    <link rel="stylesheet" type="text/css" href="css/powerinput.css?v=2.16.0" />
+    <link rel="stylesheet" type="text/css" href="css/notification.css?v=2.16.0" />
+    <link rel="stylesheet" type="text/css" href="css/chat.css?v=2.16.0" />
+    <link rel="stylesheet" type="text/css" href="css/menu.css?v=2.16.0" />
+    <link rel="stylesheet" type="text/css" href="css/wood.css?v=2.16.0" />
+    <link rel="stylesheet" type="text/css" href="css/ingame-cn.css?v=2.16.0" />
     <!-- v1.1.16: 底部栏改版 + 设置按钮右上角 -->
-    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=2.15.0" />
+    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=2.16.0" />
     <!-- v2.0.0：自由训练工具条（仅训练模式生效，样式自带显示条件） -->
-    <link rel="stylesheet" type="text/css" href="css/training.css?v=2.15.0" />
+    <link rel="stylesheet" type="text/css" href="css/training.css?v=2.16.0" />
     <!-- v1.1.18: 顶部计分板卡片（参考图2） -->
-    <link rel="stylesheet" type="text/css" href="css/scoreboard-v2.css?v=2.15.0" />
+    <link rel="stylesheet" type="text/css" href="css/scoreboard-v2.css?v=2.16.0" />
     <!-- v1.2.9 #F5：回放进度条（可滑动 + 进球吸附点） -->
-    <link rel="stylesheet" type="text/css" href="css/replay-seek.css?v=2.15.0" />
+    <link rel="stylesheet" type="text/css" href="css/replay-seek.css?v=2.16.0" />
     <!-- v2.0.35：回放左侧击球片段播放列表（跟随 UI 主题） -->
-    <link rel="stylesheet" type="text/css" href="css/replay-playlist.css?v=2.15.0" />
+    <link rel="stylesheet" type="text/css" href="css/replay-playlist.css?v=2.16.0" />
     <!-- v1.8.7 统一主题 token：最后引入以覆盖 notification.css 等的中性色默认值。
          纯变量层，不含任何布局规则，不会重染球台 3D 场景。 -->
-    <link rel="stylesheet" type="text/css" href="css/theme-tokens.css?v=2.15.0" />
+    <link rel="stylesheet" type="text/css" href="css/theme-tokens.css?v=2.16.0" />
     <!-- v1.8.8：游戏内操作区（底部栏 / 比分卡 / 齿轮 / 回放条）主题落地 -->
-    <link rel="stylesheet" type="text/css" href="css/ui-theme-play.css?v=2.15.0" />
+    <link rel="stylesheet" type="text/css" href="css/ui-theme-play.css?v=2.16.0" />
     <!-- v1.23.20：局内主题深层表达（签名母题 / 轮廓语言 / 装饰纹理） -->
-    <link rel="stylesheet" type="text/css" href="css/theme-play-deep.css?v=2.15.0" />
+    <link rel="stylesheet" type="text/css" href="css/theme-play-deep.css?v=2.16.0" />
     <!-- v1.23.23：比分栏结构深化（主题化顶栏 / 中央分隔 / 球槽轨道 / 系列赛缎带） -->
-    <link rel="stylesheet" type="text/css" href="css/theme-scoreboard.css?v=2.15.0" />
+    <link rel="stylesheet" type="text/css" href="css/theme-scoreboard.css?v=2.16.0" />
     <!-- v2.14.0 沉浸操作层（竖向力度条 / 常驻白球盘 / 击球运镜过渡），仅 html[data-control-scheme="immersive"] 生效 -->
-    <link rel="stylesheet" type="text/css" href="css/control-scheme.css?v=2.15.0" />
-    <link rel="stylesheet" type="text/css" href="css/a11y.css?v=2.15.0" />
+    <link rel="stylesheet" type="text/css" href="css/control-scheme.css?v=2.16.0" />
+    <link rel="stylesheet" type="text/css" href="css/a11y.css?v=2.16.0" />
   </head>
 
   <body>
@@ -230,10 +230,10 @@
          现在独立成一键直达按钮，点一下看全桌与桌腿，再点回到瞄准视角。 -->
     <button
       class="far-view-btn"
-      title="全桌视角"
+      title="释放视角：拖动旋转 · 双指平移 · 捏合缩放"
       id="farViewBtn"
       type="button"
-      aria-label="全桌视角"
+      aria-label="释放视角"
     >
       <span class="gear" aria-hidden="true">
         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -360,6 +360,8 @@
          · #spinDock：左下常驻白球击球点盘，按住拖动直接设高低杆/左右塞，双击回中。
          · #tiltDock：抬杆入口，点按展开含杆法与抬杆的原有面板。 -->
     <div id="immersionControls" class="immersion-controls">
+      <!-- 右侧竖向球杆拉杆（v2.16.0：真实球杆造型，配色随当前球杆主题 --cue-*）。
+           下拉蓄力、松手击球；#powerRailFill 为自下而上的蓄能力度，#powerRailThumb 为力度位置标线。 -->
       <aside
         class="power-rail"
         id="powerRail"
@@ -373,16 +375,28 @@
       >
         <span class="power-rail-pct" id="powerRailPct">20%</span>
         <div class="power-rail-track" id="powerRailTrack" aria-hidden="true">
-          <span class="power-rail-tick" style="bottom: 25%"></span>
-          <span class="power-rail-tick" style="bottom: 50%"></span>
-          <span class="power-rail-tick" style="bottom: 75%"></span>
+          <div class="power-cue" id="powerCue">
+            <span class="pc-tip"></span>
+            <span class="pc-ferrule"></span>
+            <span class="pc-shaft"></span>
+            <span class="pc-ring"></span>
+            <span class="pc-butt"></span>
+            <span class="pc-cap"></span>
+          </div>
           <div class="power-rail-fill" id="powerRailFill"></div>
           <div class="power-rail-thumb" id="powerRailThumb"></div>
         </div>
         <span class="power-rail-cap" aria-hidden="true">力度</span>
       </aside>
+
+      <!-- 左侧中：精细瞄准摇杆（v2.16.0 P1）— 横向拖动微调瞄准角，松手杆帽回中 -->
+      <div class="fine-stick" id="fineStick" role="slider" aria-label="精细瞄准">
+        <span class="fine-stick-base" aria-hidden="true"></span>
+        <span class="fine-stick-knob" id="fineStickKnob" aria-hidden="true"></span>
+      </div>
+
       <div class="immersion-left">
-        <button type="button" class="tilt-dock" id="tiltDock" aria-label="抬杆高度" title="抬杆与击球点">
+        <button type="button" class="tilt-dock" id="tiltDock" aria-label="抬杆高度" title="按住上下滑动调节抬杆">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4.5 19.5 L17 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             <path d="M17 7 l2.8 -2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -398,6 +412,46 @@
             <span class="sd-dot" id="spinDockDot"></span>
           </div>
         </div>
+      </div>
+
+      <!-- 右下：扇形快捷（v2.16.0 P2）— 杆法预设（高/中/低 / 复位）+ 写实档（一键隐藏辅助线） -->
+      <div class="fan-dock" id="fanDock">
+        <button type="button" class="fan-trigger" id="fanTrigger" aria-label="快捷杆法" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 14 L12 4 A10 10 0 0 1 22 14 Z" fill="currentColor" opacity="0.92"/>
+            <path d="M11 15 L2 15 A10 10 0 0 1 4.9 7.1 Z" fill="currentColor" opacity="0.52"/>
+            <path d="M10.4 16.5 L4.6 20.8 A10 10 0 0 1 3.5 18.4 Z" fill="currentColor" opacity="0.34"/>
+            <circle cx="12" cy="14" r="2.4" fill="currentColor"/>
+          </svg>
+        </button>
+        <button type="button" class="fan-petal fan-petal-1" data-fan="high">高杆</button>
+        <button type="button" class="fan-petal fan-petal-2" data-fan="center">中杆</button>
+        <button type="button" class="fan-petal fan-petal-3" data-fan="low">低杆</button>
+        <button type="button" class="fan-petal fan-petal-4" data-fan="reset">复位</button>
+        <button type="button" class="fan-petal fan-petal-5" data-fan="real" id="fanReal">写实</button>
+      </div>
+
+      <!-- 按住白球按钮 → 在手指右上方弹出大号击球点盘，滑动改变击球点，抬手缩回 -->
+      <div class="hold-pad spin-pad" id="spinPad" hidden aria-hidden="true">
+        <div class="spin-pad-ball" id="spinPadBall">
+          <span class="sd-cross sd-h" aria-hidden="true"></span>
+          <span class="sd-cross sd-v" aria-hidden="true"></span>
+          <span class="sd-dot" id="spinPadDot"></span>
+        </div>
+      </div>
+
+      <!-- 按住抬杆按钮 → 在手指右上方弹出抬杆面板，上下滑动调节，抬手缩回 -->
+      <div class="hold-pad tilt-pad" id="tiltPad" hidden aria-hidden="true">
+        <div class="tilt-pad-head">
+          <span class="tilt-pad-title">抬杆</span>
+          <b class="tilt-pad-val" id="tiltPadVal">0°</b>
+        </div>
+        <div class="tilt-pad-gauge" id="tiltPadGauge" aria-hidden="true">
+          <span class="tpg-ground"></span>
+          <span class="tpg-ball"></span>
+          <span class="tpg-pivot"><span class="tpg-cue" id="tiltPadCue"></span></span>
+        </div>
+        <span class="hold-pad-tip">上下滑动调节</span>
       </div>
     </div>
 
@@ -573,13 +627,13 @@
       <span class="cueball-popup-arrow" aria-hidden="true"></span>
     </div>
 
-    <script defer src="three_core.js?v=2.15.0"></script>
-    <script defer src="three_module.js?v=2.15.0"></script>
-    <script defer src="three_examples.js?v=2.15.0"></script>
+    <script defer src="three_core.js?v=2.16.0"></script>
+    <script defer src="three_module.js?v=2.16.0"></script>
+    <script defer src="three_examples.js?v=2.16.0"></script>
     <!-- v1.14.3：index.js 无 Cache-Control，浏览器会按 Last-Modified 启发式缓存；
          带版本参数强制换 URL，避免更新后仍跑旧包 -->
-    <script defer src="index.js?v=2.15.0"></script>
-    <script defer src="back-confirm-cn.js?v=2.15.0"></script>
+    <script defer src="index.js?v=2.16.0"></script>
+    <script defer src="back-confirm-cn.js?v=2.16.0"></script>
 
     <!-- v1.8.8：系统返回键的**兜底实现**。
          背景（用户报的严重 bug）：Android 端 onBackPressed() 在 play.html 上一律
@@ -672,8 +726,8 @@
     </script>
 
     <!-- v2.6.0：共享设置与统一 i18n（首页 / 帮助 / 对局页共用） -->
-    <script src="js/settings-shared.js?v=2.15.0"></script>
-    <script src="js/i18n.js?v=2.15.0"></script>
+    <script src="js/settings-shared.js?v=2.16.0"></script>
+    <script src="js/i18n.js?v=2.16.0"></script>
     <!-- v1.3.19：游戏内界面语言（读取与主菜单共用的 localStorage，并监听设置覆盖层发来的切换） -->
     <script>
       ;(function () {
@@ -775,7 +829,7 @@
       })()
     </script>
     <!-- v2.1.13：在线网页版竖屏游玩提示（非阻断，安卓壳内不生效） -->
-    <script src="js/landscape-tip.js?v=2.15.0"></script>
-    <script src="js/a11y.js?v=2.15.0"></script>
+    <script src="js/landscape-tip.js?v=2.16.0"></script>
+    <script src="js/a11y.js?v=2.16.0"></script>
   </body>
 </html>

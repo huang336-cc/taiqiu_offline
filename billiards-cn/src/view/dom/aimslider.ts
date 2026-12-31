@@ -149,7 +149,7 @@ export class AimSlider {
    * 点积，dot>=0 取 +1。该近似在瞄准方向平行/反平行于屏幕右方向时恒等于 0，
    * 符号判定退化成浮点噪声 —— 只在拿不到母球的极端情况下还用它兜底。
    */
-  private viewSign(): number {
+  viewSign(): number {
     const cam = this.container.view?.camera?.camera
     if (!cam) return this.lastViewSign || 1
     cam.updateMatrixWorld()

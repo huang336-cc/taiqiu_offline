@@ -36,6 +36,13 @@ import {
 } from "./camera/math"
 import { getRuleCameraPreset } from "./camera/presets"
 import { findStepBackDistance } from "./camera/step-back"
+import { TableGeometry } from "./tablegeometry"
+
+/* v2.16.0：释放视角（自由观察）的参数范围 —— 可拉近到球台局部、可压低视角 */
+const LOOK_PITCH_MIN = 0.14
+const LOOK_PITCH_MAX = 1.45
+const LOOK_DIST_MIN = R * 10
+const LOOK_DIST_MAX = FAR_DIST_MAX
 
 export class Camera {
   // v1.8.1：瞄准机位再拉远一档。用户反馈「画面几乎全是台呢、看不到球桌与房间」。
@@ -103,6 +110,7 @@ export class Camera {
 
   setReplayMode(on: boolean) {
     this.replayMode = on
+    if (on) this.dropLookView()
   }
 
   private readonly target = new Vector3()
@@ -191,6 +199,7 @@ export class Camera {
    * 一步到位，跟 farView 的 farSnap 同理。
    */
   snapTopView() {
+    this.dropLookView()
     this.camera.fov = CameraTop.fov
     CameraTop.viewPoint(this.camera.aspect, this.camera.fov, this.tempVec)
     this.camera.position.copy(this.tempVec)
@@ -269,6 +278,10 @@ export class Camera {
     target: FAR_TARGET.clone(),
   }
   private readonly shotPos = new Vector3()
+  /** v2.16.0 P1：击球运镜跟随球群 —— 球群中心与散布（0~1），由 View 每帧喂入 */
+  shotFocus = new Vector3(0, 0, 0)
+  shotSpread = 0
+  private readonly shotFocusSmooth = new Vector3(0, 0, 0)
 
   /** 全桌机位：绕固定注视点的球面相机（计算见 ./camera/math.ts）。 */
   private farPosition(out: Vector3): Vector3 {
@@ -345,6 +358,146 @@ export class Camera {
       this.ceilingZ
     )
     this.camera.lookAt(this.lookTarget)
+  }
+
+  /* ---------- v2.16.0：释放视角（自由观察：旋转 / 平移 / 缩放） ---------- */
+  /**
+   * 自由观察机位参数（与 farCam / freeCam 完全隔离）。
+   * 与 farView 的区别：目标点 target 可被平移（双指拖动 / Shift 拖动），
+   * 距离既可拉远也可拉近到球台局部，lookAt 始终直视 target（不做牌匾抬升 /
+   * 集球盘锚点插值），专门用于「释放视角观察台面」。
+   */
+  lookCam = {
+    yaw: -0.92,
+    pitch: 0.62,
+    dist: R * 44,
+    target: new Vector3(0, 0, 0),
+  }
+  private readonly lookPos = new Vector3()
+  /** 进入释放视角前的机位，退出时原样返回 */
+  private lookPrevMode: any = null
+  /** 释放视角开关变化回调（供右上按钮同步高亮态） */
+  onLookViewChange?: (on: boolean) => void
+
+  isLookView(): boolean {
+    return this.mode === this.lookView
+  }
+
+  /** 自由观察：单指拖动旋转（与 farView 同一方向约定） */
+  orbitLookBy(dx: number, dy: number) {
+    this.lookCam.yaw -= dx * 0.005
+    this.lookCam.pitch = Math.max(
+      LOOK_PITCH_MIN,
+      Math.min(LOOK_PITCH_MAX, this.lookCam.pitch - dy * 0.005)
+    )
+  }
+
+  /** 自由观察：缩放（factor > 1 拉远、< 1 拉近） */
+  zoomLookBy(factor: number) {
+    this.lookCam.dist = Math.max(
+      LOOK_DIST_MIN,
+      Math.min(LOOK_DIST_MAX, this.lookCam.dist * factor)
+    )
+  }
+
+  /**
+   * 自由观察：平移观察目标（双指拖动 / Shift 或右键拖动）。
+   * 屏幕右拖 → 目标左移（画面内容跟着手指右移，与地图拖动一致）；
+   * 屏幕下拖 → 目标前移（画面内容下移）。目标限制在球台周边范围内。
+   */
+  panLookBy(dx: number, dy: number) {
+    const k = Math.max(R * 0.6, this.lookCam.dist * 0.0016)
+    const yaw = this.lookCam.yaw
+    // 屏幕右方向与视线水平前方向（相机在 target 的球面方向上）
+    const rx = -Math.sin(yaw)
+    const ry = Math.cos(yaw)
+    const fx = -Math.cos(yaw)
+    const fy = -Math.sin(yaw)
+    const t = this.lookCam.target
+    t.x += (-dx * rx + dy * fx) * k
+    t.y += (-dx * ry + dy * fy) * k
+    this.clampLookTarget(t)
+  }
+
+  private clampLookTarget(t: Vector3): Vector3 {
+    const mx = TableGeometry.tableX + R * 4
+    const my = TableGeometry.tableY + R * 4
+    t.x = Math.max(-mx, Math.min(mx, t.x))
+    t.y = Math.max(-my, Math.min(my, t.y))
+    t.z = Math.max(0, Math.min(R * 6, t.z))
+    return t
+  }
+
+  lookView(_: AimEvent) {
+    this.camera.fov = this.adaptiveFov(FAR_FOV)
+    computeFarPosition(this.lookPos, this.lookCam, this.ceilingZ)
+    const dt = Math.min(0.1, Math.max(0.001, this.elapsed || 0.016))
+    this.camera.position.lerp(this.lookPos, 1 - Math.exp(-dt * 16))
+    this.camera.up = up
+    this.camera.lookAt(this.lookCam.target)
+  }
+
+  /** 进入释放视角：从当前画面无缝接管（当前注视点 → target，当前相机 → 球坐标） */
+  enterLookView(): boolean {
+    if (this.replayMode || this.mode === this.lookView) return false
+    this.lookPrevMode = this.mode
+    this.userPinned = true
+    this.isZoomedOut = false
+    const p = this.camera.position
+    const t = this.lookCam.target.copy(this.lookTarget)
+    t.z = Math.max(0, Math.min(R * 6, t.z))
+    this.clampLookTarget(t)
+    let dx = p.x - t.x
+    let dy = p.y - t.y
+    let dz = p.z - t.z
+    let dist = Math.hypot(dx, dy, dz)
+    if (dist < 1e-6) {
+      dist = R * 44
+      dx = 0
+      dy = -dist
+      dz = 0
+    }
+    this.lookCam.dist = Math.max(LOOK_DIST_MIN, Math.min(LOOK_DIST_MAX, dist))
+    this.lookCam.yaw = Math.atan2(dy, dx)
+    this.lookCam.pitch = Math.max(
+      LOOK_PITCH_MIN,
+      Math.min(LOOK_PITCH_MAX, Math.asin(Math.max(-1, Math.min(1, dz / dist))))
+    )
+    this.mode = this.lookView
+    this.mainMode = this.lookView
+    this.onLookViewChange?.(true)
+    return true
+  }
+
+  /** 退出释放视角：回到进入前的机位；强制机位切换也会静默走这里清状态 */
+  exitLookView(): void {
+    if (this.mode !== this.lookView) return
+    const back =
+      this.lookPrevMode && this.lookPrevMode !== this.lookView
+        ? this.lookPrevMode
+        : this.aimView
+    this.lookPrevMode = null
+    this.mode = back
+    this.mainMode = back
+    this.userPinned = false
+    this.isZoomedOut = false
+    this.onLookViewChange?.(false)
+  }
+
+  /** 释放视角按钮：进入 / 退出，返回当前是否处于观察模式 */
+  toggleLookView(): boolean {
+    if (this.mode === this.lookView) {
+      this.exitLookView()
+      return false
+    }
+    return this.enterLookView()
+  }
+
+  /** 系统强制切机位前清掉观察态（不恢复旧机位，让新机位生效） */
+  private dropLookView(): void {
+    if (this.mode !== this.lookView) return
+    this.lookPrevMode = null
+    this.onLookViewChange?.(false)
   }
 
   /**
@@ -525,6 +678,10 @@ export class Camera {
     if (this.userPinned) {
       return
     }
+    // v2.16.0：释放视角是一次临时观察，回合推进时不驱动相机（等用户退出/强制才走）
+    if (this.mode === this.lookView) {
+      return
+    }
     if (mode !== this.aimView) {
       this.restoreSavedDistance()
     }
@@ -560,6 +717,8 @@ export class Camera {
   }) {
     // v1.8.4：系统强制场景（回放 / 结算 / 观战全景）重置用户选择，
     // 否则回到对局后玩家的旧选择会一直压住自动机位。
+    // v2.16.0：正在自由观察时被系统切机位（回合推进 / 回放 / 结算），静默退出观察。
+    this.dropLookView()
     this.userPinned = false
     if (mode !== this.aimView) {
       this.restoreSavedDistance()
@@ -577,6 +736,7 @@ export class Camera {
    * 被系统机位改写。返回是否处于全桌视角，供按钮更新指示态。
    */
   toggleFarView(): boolean {
+    this.dropLookView()
     this.userPinned = true
     this.restoreSavedDistance()
     this.isZoomedOut = false
@@ -600,16 +760,22 @@ export class Camera {
    */
   shotView(_: AimEvent) {
     this.camera.fov = this.adaptiveFov(46)
-    this.shotCam.yaw = -0.92 + Math.sin(this.t * 0.16) * 0.14
-    this.shotCam.pitch = 0.62 + Math.sin(this.t * 0.09 + 1.3) * 0.03
-    computeFarPosition(this.shotPos, this.shotCam, this.ceilingZ)
     // v2.14.0：按真实时间收敛（等价 60fps 下的 lerp 0.095），低帧率设备也在
     // 约 0.5s 内到位，不会因为帧率低而在推镜中途停留过久。
     const dt = Math.min(0.1, Math.max(0.001, this.elapsed || 0.016))
     const k = 1 - Math.exp(-dt * 6)
+    // v2.16.0 P1：目标点从固定台面中心改为缓慢跟随「球群中心」（View 每帧喂入），
+    // 球群越散（如开球）镜头越拉远，收敛成球局时推近。
+    this.shotFocusSmooth.lerp(this.shotFocus, k)
+    this.shotCam.yaw = -0.92 + Math.sin(this.t * 0.16) * 0.14
+    this.shotCam.pitch = 0.62 + Math.sin(this.t * 0.09 + 1.3) * 0.03
+    const spread = Math.max(0, Math.min(1, this.shotSpread))
+    this.shotCam.dist = R * 160 * (0.86 + 0.26 * spread)
+    this.shotCam.target = this.shotFocusSmooth
+    computeFarPosition(this.shotPos, this.shotCam, this.ceilingZ)
     this.camera.position.lerp(this.shotPos, k)
     this.camera.up = up
-    this.lookTarget.lerp(FAR_TARGET, k)
+    this.lookTarget.lerp(this.shotFocusSmooth, k)
     this.camera.lookAt(this.lookTarget)
   }
 
@@ -617,7 +783,9 @@ export class Camera {
   enterShotView() {
     if (this.replayMode) return
     if (this.mode === this.shotView) return
+    this.dropLookView()
     this.isZoomedOut = false
+    this.shotFocusSmooth.copy(this.shotFocus)
     this.mode = this.shotView
     this.mainMode = this.shotView
     this.updateCameraButtonClass("aim")
@@ -687,6 +855,7 @@ export class Camera {
 
   /** 切换到自由视角模式（由 Replay 控制器调用） */
   forceFreeView() {
+    this.dropLookView()
     this.mode = this.replayFreeView
     this.mainMode = this.replayFreeView
     this.isZoomedOut = false
@@ -740,6 +909,7 @@ export class Camera {
   }
 
   cycleModeToAimz(balls: any[], aim: AimEvent) {
+    this.dropLookView()
     this.userPinned = true
     this.mode = this.aimView
     this.mainMode = this.aimView
@@ -754,6 +924,7 @@ export class Camera {
   }
 
   cycleMode(balls: any[], aim: AimEvent) {
+    this.dropLookView()
     // v1.8.4：这是「用户主动点视角按钮」的唯一入口 —— 置位后不再被
     // suggestMode 自动改写（局域网对手回合切不了视角的根因）。
     this.userPinned = true
@@ -846,6 +1017,7 @@ export class Camera {
   }
 
   toggleMode() {
+    this.dropLookView()
     this.userPinned = true
     this.restoreSavedDistance()
     this.isZoomedOut = false

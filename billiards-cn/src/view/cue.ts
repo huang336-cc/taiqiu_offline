@@ -642,11 +642,15 @@ export class Cue {
   applySkin(skinId: string) {
     CueMesh.applySkin(this.cueBody, skinId)
     CueMesh.applyCueTheme(this.cueBody, Settings.get().cueTheme, skinId)
+    // v2.16.0：右侧竖向球杆同步当前主题配色
+    this.aimInputs?.refreshCueTheme?.(Settings.get().cueTheme)
   }
 
   /** 单独切换球杆主题（item 2），颜色按当前皮肤恢复 */
   applyCueTheme(themeId: string) {
     CueMesh.applyCueTheme(this.cueBody, themeId, Settings.get().skin)
+    // v2.16.0：右侧竖向球杆同步当前主题配色
+    this.aimInputs?.refreshCueTheme?.(themeId)
   }
 
   toggleHelper() {

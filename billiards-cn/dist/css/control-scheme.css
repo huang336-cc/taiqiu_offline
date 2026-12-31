@@ -1,14 +1,17 @@
 /* ==========================================================================
-   control-scheme.css — v2.14.0 操作方式「沉浸」专属样式
+   control-scheme.css — v2.14.0 操作方式「沉浸」专属样式（v2.16.0 全面升级）
    --------------------------------------------------------------------------
    只在 <html data-control-scheme="immersive"> 下生效，经典模式一行不改。
-   设计语言：扁平 / 细描边 / 无重阴影 / 全 token（--ui-*、--power-*），
-   五套界面主题（象牙纸 / 雾霭青灰 / 墨绿绒 / 深海靛蓝 / 赛博霓虹）自动同步。
+   设计语言：扁平 / 细描边 / 全 token（--ui-*、--power-*），
+   五套界面主题（象牙纸 / 雾霭青灰 / 墨绿绒 / 深海靛蓝 / 赛博霓虹）自动同步；
+   右侧力度条为真实球杆造型，配色随球杆主题（--cue-light/mid/dark/accent）。
 
    控件布局（横屏与竖屏共用）：
-     · 右侧：竖向拉杆 #powerRail（向下拖蓄力，松手出杆）
-     · 左下：#tiltDock 抬杆入口 + #spinDock 常驻白球击球点盘
-     · 底部居中：#panel 只保留一条悬浮的细瞄准条（alt-action 时换成确认按钮）
+     · 右侧：竖向真实球杆拉杆 #powerRail（向下拖蓄力，松手出杆）
+     · 左侧中：精调摇杆 #fineStick（横向微调瞄准角，松手回中）
+     · 左下：#tiltDock 抬杆入口 + #spinDock 白球按钮（按住弹大浮层）
+     · 右下：#fanDock 扇形快捷（高/中/低杆 · 复位 · 写实档）
+     · 左下控件上方：悬浮细瞄准条（alt-action 时改为底部居中确认按钮）
    ========================================================================== */
 
 /* 默认（经典模式）彻底不显示沉浸层 */
@@ -29,7 +32,7 @@ html[data-control-scheme="immersive"] .immersion-controls {
     visibility 0.26s;
 }
 
-/* ---------- 1. 右侧竖向拉杆 ---------- */
+/* ---------- 1. 右侧竖向球杆拉杆（真实球杆造型） ---------- */
 html[data-control-scheme="immersive"] .power-rail {
   position: absolute;
   right: max(18px, env(safe-area-inset-right, 0px));
@@ -73,42 +76,126 @@ html[data-control-scheme="immersive"] .power-rail-pct {
     color 0.14s ease;
 }
 
+/* 轨道：不再是一条胶囊槽，而是球杆的舞台（透明、可容纳整根球杆） */
 html[data-control-scheme="immersive"] .power-rail-track {
   position: relative;
   flex: 1 1 auto;
-  width: 12px;
+  width: 52px;
   min-height: 120px;
-  border-radius: 999px;
-  background: var(--power-track-2, #efe1c0);
-  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  display: flex;
+  justify-content: center;
   box-sizing: border-box;
+  /* 球杆颜色变量：默认=经典原木，JS 按当前球杆主题覆写 */
+  --cue-light: #efdcb8;
+  --cue-mid: #cfa771;
+  --cue-dark: #6a4a1a;
+  --cue-accent: var(--ui-accent, #8c6822);
 }
 
+/* 真实球杆：皮头 / 先角 / 前节 / 金环 / 后把 / 尾垫，自上而下 */
+html[data-control-scheme="immersive"] .power-cue {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 100%;
+  width: 16px;
+  transform: translateX(-50%) translateY(calc(var(--pull, 0) * 8px));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
+  transition: filter 0.16s ease;
+  will-change: transform;
+}
+html[data-control-scheme="immersive"] .power-cue > span {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+html[data-control-scheme="immersive"] .pc-tip {
+  flex-basis: 7px;
+  height: 7px;
+  border-radius: 8px 8px 2px 2px;
+  background: linear-gradient(90deg, #22313b 0%, #4d6070 42%, #16222b 100%);
+}
+html[data-control-scheme="immersive"] .pc-ferrule {
+  flex-basis: 8px;
+  height: 8px;
+  background: linear-gradient(90deg, #b7b1a0 0%, #f8f4e8 42%, #bdb7a6 100%);
+}
+html[data-control-scheme="immersive"] .pc-shaft {
+  flex: 1 1 auto;
+  min-height: 24px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.34) 0%,
+      rgba(0, 0, 0, 0.08) 22%,
+      rgba(255, 255, 255, 0.42) 46%,
+      rgba(0, 0, 0, 0.06) 66%,
+      rgba(0, 0, 0, 0.4) 100%
+    ),
+    linear-gradient(180deg, var(--cue-light, #efdcb8) 0%, var(--cue-mid, #cfa771) 100%);
+}
+html[data-control-scheme="immersive"] .pc-ring {
+  flex-basis: 4px;
+  height: 4px;
+  background: linear-gradient(90deg, #7c5c22 0%, #f6e2a4 44%, #8a6a2c 100%);
+}
+html[data-control-scheme="immersive"] .pc-butt {
+  flex: 0 0 38%;
+  min-height: 34px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.42) 0%,
+      rgba(255, 255, 255, 0.18) 30%,
+      rgba(255, 255, 255, 0.4) 46%,
+      rgba(0, 0, 0, 0.16) 64%,
+      rgba(0, 0, 0, 0.5) 100%
+    ),
+    linear-gradient(180deg, var(--cue-dark, #6a4a1a) 0%, var(--cue-dark-deep, #33230c) 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+html[data-control-scheme="immersive"] .pc-cap {
+  flex-basis: 7px;
+  height: 7px;
+  border-radius: 2px 2px 6px 6px;
+  background: linear-gradient(90deg, #101010 0%, #3e3e3e 42%, #0c0c0c 100%);
+}
+
+/* 蓄能力度：球杆左侧的细能量柱（自下而上生长） */
 html[data-control-scheme="immersive"] .power-rail-fill {
   position: absolute;
-  inset: 0;
+  left: 4px;
+  top: 2px;
+  bottom: 2px;
+  width: 6px;
   border-radius: 999px;
   background: linear-gradient(
     180deg,
     var(--power-fill-2, #a8813a) 0%,
     var(--power-fill-4, #5c4110) 100%
   );
+  box-shadow: 0 0 8px var(--power-fill-2, rgba(168, 129, 58, 0.5));
   transform-origin: 50% 100%;
-  transform: scaleY(0.2);
+  transform: scaleY(var(--p, 0.2));
   transition: transform 0.06s linear;
   will-change: transform;
+  opacity: 0.92;
 }
 
+/* 力度位置标线（横跨球杆的细金线） */
 html[data-control-scheme="immersive"] .power-rail-thumb {
   position: absolute;
   left: 50%;
   bottom: 20%;
-  width: 30px;
-  height: 8px;
-  border-radius: 999px;
+  width: 34px;
+  height: 2px;
+  border-radius: 2px;
   transform: translate(-50%, 50%);
-  background: var(--ui-panel-top, #fffdf7);
-  border: 2px solid var(--ui-accent, #8c6822);
+  background: var(--power-fill-2, #b58f42);
+  box-shadow: 0 0 0 1px rgba(255, 253, 247, 0.7);
   box-sizing: border-box;
   pointer-events: none;
   transition: bottom 0.06s linear;
@@ -116,12 +203,12 @@ html[data-control-scheme="immersive"] .power-rail-thumb {
 
 html[data-control-scheme="immersive"] .power-rail-tick {
   position: absolute;
-  right: -11px;
+  right: 1px;
   width: 5px;
   height: 2px;
   border-radius: 2px;
   background: var(--ui-panel-text, #191d1a);
-  opacity: 0.32;
+  opacity: 0.28;
   pointer-events: none;
 }
 
@@ -142,7 +229,7 @@ html[data-control-scheme="immersive"] .power-rail-cap {
   box-sizing: border-box;
 }
 
-/* 蓄力中 / 高力度：数值胶囊实心强调色，拉杆手柄贴主题描边 */
+/* 蓄力中 / 高力度：数值胶囊实心强调色，球杆微微发光 */
 html[data-control-scheme="immersive"] .power-rail.is-dragging .power-rail-pct {
   background: var(--ui-accent, #8c6822);
   border-color: var(--ui-accent, #8c6822);
@@ -154,11 +241,86 @@ html[data-control-scheme="immersive"] .power-rail.is-high .power-rail-pct {
 html[data-control-scheme="immersive"] .power-rail.is-high.is-dragging .power-rail-pct {
   border-color: var(--ui-accent-ink, #fffdf7);
 }
+html[data-control-scheme="immersive"] .power-rail.is-high .power-cue {
+  filter: drop-shadow(0 0 6px var(--power-fill-2, #b58f42)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
+}
 html[data-control-scheme="immersive"] .power-rail.is-dragging .power-rail-track {
-  border-color: var(--ui-accent, #8c6822);
+  --pulled: 1;
 }
 
-/* ---------- 2. 左下：抬杆入口 + 常驻白球击球点盘 ---------- */
+/* ---------- 2. 左侧中部：精调摇杆（v2.16.0 P1） ---------- */
+html[data-control-scheme="immersive"] .fine-stick {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  top: 50%;
+  transform: translateY(-50%);
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--ui-panel-top, #fffdf7);
+  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  box-sizing: border-box;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+html[data-control-scheme="immersive"] .fine-stick.is-active {
+  border-color: var(--ui-accent, #8c6822);
+}
+html[data-control-scheme="immersive"] .fine-stick-base {
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  border: 1px dashed var(--ui-line, rgba(74, 58, 30, 0.35));
+  box-sizing: border-box;
+  pointer-events: none;
+}
+html[data-control-scheme="immersive"] .fine-stick-base::before,
+html[data-control-scheme="immersive"] .fine-stick-base::after {
+  content: "";
+  position: absolute;
+  background: var(--ui-line, rgba(74, 58, 30, 0.35));
+  pointer-events: none;
+}
+html[data-control-scheme="immersive"] .fine-stick-base::before {
+  left: 50%;
+  top: 3px;
+  bottom: 3px;
+  width: 1px;
+  margin-left: -0.5px;
+}
+html[data-control-scheme="immersive"] .fine-stick-base::after {
+  top: 50%;
+  left: 3px;
+  right: 3px;
+  height: 1px;
+  margin-top: -0.5px;
+}
+html[data-control-scheme="immersive"] .fine-stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ui-accent, #8c6822);
+  border: 2px solid var(--ui-panel-top, #fffdf7);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+  box-sizing: border-box;
+  transform: translate(calc(-50% + var(--sx, 0px)), -50%);
+  transition: transform 0.12s ease;
+  pointer-events: none;
+}
+html[data-control-scheme="immersive"] .fine-stick.is-active .fine-stick-knob {
+  transition: none;
+}
+
+/* ---------- 3. 左下：抬杆入口 + 白球按钮 ---------- */
 html[data-control-scheme="immersive"] .immersion-left {
   position: absolute;
   left: max(18px, env(safe-area-inset-left, 0px));
@@ -201,9 +363,10 @@ html[data-control-scheme="immersive"] .tilt-dock svg {
 html[data-control-scheme="immersive"] .tilt-dock:active {
   transform: scale(0.96);
 }
-html[data-control-scheme="immersive"] .tilt-dock[aria-expanded="true"] {
+html[data-control-scheme="immersive"] .tilt-dock.is-active {
   border-color: var(--ui-accent, #8c6822);
   background: var(--ui-accent-soft, rgba(140, 104, 34, 0.1));
+  color: var(--ui-accent, #8c6822);
 }
 
 html[data-control-scheme="immersive"] .spin-dock {
@@ -224,10 +387,12 @@ html[data-control-scheme="immersive"] .spin-dock {
   -webkit-tap-highlight-color: transparent;
   transition:
     border-color 0.15s ease,
-    background-color 0.15s ease;
+    background-color 0.15s ease,
+    transform 0.12s ease;
 }
 html[data-control-scheme="immersive"] .spin-dock.is-dragging {
   border-color: var(--ui-accent, #8c6822);
+  transform: scale(0.96);
 }
 
 html[data-control-scheme="immersive"] .spin-dock-ball {
@@ -279,11 +444,254 @@ html[data-control-scheme="immersive"] .sd-dot {
   pointer-events: none;
 }
 
-/* ---------- 3. 底部：原底栏收成一条悬浮细瞄准条 ---------- */
+/* ---------- 4. 按住浮层：白球大圆盘 / 抬杆面板 ---------- */
+html[data-control-scheme="immersive"] .hold-pad {
+  position: absolute;
+  z-index: 1250;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px) scale(0.96);
+  transform-origin: 0% 100%;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
+  visibility: hidden;
+}
+html[data-control-scheme="immersive"] .hold-pad.is-open {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
+
+html[data-control-scheme="immersive"] .spin-pad {
+  width: 172px;
+  height: 172px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ui-panel-top, #fffdf7);
+  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  box-sizing: border-box;
+}
+html[data-control-scheme="immersive"] .spin-pad-ball {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 30%,
+    #ffffff 0%,
+    #f5f3ed 56%,
+    #dedad0 100%
+  );
+  border: 1px solid rgba(20, 24, 22, 0.16);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+html[data-control-scheme="immersive"] .spin-pad-ball .sd-cross.sd-h {
+  height: 1.5px;
+  margin-top: -0.75px;
+}
+html[data-control-scheme="immersive"] .spin-pad-ball .sd-cross.sd-v {
+  width: 1.5px;
+  margin-left: -0.75px;
+}
+html[data-control-scheme="immersive"] .spin-pad-ball .sd-dot {
+  width: 20px;
+  height: 20px;
+  box-shadow: 0 0 0 2px rgba(255, 253, 247, 0.92);
+}
+
+html[data-control-scheme="immersive"] .tilt-pad {
+  width: 184px;
+  padding: 10px 12px 9px;
+  border-radius: 16px;
+  background: var(--ui-panel-top, #fffdf7);
+  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+html[data-control-scheme="immersive"] .tilt-pad-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--ui-panel-text, #191d1a);
+  font-family: var(--font-family-primary), system-ui, sans-serif;
+}
+html[data-control-scheme="immersive"] .tilt-pad-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+html[data-control-scheme="immersive"] .tilt-pad-val {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ui-accent, #8c6822);
+  font-variant-numeric: tabular-nums;
+}
+html[data-control-scheme="immersive"] .tilt-pad-gauge {
+  position: relative;
+  height: 78px;
+  border-radius: 10px;
+  background: var(--ui-accent-soft, rgba(140, 104, 34, 0.08));
+  overflow: hidden;
+  --tilt: 0deg;
+  --cue-dark: #6a4a1a;
+  --cue-light: #efdcb8;
+}
+html[data-control-scheme="immersive"] .tpg-ground {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 15px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ui-line, rgba(74, 58, 30, 0.35));
+}
+html[data-control-scheme="immersive"] .tpg-ball {
+  position: absolute;
+  left: 16px;
+  bottom: 17px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff 0%, #f0ede6 58%, #d6d2c8 100%);
+  border: 1px solid rgba(20, 24, 22, 0.2);
+  box-sizing: border-box;
+  z-index: 2;
+}
+html[data-control-scheme="immersive"] .tpg-pivot {
+  position: absolute;
+  left: 24px;
+  bottom: 25px;
+  width: 0;
+  height: 0;
+}
+html[data-control-scheme="immersive"] .tpg-cue {
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 118px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--cue-dark, #6a4a1a) 0%,
+    var(--cue-light, #efdcb8) 60%,
+    #f6f2e6 92%,
+    #4b5a66 92%,
+    #22313b 100%
+  );
+  transform-origin: 0 50%;
+  transform: rotate(calc(var(--tilt, 0deg) * -1));
+}
+html[data-control-scheme="immersive"] .hold-pad-tip {
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  color: var(--ui-ink-3, var(--text-dim, #777));
+}
+
+/* ---------- 5. 右下：扇形快捷（v2.16.0 P2） ---------- */
+html[data-control-scheme="immersive"] .fan-dock {
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  width: 54px;
+  height: 54px;
+  pointer-events: none;
+}
+html[data-control-scheme="immersive"] .fan-trigger {
+  position: relative;
+  z-index: 2;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  background: var(--ui-panel-top, #fffdf7);
+  color: var(--ui-panel-text, #191d1a);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.15s ease;
+}
+html[data-control-scheme="immersive"] .fan-trigger:active {
+  transform: scale(0.94);
+}
+html[data-control-scheme="immersive"] .fan-trigger svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+}
+html[data-control-scheme="immersive"] .fan-dock.is-open .fan-trigger {
+  border-color: var(--ui-accent, #8c6822);
+  background: var(--ui-accent, #8c6822);
+  color: var(--ui-accent-ink, #fffdf7);
+}
+html[data-control-scheme="immersive"] .fan-petal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  background: var(--ui-panel-top, #fffdf7);
+  color: var(--ui-panel-text, #191d1a);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  -webkit-tap-highlight-color: transparent;
+  transform: rotate(var(--a, 0deg)) translateY(-92px) rotate(calc(var(--a, 0deg) * -1)) scale(0.4);
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.3, 1),
+    opacity 0.14s ease,
+    border-color 0.14s ease;
+}
+html[data-control-scheme="immersive"] .fan-dock.is-open .fan-petal {
+  opacity: 1;
+  pointer-events: auto;
+  transform: rotate(var(--a, 0deg)) translateY(-92px) rotate(calc(var(--a, 0deg) * -1)) scale(1);
+}
+html[data-control-scheme="immersive"] .fan-petal.is-on {
+  border-color: var(--ui-accent, #8c6822);
+  background: var(--ui-accent, #8c6822);
+  color: var(--ui-accent-ink, #fffdf7);
+}
+html[data-control-scheme="immersive"] .fan-petal-1 { --a: 0deg; }
+html[data-control-scheme="immersive"] .fan-petal-2 { --a: -22.5deg; }
+html[data-control-scheme="immersive"] .fan-petal-3 { --a: -45deg; }
+html[data-control-scheme="immersive"] .fan-petal-4 { --a: -67.5deg; }
+html[data-control-scheme="immersive"] .fan-petal-5 { --a: -90deg; }
+
+/* ---------- 6. 底部：细瞄准条 / 摆球确认按钮 ---------- */
 html[data-control-scheme="immersive"] body #panel {
   position: fixed;
-  left: 50%;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
+  left: max(18px, env(safe-area-inset-left, 0px));
+  top: auto;
+  bottom: calc(140px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
   width: auto;
   height: 0;
   padding: 0;
@@ -291,9 +699,9 @@ html[data-control-scheme="immersive"] body #panel {
   border: none;
   border-radius: 0;
   background: none;
-  transform: translateX(-50%);
+  transform: none;
   align-items: flex-end;
-  justify-content: center;
+  justify-content: flex-start;
   pointer-events: none;
   z-index: 1200;
   transition: opacity 0.26s ease;
@@ -310,7 +718,7 @@ html[data-control-scheme="immersive"] body #panel .bottom-bar {
 }
 
 html[data-control-scheme="immersive"] body #panel .bb-seg {
-  height: 38px;
+  height: 34px;
   pointer-events: auto;
 }
 
@@ -322,22 +730,23 @@ html[data-control-scheme="immersive"] body #panel .bb-seg-power {
 }
 
 html[data-control-scheme="immersive"] body #panel .bb-seg-aim {
-  width: min(42vw, 320px);
+  width: min(40vw, 300px);
   min-width: 132px;
-  max-width: 320px;
-  height: 38px;
-  padding: 0 14px;
+  max-width: 300px;
+  height: 34px;
+  padding: 0 12px;
   box-sizing: border-box;
   border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
   border-radius: 999px;
   background: var(--ui-panel-top, #fffdf7);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   transition: border-color 0.15s ease;
 }
 html[data-control-scheme="immersive"] body #panel .bb-seg-aim:focus-within {
   border-color: var(--ui-accent, #8c6822);
 }
 html[data-control-scheme="immersive"] body #panel .bb-seg-aim .aim-angle-bar {
-  height: 36px;
+  height: 32px;
   padding: 0 2px;
   background: transparent;
   border: none;
@@ -354,28 +763,34 @@ html[data-control-scheme="immersive"] body #panel .bb-seg-aim .aim-angle-track::
   opacity: 0.5;
 }
 
-/* ---------- 4. 摆球 / 继续等「非击球」动作：底部换成实心强调色确认按钮 ---------- */
+/* ---------- 7. 摆球 / 继续等「非击球」动作：底部居中实心强调色确认按钮 ---------- */
+html[data-control-scheme="immersive"] body.alt-action #panel {
+  left: 50%;
+  bottom: calc(26px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
+  transform: translateX(-50%);
+  justify-content: center;
+}
 html[data-control-scheme="immersive"] body.alt-action #panel .bb-seg-aim {
   display: none;
 }
 html[data-control-scheme="immersive"] body.alt-action #panel .bb-seg-cuehit {
   display: flex;
   width: auto;
-  height: 44px;
+  height: 48px;
 }
 html[data-control-scheme="immersive"] body.alt-action #panel #cueHit.seg-trigger {
   width: auto;
-  min-width: 132px;
-  height: 44px;
-  padding: 0 22px;
+  min-width: 140px;
+  height: 48px;
+  padding: 0 24px;
   flex-direction: row;
   gap: 8px;
   border-radius: 999px;
   border: 1px solid var(--ui-accent, #8c6822);
   background: var(--ui-accent, #8c6822);
   color: var(--ui-accent-ink, #fffdf7);
-  box-shadow: none;
-  font-size: 14px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -389,7 +804,7 @@ html[data-control-scheme="immersive"] body.alt-action #panel #cueHit .seg-icon {
   color: inherit;
 }
 
-/* ---------- 5. 显隐状态：击球运镜 / 非玩家回合 / 摆球 / 加载 / 回放 ---------- */
+/* ---------- 8. 显隐状态：击球运镜 / 非玩家回合 / 摆球 / 加载 / 回放 ---------- */
 html[data-control-scheme="immersive"] body.shot-cinema .immersion-controls,
 html[data-control-scheme="immersive"] body.hud-locked .immersion-controls,
 html[data-control-scheme="immersive"] body.alt-action .immersion-controls,
@@ -417,7 +832,8 @@ html[data-control-scheme="immersive"] #farViewBtn {
     opacity 0.26s ease,
     visibility 0.26s;
 }
-html[data-control-scheme="immersive"] body.shot-cinema #farViewBtn {
+html[data-control-scheme="immersive"] body.shot-cinema #farViewBtn,
+html[data-control-scheme="immersive"] body.hud-locked #farViewBtn {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -428,9 +844,9 @@ body.replay-mode .immersion-controls {
   display: none !important;
 }
 
-/* ---------- 6. 小屏 / 横屏矮屏 ---------- */
+/* ---------- 9. 小屏 / 横屏矮屏 ---------- */
 @media (orientation: landscape) and (max-height: 520px) {
-  /* 矮屏：右上「设置 + 全桌」两枚按钮占掉顶部 ~140px，拉杆改为从按钮下方一直拉到屏幕底 */
+  /* 矮屏：右上「设置 + 释放视角」两枚按钮占掉顶部 ~140px，拉杆改为从按钮下方直达底部 */
   html[data-control-scheme="immersive"] .power-rail {
     top: 146px;
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));
@@ -453,19 +869,47 @@ body.replay-mode .immersion-controls {
     width: 50px;
     height: 50px;
   }
-  html[data-control-scheme="immersive"] body #panel .bb-seg-aim {
-    width: min(36vw, 260px);
-    height: 34px;
+  html[data-control-scheme="immersive"] .fine-stick {
+    width: 50px;
+    height: 50px;
+  }
+  html[data-control-scheme="immersive"] .fine-stick-knob {
+    width: 19px;
+    height: 19px;
+  }
+  html[data-control-scheme="immersive"] body #panel {
+    bottom: calc(122px + env(safe-area-inset-bottom, 0px));
   }
   html[data-control-scheme="immersive"] body #panel .bb-seg {
-    height: 34px;
+    height: 30px;
+  }
+  html[data-control-scheme="immersive"] body #panel .bb-seg-aim {
+    width: min(34vw, 260px);
+    height: 30px;
   }
   html[data-control-scheme="immersive"] body #panel .bb-seg-aim .aim-angle-bar {
-    height: 32px;
+    height: 28px;
+  }
+  /* 矮屏：右侧球杆一直拉到底，扇形入口让到球杆左侧，避免与杆尾重叠 */
+  html[data-control-scheme="immersive"] .fan-dock {
+    width: 46px;
+    height: 46px;
+    right: calc(18px + 56px + 10px);
+  }
+  html[data-control-scheme="immersive"] .fan-trigger {
+    width: 46px;
+    height: 46px;
+  }
+  html[data-control-scheme="immersive"] .fan-trigger svg {
+    width: 22px;
+    height: 22px;
+  }
+  html[data-control-scheme="immersive"] body.alt-action #panel {
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   }
 }
 
-/* 竖屏窄屏：白球盘与拉杆收小，避免压缩台面视野 */
+/* 竖屏窄屏：白球按钮与拉杆收小，避免压缩台面视野 */
 @media (orientation: portrait) {
   html[data-control-scheme="immersive"] .power-rail {
     height: min(46vh, 320px);
@@ -478,5 +922,8 @@ body.replay-mode .immersion-controls {
   html[data-control-scheme="immersive"] .spin-dock-ball {
     width: 54px;
     height: 54px;
+  }
+  html[data-control-scheme="immersive"] body #panel {
+    bottom: calc(132px + env(safe-area-inset-bottom, 0px));
   }
 }

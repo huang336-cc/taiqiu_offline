@@ -8,6 +8,8 @@ import { renderer } from "../utils/webgl"
 import { Assets } from "./assets"
 import { INDOOR_CEIL_Z, isSceneEnvironmentReady } from "./sceneenvironment"
 import { ViewSceneBase } from "./view-scene"
+import { R } from "../model/physics/constants"
+import { TableGeometry } from "./tablegeometry"
 
 export class View extends ViewSceneBase {
   constructor(element: HTMLElement, table: Table, assets: Assets) {
@@ -115,7 +117,43 @@ export class View extends ViewSceneBase {
     }
   }
 
+  /** v2.16.0：统计台面剩余球的包围盒中心与散布（0~1，按球台半长/半宽归一） */
+  private feedShotFocus(): void {
+    let n = 0
+    let cx = 0
+    let cy = 0
+    let minX = Infinity
+    let maxX = -Infinity
+    let minY = Infinity
+    let maxY = -Infinity
+    for (const b of this.table.balls) {
+      if (!b) continue
+      if (String(b.state) === "InPocket") continue
+      if (b.pos.z < -R) continue
+      n++
+      cx += b.pos.x
+      cy += b.pos.y
+      if (b.pos.x < minX) minX = b.pos.x
+      if (b.pos.x > maxX) maxX = b.pos.x
+      if (b.pos.y < minY) minY = b.pos.y
+      if (b.pos.y > maxY) maxY = b.pos.y
+    }
+    if (!n) return
+    const cam = this.camera
+    cam.shotFocus.set(cx / n, cy / n, 0)
+    const tx = Math.max(1, TableGeometry.tableX)
+    const ty = Math.max(1, TableGeometry.tableY)
+    cam.shotSpread = Math.max(
+      0,
+      Math.min(1, Math.max((maxX - minX) / (2 * tx), (maxY - minY) / (2 * ty)))
+    )
+  }
+
   update(elapsed: number, aim: AimEvent) {
+    // v2.16.0 P1：沉浸模式击球运镜跟随球群 —— 把「球群包围盒中心 + 散布」喂给相机
+    if (this.camera.isShotView() && this.table?.balls?.length) {
+      this.feedShotFocus()
+    }
     this.camera.update(elapsed, aim)
     // v2.9.1：压低视角或转到杆尾后方时，相机可能钻进球杆模型、杆尾撑满画面
     if (this.table?.cue) {

@@ -205,9 +205,11 @@ try {
       // v1.8.2：全桌机位下拖屏是「转相机」，绝不能顺手改瞄准角 —— 复用
       // 同一条已验证的屏蔽链（比在 far-gestures 里 stopPropagation 更保险，
       // interact.js 的 start/move 不一定都走 element 的冒泡阶段）。
+      // v2.16.0：释放视角（自由观察）同理。
       keyboard.shouldIgnoreDrag = () =>
         !!this.table.cue.aimInputs?.isAimSuppressed() ||
-        this.view.camera.mode === this.view.camera.farView
+        this.view.camera.mode === this.view.camera.farView ||
+        this.view.camera.mode === this.view.camera.lookView
     }
     this.sound = assets.sound
     this.chat = new Chat(this.sendChat)
@@ -872,14 +874,17 @@ try {
    * 经典模式直接清掉可能残留的状态类，不做任何镜头干预。
    */
   private applyShotPresentation(controller: Controller) {
+    const shooting =
+      controller instanceof PlayShot || controller instanceof WatchShot
+    const camera = this.view?.camera
+    // v2.16.0：开始击球时退出「释放视角」（经典 / 沉浸都生效），
+    // 否则出杆后会被观察机位钉住、镜头不跟随球。
+    if (shooting && camera?.isLookView()) camera.exitLookView()
     if (!isImmersiveScheme()) {
       setShotCinema(false)
       return
     }
-    const shooting =
-      controller instanceof PlayShot || controller instanceof WatchShot
     setShotCinema(shooting)
-    const camera = this.view?.camera
     if (!camera) return
     if (shooting) {
       camera.enterShotView()
