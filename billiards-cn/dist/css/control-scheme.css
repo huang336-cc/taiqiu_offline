@@ -1,5 +1,5 @@
 /* ==========================================================================
-   control-scheme.css — 操作方式「沉浸」专属样式（v2.14.0 引入，v2.17.0 重设计）
+   control-scheme.css — 操作方式「沉浸」专属样式（v2.14.0 引入，v2.18.0 重设计）
    --------------------------------------------------------------------------
    只在 <html data-control-scheme="immersive"> 下生效，经典模式一行不改。
    设计语言：扁平 / 细描边 / 无重阴影 / 全 token（--ui-*、--power-*、--cue-*），
@@ -32,17 +32,25 @@ html[data-control-scheme="immersive"] .immersion-controls {
     visibility 0.26s;
 }
 
-/* ---------- 1. 右侧竖向球杆拉杆（只显示球杆前端：皮头 / 先角 / 前节） ---------- */
+/* ---------- 1. 右侧竖向力度条：玻璃滑槽 + 真实球杆前端（v2.18.0 重设计）
+   设计依据（game-ui-design 的 Readability Under Motion / design-glass-game-hud）：
+     · 先定文字色：百分比用主题强调色，蓄满反白为「强调色底 + accent-ink 字」，
+       同时改变描边与底色 —— 状态不只靠颜色一条线索；
+     · 玻璃底：半透明主题面板 + 背景模糊 + 顶部内高光 + 发丝描边；
+       color-mix 不可用时自动回落到实色面板，依旧可读；
+     · 稳定锚点：贴右缘，不随镜头抖动；球杆下滑量与槽底蓄力柔光同由 --pull 驱动，
+       只有一套数据源；右侧刻度给 25/50/75% 三个参照，百分比胶囊给精确读数；
+     · 触控：整条 58px 宽热区（≥44px），细描边不承担点击。 ---------- */
 html[data-control-scheme="immersive"] .power-rail {
   position: absolute;
   right: max(14px, env(safe-area-inset-right, 0px));
   top: calc(84px + env(safe-area-inset-top, 0px));
   bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-  width: 52px;
+  width: 58px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   pointer-events: auto;
   touch-action: none;
   cursor: ns-resize;
@@ -52,17 +60,23 @@ html[data-control-scheme="immersive"] .power-rail {
   outline: none;
 }
 
-/* 力度百分比：扁平小胶囊，文字颜色取主题强调色（保证在深色桌景上也清晰） */
+/* 百分比：玻璃小胶囊，数字用主题强调色；字不得小于 14px */
 html[data-control-scheme="immersive"] .power-rail-pct {
   flex: 0 0 auto;
-  min-width: 46px;
-  padding: 3px 8px;
+  min-width: 50px;
+  padding: 4px 8px 5px;
   border-radius: 999px;
   background: var(--ui-panel-top, #fffdf7);
+  background: color-mix(in srgb, var(--ui-panel-top, #fffdf7) 86%, transparent);
   border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 2px 8px rgba(0, 0, 0, 0.16);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
   color: var(--ui-accent, #8c6822);
   font-family: var(--font-family-primary), system-ui, sans-serif;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 800;
   line-height: 1.15;
   text-align: center;
@@ -70,11 +84,13 @@ html[data-control-scheme="immersive"] .power-rail-pct {
   font-variant-numeric: tabular-nums;
   box-sizing: border-box;
   transition:
-    color 0.14s ease,
-    border-color 0.14s ease;
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
-/* 轨道：细长扁平滑槽（主题色底），里面是沿槽下滑的球杆前端 */
+/* 滑槽：内凹玻璃槽，球杆与蓄力液面都关在槽里 */
 html[data-control-scheme="immersive"] .power-rail-track {
   position: relative;
   flex: 1 1 auto;
@@ -82,56 +98,91 @@ html[data-control-scheme="immersive"] .power-rail-track {
   min-height: 110px;
   border-radius: 999px;
   background: var(--ui-panel-top, #fffdf7);
-  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  background: color-mix(in srgb, var(--ui-panel-top, #fffdf7) 70%, transparent);
+  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.22));
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.32),
+    0 3px 12px rgba(0, 0, 0, 0.14);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
   box-sizing: border-box;
   overflow: hidden;
   --cue-light: #efdcb8;
   --cue-mid: #cfa771;
   --cue-dark: #6a4a1a;
   --cue-accent: var(--ui-accent, #8c6822);
-  transition: border-color 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
-/* 滑槽中线（很淡的引导线，给球杆一个"轨道"的参照） */
+/* 槽内中轴虚线：像量尺一样给出「竖直」参照，被球杆盖住也无妨 */
 html[data-control-scheme="immersive"] .power-rail-track::before {
   content: "";
   position: absolute;
   left: 50%;
-  top: 8px;
-  bottom: 8px;
+  top: 10px;
+  bottom: 10px;
   width: 1px;
   margin-left: -0.5px;
-  background: var(--ui-line, rgba(74, 58, 30, 0.24));
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--ui-line, rgba(74, 58, 30, 0.24)) 0 3px,
+    transparent 3px 9px
+  );
   opacity: 0.7;
   pointer-events: none;
 }
+/* 蓄力光：从槽底向上漫起的主题色柔光，高度 = --pull（只做氛围，不抢刻度读数） */
+html[data-control-scheme="immersive"] .power-rail-track::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--pull, 0) * 100%);
+  background: var(--ui-accent-soft, rgba(140, 104, 34, 0.12));
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--ui-accent, #8c6822) 30%, transparent) 0%,
+    color-mix(in srgb, var(--ui-accent, #8c6822) 8%, transparent) 62%,
+    transparent 100%
+  );
+  opacity: calc(var(--pull, 0) * 2.2);
+  z-index: 0;
+  pointer-events: none;
+  transition: height 0.07s linear;
+}
+
+/* 刻度：右缘三道，对应 25 / 50 / 75%（液面到达即读数） */
 html[data-control-scheme="immersive"] .power-rail-tick {
   position: absolute;
-  left: 50%;
-  margin-left: 3px;
+  right: 3px;
   width: 6px;
   height: 2px;
   border-radius: 2px;
   background: var(--ui-accent, #8c6822);
-  opacity: 0.3;
+  opacity: 0.42;
   pointer-events: none;
 }
 
-/* 球杆前端：皮头 / 先角 / 前节，沿轨道按力度下滑（0% 顶部 → 100% 底部） */
+/* 球杆前端：皮头 / 先角 / 前节，柱面高光 + 背光侧压暗，沿槽按 --pull 下滑 */
 html[data-control-scheme="immersive"] .power-cue {
   position: absolute;
   left: 50%;
-  top: calc(var(--pull, 0) * 46%);
-  width: 12px;
-  height: 52%;
-  margin-left: -6px;
+  top: calc(4% + var(--pull, 0) * 50%);
+  width: 15px;
+  height: 46%;
+  margin-left: -7.5px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  border-radius: 6px 6px 3px 3px;
+  border-radius: 5px 5px 2px 2px;
   overflow: hidden;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.22));
+  z-index: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
   transition:
-    top 0.06s linear,
+    top 0.07s linear,
     filter 0.16s ease;
   will-change: top;
 }
@@ -141,45 +192,61 @@ html[data-control-scheme="immersive"] .power-cue > span {
   box-sizing: border-box;
 }
 html[data-control-scheme="immersive"] .pc-tip {
-  flex: 0 0 7px;
-  height: 7px;
-  background: #26333d;
-  border-radius: 6px 6px 0 0;
+  flex: 0 0 6px;
+  height: 6px;
+  background: linear-gradient(90deg, #48596a 0%, #24323f 62%, #141e27 100%);
+  border-radius: 5px 5px 0 0;
 }
 html[data-control-scheme="immersive"] .pc-ferrule {
-  flex: 0 0 9px;
-  height: 9px;
-  background: #f1ecdc;
-  border-bottom: 1px solid rgba(74, 58, 30, 0.14);
+  flex: 0 0 8px;
+  height: 8px;
+  background: linear-gradient(90deg, #fffdf4 0%, #f0e9d5 55%, #cfc5ab 100%);
+  border-bottom: 1px solid rgba(74, 58, 30, 0.16);
 }
 html[data-control-scheme="immersive"] .pc-shaft {
   flex: 1 1 auto;
-  background: linear-gradient(180deg, var(--cue-light, #efdcb8) 0%, var(--cue-mid, #cfa771) 100%);
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(255, 255, 255, 0.06) 38%,
+      rgba(0, 0, 0, 0.1) 78%,
+      rgba(0, 0, 0, 0.24) 100%
+    ),
+    linear-gradient(
+      180deg,
+      var(--cue-light, #efdcb8) 0%,
+      var(--cue-mid, #cfa771) 62%,
+      var(--cue-dark, #6a4a1a) 100%
+    );
   border-bottom: 2px solid var(--cue-dark, #6a4a1a);
 }
 
-html[data-control-scheme="immersive"] .power-rail-cap {
-  flex: 0 0 auto;
-  font-family: var(--font-family-primary), system-ui, sans-serif;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.22em;
-  padding-left: 0.22em;
-  color: var(--ui-panel-text, #191d1a);
-  opacity: 0.5;
+/* 拖动中：胶囊与槽描边同步换成强调色，手上有「抓住了」的反馈 */
+html[data-control-scheme="immersive"] .power-rail.is-dragging .power-rail-track {
+  border-color: var(--ui-accent, #8c6822);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.12),
+    0 0 0 3px var(--ui-accent-soft, rgba(140, 104, 34, 0.14));
+}
+html[data-control-scheme="immersive"] .power-rail.is-dragging .power-rail-pct {
+  border-color: var(--ui-accent, #8c6822);
 }
 
-/* 蓄满：数字更实、球杆前段带主题色光晕（P1 反馈） */
+/* 蓄满（≥97%）：胶囊反白成实心强调色 + 槽描边加亮，形状与明暗同时变化 */
 html[data-control-scheme="immersive"] .power-rail.is-high .power-rail-pct {
-  color: var(--ui-accent, #8c6822);
-  text-shadow: 0 0 10px var(--ui-accent-soft, rgba(140, 104, 34, 0.35));
+  background: var(--ui-accent, #8c6822);
+  border-color: var(--ui-accent, #8c6822);
+  color: var(--ui-accent-ink, #fffdf7);
+  box-shadow:
+    0 0 0 3px var(--ui-accent-soft, rgba(140, 104, 34, 0.16)),
+    0 3px 10px rgba(0, 0, 0, 0.18);
 }
 html[data-control-scheme="immersive"] .power-rail.is-high .power-rail-track {
   border-color: var(--ui-accent, #8c6822);
-}
-html[data-control-scheme="immersive"] .power-rail.is-high .power-rail-pct {
-  border-color: var(--ui-accent, #8c6822);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.12),
+    0 0 0 3px var(--ui-accent-soft, rgba(140, 104, 34, 0.16));
 }
 
 /* ---------- 2. 左下：抬杆入口 + 白球按钮 ---------- */
@@ -605,76 +672,156 @@ html[data-control-scheme="immersive"] body #panel .bb-seg-power {
   display: none;
 }
 
-/* 细瞄准条：扁平胶囊 + 主题强调色滑钮 */
+/* 细瞄准条（v2.18.0 重设计）：玻璃量尺 —— 半透明底 + 刻度 + 中心基准 + 强调色滑钮
+   仍然挂在 #panel 底部居中（离底 40px 防误触），尺寸 44px 高，兼顾触控与不挡台面。
+   玻璃层用 color-mix，不支持时自动退回实色面板；刻度用 mask 两端淡出，不抢中心。 */
 html[data-control-scheme="immersive"] body #panel .bb-seg-aim {
-  width: min(38vw, 280px);
-  min-width: 132px;
-  max-width: 280px;
-  height: 36px;
-  padding: 0 14px;
+  position: relative;
+  width: min(44vw, 300px);
+  min-width: 152px;
+  max-width: 300px;
+  height: 44px;
+  padding: 0 18px;
   box-sizing: border-box;
   border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
   border-radius: 999px;
   background: var(--ui-panel-top, #fffdf7);
-  box-shadow: none;
-  transition: border-color 0.15s ease;
+  background: color-mix(in srgb, var(--ui-panel-top, #fffdf7) 84%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    0 6px 18px rgba(0, 0, 0, 0.18);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
+/* 两端各一枚主题强调色小圆点：像仪表端帽，也提示「这条可以拖」 */
+html[data-control-scheme="immersive"] body #panel .bb-seg-aim::before,
+html[data-control-scheme="immersive"] body #panel .bb-seg-aim::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--ui-accent, #8c6822);
+  opacity: 0.55;
+  pointer-events: none;
+}
+html[data-control-scheme="immersive"] body #panel .bb-seg-aim::before { left: 9px; }
+html[data-control-scheme="immersive"] body #panel .bb-seg-aim::after { right: 9px; }
+
 html[data-control-scheme="immersive"] body #panel .bb-seg-aim:focus-within {
   border-color: var(--ui-accent, #8c6822);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    0 0 0 3px var(--ui-accent-soft, rgba(140, 104, 34, 0.16)),
+    0 6px 18px rgba(0, 0, 0, 0.18);
+}
+/* 里的轨道容器自带一层底色，玻璃胶囊里会变成一个"方框"，这里彻底清掉 */
+html[data-control-scheme="immersive"] body #panel .bb-seg-aim .aim-angle-track {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 html[data-control-scheme="immersive"] body #panel .bb-seg-aim .aim-angle-bar {
-  height: 34px;
-  padding: 0 4px;
+  height: 42px;
+  padding: 0 2px;
   margin: 0;
   background: transparent;
   border: none;
   border-radius: 0;
   box-shadow: none;
 }
+/* 导轨：两端淡出、中心主题色略亮，表示「中间 = 原始瞄准方向」 */
 html[data-control-scheme="immersive"] body #panel .bb-seg-aim .aim-angle-track::before {
   height: 2px;
-  border-radius: 2px;
+  border-radius: 999px;
+  background: var(--ui-line, rgba(74, 58, 30, 0.24));
   background: linear-gradient(
     to right,
     transparent 0%,
+    color-mix(in srgb, var(--ui-accent, #8c6822) 26%, transparent) 18%,
     var(--ui-accent, #8c6822) 50%,
+    color-mix(in srgb, var(--ui-accent, #8c6822) 26%, transparent) 82%,
     transparent 100%
   );
-  opacity: 0.42;
+  opacity: 0.9;
 }
-html[data-control-scheme="immersive"] body #panel .bb-seg-aim .aim-angle-center {
-  width: 2px;
+/* 刻度：8 等分刻度线（12.5% 步进），两端用 mask 淡出，避免与端帽打架 */
+html[data-control-scheme="immersive"] body #panel .bb-seg-aim .aim-angle-track::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
   height: 10px;
   margin-top: -5px;
+  background-image: linear-gradient(to right, var(--ui-ink-3, #6d776f) 0 1px, transparent 1px);
+  background-size: 12.5% 100%;
+  background-repeat: repeat-x;
+  opacity: 0.26;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  pointer-events: none;
+}
+/* 中心基准：主题色短竖线 + 很淡的光圈 */
+html[data-control-scheme="immersive"] body #panel .bb-seg-aim .aim-angle-center {
+  width: 2px;
+  height: 14px;
+  margin-top: -7px;
   border-radius: 1px;
   background: var(--ui-accent, #8c6822);
-  opacity: 0.75;
+  box-shadow: 0 0 0 2px var(--ui-accent-soft, rgba(140, 104, 34, 0.14));
+  opacity: 0.9;
 }
+/* 滑钮：窄长胶囊 + 主题色柱面渐变 + 内高光，外圈细环保证任何桌景下都看得见 */
 html[data-control-scheme="immersive"]
   body
   #panel
   .bb-seg-aim
   input.aim-angle-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 12px;
-  height: 22px;
-  margin-top: 1px;
-  border-radius: 6px;
+  width: 10px;
+  height: 24px;
+  margin-top: 0;
+  border-radius: 5px;
   background: var(--ui-accent, #8c6822);
-  border: 2px solid var(--ui-panel-top, #fffdf7);
-  box-shadow: 0 0 0 1px var(--ui-accent, #8c6822);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ui-accent, #8c6822) 82%, #ffffff) 0%,
+    var(--ui-accent, #8c6822) 58%,
+    color-mix(in srgb, var(--ui-accent, #8c6822) 86%, #000000) 100%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 0 0 1px var(--ui-accent, #8c6822),
+    0 2px 6px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 html[data-control-scheme="immersive"]
   body
   #panel
   .bb-seg-aim
   input.aim-angle-slider::-moz-range-thumb {
-  width: 12px;
-  height: 22px;
-  border-radius: 6px;
+  width: 10px;
+  height: 24px;
+  border-radius: 5px;
   background: var(--ui-accent, #8c6822);
-  border: 2px solid var(--ui-panel-top, #fffdf7);
-  box-shadow: 0 0 0 1px var(--ui-accent, #8c6822);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ui-accent, #8c6822) 82%, #ffffff) 0%,
+    var(--ui-accent, #8c6822) 58%,
+    color-mix(in srgb, var(--ui-accent, #8c6822) 86%, #000000) 100%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 0 0 1px var(--ui-accent, #8c6822),
+    0 2px 6px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 /* ---------- 6. 摆球 / 继续等「非击球」动作：底部居中、比瞄准条更高、更醒目 ---------- */
@@ -777,8 +924,9 @@ body.replay-mode .immersion-controls {
     bottom: calc(74px + env(safe-area-inset-bottom, 0px));
   }
   html[data-control-scheme="immersive"] .power-rail-pct {
-    font-size: 13px;
-    min-width: 38px;
+    font-size: 14px;
+    min-width: 44px;
+    padding: 3px 6px 4px;
   }
   html[data-control-scheme="immersive"] .power-rail-track {
     width: 30px;
@@ -798,11 +946,12 @@ body.replay-mode .immersion-controls {
     height: 32px;
   }
   html[data-control-scheme="immersive"] body #panel .bb-seg-aim {
-    width: min(34vw, 260px);
-    height: 32px;
+    width: min(40vw, 268px);
+    height: 38px;
+    padding: 0 16px;
   }
   html[data-control-scheme="immersive"] body #panel .bb-seg-aim .aim-angle-bar {
-    height: 30px;
+    height: 36px;
   }
   html[data-control-scheme="immersive"] body.alt-action #panel {
     bottom: calc(84px + env(safe-area-inset-bottom, 0px));
@@ -837,6 +986,10 @@ body.replay-mode .immersion-controls {
   }
   html[data-control-scheme="immersive"] .power-rail-pct {
     font-size: 14px;
+    min-width: 46px;
+  }
+  html[data-control-scheme="immersive"] .power-rail {
+    width: 52px;
   }
   html[data-control-scheme="immersive"] .spin-dock {
     width: 68px;
