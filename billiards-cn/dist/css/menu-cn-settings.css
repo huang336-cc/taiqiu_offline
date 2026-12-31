@@ -240,3 +240,100 @@ body {
   margin-top: 8px;
   width: 100%;
 }
+
+/* ==========================================================================
+   v2.14.0 操作方式选择（经典 / 沉浸）
+   扁平双卡：主题强调色描边 + 实心图标块，token 全部走 --ui-* 自动跟随五套主题
+   ========================================================================== */
+.scheme-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.scheme-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ui-line, rgba(120, 120, 120, 0.25));
+  background: transparent;
+  color: var(--ui-panel-text, var(--text, #191d1a));
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
+}
+.scheme-opt:active {
+  transform: scale(0.985);
+}
+.scheme-opt.active {
+  border-color: var(--ui-accent, #8c6822);
+  background: var(--ui-accent-soft, rgba(140, 104, 34, 0.1));
+}
+.scheme-ico {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ui-surface-2, rgba(127, 127, 127, 0.12));
+  color: var(--ui-ink-2, inherit);
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+.scheme-ico svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+.scheme-opt.active .scheme-ico {
+  background: var(--ui-accent, #8c6822);
+  color: var(--ui-accent-ink, #fffdf7);
+}
+.scheme-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-right: 8px;
+}
+.scheme-txt b {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
+.scheme-txt small {
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--ui-ink-3, var(--text-dim, #777));
+}
+.scheme-opt.active .scheme-txt small {
+  color: var(--ui-ink-2, var(--text-dim, #555));
+}
+.scheme-tick {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ui-line, rgba(120, 120, 120, 0.4));
+  box-sizing: border-box;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
+}
+.scheme-opt.active .scheme-tick {
+  border-color: var(--ui-accent, #8c6822);
+  background: var(--ui-accent, #8c6822);
+}

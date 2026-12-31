@@ -11,6 +11,7 @@ import { Tutorial } from "../view/tutorial"
 import { smartDefaultPower } from "../utils/smartpower"
 import { isFirstShot } from "../utils/utils"
 import { Container } from "../container/container"
+import { isImmersiveScheme } from "../view/control-scheme"
 
 /**
  * Aim using input events.
@@ -80,7 +81,14 @@ export class Aim extends ControllerBase {
       }
       table.cue.updateAimInput()
     }
-    this.container.view.camera.suggestMode(this.container.view.camera.aimView)
+    const camera = this.container.view.camera
+    if (isImmersiveScheme()) {
+      // v2.14.0：沉浸模式每个回合都回到杆后第一人称。
+      // forceMode 会复位 userPinned，保证上一杆的运镜/手动视角不会带到新回合。
+      camera.forceMode(camera.aimView)
+    } else {
+      camera.suggestMode(camera.aimView)
+    }
     // v1.2.33：进入瞄准视角后立即把相机摆到位，避免从俯视/摆球视角 lerp 期间
     // 相机停留在白球附近、纵向 FOV 被白球/球杆占满，导致玩家看不到前方被击球。
     this.container.view.camera.forceMove(table.cue.aim)

@@ -11,6 +11,8 @@ import { TimeoutButton } from "../timeoutbutton"
 import { AngleInput } from "./angleinput"
 import { AimSlider } from "./aimslider"
 import { maxPower } from "../../model/physics/constants"
+import { PowerRail } from "./powerrail"
+import { isImmersiveScheme, setHudLocked } from "../control-scheme"
 
 export class AimInputs {
   readonly ballContainerWrapperElement
@@ -42,6 +44,16 @@ export class AimInputs {
   /** 横向瞄准角度滑动条（悬浮 2D UI） */
   aimSlider: AimSlider | undefined
 
+  /* ---------- v2.14.0：沉浸操作方式专属控件 ---------- */
+  /** 右侧竖向拉杆（下拉蓄力、松手击球）；仅沉浸模式可见，经典模式只是隐藏的 DOM */
+  private powerRail: PowerRail | null = null
+  /** 左下常驻白球击球点盘（含小圆点） */
+  private readonly spinDockElement: HTMLElement | null
+  private readonly spinDockBallElement: HTMLElement | null
+  private readonly spinDockDotElement: HTMLElement | null
+  /** 左下「抬杆」入口，点按打开原白球操作弹窗（杆法快捷档 + 抬杆高度） */
+  private readonly tiltDockElement: HTMLElement | null
+
   ballWidth = 0
   ballHeight = 0
   tipRadius = 0
@@ -69,6 +81,10 @@ export class AimInputs {
     this.cuePopupOpacityElement = id("cuePopupOpacity") as HTMLInputElement | null
     this.cuePopupOpacityValueElement = id("cuePopupOpacityValue")
     this.cuePopupElement = id("cueballPopup") as HTMLElement | null
+    this.spinDockElement = id("spinDock")
+    this.spinDockBallElement = id("spinDockBall")
+    this.spinDockDotElement = id("spinDockDot")
+    this.tiltDockElement = id("tiltDock")
     // v1.22.8：击球点快捷档（高杆/中杆/低杆）—— 白球圆盘下方三个按钮
     this.spinPresetElements = Array.from(
       this.cuePopupElement?.querySelectorAll<HTMLButtonElement>(".spinPreset") ?? []
@@ -110,7 +126,11 @@ export class AimInputs {
     this.addListeners()
     // 必须在 addListeners 之后构造：它内部会读一次当前角度做初始同步
     this.aimSlider = new AimSlider(this.container)
+    // v2.14.0：拉杆在 addListeners 之后创建（构造只挂事件，不依赖初始状态）
+    this.powerRail = new PowerRail(this)
+    this.powerRail.sync(Number(this.cuePowerElement?.value ?? 0))
     this.updateVisualState(0, 0)
+    this.syncAltAction(null)
     if (Session.isSpectator()) {
       this.setDisabled(true)
     }
@@ -172,6 +192,9 @@ export class AimInputs {
     this.cuePopupOpacityElement?.addEventListener("input", this.onCuePopupOpacityChange)
     // v1.1.17：② 白球击球点面板
     this.cueBallTriggerElement?.addEventListener("click", this.toggleCueBallPopup)
+    // v2.14.0：沉浸模式左下常驻白球盘（按住拖动直接设击球点，双击回中）与抬杆入口
+    this.spinDockElement?.addEventListener("pointerdown", this.onDockPointerDown)
+    this.tiltDockElement?.addEventListener("click", this.toggleCueBallPopup)
     id("cueballPopup")?.addEventListener("click", this.onPopupClick)
     document.addEventListener("click", this.onDocClick)
     // v1.3.76：点/滑主界面先收起打点面板，且本次手势不改瞄准（捕获阶段优先）
@@ -188,17 +211,34 @@ export class AimInputs {
     } else if (this.cueHitElement) {
       this.cueHitElement.innerText = text ?? ""
     }
+    this.syncAltAction(text)
+  }
+
+  /**
+   * v2.14.0：按钮文案切换时同步 body.alt-action。
+   * 击球 = 正常瞄准（沉浸模式隐藏底部击球按钮，由拉杆松手出杆）；
+   * 其余文案（摆球 / 继续 / 各球号等）= 需要显式确认，沉浸模式把底部栏显示成
+   * 一枚实心强调色的确认按钮。
+   */
+  private syncAltAction(text: string | null) {
+    if (typeof document === "undefined" || !document.body) return
+    const label = (
+      text ?? this.cueHitElement?.querySelector(".seg-label")?.textContent ?? ""
+    ).trim()
+    const isHit = label === "击球" || label === "Shoot"
+    document.body.classList.toggle("alt-action", label.length > 0 && !isHit)
   }
 
   /* ---------- v1.1.17：② 白球击球点面板 ---------- */
   private toggleCueBallPopup = (e?: Event) => {
     e?.stopPropagation()
     const popup = id("cueballPopup")
-    const trigger = this.cueBallTriggerElement
+    const trigger = this.popupAnchor()
     if (!popup || !trigger) return
     const willOpen = popup.hidden
     popup.hidden = !willOpen
-    trigger.setAttribute("aria-expanded", willOpen ? "true" : "false")
+    this.cueBallTriggerElement?.setAttribute("aria-expanded", willOpen ? "true" : "false")
+    this.tiltDockElement?.setAttribute("aria-expanded", willOpen ? "true" : "false")
     // v1.2.5：展开后用 JS 根据触发按钮真实位置计算内联 left/bottom，
     // 不再依赖 CSS 的 position:fixed + env()/calc() 视口假设。
     // 小米 13 等 WebView 下该 CSS 假设会漂移导致弹窗超出屏幕边界，
@@ -217,10 +257,26 @@ export class AimInputs {
    * v1.2.5：把白球操作弹窗定位在触发按钮正上方，并夹紧在视口内，
    * 保证任何机型/分辨率都不溢出屏幕。
    */
+  /** 白球操作弹窗的锚点：经典模式是底部「白球」按钮；沉浸模式是左下「抬杆」入口 */
+  private popupAnchor(): HTMLElement | null {
+    if (isImmersiveScheme() && this.tiltDockElement) return this.tiltDockElement
+    return this.cueBallTriggerElement
+  }
+
+  /** 点击目标是否属于弹窗本体或它的锚点按钮（用于「点外面才关闭」判定） */
+  private isPopupOwn(target: HTMLElement | null): boolean {
+    if (!target) return false
+    return !!(
+      this.cueBallTriggerElement?.contains(target) ||
+      this.tiltDockElement?.contains(target) ||
+      id("cueballPopup")?.contains(target)
+    )
+  }
+
   private positionCueBallPopup() {
     const popup = id("cueballPopup") as HTMLElement | null
-    const trigger = this.cueBallTriggerElement
-    if (!popup || !trigger || popup.hidden) return
+    const anchor = this.popupAnchor()
+    if (!popup || !anchor || popup.hidden) return
     // 先确保可见才能拿到真实尺寸
     popup.hidden = false
     const vw = window.innerWidth
@@ -229,10 +285,18 @@ export class AimInputs {
     const gap = 10 // 弹窗底边与触发按钮顶边之间的间距
     const pw = popup.offsetWidth || 256
 
-    const tr = trigger.getBoundingClientRect()
+    const tr = anchor.getBoundingClientRect()
     // v2.7.2：游戏画面刘海屏直接全屏、无需左右躲避；白球面板贴视口最左侧。
-    // （仅回放模式列表会根据摄像头侧右挪，见 dist/css/replay-playlist.css）
-    const left = Math.max(0, Math.min(margin, Math.max(0, vw - pw - margin)))
+    // v2.14.0：沉浸模式锚点是左下「抬杆」按钮，弹窗水平居中挂在其正上方，
+    // 避免继续贴左缘时盖住整个左下角控件。
+    const centeredOnAnchor =
+      isImmersiveScheme() && anchor === this.tiltDockElement
+    const left = centeredOnAnchor
+      ? Math.max(
+          margin,
+          Math.min(tr.left + tr.width / 2 - pw / 2, Math.max(margin, vw - pw - margin))
+        )
+      : Math.max(0, Math.min(margin, Math.max(0, vw - pw - margin)))
     // 垂直：弹窗底边贴触发按钮顶边上方 gap 处（fixed 的 bottom = 视口底到弹窗底距离）
     //
     // v1.22.9：这里**不再**因为「上方放不下」而把弹窗整体下移。
@@ -279,11 +343,12 @@ export class AimInputs {
     const popup = id("cueballPopup")
     if (!popup || popup.hidden) return
     const t = e.target as HTMLElement
-    if (t && (popup.contains(t) || this.cueBallTriggerElement?.contains(t))) {
+    if (this.isPopupOwn(t)) {
       return
     }
     popup.hidden = true
     this.cueBallTriggerElement?.setAttribute("aria-expanded", "false")
+    this.tiltDockElement?.setAttribute("aria-expanded", "false")
   }
 
   /**
@@ -293,6 +358,8 @@ export class AimInputs {
    */
   setDisabled(disabled: boolean, skipSpinReset = false) {
     this.controlsDisabled = disabled || Session.isSpectator()
+    // v2.14.0：沉浸模式下控件锁定（对手回合 / 击球 / 回放等）时隐藏操作层
+    setHudLocked(this.controlsDisabled)
     // v1.4.0：控件**启用瞬间 = 新回合瞄准开始**，此时复位白球击球点。
     //
     // 用户反馈「每个回合前都要将白球击球点位置重置（v1.3.46 已实现但未
@@ -467,6 +534,7 @@ export class AimInputs {
     if (!popup || popup.hidden) return false
     popup.hidden = true
     this.cueBallTriggerElement?.setAttribute("aria-expanded", "false")
+    this.tiltDockElement?.setAttribute("aria-expanded", "false")
     this.autoClosedAt = performance.now()
     return true
   }
@@ -508,9 +576,7 @@ export class AimInputs {
   private onMainAreaPointerDown = (e: Event) => {
     if (!this.isCueBallPopupOpen()) return
     const t = e.target as HTMLElement | null
-    const popup = id("cueballPopup") as HTMLElement | null
-    if (t && popup?.contains(t)) return
-    if (t && this.cueBallTriggerElement?.contains(t)) return
+    if (this.isPopupOwn(t)) return
     // 面板外的任何位置都收起面板（力度条 / 击球按钮等同样适用）
     this.closeCueBallPopup()
     this.aimSuppressed = true
@@ -712,6 +778,15 @@ export class AimInputs {
     this.powerChanged()
   }
 
+  /**
+   * v2.14.0：供沉浸模式竖向拉杆调用 —— 精确设置力度比例并刷新全部视觉。
+   * 内部复用 applyPowerRatio（与横向力度条拖动同一通道，不绕过任何限位/回灌）。
+   */
+  setPowerFromRail(ratio: number) {
+    if (this.controlsDisabled) return
+    this.applyPowerRatio(Math.max(0, Math.min(1, ratio)))
+  }
+
   /** v1.3.93：绕过 input 量化，直接把 [0,1] 比例下发给球杆并刷新视觉 */
   private applyPowerRatio(ratio: number) {
     this.flashAim()
@@ -785,12 +860,16 @@ export class AimInputs {
    * 以白球中心为原点的归一化坐标。
    */
   adjustSpin(e: PointerEvent) {
-    if (this.controlsDisabled) {
-      return
-    }
+    if (this.controlsDisabled || !this.cueBallElement) return
+    this.applySpinFromPointer(this.cueBallElement, e)
+  }
+
+  /**
+   * v2.14.0：把某个白球盘（弹窗大圆盘 / 左下常驻盘）上的指针位置换算成击球点偏移。
+   * 统一点击与拖动两条路径，两处盘面共用同一套换算（含 avoid=false 说明）。
+   */
+  private applySpinFromPointer(el: HTMLElement, e: PointerEvent) {
     this.readDimensions()
-    const el = this.cueBallElement
-    if (!el) return
     const rect = el.getBoundingClientRect()
     if (rect.width <= 0 || rect.height <= 0) return
     const halfW = rect.width / 2
@@ -807,6 +886,77 @@ export class AimInputs {
       false
     )
     this.container.lastEventTime = performance.now()
+  }
+
+  /* ---------- v2.14.0：左下常驻白球盘（沉浸操作方式） ---------- */
+  private dockPointerId: number | null = null
+  private dockDownX = 0
+  private dockDownY = 0
+  private dockMoved = false
+  private lastDockTapAt = -1e9
+
+  private onDockPointerDown = (e: PointerEvent) => {
+    if (this.controlsDisabled || !this.spinDockBallElement) return
+    e.preventDefault()
+    e.stopPropagation()
+    this.dockPointerId = e.pointerId
+    this.dockDownX = e.clientX
+    this.dockDownY = e.clientY
+    this.dockMoved = false
+    try {
+      this.spinDockElement?.setPointerCapture(e.pointerId)
+    } catch {
+      /* 捕获失败时由 window 监听兜底 */
+    }
+    this.spinDockElement?.classList.add("is-dragging")
+    // 与弹窗圆盘一致：拖动打点期间显示 3D 击球路线
+    this.container.table.cue.beginAimInteraction()
+    this.applySpinFromPointer(this.spinDockBallElement, e)
+    window.addEventListener("pointermove", this.onDockPointerMove, true)
+    window.addEventListener("pointerup", this.onDockPointerUp, true)
+    window.addEventListener("pointercancel", this.onDockPointerUp, true)
+  }
+
+  private onDockPointerMove = (e: PointerEvent) => {
+    if (e.pointerId !== this.dockPointerId || !this.spinDockBallElement) return
+    if (this.controlsDisabled) return
+    e.preventDefault()
+    if (
+      Math.abs(e.clientX - this.dockDownX) > 4 ||
+      Math.abs(e.clientY - this.dockDownY) > 4
+    ) {
+      this.dockMoved = true
+    }
+    this.applySpinFromPointer(this.spinDockBallElement, e)
+  }
+
+  private onDockPointerUp = (e: PointerEvent) => {
+    if (e.pointerId !== this.dockPointerId) return
+    const cancelled = e.type === "pointercancel"
+    const moved = this.dockMoved
+    this.dockPointerId = null
+    this.dockMoved = false
+    this.spinDockElement?.classList.remove("is-dragging")
+    this.container.table.cue.endAimInteraction()
+    try {
+      if (this.spinDockElement?.hasPointerCapture(e.pointerId)) {
+        this.spinDockElement.releasePointerCapture(e.pointerId)
+      }
+    } catch {
+      /* 无捕获时忽略 */
+    }
+    window.removeEventListener("pointermove", this.onDockPointerMove, true)
+    window.removeEventListener("pointerup", this.onDockPointerUp, true)
+    window.removeEventListener("pointercancel", this.onDockPointerUp, true)
+    if (cancelled || moved) return
+    // 双击回中：第一下只是落点，第二下紧跟着把击球点复位到中心
+    const now = performance.now()
+    if (now - this.lastDockTapAt < 340) {
+      this.lastDockTapAt = -1e9
+      this.resetSpin(null)
+    } else {
+      this.lastDockTapAt = now
+    }
   }
 
   resetSpin = (_: any) => {
@@ -915,6 +1065,12 @@ export class AimInputs {
       elt.top = py.toString() + "%"
       elt.transform = "translate(-50%, -50%)"
     }
+    // v2.14.0：左下常驻白球盘的小圆点与弹窗盘保持同一位置
+    const dockDot = this.spinDockDotElement?.style
+    if (dockDot) {
+      dockDot.left = px.toString() + "%"
+      dockDot.top = py.toString() + "%"
+    }
     // v1.22.8：快捷档高亮随击球点同步
     this.syncSpinPresetActive(y)
     this.showOverlap()
@@ -966,6 +1122,8 @@ export class AimInputs {
     if (this.cuePowerElement) {
       const ratio =
         ratioOverride ?? Number(this.cuePowerElement.value)
+      // v2.14.0：右侧竖向拉杆与横向力度条共用同一份力度值
+      this.powerRail?.sync(ratio)
       const percent = ratio * 100
       // v1.1.29：--p 设在容器上，轨道填充与 8 球滑块共用同一进度
       this.powerSliderContainerElement?.style.setProperty("--p", percent + "%")

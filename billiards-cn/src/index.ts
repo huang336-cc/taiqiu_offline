@@ -3,6 +3,7 @@ import { AngleInput } from "./view/dom/angleinput"
 import { getCanvas } from "./utils/dom"
 import { VERSION } from "./utils/version"
 import { Settings } from "./utils/settings"
+import { applyControlSchemeAttr } from "./view/control-scheme"
 import { updateNotchShift } from "./utils/notch"
 import { PocketGeometry } from "./view/pocketgeometry"
 import { restartGame as restartMatch } from "./view/notification"
@@ -26,6 +27,8 @@ async function initialise() {
   const settings = Settings.get()
   bootLod = settings.lod
   applyQualityClass(settings.lod)
+  // v2.14.0：把操作方式写到 <html data-control-scheme>，整套沉浸 HUD 由 CSS 驱动
+  applyControlSchemeAttr()
 
   const canvas3d = getCanvas("viewP1")!
   const params = new URLSearchParams(location.search)

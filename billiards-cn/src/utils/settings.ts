@@ -62,6 +62,13 @@ export interface GameSettings {
   openingBreak: "player" | "bot"
   /** v2.6.0：瞄准灵敏度三档（0.6 低 / 1 标准 / 1.4 高），见 events/gesture-config.ts */
   aimSensitivity: number
+  /**
+   * v2.14.0：操作方式。
+   * - classic：底部操作栏（横向力度条 + 击球按钮），默认；
+   * - immersive：沉浸操作 —— 杆后视角 + 左下常驻白球盘 + 右侧竖向拉杆（下拉蓄力、松手击球），
+   *   击球时隐藏操作层并切全景运镜。
+   */
+  controlScheme: "classic" | "immersive"
 }
 
 const STORAGE_KEY = "billiards_cn_settings_v1"
@@ -110,6 +117,8 @@ const DEFAULTS: GameSettings = {
   openingBreak: "player",
   // v2.6.0：瞄准灵敏度默认标准档
   aimSensitivity: 1,
+  // v2.14.0：操作方式默认经典（老用户零变化），首页设置可切到沉浸
+  controlScheme: "classic",
 }
 
 
@@ -280,6 +289,10 @@ export class Settings {
     }
     // v2.6.0：瞄准灵敏度只接受 0.6 / 1 / 1.4 三档，脏数据回落标准档
     merged.aimSensitivity = normalizeGestureSensitivity(merged.aimSensitivity)
+    // v2.14.0：操作方式白名单，脏数据回落经典模式
+    if (merged.controlScheme !== "classic" && merged.controlScheme !== "immersive") {
+      merged.controlScheme = "classic"
+    }
     /**
      * v1.21.3：音效开关已从首页与局内设置删除，音效固定开启。
      * 旧存档里可能留着 false，这里统一纠正，否则用户会「删了开关却仍然没声音」。

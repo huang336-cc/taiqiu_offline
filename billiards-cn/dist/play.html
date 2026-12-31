@@ -72,6 +72,19 @@
         document.documentElement.setAttribute('data-sc-layout', l);
       })();
     </script>
+    <!-- v2.14.0 操作方式（经典 / 沉浸）：样式表解析前把属性写到 <html>，
+         避免沉浸模式的控件/布局首帧闪一下再切走。正式状态仍由 Settings 维护。 -->
+    <script>
+      (function () {
+        var v = 'classic';
+        try {
+          var raw = localStorage.getItem('billiards_cn_settings_v1');
+          var saved = raw ? JSON.parse(raw) : null;
+          if (saved && saved.controlScheme === 'immersive') v = 'immersive';
+        } catch (e) {}
+        document.documentElement.setAttribute('data-control-scheme', v);
+      })();
+    </script>
     <title>奥特曼的台球 · 离线版</title>
     <link rel="icon" type="image/png" href="favicon.png" />
     <meta charset="UTF-8" />
@@ -122,35 +135,37 @@
         setTimeout(updateViewportFit, 1000);
       })();
     </script>
-    <link rel="stylesheet" type="text/css" href="css/fonts.css?v=2.13.1" />
-    <link rel="stylesheet" type="text/css" href="css/index.css?v=2.13.1" />
-    <link rel="stylesheet" type="text/css" href="css/aiminputs.css?v=2.13.1" />
-    <link rel="stylesheet" type="text/css" href="css/powerinput.css?v=2.13.1" />
-    <link rel="stylesheet" type="text/css" href="css/notification.css?v=2.13.1" />
-    <link rel="stylesheet" type="text/css" href="css/chat.css?v=2.13.1" />
-    <link rel="stylesheet" type="text/css" href="css/menu.css?v=2.13.1" />
-    <link rel="stylesheet" type="text/css" href="css/wood.css?v=2.13.1" />
-    <link rel="stylesheet" type="text/css" href="css/ingame-cn.css?v=2.13.1" />
+    <link rel="stylesheet" type="text/css" href="css/fonts.css?v=2.14.0" />
+    <link rel="stylesheet" type="text/css" href="css/index.css?v=2.14.0" />
+    <link rel="stylesheet" type="text/css" href="css/aiminputs.css?v=2.14.0" />
+    <link rel="stylesheet" type="text/css" href="css/powerinput.css?v=2.14.0" />
+    <link rel="stylesheet" type="text/css" href="css/notification.css?v=2.14.0" />
+    <link rel="stylesheet" type="text/css" href="css/chat.css?v=2.14.0" />
+    <link rel="stylesheet" type="text/css" href="css/menu.css?v=2.14.0" />
+    <link rel="stylesheet" type="text/css" href="css/wood.css?v=2.14.0" />
+    <link rel="stylesheet" type="text/css" href="css/ingame-cn.css?v=2.14.0" />
     <!-- v1.1.16: 底部栏改版 + 设置按钮右上角 -->
-    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=2.13.1" />
+    <link rel="stylesheet" type="text/css" href="css/bottombar-v2.css?v=2.14.0" />
     <!-- v2.0.0：自由训练工具条（仅训练模式生效，样式自带显示条件） -->
-    <link rel="stylesheet" type="text/css" href="css/training.css?v=2.13.1" />
+    <link rel="stylesheet" type="text/css" href="css/training.css?v=2.14.0" />
     <!-- v1.1.18: 顶部计分板卡片（参考图2） -->
-    <link rel="stylesheet" type="text/css" href="css/scoreboard-v2.css?v=2.13.1" />
+    <link rel="stylesheet" type="text/css" href="css/scoreboard-v2.css?v=2.14.0" />
     <!-- v1.2.9 #F5：回放进度条（可滑动 + 进球吸附点） -->
-    <link rel="stylesheet" type="text/css" href="css/replay-seek.css?v=2.13.1" />
+    <link rel="stylesheet" type="text/css" href="css/replay-seek.css?v=2.14.0" />
     <!-- v2.0.35：回放左侧击球片段播放列表（跟随 UI 主题） -->
-    <link rel="stylesheet" type="text/css" href="css/replay-playlist.css?v=2.13.1" />
+    <link rel="stylesheet" type="text/css" href="css/replay-playlist.css?v=2.14.0" />
     <!-- v1.8.7 统一主题 token：最后引入以覆盖 notification.css 等的中性色默认值。
          纯变量层，不含任何布局规则，不会重染球台 3D 场景。 -->
-    <link rel="stylesheet" type="text/css" href="css/theme-tokens.css?v=2.13.1" />
+    <link rel="stylesheet" type="text/css" href="css/theme-tokens.css?v=2.14.0" />
     <!-- v1.8.8：游戏内操作区（底部栏 / 比分卡 / 齿轮 / 回放条）主题落地 -->
-    <link rel="stylesheet" type="text/css" href="css/ui-theme-play.css?v=2.13.1" />
+    <link rel="stylesheet" type="text/css" href="css/ui-theme-play.css?v=2.14.0" />
     <!-- v1.23.20：局内主题深层表达（签名母题 / 轮廓语言 / 装饰纹理） -->
-    <link rel="stylesheet" type="text/css" href="css/theme-play-deep.css?v=2.13.1" />
+    <link rel="stylesheet" type="text/css" href="css/theme-play-deep.css?v=2.14.0" />
     <!-- v1.23.23：比分栏结构深化（主题化顶栏 / 中央分隔 / 球槽轨道 / 系列赛缎带） -->
-    <link rel="stylesheet" type="text/css" href="css/theme-scoreboard.css?v=2.13.1" />
-    <link rel="stylesheet" type="text/css" href="css/a11y.css?v=2.13.1" />
+    <link rel="stylesheet" type="text/css" href="css/theme-scoreboard.css?v=2.14.0" />
+    <!-- v2.14.0 沉浸操作层（竖向力度条 / 常驻白球盘 / 击球运镜过渡），仅 html[data-control-scheme="immersive"] 生效 -->
+    <link rel="stylesheet" type="text/css" href="css/control-scheme.css?v=2.14.0" />
+    <link rel="stylesheet" type="text/css" href="css/a11y.css?v=2.14.0" />
   </head>
 
   <body>
@@ -340,6 +355,52 @@
       </div>
     </div>
 
+    <!-- v2.14.0 沉浸操作层：仅操作方式为「沉浸」时显示（html[data-control-scheme="immersive"]）。
+         · #powerRail：右侧竖向拉杆，向下拖蓄力、松手即击球（复用底部力度条的数据与 hit()）。
+         · #spinDock：左下常驻白球击球点盘，按住拖动直接设高低杆/左右塞，双击回中。
+         · #tiltDock：抬杆入口，点按展开含杆法与抬杆的原有面板。 -->
+    <div id="immersionControls" class="immersion-controls">
+      <aside
+        class="power-rail"
+        id="powerRail"
+        role="slider"
+        aria-label="击球力度"
+        aria-orientation="vertical"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="20"
+        title="下拉蓄力，松手击球"
+      >
+        <span class="power-rail-pct" id="powerRailPct">20%</span>
+        <div class="power-rail-track" id="powerRailTrack" aria-hidden="true">
+          <span class="power-rail-tick" style="bottom: 25%"></span>
+          <span class="power-rail-tick" style="bottom: 50%"></span>
+          <span class="power-rail-tick" style="bottom: 75%"></span>
+          <div class="power-rail-fill" id="powerRailFill"></div>
+          <div class="power-rail-thumb" id="powerRailThumb"></div>
+        </div>
+        <span class="power-rail-cap" aria-hidden="true">力度</span>
+      </aside>
+      <div class="immersion-left">
+        <button type="button" class="tilt-dock" id="tiltDock" aria-label="抬杆高度" title="抬杆与击球点">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.5 19.5 L17 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M17 7 l2.8 -2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M4.5 19.5 h6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1.6 2.4"/>
+            <path d="M15.5 10.5 A6.5 6.5 0 0 1 19.5 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>抬杆</span>
+        </button>
+        <div class="spin-dock" id="spinDock" role="img" aria-label="白球击球点">
+          <div class="spin-dock-ball" id="spinDockBall">
+            <span class="sd-cross sd-h" aria-hidden="true"></span>
+            <span class="sd-cross sd-v" aria-hidden="true"></span>
+            <span class="sd-dot" id="spinDockDot"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <template id="angle-input-template">
       <div class="area" id="area">
         <div class="ball"></div>
@@ -512,13 +573,13 @@
       <span class="cueball-popup-arrow" aria-hidden="true"></span>
     </div>
 
-    <script defer src="three_core.js?v=2.13.1"></script>
-    <script defer src="three_module.js?v=2.13.1"></script>
-    <script defer src="three_examples.js?v=2.13.1"></script>
+    <script defer src="three_core.js?v=2.14.0"></script>
+    <script defer src="three_module.js?v=2.14.0"></script>
+    <script defer src="three_examples.js?v=2.14.0"></script>
     <!-- v1.14.3：index.js 无 Cache-Control，浏览器会按 Last-Modified 启发式缓存；
          带版本参数强制换 URL，避免更新后仍跑旧包 -->
-    <script defer src="index.js?v=2.13.1"></script>
-    <script defer src="back-confirm-cn.js?v=2.13.1"></script>
+    <script defer src="index.js?v=2.14.0"></script>
+    <script defer src="back-confirm-cn.js?v=2.14.0"></script>
 
     <!-- v1.8.8：系统返回键的**兜底实现**。
          背景（用户报的严重 bug）：Android 端 onBackPressed() 在 play.html 上一律
@@ -611,8 +672,8 @@
     </script>
 
     <!-- v2.6.0：共享设置与统一 i18n（首页 / 帮助 / 对局页共用） -->
-    <script src="js/settings-shared.js?v=2.13.1"></script>
-    <script src="js/i18n.js?v=2.13.1"></script>
+    <script src="js/settings-shared.js?v=2.14.0"></script>
+    <script src="js/i18n.js?v=2.14.0"></script>
     <!-- v1.3.19：游戏内界面语言（读取与主菜单共用的 localStorage，并监听设置覆盖层发来的切换） -->
     <script>
       ;(function () {
@@ -699,13 +760,22 @@
             if (typeof s.aimSensitivity === "number" && window.container && window.container.applyRuntimeSettings) {
               window.container.applyRuntimeSettings({ aimSensitivity: s.aimSensitivity })
             }
+            // v2.14.0：操作方式改动即时生效（属性 + 运行态）
+            if (s.controlScheme === "classic" || s.controlScheme === "immersive") {
+              try {
+                document.documentElement.setAttribute("data-control-scheme", s.controlScheme)
+              } catch (e) {}
+              if (window.container && window.container.applyRuntimeSettings) {
+                window.container.applyRuntimeSettings({ controlScheme: s.controlScheme })
+              }
+            }
           }
         })
 
       })()
     </script>
     <!-- v2.1.13：在线网页版竖屏游玩提示（非阻断，安卓壳内不生效） -->
-    <script src="js/landscape-tip.js?v=2.13.1"></script>
-    <script src="js/a11y.js?v=2.13.1"></script>
+    <script src="js/landscape-tip.js?v=2.14.0"></script>
+    <script src="js/a11y.js?v=2.14.0"></script>
   </body>
 </html>

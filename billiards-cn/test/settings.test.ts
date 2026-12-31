@@ -43,6 +43,15 @@ describe("Settings 白名单与迁移", () => {
     expect(s.aimSlider).toBe(true)
   })
 
+  test("操作方式白名单：仅 classic / immersive，脏数据回落经典", () => {
+    resetSettings({ controlScheme: "pro" })
+    expect(Settings.get().controlScheme).toBe("classic")
+    resetSettings({ controlScheme: "immersive" })
+    expect(Settings.get().controlScheme).toBe("immersive")
+    resetSettings({})
+    expect(Settings.get().controlScheme).toBe("classic")
+  })
+
   test("Settings.set 持久化后可回读", () => {
     resetSettings({})
     Settings.set("aimSensitivity", 1.4)

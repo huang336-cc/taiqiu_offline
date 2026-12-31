@@ -70,6 +70,8 @@
 
   var UI_THEMES = BS.UI_THEMES
   var SC_LAYOUTS = BS.SC_LAYOUTS
+  // v2.14.0：操作方式（classic / immersive）
+  var CONTROL_SCHEMES = BS.CONTROL_SCHEMES || { classic: 1, immersive: 1 }
 
 
   /* ---------------- 设置存取 ---------------- */
@@ -272,6 +274,58 @@
       }
     )
     syncScoreLayoutButtons()
+  }
+
+  /* ---------------- v2.14.0：操作方式（classic / immersive） ---------------- */
+
+  var __schemeBtnsBound = false
+
+  /** 把操作方式写到 <html data-control-scheme>；仅首页读它，正式生效在进入对局时读存档 */
+  function applyControlScheme(v) {
+    if (!CONTROL_SCHEMES[v]) v = "classic"
+    try {
+      document.documentElement.setAttribute("data-control-scheme", v)
+    } catch (e) {}
+  }
+
+  function syncControlSchemeButtons() {
+    var cur = ""
+    try {
+      cur = document.documentElement.getAttribute("data-control-scheme") || ""
+    } catch (e) {}
+    if (!CONTROL_SCHEMES[cur]) cur = CONTROL_SCHEMES[settings.controlScheme] ? settings.controlScheme : "classic"
+    var btns = document.querySelectorAll("[data-scheme-value]")
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute("data-scheme-value") === cur
+      if (on) {
+        btns[i].classList.add("active")
+        btns[i].setAttribute("aria-selected", "true")
+      } else {
+        btns[i].classList.remove("active")
+        btns[i].setAttribute("aria-selected", "false")
+      }
+    }
+  }
+
+  function initControlSchemeButtons() {
+    if (__schemeBtnsBound) return
+    __schemeBtnsBound = true
+    applyControlScheme(settings.controlScheme || "classic")
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-scheme-value]"),
+      function (btn) {
+        btn.addEventListener("click", function () {
+          var v = btn.getAttribute("data-scheme-value")
+          if (!CONTROL_SCHEMES[v]) return
+          settings.controlScheme = v
+          saveSettings(settings)
+          applyControlScheme(v)
+          syncControlSchemeButtons()
+          buzz(12)
+        })
+      }
+    )
+    syncControlSchemeButtons()
   }
 
   /** 依据设备内存/核心数/GPU 推荐画质 */
@@ -1475,6 +1529,10 @@
       applyScoreLayout(settings.scoreboardLayout)
       syncScoreLayoutButtons()
     } catch (e) {}
+    try {
+      applyControlScheme(settings.controlScheme || "classic")
+      syncControlSchemeButtons()
+    } catch (e) {}
     // v1.3.60：画质档位控件已随「画面」整组移除，判空后再写（同 initSettingsPanel）
     var qSel = $("setQuality")
     if (qSel) qSel.value = String(settings.lod)
@@ -2652,6 +2710,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
       safeInit("initSettingsIndex", initSettingsIndex)
       // v1.23.24：比分栏版式按钮（设置页「比分栏样式」三选一）
       safeInit("initScoreLayout", initScoreLayoutButtons)
+      safeInit("initControlScheme", initControlSchemeButtons)
       safeInit("initCueThemes", initCueThemes)
       safeInit("initScenes", initScenes)
       // v1.2.12：恢复首页「查看回放」按钮绑定（v1.2.11 #3 误删 initMyReplays 时一并丢失）

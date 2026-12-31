@@ -1,4 +1,5 @@
 import { Settings } from "../utils/settings"
+import { isImmersiveScheme } from "./control-scheme"
 
 /**
  * v1.2.6：分步实操新手引导改为 3 步：
@@ -87,8 +88,9 @@ export class Tutorial {
       if (actionsEl) actionsEl.innerHTML = ""
       Tutorial.lockControls(false)
     } else if (Tutorial.step === 3) {
-      textEl.innerHTML =
-        "👉 <b>第 3 步</b>：点击底部操作栏最左侧的 <b>「击球」</b> 按钮，把球打出去！"
+      textEl.innerHTML = isImmersiveScheme()
+        ? "👉 <b>第 3 步</b>：按住右侧<b>力度拉杆</b>向下拉，<b>松手</b>把球打出去！"
+        : "👉 <b>第 3 步</b>：点击底部操作栏最左侧的 <b>「击球」</b> 按钮，把球打出去！"
       if (actionsEl) actionsEl.innerHTML = ""
       Tutorial.lockControls(false)
     }

@@ -1,0 +1,482 @@
+/* ==========================================================================
+   control-scheme.css — v2.14.0 操作方式「沉浸」专属样式
+   --------------------------------------------------------------------------
+   只在 <html data-control-scheme="immersive"> 下生效，经典模式一行不改。
+   设计语言：扁平 / 细描边 / 无重阴影 / 全 token（--ui-*、--power-*），
+   五套界面主题（象牙纸 / 雾霭青灰 / 墨绿绒 / 深海靛蓝 / 赛博霓虹）自动同步。
+
+   控件布局（横屏与竖屏共用）：
+     · 右侧：竖向拉杆 #powerRail（向下拖蓄力，松手出杆）
+     · 左下：#tiltDock 抬杆入口 + #spinDock 常驻白球击球点盘
+     · 底部居中：#panel 只保留一条悬浮的细瞄准条（alt-action 时换成确认按钮）
+   ========================================================================== */
+
+/* 默认（经典模式）彻底不显示沉浸层 */
+.immersion-controls {
+  display: none;
+}
+
+html[data-control-scheme="immersive"] .immersion-controls {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  pointer-events: none;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.26s ease,
+    visibility 0.26s;
+}
+
+/* ---------- 1. 右侧竖向拉杆 ---------- */
+html[data-control-scheme="immersive"] .power-rail {
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right, 0px));
+  top: 50%;
+  transform: translateY(-50%);
+  width: 64px;
+  height: min(42vh, 300px);
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: ns-resize;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+html[data-control-scheme="immersive"] .power-rail-pct {
+  flex: 0 0 auto;
+  min-width: 54px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--ui-panel-top, #fffdf7);
+  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  color: var(--ui-panel-text, #191d1a);
+  font-family: var(--font-family-primary), system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+html[data-control-scheme="immersive"] .power-rail-track {
+  position: relative;
+  flex: 1 1 auto;
+  width: 12px;
+  min-height: 120px;
+  border-radius: 999px;
+  background: var(--power-track-2, #efe1c0);
+  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  box-sizing: border-box;
+}
+
+html[data-control-scheme="immersive"] .power-rail-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    var(--power-fill-2, #a8813a) 0%,
+    var(--power-fill-4, #5c4110) 100%
+  );
+  transform-origin: 50% 100%;
+  transform: scaleY(0.2);
+  transition: transform 0.06s linear;
+  will-change: transform;
+}
+
+html[data-control-scheme="immersive"] .power-rail-thumb {
+  position: absolute;
+  left: 50%;
+  bottom: 20%;
+  width: 30px;
+  height: 8px;
+  border-radius: 999px;
+  transform: translate(-50%, 50%);
+  background: var(--ui-panel-top, #fffdf7);
+  border: 2px solid var(--ui-accent, #8c6822);
+  box-sizing: border-box;
+  pointer-events: none;
+  transition: bottom 0.06s linear;
+}
+
+html[data-control-scheme="immersive"] .power-rail-tick {
+  position: absolute;
+  right: -11px;
+  width: 5px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ui-panel-text, #191d1a);
+  opacity: 0.32;
+  pointer-events: none;
+}
+
+html[data-control-scheme="immersive"] .power-rail-cap {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--ui-panel-top, #fffdf7);
+  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  color: var(--ui-panel-text, #191d1a);
+  font-family: var(--font-family-primary), system-ui, sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  padding-left: calc(7px + 0.16em);
+  opacity: 0.86;
+  box-sizing: border-box;
+}
+
+/* 蓄力中 / 高力度：数值胶囊实心强调色，拉杆手柄贴主题描边 */
+html[data-control-scheme="immersive"] .power-rail.is-dragging .power-rail-pct {
+  background: var(--ui-accent, #8c6822);
+  border-color: var(--ui-accent, #8c6822);
+  color: var(--ui-accent-ink, #fffdf7);
+}
+html[data-control-scheme="immersive"] .power-rail.is-high .power-rail-pct {
+  border-color: var(--ui-accent, #8c6822);
+}
+html[data-control-scheme="immersive"] .power-rail.is-high.is-dragging .power-rail-pct {
+  border-color: var(--ui-accent-ink, #fffdf7);
+}
+html[data-control-scheme="immersive"] .power-rail.is-dragging .power-rail-track {
+  border-color: var(--ui-accent, #8c6822);
+}
+
+/* ---------- 2. 左下：抬杆入口 + 常驻白球击球点盘 ---------- */
+html[data-control-scheme="immersive"] .immersion-left {
+  position: absolute;
+  left: max(18px, env(safe-area-inset-left, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+html[data-control-scheme="immersive"] .tilt-dock {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  background: var(--ui-panel-top, #fffdf7);
+  color: var(--ui-panel-text, #191d1a);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+html[data-control-scheme="immersive"] .tilt-dock svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+html[data-control-scheme="immersive"] .tilt-dock:active {
+  transform: scale(0.96);
+}
+html[data-control-scheme="immersive"] .tilt-dock[aria-expanded="true"] {
+  border-color: var(--ui-accent, #8c6822);
+  background: var(--ui-accent-soft, rgba(140, 104, 34, 0.1));
+}
+
+html[data-control-scheme="immersive"] .spin-dock {
+  pointer-events: auto;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ui-panel-top, #fffdf7);
+  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  box-sizing: border-box;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+html[data-control-scheme="immersive"] .spin-dock.is-dragging {
+  border-color: var(--ui-accent, #8c6822);
+}
+
+html[data-control-scheme="immersive"] .spin-dock-ball {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 30%,
+    #ffffff 0%,
+    #f5f3ed 56%,
+    #dedad0 100%
+  );
+  border: 1px solid rgba(20, 24, 22, 0.16);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+html[data-control-scheme="immersive"] .sd-cross {
+  position: absolute;
+  background: rgba(25, 29, 26, 0.14);
+  pointer-events: none;
+}
+html[data-control-scheme="immersive"] .sd-cross.sd-h {
+  left: 12%;
+  right: 12%;
+  top: 50%;
+  height: 1px;
+  margin-top: -0.5px;
+}
+html[data-control-scheme="immersive"] .sd-cross.sd-v {
+  top: 12%;
+  bottom: 12%;
+  left: 50%;
+  width: 1px;
+  margin-left: -0.5px;
+}
+
+html[data-control-scheme="immersive"] .sd-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--ui-accent, #8c6822);
+  box-shadow: 0 0 0 1.5px rgba(255, 253, 247, 0.92);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* ---------- 3. 底部：原底栏收成一条悬浮细瞄准条 ---------- */
+html[data-control-scheme="immersive"] body #panel {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
+  width: auto;
+  height: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  transform: translateX(-50%);
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 1200;
+  transition: opacity 0.26s ease;
+}
+
+html[data-control-scheme="immersive"] body #panel .bottom-bar {
+  width: auto;
+  height: auto;
+  padding: 0;
+  gap: 8px;
+  background: none;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+html[data-control-scheme="immersive"] body #panel .bb-seg {
+  height: 38px;
+  pointer-events: auto;
+}
+
+html[data-control-scheme="immersive"] body #panel .bb-seg-cuehit,
+html[data-control-scheme="immersive"] body #panel .bb-seg-cueball,
+html[data-control-scheme="immersive"] body #panel .bb-seg-camera,
+html[data-control-scheme="immersive"] body #panel .bb-seg-power {
+  display: none;
+}
+
+html[data-control-scheme="immersive"] body #panel .bb-seg-aim {
+  width: min(42vw, 320px);
+  min-width: 132px;
+  max-width: 320px;
+  height: 38px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.2));
+  border-radius: 999px;
+  background: var(--ui-panel-top, #fffdf7);
+  transition: border-color 0.15s ease;
+}
+html[data-control-scheme="immersive"] body #panel .bb-seg-aim:focus-within {
+  border-color: var(--ui-accent, #8c6822);
+}
+html[data-control-scheme="immersive"] body #panel .bb-seg-aim .aim-angle-bar {
+  height: 36px;
+  padding: 0 2px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+html[data-control-scheme="immersive"] body #panel .bb-seg-aim .aim-angle-track::before {
+  height: 3px;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    var(--ui-accent, #8c6822) 50%,
+    transparent 100%
+  );
+  opacity: 0.5;
+}
+
+/* ---------- 4. 摆球 / 继续等「非击球」动作：底部换成实心强调色确认按钮 ---------- */
+html[data-control-scheme="immersive"] body.alt-action #panel .bb-seg-aim {
+  display: none;
+}
+html[data-control-scheme="immersive"] body.alt-action #panel .bb-seg-cuehit {
+  display: flex;
+  width: auto;
+  height: 44px;
+}
+html[data-control-scheme="immersive"] body.alt-action #panel #cueHit.seg-trigger {
+  width: auto;
+  min-width: 132px;
+  height: 44px;
+  padding: 0 22px;
+  flex-direction: row;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-accent, #8c6822);
+  background: var(--ui-accent, #8c6822);
+  color: var(--ui-accent-ink, #fffdf7);
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+html[data-control-scheme="immersive"] body.alt-action #panel #cueHit .seg-label {
+  display: inline;
+  color: inherit;
+}
+html[data-control-scheme="immersive"] body.alt-action #panel #cueHit .seg-icon {
+  width: 20px;
+  height: 20px;
+  color: inherit;
+}
+
+/* ---------- 5. 显隐状态：击球运镜 / 非玩家回合 / 摆球 / 加载 / 回放 ---------- */
+html[data-control-scheme="immersive"] body.shot-cinema .immersion-controls,
+html[data-control-scheme="immersive"] body.hud-locked .immersion-controls,
+html[data-control-scheme="immersive"] body.alt-action .immersion-controls,
+html[data-control-scheme="immersive"] body:not(.game-ready) .immersion-controls {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html[data-control-scheme="immersive"] body.shot-cinema #panel,
+html[data-control-scheme="immersive"] body.shot-cinema #panel *,
+html[data-control-scheme="immersive"] body.hud-locked #panel,
+html[data-control-scheme="immersive"] body.hud-locked #panel *,
+html[data-control-scheme="immersive"] body:not(.game-ready) #panel,
+html[data-control-scheme="immersive"] body:not(.game-ready) #panel * {
+  pointer-events: none !important;
+}
+html[data-control-scheme="immersive"] body.shot-cinema #panel,
+html[data-control-scheme="immersive"] body.hud-locked #panel {
+  opacity: 0 !important;
+}
+
+html[data-control-scheme="immersive"] #farViewBtn {
+  transition:
+    opacity 0.26s ease,
+    visibility 0.26s;
+}
+html[data-control-scheme="immersive"] body.shot-cinema #farViewBtn {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 回放模式：完全撤出沉浸层（回放有自己的控制条） */
+body.replay-mode .immersion-controls {
+  display: none !important;
+}
+
+/* ---------- 6. 小屏 / 横屏矮屏 ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* 矮屏：右上「设置 + 全桌」两枚按钮占掉顶部 ~140px，拉杆改为从按钮下方一直拉到屏幕底 */
+  html[data-control-scheme="immersive"] .power-rail {
+    top: 146px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    height: auto;
+    min-height: 0;
+    max-height: 280px;
+    transform: none;
+    width: 56px;
+  }
+  html[data-control-scheme="immersive"] .power-rail-pct {
+    font-size: 12px;
+    min-width: 48px;
+    padding: 3px 7px;
+  }
+  html[data-control-scheme="immersive"] .spin-dock {
+    width: 64px;
+    height: 64px;
+  }
+  html[data-control-scheme="immersive"] .spin-dock-ball {
+    width: 50px;
+    height: 50px;
+  }
+  html[data-control-scheme="immersive"] body #panel .bb-seg-aim {
+    width: min(36vw, 260px);
+    height: 34px;
+  }
+  html[data-control-scheme="immersive"] body #panel .bb-seg {
+    height: 34px;
+  }
+  html[data-control-scheme="immersive"] body #panel .bb-seg-aim .aim-angle-bar {
+    height: 32px;
+  }
+}
+
+/* 竖屏窄屏：白球盘与拉杆收小，避免压缩台面视野 */
+@media (orientation: portrait) {
+  html[data-control-scheme="immersive"] .power-rail {
+    height: min(46vh, 320px);
+    width: 56px;
+  }
+  html[data-control-scheme="immersive"] .spin-dock {
+    width: 68px;
+    height: 68px;
+  }
+  html[data-control-scheme="immersive"] .spin-dock-ball {
+    width: 54px;
+    height: 54px;
+  }
+}

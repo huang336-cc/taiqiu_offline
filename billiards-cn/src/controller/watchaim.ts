@@ -6,6 +6,7 @@ import { WatchShot } from "./watchshot"
 import { Aim } from "./aim"
 import { ControllerBase } from "./controllerbase"
 import { Container } from "../container/container"
+import { isImmersiveScheme } from "../view/control-scheme"
 
 export class WatchAim extends ControllerBase {
   override get name() {
@@ -18,7 +19,13 @@ export class WatchAim extends ControllerBase {
     // v1.3.58：上一杆击球后球杆已被收起，轮到对手瞄准时把杆重新亮出来
     this.container.table.cue.aimMode()
     this.container.table.cue.moveTo(this.container.table.cueball.pos)
-    this.container.view.camera.suggestMode(this.container.view.camera.topView)
+    const camera = this.container.view.camera
+    if (isImmersiveScheme()) {
+      // v2.14.0：沉浸模式对手回合用俯视全局观察（与击球运镜区分开）
+      camera.forceMode(camera.topView)
+    } else {
+      camera.suggestMode(camera.topView)
+    }
   }
 
   override onFirst() {

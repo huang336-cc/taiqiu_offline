@@ -41,6 +41,11 @@ import { PlaceBall } from "../controller/placeball"
 import { PlayShot } from "../controller/playshot"
 import { WatchAim } from "../controller/watchaim"
 import { WatchShot } from "../controller/watchshot"
+import {
+  applyControlSchemeAttr,
+  isImmersiveScheme,
+  setShotCinema,
+} from "../view/control-scheme"
 import { BallTray } from "../view/ball-tray"
 import { ExportUtils } from "../utils/export-utils"
 import { LiveFrameRecorder } from "../replay/LiveFrameRecorder"
@@ -579,7 +584,21 @@ try {
    * 帧率上限与画质档位都当场生效（画质档位里的抗锯齿是上下文属性，需重开
    * 对局才生效，其余杠杆即时套用，见 View.applyQuality）。
    */
-  applyRuntimeSettings(patch: { fpsCap?: number; lod?: number; aimSensitivity?: number }): void {
+  applyRuntimeSettings(patch: {
+    fpsCap?: number
+    lod?: number
+    aimSensitivity?: number
+    controlScheme?: "classic" | "immersive"
+  }): void {
+    if (patch.controlScheme === "classic" || patch.controlScheme === "immersive") {
+      Settings.set("controlScheme", patch.controlScheme)
+      applyControlSchemeAttr()
+      if (patch.controlScheme !== "immersive") {
+        setShotCinema(false)
+        const cam = this.view?.camera
+        if (cam?.isShotView()) cam.exitShotView()
+      }
+    }
     if (typeof patch.fpsCap === "number") {
       Settings.set("fpsCap", patch.fpsCap)
       // 换档后清掉平滑值，避免用旧档位的 EMA 立刻触发一次误降档
@@ -817,6 +836,8 @@ try {
       // a     const playerName = Session.getInstance().playername
       // b     this.log(`${playerName}: Transition to ${controller.name}`)
       this.controller = controller
+      // v2.14.0：沉浸模式击球运镜 + HUD 收放（经典模式为空操作）
+      this.applyShotPresentation(controller)
       const active = this.inferActivePlayer(controller)
       if (
         active !== 0 ||
@@ -838,6 +859,32 @@ try {
 
       // 电脑对战每回合倒计时：根据 controller 启停
       this.applyTurnTimerForController(controller)
+    }
+  }
+
+  /**
+   * v2.14.0：沉浸操作方式下的「击球运镜 + HUD 收放」。
+   *
+   * 击球阶段（PlayShot 本机出杆 / WatchShot 电脑或对手出杆）：
+   *   body.shot-cinema 收起操作层，相机切入 3/4 俯视运镜机位；
+   * 离开击球阶段：撤掉 shot-cinema；若仍停在运镜机位则退回瞄准机位
+   *   （真正的机位落点由目标控制器自己决定：Aim=杆后、WatchAim=俯视、PlaceBall=俯视）。
+   * 经典模式直接清掉可能残留的状态类，不做任何镜头干预。
+   */
+  private applyShotPresentation(controller: Controller) {
+    if (!isImmersiveScheme()) {
+      setShotCinema(false)
+      return
+    }
+    const shooting =
+      controller instanceof PlayShot || controller instanceof WatchShot
+    setShotCinema(shooting)
+    const camera = this.view?.camera
+    if (!camera) return
+    if (shooting) {
+      camera.enterShotView()
+    } else if (camera.isShotView()) {
+      camera.exitShotView()
     }
   }
 

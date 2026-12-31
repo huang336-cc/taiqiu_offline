@@ -257,6 +257,19 @@ export class Camera {
   }
   private readonly farPos = new Vector3()
 
+  /* ---------- v2.14.0：沉浸模式击球运镜机位 ---------- */
+  /**
+   * 击球瞬间切到的 3/4 俯视机位：绕球台缓慢横移（yaw 以 0.16rad/s 正弦摆动），
+   * 复用全桌机位的安全盒求交（computeFarPosition）保证不穿墙、不穿顶。
+   */
+  private readonly shotCam = {
+    yaw: -0.92,
+    pitch: 0.62,
+    dist: R * 160,
+    target: FAR_TARGET.clone(),
+  }
+  private readonly shotPos = new Vector3()
+
   /** 全桌机位：绕固定注视点的球面相机（计算见 ./camera/math.ts）。 */
   private farPosition(out: Vector3): Vector3 {
     return computeFarPosition(out, this.farCam, this.ceilingZ)
@@ -578,6 +591,50 @@ export class Camera {
       this.updateCameraButtonClass("aim")
     }
     return toFar
+  }
+
+  /**
+   * v2.14.0：沉浸模式击球运镜（3/4 俯视缓慢横移）。
+   * 只由 enterShotView() 切入；update() 每帧调用，位置/注视点用 lerp 平滑过渡，
+   * 从瞄准视角切进来时像一次推镜，球停后由 Aim 构造里的 forceMove 一步切回杆后。
+   */
+  shotView(_: AimEvent) {
+    this.camera.fov = this.adaptiveFov(46)
+    this.shotCam.yaw = -0.92 + Math.sin(this.t * 0.16) * 0.14
+    this.shotCam.pitch = 0.62 + Math.sin(this.t * 0.09 + 1.3) * 0.03
+    computeFarPosition(this.shotPos, this.shotCam, this.ceilingZ)
+    // v2.14.0：按真实时间收敛（等价 60fps 下的 lerp 0.095），低帧率设备也在
+    // 约 0.5s 内到位，不会因为帧率低而在推镜中途停留过久。
+    const dt = Math.min(0.1, Math.max(0.001, this.elapsed || 0.016))
+    const k = 1 - Math.exp(-dt * 6)
+    this.camera.position.lerp(this.shotPos, k)
+    this.camera.up = up
+    this.lookTarget.lerp(FAR_TARGET, k)
+    this.camera.lookAt(this.lookTarget)
+  }
+
+  /** 进入击球运镜机位（沉浸模式 PlayShot / WatchShot 开始时调用） */
+  enterShotView() {
+    if (this.replayMode) return
+    if (this.mode === this.shotView) return
+    this.isZoomedOut = false
+    this.mode = this.shotView
+    this.mainMode = this.shotView
+    this.updateCameraButtonClass("aim")
+  }
+
+  /** 当前是否处于击球运镜机位 */
+  isShotView(): boolean {
+    return this.mode === this.shotView
+  }
+
+  /** 退出击球运镜机位（回到瞄准机位；随后 Aim 构造里的 forceMove 会一步摆到位） */
+  exitShotView() {
+    if (this.mode !== this.shotView) return
+    this.isZoomedOut = false
+    this.mode = this.aimView
+    this.mainMode = this.aimView
+    this.updateCameraButtonClass("aim")
   }
 
   forceMove(aim: AimEvent) {

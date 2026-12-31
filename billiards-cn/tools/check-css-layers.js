@@ -21,7 +21,7 @@ const LAYERS = {
   L3_theme: [
     "ui-theme-pages.css", "ui-theme-play.css", "ui-theme-help.css",
     "theme-shape.css", "theme-ornament.css", "theme-texture.css",
-    "theme-deep.css", "theme-play-deep.css", "theme-scoreboard.css",
+    "theme-deep.css", "theme-play-deep.css", "theme-scoreboard.css", "control-scheme.css",
     "home-v2-tokens.css", "home-v2-shell.css", "home-v2-art.css", "home-v2-cards.css", "home-v2-options.css", "home-v2-score.css", "home-v2-result.css", "home-v2-dock.css", "home-v2-sheet.css", "home-v2-overrides.css",
   ],
   L4_a11y: ["a11y.css"],
