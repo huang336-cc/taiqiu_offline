@@ -4,6 +4,7 @@ import { ensureWebRenderer, refreshPixelRatio } from "../utils/webgl"
 import { Settings } from "../utils/settings"
 import { TableGeometry } from "./tablegeometry"
 import { ViewQualityBase } from "./view-quality"
+import { scheduleCuePortrait } from "./cueportrait"
 
 /** 渲染循环与构图（render / renderCamera / filmOffset，v2.6.3 从 view.ts 拆出）。 */
 export abstract class ViewRenderBase extends ViewQualityBase {
@@ -105,6 +106,8 @@ export abstract class ViewRenderBase extends ViewQualityBase {
         this.lastFov = cam.camera.fov
         // 重建后需要重新应用场景的 clearColor / toneMapping
         this.applyScene(Settings.get().scene)
+        // v2.18.3：渲染器就绪后补渲染一次力度条球杆底图
+        scheduleCuePortrait(200)
       }
     }
 

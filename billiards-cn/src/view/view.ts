@@ -10,6 +10,7 @@ import { INDOOR_CEIL_Z, isSceneEnvironmentReady } from "./sceneenvironment"
 import { ViewSceneBase } from "./view-scene"
 import { R } from "../model/physics/constants"
 import { TableGeometry } from "./tablegeometry"
+import { scheduleCuePortrait, setCuePortraitSource } from "./cueportrait"
 
 export class View extends ViewSceneBase {
   constructor(element: HTMLElement, table: Table, assets: Assets) {
@@ -52,6 +53,14 @@ export class View extends ViewSceneBase {
       () => this.table.balls
     )
     this.initialiseScene()
+
+    // v2.18.3：把局内真实球杆（经典原木）离屏渲染成力度条的滑窗底图
+    setCuePortraitSource(() => ({
+      renderer: this.renderer,
+      cueBody: this.table?.cue?.cueBody,
+      environment: this.scene?.environment ?? null,
+    }))
+    scheduleCuePortrait(600)
   }
 
   // v1.4.9：**刻意没有 dispose() 方法**。

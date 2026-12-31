@@ -29,7 +29,6 @@ export class PowerRail {
   private readonly rail: HTMLElement | null
   private readonly track: HTMLElement | null
   private readonly pct: HTMLElement | null
-  private readonly cue: HTMLElement | null
   /** 本次拖动中「力度 0→1」对应的手指移动像素数（= 槽高 − 杆高，与屏幕 1:1） */
   private travel = 220
   /** 拖动开始时槽顶的视口坐标与「手指相对杆顶的抓取偏移」，用于绝对定位式跟随 */
@@ -51,21 +50,16 @@ export class PowerRail {
     this.rail = document.getElementById("powerRail")
     this.track = document.getElementById("powerRailTrack")
     this.pct = document.getElementById("powerRailPct")
-    this.cue = document.getElementById("powerCue")
     this.rail?.addEventListener("pointerdown", this.onPointerDown)
   }
 
   /**
-   * 力度杆在屏幕上真实能滑过的像素距离 = 槽高 − 杆高。
-   * 拖动时按这个距离换算力度，手指与杆 1:1 同步；量不到（隐藏 / 测试环境）时回退 220px。
+   * v2.18.3：槽体就是「滑窗」，画面在窗内沿真实球杆（等比长图）滑动。
+   * 拖动行程取槽高（从上沿拖到下沿 = 0→100%）；量不到时回退窗口高度的 32%。
    */
   private measureTravel(): number {
     const th = this.track?.clientHeight || 0
-    const ch = this.cue?.offsetHeight || 0
-    if (th > 60 && ch > 0) {
-      const d = th - ch
-      if (d > 40) return d
-    }
+    if (th > 60) return th
     const vh = typeof window !== "undefined" ? window.innerHeight || 640 : 640
     return Math.max(120, Math.min(260, vh * 0.32))
   }
@@ -114,12 +108,12 @@ export class PowerRail {
     // v2.18.1：绝对锚定 —— 记住「抓在杆的哪个位置」，之后杆顶 = 手指 Y − 抓取偏移。
     // 这样手指移 1px 杆就移 1px（1:1）；拖过底再往回也立刻跟手，不会白拖一段才动。
     const trackRect = this.track?.getBoundingClientRect()
-    const cueRect = this.cue?.getBoundingClientRect()
-    this.hasGeom = !!(trackRect && cueRect && trackRect.height > 60 && cueRect.height > 0)
-    if (this.hasGeom && trackRect && cueRect) {
+    this.hasGeom = !!(trackRect && trackRect.height > 60)
+    if (this.hasGeom && trackRect) {
       this.trackTop = trackRect.top
-      this.travel = Math.max(40, trackRect.height - cueRect.height)
-      this.grabOffset = e.clientY - cueRect.top
+      this.travel = Math.max(80, trackRect.height)
+      // 虚拟手柄位置 = 槽顶 + 当前比例 × 行程；抓取偏移按这个位置算，避免按下跳变
+      this.grabOffset = e.clientY - (trackRect.top + this.ratio * this.travel)
     }
     this.rail?.classList.add("is-dragging")
     try {

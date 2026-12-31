@@ -4,8 +4,8 @@
    只在 <html data-control-scheme="immersive"> 下生效，经典模式一行不改。
    设计语言：扁平 / 细描边 / 无重阴影 / 全 token（--ui-*、--power-*、--cue-*），
    五套界面主题（象牙纸 / 雾霭青灰 / 墨绿绒 / 深海靛蓝 / 赛博霓虹）自动同步；
-   右侧力度条槽内是一支固定配色的完整写实球杆（经典枫木），不随主题/球杆皮肤
-   变化；只有外圈胶囊跟随界面主题；杆沿滑槽与手指 1:1 同步滑动。
+   右侧力度条槽内是「局内真实球杆模型」的竖长渲染图，槽体当滑窗、随力度沿杆身
+   滑动显示；球杆固定经典原木配色，不随主题/球杆皮肤变化。
 
    控件布局：
      · 右侧：竖向球杆拉杆 #powerRail（向下拖蓄力，松手出杆；球杆沿轨道下滑）
@@ -163,151 +163,24 @@ html[data-control-scheme="immersive"] .power-rail-tick {
   pointer-events: none;
 }
 
-/* 力度杆（v2.18.2 重新设计）：一支完整的写实球杆 —— 皮头 / 先角 / 前节 / 接牙 /
-   前把 / 握把 / 后把 / 尾胶，侧视锥度轮廓；0% 时整支杆完整入画，随力度沿槽下滑。
-   配色是固定的经典枫木样式（不随界面主题、也不随 3D 球杆皮肤变化）；
-   只有外圈胶囊（槽体 / 百分比 / 刻度 / 柔光）跟随界面主题 token。 */
+/* 力度条球杆（v2.18.3）：不再手绘造型，直接把局内真实球杆模型（pool_cue.glb，
+   经典原木 natural 主题 + classic 皮肤）离屏渲染成一张竖长等比透明图当底图。
+   #powerCue 铺满整条槽，就是一扇滑窗：图按槽宽等比缩放（真比例下比槽高得多），
+   用 background-position 的 0%→100% 把窗口从「球杆前端」滑到「杆尾」。
+   球杆颜色固定为原木本身，不随界面主题变化。 */
 html[data-control-scheme="immersive"] .power-cue {
   position: absolute;
-  left: 50%;
-  top: calc(var(--pull, 0) * 42%);
-  width: 22px;
-  height: 58%;
-  margin-left: -11px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  overflow: hidden;
-  /* 侧视锥度：细皮头 7px → 前节渐粗 → 前把 ~20px → 后把 22px */
-  clip-path: polygon(
-    37% 0%,
-    63% 0%,
-    64% 3%,
-    73% 40%,
-    74% 44%,
-    87% 60%,
-    95% 78%,
-    100% 97%,
-    97% 100%,
-    3% 100%,
-    0% 97%,
-    5% 78%,
-    13% 60%,
-    26% 44%,
-    27% 40%,
-    36% 3%
-  );
-  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.3)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.34));
-  transition: top 0.08s linear;
-  will-change: top;
-  z-index: 1;
-}
-/* 柱面受光：左缘高光、右缘压暗，统一盖在所有分段之上（被父级 clip 裁成杆形） */
-html[data-control-scheme="immersive"] .power-cue::after {
-  content: "";
-  position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.38) 0%,
-    rgba(255, 255, 255, 0.08) 22%,
-    rgba(255, 255, 255, 0) 40%,
-    rgba(0, 0, 0, 0.12) 74%,
-    rgba(0, 0, 0, 0.42) 100%
-  );
-  pointer-events: none;
-  z-index: 3;
-}
-html[data-control-scheme="immersive"] .power-cue > span {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  position: relative;
   z-index: 1;
-}
-/* 皮头：沾过巧克的蓝黑皮头 */
-html[data-control-scheme="immersive"] .pc-tip {
-  flex: 0 0 2.4%;
-  background: #27313a;
-}
-/* 先角：象牙白纤维 */
-html[data-control-scheme="immersive"] .pc-ferrule {
-  flex: 0 0 2.8%;
-  background: #f5efdd;
-}
-/* 前节：枫木，纵向木纹 + 轻微上下明暗 */
-html[data-control-scheme="immersive"] .pc-shaft {
-  flex: 0 0 36%;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(112, 74, 32, 0.11) 0 1px,
-      transparent 1px 3px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 246, 224, 0.16) 0 1px,
-      transparent 1px 7px
-    ),
-    linear-gradient(180deg, #edd09a 0%, #d9ad6d 56%, #bb8a4d 100%);
-  border-bottom: 1px solid rgba(90, 58, 22, 0.32);
-}
-/* 接牙：金属环 */
-html[data-control-scheme="immersive"] .pc-ring {
-  flex: 0 0 1.7%;
-  background: linear-gradient(180deg, #f0f3f6 0%, #c3c9d0 42%, #8b9299 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(0, 0, 0, 0.45),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
-    inset 0 2px 0 rgba(255, 255, 255, 0.45);
-}
-/* 前把：深色玫瑰木插角 */
-html[data-control-scheme="immersive"] .pc-forearm {
-  flex: 0 0 22%;
-  background:
-    linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0 16%, transparent 16% 84%, rgba(0, 0, 0, 0.18) 84%),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 4px),
-    linear-gradient(180deg, #6e4123 0%, #4d2a13 55%, #33190b 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
-}
-/* 握把：黑色皮纹，带一圈浅色缠线 */
-html[data-control-scheme="immersive"] .pc-wrap {
-  flex: 0 0 17%;
-  background:
-    repeating-linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.05) 0 1px,
-      transparent 1px 3px
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(255, 255, 255, 0.04) 0 1px,
-      transparent 1px 3px
-    ),
-    linear-gradient(180deg, #221d19 0%, #16120f 58%, #0d0b09 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.45);
-}
-/* 后把：深黑檀 + 一道亮银装饰环 */
-html[data-control-scheme="immersive"] .pc-butt {
-  flex: 0 0 14.1%;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.05) 0 1px,
-      transparent 1px 5px
-    ),
-    linear-gradient(180deg, #40281a 0%, #27160c 48%, #150c07 100%);
-  border-top: 2px solid #c2aa72;
-  box-shadow: inset 0 3px 0 -1px rgba(255, 255, 255, 0.22);
-}
-/* 尾胶：黑色橡胶缓冲垫 */
-html[data-control-scheme="immersive"] .pc-bumper {
-  flex: 0 0 3.2%;
-  background: linear-gradient(180deg, #1d1a17 0%, #0c0a09 100%);
+  pointer-events: none;
+  background-image: var(--cue-portrait, none);
+  background-repeat: no-repeat;
+  background-size: 100% auto;
+  background-position: 50% calc(var(--pull, 0) * 100%);
+  border-radius: inherit;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+  transition: background-position 0.08s linear;
+  will-change: background-position;
 }
 
 /* 拖动中：杆与柔光取消过渡，逐帧贴住手指（1:1 跟手），并点亮胶囊与槽描边 */

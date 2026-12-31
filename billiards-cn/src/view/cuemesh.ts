@@ -3,6 +3,7 @@ import { up } from "../utils/three-utils"
 import { Settings, getCueTheme, getSkin, getTableSkin } from "../utils/settings"
 import { getCueTexture, getCueButtTexture } from "./cuetexturefactory"
 import { loadPoolCue } from "./poolassets"
+import { scheduleCuePortrait } from "./cueportrait"
 
 /**
  * 按权重把 `a` 往 `b` 混合，返回 0xRRGGBB。
@@ -394,6 +395,8 @@ export class CueMesh {
           Settings.get().cueTheme,
           Settings.get().skin
         )
+        // v2.18.3：GLB 就绪后重渲染一次力度条球杆底图（此前是程序化占位杆）
+        scheduleCuePortrait()
       })
       .catch((e) => {
         console.warn("[cue] 新球杆加载失败，保留程序化杆:", (e as Error)?.message)
