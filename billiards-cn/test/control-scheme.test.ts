@@ -17,10 +17,11 @@ function resetSettings(raw: Record<string, unknown>) {
   ;(Settings as unknown as { cache: unknown }).cache = null
 }
 
-function pointer(type: string, init: { clientY?: number; pointerId?: number }) {
+function pointer(type: string, init: { clientY?: number; clientX?: number; pointerId?: number }) {
   const e: any = new MouseEvent(type, {
     bubbles: true,
     cancelable: true,
+    clientX: init.clientX ?? 0,
     clientY: init.clientY ?? 0,
     button: 0,
   })
@@ -80,79 +81,112 @@ describe("右侧竖向拉杆 PowerRail", () => {
         <div id="powerRailTrack">
           <div id="powerCue"></div>
         </div>
-      </aside>`
-    return document.getElementById("powerRail") as HTMLElement
+      </aside>
+      <button id="powerCancel" class="power-cancel"><span>撤销</span></button>`
+    const rail = document.getElementById("powerRail") as HTMLElement
+    const track = document.getElementById("powerRailTrack") as HTMLElement
+    // 槽：top=100，高 400（视口坐标）；力度条左缘 316
+    const rect = (x: number, y: number, w: number, h: number) =>
+      ({
+        x,
+        y,
+        left: x,
+        top: y,
+        width: w,
+        height: h,
+        right: x + w,
+        bottom: y + h,
+        toJSON() {},
+      }) as DOMRect
+    track.getBoundingClientRect = () => rect(340, 100, 34, 400)
+    rail.getBoundingClientRect = () => rect(316, 60, 58, 460)
+    return rail
   }
 
-  test("下拉蓄力：相对位移映射并同步视觉，松手触发击球", () => {
+  function makeRail() {
     const rail = mountRail()
     const powers: number[] = []
     let hits = 0
-    const stub = {
+    const pr = new PowerRail({
       isDisabled: () => false,
       setPowerFromRail: (r: number) => powers.push(r),
       hit: () => hits++,
+    } as any)
+    return {
+      rail,
+      pr,
+      powers,
+      getHits: () => hits,
+      cancel: () => document.getElementById("powerCancel") as HTMLElement,
     }
-    const pr = new PowerRail(stub as any)
+  }
+
+  test("力度按槽高比例映射：按在 50% 高度就是 50%，松手出杆", () => {
+    const { rail, pr, powers, getHits, cancel } = makeRail()
     pr.sync(0.2)
-    const travel = Math.max(120, Math.min(260, (window.innerHeight || 640) * 0.32))
-    rail.dispatchEvent(pointer("pointerdown", { clientY: 200 }))
-    // 向下拉半程 → 0.2 + 0.5
-    window.dispatchEvent(pointer("pointermove", { clientY: 200 + travel * 0.5 }))
-    expect(powers[powers.length - 1]).toBeCloseTo(0.7, 5)
-    pr.sync(powers[powers.length - 1])
-    expect(document.getElementById("powerRailPct")!.textContent).toBe("70%")
-    // v2.17.0：力度可视化改为球杆前端的下滑比例（CSS 变量 --pull），不再有填充条/标线
+    rail.dispatchEvent(pointer("pointerdown", { clientY: 300 }))
+    // (300 - 100) / 400 = 0.5
+    expect(powers[powers.length - 1]).toBeCloseTo(0.5, 5)
+    expect(document.getElementById("powerRailPct")!.textContent).toBe("50%")
     expect(
       document.getElementById("powerRailTrack")!.style.getPropertyValue("--pull")
-    ).toBe("0.7000")
+    ).toBe("0.5000")
     expect(rail.classList.contains("is-dragging")).toBe(true)
-    window.dispatchEvent(pointer("pointerup", { clientY: 200 + travel * 0.5 }))
-    expect(hits).toBe(1)
+    // 撤销按钮出现，但手指还在力度条上 → 未高亮
+    expect(cancel().classList.contains("is-visible")).toBe(true)
+    expect(cancel().classList.contains("is-armed")).toBe(false)
+
+    window.dispatchEvent(pointer("pointermove", { clientY: 400 }))
+    expect(powers[powers.length - 1]).toBeCloseTo(0.75, 5)
+    window.dispatchEvent(pointer("pointerup", { clientY: 400 }))
+    expect(getHits()).toBe(1)
     expect(rail.classList.contains("is-dragging")).toBe(false)
+    expect(cancel().classList.contains("is-visible")).toBe(false)
   })
 
-  test("只点一下不移动：不击球且力度回到按下前", () => {
-    const rail = mountRail()
-    const powers: number[] = []
-    let hits = 0
-    const stub = {
-      isDisabled: () => false,
-      setPowerFromRail: (r: number) => powers.push(r),
-      hit: () => hits++,
-    }
-    const pr = new PowerRail(stub as any)
+  test("进入调节后全屏任意位置滑动都持续映射；任意位置松手都出杆", () => {
+    const { rail, powers, getHits } = makeRail()
+    rail.dispatchEvent(pointer("pointerdown", { clientY: 300 }))
+    expect(powers[powers.length - 1]).toBeCloseTo(0.5, 5)
+    // 手指滑到屏幕最右上角：横坐标完全无关，只按 Y 的高度比例算
+    window.dispatchEvent(pointer("pointermove", { clientY: 200 }))
+    expect(powers[powers.length - 1]).toBeCloseTo(0.25, 5)
+    window.dispatchEvent(pointer("pointermove", { clientY: 460 }))
+    expect(powers[powers.length - 1]).toBeCloseTo(0.9, 5)
+    window.dispatchEvent(pointer("pointermove", { clientY: 700 }))
+    expect(powers[powers.length - 1]).toBe(1)
+    window.dispatchEvent(pointer("pointermove", { clientY: 260 }))
+    expect(powers[powers.length - 1]).toBeCloseTo(0.4, 5)
+    window.dispatchEvent(pointer("pointerup", { clientY: 260 }))
+    expect(getHits()).toBe(1)
+  })
+
+  test("手指滑到左侧撤销按钮高亮，松手取消并回退按下前力度", () => {
+    const { rail, pr, powers, getHits, cancel } = makeRail()
+    pr.sync(0.6)
+    rail.dispatchEvent(pointer("pointerdown", { clientY: 300 }))
+    expect(powers[powers.length - 1]).toBeCloseTo(0.5, 5)
+    // 撤销按钮：x = 316 − 12 − 96 = 208..304，y 跟随手指 278..322
+    window.dispatchEvent(pointer("pointermove", { clientX: 250, clientY: 300 }))
+    expect(cancel().classList.contains("is-armed")).toBe(true)
+    expect(cancel().style.transform).toBe("translate(208px, 278px)")
+    window.dispatchEvent(pointer("pointerup", { clientX: 250, clientY: 300 }))
+    expect(getHits()).toBe(0)
+    // 回退到按下前的 0.6
+    expect(powers[powers.length - 1]).toBeCloseTo(0.6, 5)
+    expect(cancel().classList.contains("is-armed")).toBe(false)
+  })
+
+  test("按钮跟随手指 Y 并夹在槽高范围内；pointercancel 回退且不出杆", () => {
+    const { rail, pr, powers, getHits, cancel } = makeRail()
     pr.sync(0.35)
     rail.dispatchEvent(pointer("pointerdown", { clientY: 300 }))
-    window.dispatchEvent(pointer("pointerup", { clientY: 300 }))
-    expect(hits).toBe(0)
+    window.dispatchEvent(pointer("pointermove", { clientY: 620 }))
+    // 手指越过槽底：按钮中心夹在槽底 − 半个按钮高（500 − 22 = 478）
+    expect(cancel().style.transform).toBe("translate(208px, 456px)")
+    window.dispatchEvent(pointer("pointercancel", { clientY: 620 }))
+    expect(getHits()).toBe(0)
     expect(powers[powers.length - 1]).toBeCloseTo(0.35, 5)
-  })
-
-  test("向上调小力度后松手不击球；pointercancel 回退且不击球", () => {
-    const rail = mountRail()
-    const powers: number[] = []
-    let hits = 0
-    const stub = {
-      isDisabled: () => false,
-      setPowerFromRail: (r: number) => powers.push(r),
-      hit: () => hits++,
-    }
-    const pr = new PowerRail(stub as any)
-    pr.sync(0.6)
-    const travel = Math.max(120, Math.min(260, (window.innerHeight || 640) * 0.32))
-    // 往上拖 → 调小力度，松手不出杆
-    rail.dispatchEvent(pointer("pointerdown", { clientY: 300 }))
-    window.dispatchEvent(pointer("pointermove", { clientY: 300 - travel * 0.3 }))
-    expect(powers[powers.length - 1]).toBeCloseTo(0.3, 5)
-    window.dispatchEvent(pointer("pointerup", { clientY: 300 - travel * 0.3 }))
-    expect(hits).toBe(0)
-    // 系统取消：退回 0.3（当前值），不击球
-    rail.dispatchEvent(pointer("pointerdown", { clientY: 300 }))
-    window.dispatchEvent(pointer("pointermove", { clientY: 300 + travel * 0.4 }))
-    window.dispatchEvent(pointer("pointercancel", { clientY: 300 + travel * 0.4 }))
-    expect(hits).toBe(0)
-    expect(powers[powers.length - 1]).toBeCloseTo(0.3, 5)
   })
 })
 

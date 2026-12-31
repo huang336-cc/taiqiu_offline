@@ -8,7 +8,8 @@
    滑动显示；球杆固定经典原木配色，不随主题/球杆皮肤变化。
 
    控件布局：
-     · 右侧：竖向球杆拉杆 #powerRail（向下拖蓄力，松手出杆；球杆沿轨道下滑）
+     · 右侧：竖向球杆滑窗 #powerRail（按高度比例映射力度，全屏任意滑动持续生效；
+       松手出杆；手指左侧跟随出现撤销按钮 #powerCancel，滑到其上松手取消）
      · 左下：#tiltDock 抬杆入口 + #spinDock 白球按钮（按住在手指右上弹出浮层）
      · 底部居中：细瞄准条 #panel（alt-action 时换为摆球确认按钮，位置更高更醒目）
      · 自由训练（body.practice-mode）：右下扇形快捷 #fanDock
@@ -213,6 +214,68 @@ html[data-control-scheme="immersive"] .power-rail.is-high .power-rail-track {
   box-shadow:
     inset 0 2px 6px rgba(0, 0, 0, 0.12),
     0 0 0 3px var(--ui-accent-soft, rgba(140, 104, 34, 0.16));
+}
+
+/* ---------- 1b. 调力度时的撤销按钮（v2.18.4） ----------
+   位置由 JS 每帧写到 transform（跟着手指 Y，贴在力度条左侧），这里只管外观：
+   常态 = 玻璃胶囊 + 墨色字；手指滑到按钮上（.is-armed）= 实心强调色反白 + 外圈光晕。 */
+html[data-control-scheme="immersive"] .power-cancel {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1300;
+  width: 96px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 1px solid var(--ui-line, rgba(74, 58, 30, 0.22));
+  background: var(--ui-panel-top, #fffdf7);
+  background: color-mix(in srgb, var(--ui-panel-top, #fffdf7) 86%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 4px 14px rgba(0, 0, 0, 0.2);
+  color: var(--ui-panel-text, #191d1a);
+  font-family: var(--font-family-primary), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    opacity 0.14s ease,
+    visibility 0.14s,
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+html[data-control-scheme="immersive"] .power-cancel svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  flex: 0 0 auto;
+}
+html[data-control-scheme="immersive"] .power-cancel.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+html[data-control-scheme="immersive"] .power-cancel.is-armed {
+  background: var(--ui-accent, #8c6822);
+  border-color: var(--ui-accent, #8c6822);
+  color: var(--ui-accent-ink, #fffdf7);
+  box-shadow:
+    0 0 0 4px var(--ui-accent-soft, rgba(140, 104, 34, 0.18)),
+    0 6px 18px rgba(0, 0, 0, 0.24);
 }
 
 /* ---------- 2. 左下：抬杆入口 + 白球按钮 ---------- */
