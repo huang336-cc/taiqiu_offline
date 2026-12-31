@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.18.0",
-  "build": "261231.1615",
-  "generated": "2026-12-31T08:15:57.812Z",
-  "releaseDate": "2026-12-31 16:15:08",
+  "version": "2.18.1",
+  "build": "261231.1643",
+  "generated": "2026-12-31T08:43:23.652Z",
+  "releaseDate": "2026-12-31 16:42:38",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.8.0",
   "apk": {
-    "version": "2.18.0",
-    "name": "billiards-cn-v2.18.0.apk",
-    "size": 10736649,
-    "sha1": "dcbb213709a909646570bc294811c8ea333f6162",
-    "sha256": "1e74fd38a97926f6e00914a3fa24b8fafaf76e176d6cf613a40336593af69eb6"
+    "version": "2.18.1",
+    "name": "billiards-cn-v2.18.1.apk",
+    "size": 10736656,
+    "sha1": "b749a4c5d41e19cc620edeb4757d21090529ea00",
+    "sha256": "53cc7c8a8c890a234ed0b14526f50a9eb2fb9a3d18c929b6de6912ad035a8c62"
   },
-  "notes": "· 细瞄准条重设计\n· 力度条重设计\n· 百分比状态更清楚\n· 删掉力度小字\n· 主题与可读性",
-  "totalBytes": 16182158,
+  "notes": "· 力度条跟手修复\n· 力度杆重新设计\n· 拖动零延迟\n· 清理球杆主题联动\n· 质量验证",
+  "totalBytes": 16182860,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -88,9 +88,9 @@
       "sha256": "034e7e15035c4c68d4d8b9f828e517428fbb4f099aa9e6a92ba836320c025a08"
     },
     "css/control-scheme.css": {
-      "s": 31563,
-      "h": "f09ff7341449d6f4283734a1c9e6f5430bce86db",
-      "sha256": "4f62c32942e172f66b5b976bf524d5ead92bd926ee11da309d9e31b981cbe3b9"
+      "s": 32945,
+      "h": "de27fb6592eaccae5820351b21d0248b05803307",
+      "sha256": "af28f5fe3ed388c0aac7158993dbbe181654d33d34ab590a14fe4a02e24a84a9"
     },
     "css/fonts.css": {
       "s": 549,
@@ -324,13 +324,13 @@
     },
     "help.html": {
       "s": 13468,
-      "h": "d3161d4c8b45e39f76c021e95bd45690e0c89e74",
-      "sha256": "c5ef2cc5ac8a5f6c39b82ea4dbf9b09407e01a9d8995d958fb61f63d8f68ede0"
+      "h": "c244149667f9c497aa98e33ee2028289b58146ea",
+      "sha256": "744a51472ead5e54e5da3e96fc35dfd4800400784c9d58dc9680c683afcdd134"
     },
     "index.js": {
-      "s": 828734,
-      "h": "d5e105dd92f55b8db21c0b8f0e391c4171ee076f",
-      "sha256": "b034384c6708b21baa575e5bf8158ad9b54ba64626fa2efc920ae6398160a59a"
+      "s": 828253,
+      "h": "95f205e1adb6df9dfb4f90e80526935f88ee1660",
+      "sha256": "432c2bad433b63d4208182f07114cee7b8af5a889c101147bd596f332b26c2cd"
     },
     "js/a11y.js": {
       "s": 913,
@@ -363,9 +363,9 @@
       "sha256": "f5143de84f749812a36165349bd99e68ca852985a751d05055e3464e732cdf9a"
     },
     "menu.html": {
-      "s": 74073,
-      "h": "40552cc487cafa6a6521f2355907c0ac09ab5445",
-      "sha256": "ca231fee3dc99be242c8e46cfb4f24e65ee625d5a7aa87f8fbfc995fb276b52c"
+      "s": 73874,
+      "h": "181121ab284f1f14e3eace63563a9b17c1372eb6",
+      "sha256": "6e21d2fe81fecc8c9dd19a99822f07406dabba3e0e3eecba76ef3f52df4414cc"
     },
     "models/background.bin": {
       "s": 992,
@@ -559,8 +559,8 @@
     },
     "play.html": {
       "s": 44523,
-      "h": "85e94cedc7ac5206bae70437e3528fac34fc0f23",
-      "sha256": "2b08f265cd14ee72ae23eb696d064cadbaeca09232a1737003d0a0e78f3e7292"
+      "h": "499f3c2f43eadebb968d9c23b36f8e412badb72a",
+      "sha256": "20ed413e2dc85d843147afbeff8aa6e0654ec80ed704fef1bcb3b778dafb4ad5"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -774,7 +774,7 @@
     }
   },
   "deleted": [],
-  "sig": "pYelTlkMo5SljfCB/BIvpjYkF9umEYSRUJO4MM3dB5pRGgNLSbFmvnKwA2wCRWQo5T2SXoXZhjwcAyUmUYR0aamVpx+3j7c62RMbbFL4WWmwhmH32vTP4727p3oYtipcnu81TRC7fJtIiQS4fq0qWhqnNDeFtON+cQVSBVc8ysF0Q7r4nYEtZ2bWH4y6XnUFuqCcuOurj+6NsSrsKK9q4XEaBAUX1b72D44Gm2PuublraOw7miwRUcEwGGIFsybNW2kzJKolG5efDtvB3CcSUU4RvEj35S4MDIaesSNoEZ4iubx03CO7SAjAR+cbJhzI0egnwIR3u25/Z51NXQGyWg==",
+  "sig": "cqC0RgzOJy3NbI4WgQzLyU3CmK8o5KQfixSvt3+Zm+KBCXvwp+R0MNZQtN8pkpc/o4hQuIHMR16OpdzLSjlTgDW2yeGmlQ+XYgXXndMH54rTrRHpHRheZnKygvzxeezqnrScD6mpbV43gNbm02GBKV4Hj/kkARTRIFVdRlVkcebhRQW/YsM5mnV/uU5zPDqtjM1FnFTzU5RVrYuu8+H9nKNWuic8I3+b4U2JuTjM4NMkgnjtEh4czjgr0C92URIjSgxixrZoDvUS72Bpmw2qiXwrd6/q4AexIVwU0FBhppFKgYpA0okU1FeXn7D3TfhzGn5WpVjQ7k8f8kfD0gRxpg==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }

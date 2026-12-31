@@ -197,36 +197,36 @@
       <div class="brand">
         <img class="logo" src="assets/icon-192.png" alt="奥特曼的台球" />
         <h1>奥特曼的台球</h1>
-        <div class="ver">v2.18.0 · 2026-12-31 16:15:57</div>
+        <div class="ver">v2.18.1 · 2026-12-31 16:43:23</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v2.18.0.apk" download
-           data-file="billiards-cn-v2.18.0.apk">
+        <a class="dl" href="billiards-cn-v2.18.1.apk" download
+           data-file="billiards-cn-v2.18.1.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v2.18.0.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v2.18.1.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v2.18.0.zip" download
-           data-file="release-v2.18.0.zip">
+        <a class="dl" href="release-v2.18.1.zip" download
+           data-file="release-v2.18.1.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v2.18.0.zip · 约 25.0 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v2.18.1.zip · 约 25.0 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v2.18.0.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v2.18.0.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v2.18.1.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v2.18.1.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
@@ -241,6 +241,18 @@
             <div class="qr-s">手机扫码即可试玩或下载；分享时直接发送这张二维码图片，避免聊天软件截断链接查询串。</div>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>v2.18.1 更新要点</h2>
+        <span class="ver-time">2026-12-31 16:42:38</span>
+        <ul class="log">
+          <li><b>力度条跟手修复</b>：拖动改为绝对锚定 —— 记住抓取点在杆上的位置，杆顶 = 手指 Y 减抓取偏移，手指移 1px 杆就移 1px；行程改为槽高减杆高，整条槽都能拉满，拖过底再回拖零延迟。</li>
+          <li><b>力度杆重新设计</b>：不再跟随 3D 球杆皮肤，改用界面主题漆面 —— 主题强调色柱面高光 + 象牙先角 + 深色皮头 + 装饰细环，五套界面主题自动同色系。</li>
+          <li><b>拖动零延迟</b>：拖动中取消杆与蓄力柔光的 CSS 过渡，逐帧贴住手指；松手击球、取消回退、蓄满震动规则保持不变。</li>
+          <li><b>清理球杆主题联动</b>：移除 PowerRail 的 swatch 取色与 --cue-* 变量写入，以及 Cue / AimInputs 里的调用点。</li>
+          <li><b>质量验证</b>：新增 1:1 跟手与不再写 --cue-* 单测，21 套件 101/101；lint、构建、四项门禁、启动冒烟 5/5 全过；实测 80px 拖动杆移 80.4px、到底间隙 1px、回拖即回到 30%。</li>
+        </ul>
       </div>
 
       <div class="card">

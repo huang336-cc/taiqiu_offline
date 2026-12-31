@@ -95,7 +95,7 @@ describe("右侧竖向拉杆 PowerRail", () => {
     }
     const pr = new PowerRail(stub as any)
     pr.sync(0.2)
-    const travel = Math.max(140, Math.min(300, window.innerHeight * 0.36))
+    const travel = Math.max(120, Math.min(260, (window.innerHeight || 640) * 0.32))
     rail.dispatchEvent(pointer("pointerdown", { clientY: 200 }))
     // 向下拉半程 → 0.2 + 0.5
     window.dispatchEvent(pointer("pointermove", { clientY: 200 + travel * 0.5 }))
@@ -140,7 +140,7 @@ describe("右侧竖向拉杆 PowerRail", () => {
     }
     const pr = new PowerRail(stub as any)
     pr.sync(0.6)
-    const travel = Math.max(140, Math.min(300, window.innerHeight * 0.36))
+    const travel = Math.max(120, Math.min(260, (window.innerHeight || 640) * 0.32))
     // 往上拖 → 调小力度，松手不出杆
     rail.dispatchEvent(pointer("pointerdown", { clientY: 300 }))
     window.dispatchEvent(pointer("pointermove", { clientY: 300 - travel * 0.3 }))

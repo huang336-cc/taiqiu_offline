@@ -1103,11 +1103,6 @@ export class AimInputs {
     this.applySpinDotOpacity(s.spinDotOpacity ?? 1)
   }
 
-  /** v2.16.0：球杆主题变更时同步右侧竖向球杆的配色（由 Cue.applyCueTheme 调用） */
-  refreshCueTheme(themeId?: string) {
-    this.powerRail?.refreshTheme(themeId)
-  }
-
   resetSpin = (_: any) => {
     if (this.controlsDisabled) {
       return

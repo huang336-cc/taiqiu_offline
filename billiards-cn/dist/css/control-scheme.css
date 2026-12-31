@@ -4,7 +4,8 @@
    只在 <html data-control-scheme="immersive"> 下生效，经典模式一行不改。
    设计语言：扁平 / 细描边 / 无重阴影 / 全 token（--ui-*、--power-*、--cue-*），
    五套界面主题（象牙纸 / 雾霭青灰 / 墨绿绒 / 深海靛蓝 / 赛博霓虹）自动同步；
-   右侧力度条为真实球杆「前端」造型（皮头/先角/前节），配色随球杆主题。
+   右侧力度条为自绘力度杆（皮头/先角/前节），配色取界面主题 --ui-accent，
+   不再跟随 3D 球杆皮肤；杆沿滑槽与手指 1:1 同步滑动。
 
    控件布局：
      · 右侧：竖向球杆拉杆 #powerRail（向下拖蓄力，松手出杆；球杆沿轨道下滑）
@@ -108,10 +109,6 @@ html[data-control-scheme="immersive"] .power-rail-track {
   backdrop-filter: blur(12px) saturate(1.2);
   box-sizing: border-box;
   overflow: hidden;
-  --cue-light: #efdcb8;
-  --cue-mid: #cfa771;
-  --cue-dark: #6a4a1a;
-  --cue-accent: var(--ui-accent, #8c6822);
   transition:
     border-color 0.16s ease,
     box-shadow 0.16s ease;
@@ -166,23 +163,24 @@ html[data-control-scheme="immersive"] .power-rail-tick {
   pointer-events: none;
 }
 
-/* 球杆前端：皮头 / 先角 / 前节，柱面高光 + 背光侧压暗，沿槽按 --pull 下滑 */
+/* 力度杆（v2.18.1 重新设计）：主题色漆面细杆 + 象牙先角 + 深色皮头。
+   配色只用界面主题 --ui-accent / --ui-ink / --ui-panel-top，跟界面主题走，不跟球杆皮肤走。 */
 html[data-control-scheme="immersive"] .power-cue {
   position: absolute;
   left: 50%;
-  top: calc(4% + var(--pull, 0) * 50%);
-  width: 15px;
+  top: calc(var(--pull, 0) * 54%);
+  width: 16px;
   height: 46%;
-  margin-left: -7.5px;
+  margin-left: -8px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  border-radius: 5px 5px 2px 2px;
+  border-radius: 8px 8px 3px 3px;
   overflow: hidden;
   z-index: 1;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
   transition:
-    top 0.07s linear,
+    top 0.08s linear,
     filter 0.16s ease;
   will-change: top;
 }
@@ -191,37 +189,65 @@ html[data-control-scheme="immersive"] .power-cue > span {
   width: 100%;
   box-sizing: border-box;
 }
+/* 皮头：蓝黑沥青，顶面一道高光，圆顶收口 */
 html[data-control-scheme="immersive"] .pc-tip {
-  flex: 0 0 6px;
-  height: 6px;
-  background: linear-gradient(90deg, #48596a 0%, #24323f 62%, #141e27 100%);
-  border-radius: 5px 5px 0 0;
+  flex: 0 0 7px;
+  height: 7px;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(90deg, #66747f 0%, #2b3742 55%, #131c24 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
+/* 先角：象牙白短箍，底部一道细分隔线 */
 html[data-control-scheme="immersive"] .pc-ferrule {
-  flex: 0 0 8px;
-  height: 8px;
-  background: linear-gradient(90deg, #fffdf4 0%, #f0e9d5 55%, #cfc5ab 100%);
-  border-bottom: 1px solid rgba(74, 58, 30, 0.16);
+  flex: 0 0 9px;
+  height: 9px;
+  background: linear-gradient(90deg, #fffefa 0%, #f3ecd9 55%, #c9bfa4 100%);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.16);
 }
+/* 前节：主题强调色漆面 —— 左亮右暗的柱面高光 + 一道装饰细环 + 尾端压暗 */
 html[data-control-scheme="immersive"] .pc-shaft {
+  position: relative;
   flex: 1 1 auto;
+  background: var(--ui-accent, #8c6822);
   background:
     linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0.42) 0%,
-      rgba(255, 255, 255, 0.06) 38%,
-      rgba(0, 0, 0, 0.1) 78%,
-      rgba(0, 0, 0, 0.24) 100%
+      rgba(255, 255, 255, 0.5) 0%,
+      rgba(255, 255, 255, 0.1) 34%,
+      rgba(0, 0, 0, 0.14) 80%,
+      rgba(0, 0, 0, 0.3) 100%
     ),
     linear-gradient(
       180deg,
-      var(--cue-light, #efdcb8) 0%,
-      var(--cue-mid, #cfa771) 62%,
-      var(--cue-dark, #6a4a1a) 100%
+      color-mix(in srgb, var(--ui-accent, #8c6822) 58%, #ffffff) 0%,
+      var(--ui-accent, #8c6822) 46%,
+      color-mix(in srgb, var(--ui-accent, #8c6822) 74%, #000000) 100%
     );
-  border-bottom: 2px solid var(--cue-dark, #6a4a1a);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22);
+}
+/* 装饰细环：靠近先角处一圈高光细线，让杆看起来是上漆的 */
+html[data-control-scheme="immersive"] .pc-shaft::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 16px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.75) 0%,
+    rgba(255, 255, 255, 0.2) 46%,
+    rgba(0, 0, 0, 0.18) 100%
+  );
+  opacity: 0.7;
+  pointer-events: none;
 }
 
+/* 拖动中：杆与柔光取消过渡，逐帧贴住手指（1:1 跟手），并点亮胶囊与槽描边 */
+html[data-control-scheme="immersive"] .power-rail.is-dragging .power-cue,
+html[data-control-scheme="immersive"] .power-rail.is-dragging .power-rail-track::after {
+  transition: none;
+}
 /* 拖动中：胶囊与槽描边同步换成强调色，手上有「抓住了」的反馈 */
 html[data-control-scheme="immersive"] .power-rail.is-dragging .power-rail-track {
   border-color: var(--ui-accent, #8c6822);
@@ -241,6 +267,10 @@ html[data-control-scheme="immersive"] .power-rail.is-high .power-rail-pct {
   box-shadow:
     0 0 0 3px var(--ui-accent-soft, rgba(140, 104, 34, 0.16)),
     0 3px 10px rgba(0, 0, 0, 0.18);
+}
+html[data-control-scheme="immersive"] .power-rail.is-high .power-cue {
+  filter: drop-shadow(0 0 7px var(--ui-accent-soft, rgba(140, 104, 34, 0.5)))
+    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
 }
 html[data-control-scheme="immersive"] .power-rail.is-high .power-rail-track {
   border-color: var(--ui-accent, #8c6822);

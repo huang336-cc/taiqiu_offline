@@ -114,7 +114,7 @@ describe("真实球杆力度条（v2.16.0：主题同步 + 蓄满震动）", () 
     resetSettings({})
   })
 
-  test("球杆主题 swatch 同步到 --cue-* 变量", () => {
+  test("不再跟随球杆主题：--cue-* 变量不再写入（v2.18.1）", () => {
     resetSettings({ cueTheme: "dragon" })
     mountRail()
     new PowerRail({
@@ -123,17 +123,33 @@ describe("真实球杆力度条（v2.16.0：主题同步 + 蓄满震动）", () 
       hit: () => {},
     } as any)
     const track = document.getElementById("powerRailTrack") as HTMLElement
-    // dragon swatch: linear-gradient(135deg,#caa23a 0%,#3a0d0d 100%)
-    expect(track.style.getPropertyValue("--cue-dark")).toBe("#3a0d0d")
-    expect(track.style.getPropertyValue("--cue-light")).not.toBe("")
+    expect(track.style.getPropertyValue("--cue-dark")).toBe("")
+    expect(track.style.getPropertyValue("--cue-light")).toBe("")
+  })
 
-    resetSettings({ cueTheme: "natural" })
-    new PowerRail({
+  test("力度 1:1 跟手：位移线性对应、封顶不跳、回拖立即回退", () => {
+    resetSettings({})
+    const rail = mountRail()
+    const powers: number[] = []
+    const pr = new PowerRail({
       isDisabled: () => false,
-      setPowerFromRail: () => {},
+      setPowerFromRail: (r: number) => powers.push(r),
       hit: () => {},
     } as any)
-    expect(track.style.getPropertyValue("--cue-dark")).toBe("#6a4a1a")
+    pr.sync(0.2)
+    // 无布局环境（jsdom）下力度杆行程按窗口高度回退，和实现同一公式
+    const travel = Math.max(120, Math.min(260, (window.innerHeight || 640) * 0.32))
+    rail.dispatchEvent(pointer("pointerdown", { clientY: 300 }))
+    window.dispatchEvent(pointer("pointermove", { clientY: 300 + travel * 0.25 }))
+    expect(powers[powers.length - 1]).toBeCloseTo(0.45, 5)
+    window.dispatchEvent(pointer("pointermove", { clientY: 300 + travel * 0.5 }))
+    expect(powers[powers.length - 1]).toBeCloseTo(0.7, 5)
+    // 拖过底：封顶 1；往回到 10% 处立即落回 0.3（无迟滞、无残留）
+    window.dispatchEvent(pointer("pointermove", { clientY: 300 + travel * 3 }))
+    expect(powers[powers.length - 1]).toBe(1)
+    window.dispatchEvent(pointer("pointermove", { clientY: 300 + travel * 0.1 }))
+    expect(powers[powers.length - 1]).toBeCloseTo(0.3, 5)
+    window.dispatchEvent(pointer("pointerup", { clientY: 300 + travel * 0.1 }))
   })
 
   test("蓄力到满力时震动一次；下拉过阈值松手出杆", () => {
@@ -152,7 +168,7 @@ describe("真实球杆力度条（v2.16.0：主题同步 + 蓄满震动）", () 
       hit: () => hits++,
     } as any)
     pr.sync(0.2)
-    const travel = Math.max(140, Math.min(300, window.innerHeight * 0.36))
+    const travel = Math.max(120, Math.min(260, (window.innerHeight || 640) * 0.32))
     rail.dispatchEvent(pointer("pointerdown", { clientY: 100 }))
     window.dispatchEvent(pointer("pointermove", { clientY: 100 + travel * 0.5 }))
     expect(vibrate).not.toHaveBeenCalled()

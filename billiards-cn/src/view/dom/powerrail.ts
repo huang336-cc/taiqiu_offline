@@ -1,5 +1,4 @@
 import type { AimInputs } from "./aiminputs"
-import { getCueTheme, Settings } from "../../utils/settings"
 
 /** 松手触发击球的最小力度（低于它视为取消，不击球） */
 const MIN_HIT_RATIO = 0.02
@@ -13,54 +12,31 @@ const FULL_POWER_RATIO = 0.97
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
-/** #rrggbb → 与另一色做线性插值（t=0 取 a，t=1 取 b） */
-function mixHex(a: string, b: string, t: number): string {
-  const pa = parseHex(a)
-  const pb = parseHex(b)
-  if (!pa || !pb) return a
-  const c = pa.map((v, i) => Math.round(v + (pb[i] - v) * t))
-  return (
-    "#" +
-    c.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("")
-  )
-}
-function parseHex(hex: string): number[] | null {
-  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())
-  if (!m) return null
-  let s = m[1]
-  if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2]
-  return [
-    parseInt(s.slice(0, 2), 16),
-    parseInt(s.slice(2, 4), 16),
-    parseInt(s.slice(4, 6), 16),
-  ]
-}
-function darken(hex: string, t: number): string {
-  return mixHex(hex, "#000000", t)
-}
-function shade(hex: string, t: number): string {
-  return mixHex(hex, "#ffffff", t)
-}
-
 /**
- * v2.14.0：沉浸模式右侧竖向拉杆（对应视频里的球杆形力度条）。
- * v2.16.0：升级为「真实球杆」外观 —— 皮头 / 先角 / 前节 / 金环 / 后把 / 尾垫
- * 六段式球杆图形，配色随当前球杆主题（CUE_THEMES.swatch）实时同步：
- *   --cue-light / --cue-mid / --cue-dark / --cue-dark-deep / --cue-accent
+ * 沉浸模式右侧竖向力度条。
  *
- * 交互：按住任意位置向下拖 → 球杆后拉蓄力（相对位移，不跳变），
- * 左侧能量柱随力度自下而上生长；松手即出杆（复用 AimInputs.hit() 的同一击球通道）。
+ * v2.18.0：玻璃滑槽 + 球杆前端沿槽下滑。
+ * v2.18.1：球杆改为「界面主题」自绘的力度杆（不再跟随 3D 球杆皮肤 --cue-*），
+ * 并修复不跟手 —— 拖动距离直接换算成屏幕上球杆的可移动距离（槽高 − 杆高），
+ * 手指移 1px 杆就移 1px；手指到顶/到底时同步封顶，不再出现「划一半就到头」。
  *
- * - 蓄力值直接走 AimInputs.setPowerFromRail()，与底部横向力度条 / 键盘 / 滚轮
- *   共用 cue.aim.power 与同一份 `cuePower` DOM 值，非沉浸模式完全不创建动作。
+ * 交互：按住任意位置向下拖 → 力度杆随手下滑蓄力，松手即出杆（复用 AimInputs.hit()）。
+ * - 力度值走 AimInputs.setPowerFromRail()，与底部横向力度条 / 键盘 / 滚轮同源。
  * - 取消规则：pointercancel 回退到按下前力度；仅轻点或只往上调小力度时松手不击球。
- * - 松手击球调用 AimInputs.hit()（内部走 cue.setPower + SpaceUp），不另开辟击球路径。
- * - 蓄满力（≥97%）时短震动一次（navigator.vibrate，桌面/不支持环境自动忽略）。
+ * - 蓄满力（≥97%）时短震动一次（navigator.vibrate，不支持的环境忽略）。
  */
 export class PowerRail {
   private readonly rail: HTMLElement | null
   private readonly track: HTMLElement | null
   private readonly pct: HTMLElement | null
+  private readonly cue: HTMLElement | null
+  /** 本次拖动中「力度 0→1」对应的手指移动像素数（= 槽高 − 杆高，与屏幕 1:1） */
+  private travel = 220
+  /** 拖动开始时槽顶的视口坐标与「手指相对杆顶的抓取偏移」，用于绝对定位式跟随 */
+  private trackTop = 0
+  private grabOffset = 0
+  /** 布局可用（真机）时为 true；jsdom 等无布局环境退回相对位移 */
+  private hasGeom = false
 
   private ratio = 0
   private dragging = false
@@ -75,40 +51,23 @@ export class PowerRail {
     this.rail = document.getElementById("powerRail")
     this.track = document.getElementById("powerRailTrack")
     this.pct = document.getElementById("powerRailPct")
-    this.refreshTheme()
+    this.cue = document.getElementById("powerCue")
     this.rail?.addEventListener("pointerdown", this.onPointerDown)
   }
 
   /**
-   * v2.16.0：按当前球杆主题同步真实球杆的配色变量。
-   * swatch 形如 `linear-gradient(135deg,#e3c79a 0%,#6a4a1a 100%)`，
-   * 取首尾两色作球杆的浅色（前节）/深色（后把），中间自动插值。
+   * 力度杆在屏幕上真实能滑过的像素距离 = 槽高 − 杆高。
+   * 拖动时按这个距离换算力度，手指与杆 1:1 同步；量不到（隐藏 / 测试环境）时回退 220px。
    */
-  refreshTheme(themeId?: string): void {
-    let def: { swatch?: string; accent?: number }
-    try {
-      def = getCueTheme(themeId || Settings.get().cueTheme) as unknown as {
-        swatch?: string
-        accent?: number
-      }
-    } catch {
-      return
+  private measureTravel(): number {
+    const th = this.track?.clientHeight || 0
+    const ch = this.cue?.offsetHeight || 0
+    if (th > 60 && ch > 0) {
+      const d = th - ch
+      if (d > 40) return d
     }
-    const el = this.track || this.rail
-    if (!el) return
-    const colors = String(def.swatch || "").match(/#[0-9a-fA-F]{3,6}/g) || []
-    const light = colors[0] && parseHex(colors[0]) ? colors[0] : "#e3c79a"
-    const dark = colors[1] && parseHex(colors[1]) ? colors[1] : "#6a4a1a"
-    el.style.setProperty("--cue-light", shade(light, 0.12))
-    el.style.setProperty("--cue-mid", mixHex(light, dark, 0.45))
-    el.style.setProperty("--cue-dark", dark)
-    el.style.setProperty("--cue-dark-deep", darken(dark, 0.45))
-    if (typeof def.accent === "number" && Number.isFinite(def.accent)) {
-      el.style.setProperty(
-        "--cue-accent",
-        "#" + (def.accent & 0xffffff).toString(16).padStart(6, "0")
-      )
-    }
+    const vh = typeof window !== "undefined" ? window.innerHeight || 640 : 640
+    return Math.max(120, Math.min(260, vh * 0.32))
   }
 
   /** 把当前力度同步到拉杆视觉（由 AimInputs.updatePowerProgress 每帧回灌） */
@@ -116,8 +75,7 @@ export class PowerRail {
     if (!Number.isFinite(ratio)) return
     const r = clamp01(ratio)
     this.ratio = r
-    // v2.17.0：力度=球杆前端沿轨道向下滑动的比例（只写一个 CSS 变量，无重排）。
-    // 旧的横向标线（#powerRailThumb）与左侧能量柱（#powerRailFill）已删除。
+    // 力度 = 力度杆沿槽下滑的比例（只写一个 CSS 变量，无重排）。
     if (this.track) {
       this.track.style.setProperty("--pull", r.toFixed(4))
     }
@@ -152,6 +110,17 @@ export class PowerRail {
     this.pointerId = e.pointerId
     this.startY = e.clientY
     this.startRatio = this.ratio
+    this.travel = this.measureTravel()
+    // v2.18.1：绝对锚定 —— 记住「抓在杆的哪个位置」，之后杆顶 = 手指 Y − 抓取偏移。
+    // 这样手指移 1px 杆就移 1px（1:1）；拖过底再往回也立刻跟手，不会白拖一段才动。
+    const trackRect = this.track?.getBoundingClientRect()
+    const cueRect = this.cue?.getBoundingClientRect()
+    this.hasGeom = !!(trackRect && cueRect && trackRect.height > 60 && cueRect.height > 0)
+    if (this.hasGeom && trackRect && cueRect) {
+      this.trackTop = trackRect.top
+      this.travel = Math.max(40, trackRect.height - cueRect.height)
+      this.grabOffset = e.clientY - cueRect.top
+    }
     this.rail?.classList.add("is-dragging")
     try {
       this.rail?.setPointerCapture(e.pointerId)
@@ -168,10 +137,12 @@ export class PowerRail {
     e.preventDefault()
     const dy = e.clientY - this.startY
     if (Math.abs(dy) >= 3) this.moved = true
-    // 拉杆行程：屏高 36%，夹在 [140, 300] px —— 0.3s 左右可拉满，又不会一点就满
-    const h = typeof window !== "undefined" ? window.innerHeight || 640 : 640
-    const travel = Math.max(140, Math.min(300, h * 0.36))
-    const ratio = clamp01(this.startRatio + dy / travel)
+    // v2.18.1：按杆在屏幕上能走的真实距离换算 —— 手指移多少，杆就移多少（1:1 跟手）。
+    // 真机走绝对锚定（杆顶 = 手指 Y − 抓取偏移），拖过底/顶后回拖零延迟；
+    // 无布局环境退回相对位移，行为等价。
+    const ratio = this.hasGeom
+      ? clamp01((e.clientY - this.grabOffset - this.trackTop) / this.travel)
+      : clamp01(this.startRatio + dy / this.travel)
     if (this.aimInputs.isDisabled()) return
     this.aimInputs.setPowerFromRail(ratio)
     // 应用侧会经 updatePowerProgress 回灌 sync；这里再显式同步一次，
