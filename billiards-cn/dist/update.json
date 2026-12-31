@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.18.6",
-  "build": "261231.1821",
-  "generated": "2026-12-31T10:21:25.200Z",
-  "releaseDate": "2026-12-31 18:20:49",
+  "version": "2.18.7",
+  "build": "261231.2344",
+  "generated": "2026-12-31T15:44:31.087Z",
+  "releaseDate": "2026-12-31 23:43:49",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.8.0",
   "apk": {
-    "version": "2.18.6",
-    "name": "billiards-cn-v2.18.6.apk",
-    "size": 10740752,
-    "sha1": "3b134659610c6ddc9b2828e807970a8c50d4e111",
-    "sha256": "391c0477a1e7222f683371ac31ae8ce2f7073432fd3fd6d098b2167f59d070e3"
+    "version": "2.18.7",
+    "name": "billiards-cn-v2.18.7.apk",
+    "size": 10740757,
+    "sha1": "27db08c6d08a7eb7861706bf8f4a731e008b7536",
+    "sha256": "cf52aec83517a9d026ce8470ac34a9930727f82d8c0272131caf2fb55cb756bd"
   },
-  "notes": "· 恢复真实球杆滑窗\n· 0% 截取前端\n· 球杆来源不变\n· 其余保持\n· 质量验证",
-  "totalBytes": 16188430,
+  "notes": "· 球杆等比缩小只露前半段\n· 方向改为向下\n· 100% 留底部余量\n· 其余保持\n· 质量验证",
+  "totalBytes": 16189031,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -88,9 +88,9 @@
       "sha256": "034e7e15035c4c68d4d8b9f828e517428fbb4f099aa9e6a92ba836320c025a08"
     },
     "css/control-scheme.css": {
-      "s": 33625,
-      "h": "89140d219a328b9574c568aaa72eb491cb89d85f",
-      "sha256": "16bcb6943bcdd7fa207927f10a7bf77af13f754aee618b8adabb4403f1040d39"
+      "s": 34332,
+      "h": "101fd6c9a67ef70109ce839b34f097b16d721289",
+      "sha256": "11a5ebc75e4f74d85354869eb3228ce02209260d0a43bd3b98e11f7a748140c3"
     },
     "css/fonts.css": {
       "s": 549,
@@ -324,13 +324,13 @@
     },
     "help.html": {
       "s": 13468,
-      "h": "2645def0d723621f16409c70af5010a048dc8bc9",
-      "sha256": "018c6775057032bd7600938089c95ef7fb00424c501e26ad69f8966f97dc0f81"
+      "h": "ecb8e89cdddf272a3e4832d2c67ecc134a2dd7eb",
+      "sha256": "5c77233d3b6c53d5d61ca18ab1bb1e747661ca0bbfbdc26ec414ede5ff6d403a"
     },
     "index.js": {
       "s": 832321,
-      "h": "45343eeffd3f506b8e31c78f67f71a3a2fa7d78b",
-      "sha256": "6f98f5e86fe5684db0ec62e0f724af5e7f5ad61b8d63b4d9e7d8160c411be37d"
+      "h": "abdc6700397a77239a25e0e9e8f8714d8196e75e",
+      "sha256": "0239fe070e2ec5ad1e868f182fcaee9e253ea738fb28efadc8f2411748b5465e"
     },
     "js/a11y.js": {
       "s": 913,
@@ -363,9 +363,9 @@
       "sha256": "f5143de84f749812a36165349bd99e68ca852985a751d05055e3464e732cdf9a"
     },
     "menu.html": {
-      "s": 73977,
-      "h": "f1a400c8ee97e723724de314174712f0d4cc7811",
-      "sha256": "2da8d6bb0cd4ccee6fe9e381c05b587bde0d7de8e570e02b9da9a534231f1c35"
+      "s": 73797,
+      "h": "5bf56c58fc4fe03271723509b1fdeffa4881bd68",
+      "sha256": "5d4453b5b83edd4bc4aa817285221884ef21a46778d360bb70feb540cb25cc5f"
     },
     "models/background.bin": {
       "s": 992,
@@ -558,9 +558,9 @@
       "sha256": "a52fbe4815c60fe26b960b0fd765b78ff154b70eb5da9fe10fd4709ba5d21324"
     },
     "play.html": {
-      "s": 45201,
-      "h": "cfce6b9f98ac38d1c2e36393792a7e02378c5368",
-      "sha256": "c0207adda44dff7b40b66fcdd6794b4a1e5b94820cf7c54545c2f8880c473450"
+      "s": 45275,
+      "h": "87d892d5022413cacca93380d6a82721fd02c47b",
+      "sha256": "011665f56363cd82d5c00574b2bf770c84bfb42dc8951b24c5850f859e28a439"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -769,12 +769,12 @@
     },
     "version.json": {
       "s": 29,
-      "h": "f18971e19d66ab008e51d233bb2615bd6b8f9dae",
-      "sha256": "187b0db6342173262e972aea924a41d76b84a0c88223e6aa2e1739efe796ed1f"
+      "h": "25b7b86063521edea2bc789107af04d64acf5769",
+      "sha256": "689b9b60e59f8d3a018b2265bf45e2cdc893eaddfb3ab6a32617d13ac4fec4d2"
     }
   },
   "deleted": [],
-  "sig": "kPIdUb7XN4Jo9T85u6pDKGIKIz8xuwIJOsUYkohxYF/xpa65BKQR0XhzYWvPWU4lWmt62TAO/hvu3XjBK2MnWCy+2M7H+u07Qbhv0M/DHmqOIE4zqdJIvUhuJ+5SiHadbNqra+hOvARxCZ0VTQC9pE84CEZFY1fjkyGz3pgek62LRgY6tEVhagpV9CVx/YrnTKupjPCn3C+rJDW16U5Q0kS8rr8lavr5zuduN0Z6vTfy0w4ie1CD5SS5oI1KEhPsibuQhEVNQbhovkp/ughb+pB3193riRWefp0X6VO4Lv6YKytT5VmXHXr/GEFot9Hubdel1n+AGCQMjfg+SqqT9g==",
+  "sig": "a4aSy2QTJfXNgn+Gclvwm/fgw9U2A4pcXKo7eGOiDLXTu8Dd1RvBC3yf1taTLbyj5SG2dl4ApuIOrndT7g8zwiMM7N6PjFW2nMJWMm+t7tKO5rVNl9qDzvN5D1e+LB3XQvhdOI00Lv1JtwIuOuAEduI0X9IAbbq44jWjeU51R8zqXwacRL88/Bv31aEUawhSNTzeOzEHorlHbGtdnECTYkZGPTjb3CbPs23u7S3OP9e6KQ4tGO4S3wSGJpx3UJv2tjRsx87GXlgFHA1oP2CeQZ5E7KgpE35O8zMmpoqSV9sZvFlJlmyans1Zj0BDpceL1sPOh5IrWgUgewtul3n/Cg==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }
