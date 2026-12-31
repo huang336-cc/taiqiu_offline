@@ -17,6 +17,15 @@ export class PocketGeometry {
   static cornerRadius: number
   static middleRadius: number
 
+  /**
+   * 袋口宽度 = 两库边鼻尖间距（单位 R）。
+   *   池球：角袋 2.0 球径、中袋 2.222 球径（WPA 下限 4.5in / 5in，按 2.25in 球折算）
+   *   斯诺克：角袋 84.15mm、中袋 99.21mm（WPBSA 模板，球径 52.5mm）
+   * 袋角圆心内缩量由袋口宽度反推，见 scaleToRadius。
+   */
+  static cornerMouth = 4.0
+  static sideMouth = 4.444
+
   static pockets: { pocketNW: any; pocketN: any; pocketS: any; pocketNE: any; pocketSE: any; pocketSW: any }
   static knuckles: any[]
   static pocketCenters: any[]
@@ -25,13 +34,30 @@ export class PocketGeometry {
     PocketGeometry.scaleToRadius(R)
   }
 
+  /** 按玩法设置袋口宽度（单位 R），须在 scaleToRadius 之前调用。 */
+  static configureForRule(ruleType: string) {
+    if (ruleType === "snooker") {
+      PocketGeometry.cornerMouth = (84.15 / 52.5) * 2
+      PocketGeometry.sideMouth = (99.21 / 52.5) * 2
+    } else {
+      PocketGeometry.cornerMouth = 4.0
+      PocketGeometry.sideMouth = 4.444
+    }
+  }
+
   static scaleToRadius(R: number) {
     PocketGeometry.PX = TableGeometry.tableX + R * (0.8 / 0.5)
     PocketGeometry.PY = TableGeometry.tableY + R * (0.8 / 0.5)
-    PocketGeometry.knuckleInset = (R * 1.5) / 0.5
     PocketGeometry.knuckleRadius = (R * 0.31) / 0.5
-    PocketGeometry.middleKnuckleInset = (R * 1.3) / 0.5
     PocketGeometry.middleKnuckleRadius = (R * 0.2) / 0.5
+    // 袋口按「两库边鼻尖间距」计：
+    //   角袋：鼻尖间距 = √2·(inset + b) − 2b → inset = (mouth + 2b)/√2 − b
+    //   中袋：鼻尖间距 = 2·inset
+    PocketGeometry.knuckleInset =
+      (PocketGeometry.cornerMouth * R + 2 * PocketGeometry.knuckleRadius) /
+        Math.SQRT2 -
+      PocketGeometry.knuckleRadius
+    PocketGeometry.middleKnuckleInset = (PocketGeometry.sideMouth * R) / 2
     PocketGeometry.cornerRadius = (R * 1.05) / 0.5
     PocketGeometry.middleRadius = (R * 0.82) / 0.5
     PocketGeometry.pocketLayout(R)

@@ -11,6 +11,8 @@ import {
   ee,
   μs,
   μw,
+  sinθ,
+  cosθ,
   spinDecel,
   slidingFriction,
   rollingDecelFor,
@@ -92,24 +94,19 @@ export function rotateApplyUnrotate(theta: number, v: Vector3Like, w: Vector3Lik
 }
 
 // Han paper cushion physics
-
-// cushion contact point epsilon above ball centre
-
-const epsilon = R * 0.1
-const theta_a = Math.asin(epsilon / R)
-
-const sin_a = sin(theta_a)
-const cos_a = cos(theta_a)
+//
+// 接触点高度角统一取 constants 的 sinθ / cosθ（= 库边鼻高比 → 接触点高出球心 R·sinθ），
+// 不再用固定的 epsilon = 0.1R，保证 Han / Mathavan 两个模型用同一套玩法分档鼻高。
 
 export function s0(v: { x: number; z: number; y: number }, w: { y: number; z: number; x: number }) {
   return new Vector3(
-    v.x * sin_a - v.z * cos_a + R * w.y,
-    -v.y - R * w.z * cos_a + R * w.x * sin_a
+    v.x * sinθ - v.z * cosθ + R * w.y,
+    -v.y - R * w.z * cosθ + R * w.x * sinθ
   )
 }
 
 export function c0(v: { x: number }) {
-  return v.x * cos_a
+  return v.x * cosθ
 }
 
 export function Pzs(s: Vector3) {
@@ -119,7 +116,7 @@ export function Pzs(s: Vector3) {
 
 export function Pze(c: number) {
   const B = 1 / m
-  const coeff = restitutionCushion(new Vector3(c / cos_a, 0, 0))
+  const coeff = restitutionCushion(new Vector3(c / cosθ, 0, 0))
   return (muC * ((1 + coeff) * c)) / B
 }
 
@@ -141,9 +138,9 @@ function basisHan(v: any, w: any) {
 function gripHan(v: Vector3, w: Vector3) {
   const { c, s, A, B } = basisHan(v, w)
   const ecB = (1 + e) * (c / B)
-  const PX = (-s.x / A) * sin_a - ecB * cos_a
+  const PX = (-s.x / A) * sinθ - ecB * cosθ
   const PY = s.y / A
-  const PZ = (s.x / A) * cos_a - ecB * sin_a
+  const PZ = (s.x / A) * cosθ - ecB * sinθ
   return impulseToDelta(PX, PY, PZ)
 }
 
@@ -154,9 +151,9 @@ function slipHan(v: Vector3, w: Vector3) {
   const phi = Math.atan2(v.y, v.x)
   const cos_phi = Math.cos(phi)
   const sin_phi = Math.sin(phi)
-  const PX = -mu * ecB * cos_phi * cos_a - ecB * cos_a
+  const PX = -mu * ecB * cos_phi * cosθ - ecB * cosθ
   const PY = mu * ecB * sin_phi
-  const PZ = mu * ecB * cos_phi * cos_a - ecB * sin_a
+  const PZ = mu * ecB * cos_phi * cosθ - ecB * sinθ
   return impulseToDelta(PX, PY, PZ)
 }
 
@@ -203,9 +200,9 @@ function impulseToDelta(PX: number, PY: number, PZ: number) {
   return {
     v: new Vector3(PX / m, PY / m),
     w: new Vector3(
-      (-R / I) * PY * sin_a,
-      (R / I) * (PX * sin_a - PZ * cos_a),
-      (R / I) * PY * cos_a
+      (-R / I) * PY * sinθ,
+      (R / I) * (PX * sinθ - PZ * cosθ),
+      (R / I) * PY * cosθ
     ),
   }
 }
