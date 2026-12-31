@@ -4,6 +4,11 @@ import type { AimInputs } from "./aiminputs"
 const MIN_HIT_RATIO = 0.02
 /** 蓄到满力的震动反馈阈值（仅 Android WebView 等支持 vibrate 的环境） */
 const FULL_POWER_RATIO = 0.97
+/**
+ * 皮头在槽内的最低位置（占槽高比例）：100% 力度时皮头停在槽高 93% 处，
+ * 底部留 7% 余量防止误触；触摸映射按该比例换算，保证皮头与手指同步。
+ */
+const TIP_MAX_FRACTION = 0.93
 
 /** 撤销按钮尺寸与间距（与 control-scheme.css 的 .power-cancel 保持一致） */
 const CANCEL_W = 96
@@ -96,10 +101,15 @@ export class PowerRail {
     }
   }
 
-  /** 手指 Y → 力度：真机按槽高做绝对比例映射；无布局环境退回相对位移 */
+  /**
+   * 手指 Y → 力度：真机按「皮头位置」映射 —— 皮头贴住手指（跟手），
+   * 手指在槽高 f 处时皮头也在 f，力度 = f / 0.93（皮头到 93% 槽高即 100%）。
+   * 无布局环境退回相对位移。
+   */
   private ratioForClientY(clientY: number): number {
     if (this.hasGeom) {
-      return clamp01((clientY - this.trackTop) / Math.max(1, this.trackH))
+      const f = (clientY - this.trackTop) / Math.max(1, this.trackH)
+      return clamp01(f / TIP_MAX_FRACTION)
     }
     return clamp01(this.startRatio + (clientY - this.startY) / this.travel)
   }

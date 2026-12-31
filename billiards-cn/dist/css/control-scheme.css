@@ -4,8 +4,8 @@
    只在 <html data-control-scheme="immersive"> 下生效，经典模式一行不改。
    设计语言：扁平 / 细描边 / 无重阴影 / 全 token（--ui-*、--power-*、--cue-*），
    五套界面主题（象牙纸 / 雾霭青灰 / 墨绿绒 / 深海靛蓝 / 赛博霓虹）自动同步；
-   右侧力度条槽内是「局内真实球杆模型」的等比渲染图，整根等比例缩小后只露前半部分，
-   力度增大时球杆整体向下滑动（底部留 7% 余量）；球杆固定经典原木配色，不随主题变化。
+   右侧力度条槽内是「局内真实球杆模型」的等比渲染图，皮头直接锚定在触摸高度上
+   （皮头跟手，100% 时停在槽高 93% 处留防误触余量）；球杆固定经典原木配色，不随主题变化。
 
    控件布局：
      · 右侧：竖向球杆滑窗 #powerRail（按高度比例映射力度，全屏任意滑动持续生效；
@@ -164,11 +164,12 @@ html[data-control-scheme="immersive"] .power-rail-tick {
   pointer-events: none;
 }
 
-/* 力度条球杆（v2.18.7）：底图为局内真实球杆模型（pool_cue.glb，经典原木）的竖长
-   等比渲染图。整根球杆等比例缩小到胶囊高度的 1.4 倍（宽度按真实比例约 21px），
-   用 clip-path 只保留「前半部分」（高度 70% 胶囊）作为力度条里的球杆。
-   力度增大时球杆整体向下滑（而不是画面向上滚）：translateY 0 → 16.4%（≈0.23 胶囊高），
-   100% 时前半部分底端停在胶囊 93% 高度，留 7% 底部余量防止误触。 */
+/* 力度条球杆（v2.18.8）：底图为局内真实球杆模型（pool_cue.glb，经典原木）的竖长
+   等比渲染图（高 1.4 胶囊，宽按真实比例约 21px），不做任何前半段裁切。
+   「皮头」锚定触摸位置：皮头在图内的固定偏移约 0.04 胶囊高，用
+   translateY = pull×66.43% − 2.84%（% 相对图高 1.4 胶囊）把皮头精确放到
+   手指所在高度 —— 0% 皮头在槽顶，100% 皮头停在槽高 93% 处（底部 7% 为防误触余量，
+   手指滑进余量区皮头不再下移、力度保持 100%）。杆身从皮头向下延伸出胶囊底边。 */
 html[data-control-scheme="immersive"] .power-cue {
   position: absolute;
   inset: 0;
@@ -187,23 +188,7 @@ html[data-control-scheme="immersive"] .power-cue-img {
   background-repeat: no-repeat;
   background-size: 100% 100%;
   background-position: 50% 0;
-  /* 只露上半张（球杆前半部分），下半张（握把/后把）裁掉；末端 5% 渐隐避免生硬断口 */
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 45%,
-    rgba(0, 0, 0, 0) 50%,
-    rgba(0, 0, 0, 0) 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 45%,
-    rgba(0, 0, 0, 0) 50%,
-    rgba(0, 0, 0, 0) 100%
-  );
-  /* translateY 的 % 相对自身高度(140% 胶囊)：16.4% ≈ 0.23 胶囊高 */
-  transform: translate(-50%, calc(var(--pull, 0) * 16.4%));
+  transform: translateY(calc(var(--pull, 0) * 66.43% - 2.84%));
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
   transition: transform 0.08s linear;
   will-change: transform;

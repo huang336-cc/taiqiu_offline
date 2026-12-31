@@ -121,24 +121,25 @@ describe("右侧竖向拉杆 PowerRail", () => {
     }
   }
 
-  test("力度按槽高比例映射：按在 50% 高度就是 50%，松手出杆", () => {
+  test("皮头跟手映射：手指在槽高 f 处 → 皮头在 f、力度 = f/0.93，93% 即满力", () => {
     const { rail, pr, powers, getHits, cancel } = makeRail()
     pr.sync(0.2)
     rail.dispatchEvent(pointer("pointerdown", { clientY: 300 }))
-    // (300 - 100) / 400 = 0.5
-    expect(powers[powers.length - 1]).toBeCloseTo(0.5, 5)
-    expect(document.getElementById("powerRailPct")!.textContent).toBe("50%")
+    // f = (300 - 100) / 400 = 0.5 → 力度 0.5 / 0.93
+    expect(powers[powers.length - 1]).toBeCloseTo(0.5 / 0.93, 5)
+    expect(document.getElementById("powerRailPct")!.textContent).toBe("54%")
     expect(
       document.getElementById("powerRailTrack")!.style.getPropertyValue("--pull")
-    ).toBe("0.5000")
+    ).toBe((0.5 / 0.93).toFixed(4))
     expect(rail.classList.contains("is-dragging")).toBe(true)
     // 撤销按钮出现，但手指还在力度条上 → 未高亮
     expect(cancel().classList.contains("is-visible")).toBe(true)
     expect(cancel().classList.contains("is-armed")).toBe(false)
 
-    window.dispatchEvent(pointer("pointermove", { clientY: 400 }))
-    expect(powers[powers.length - 1]).toBeCloseTo(0.75, 5)
-    window.dispatchEvent(pointer("pointerup", { clientY: 400 }))
+    // 手指滑到槽高 93% 处 → 皮头到达 100% 位置，力度满
+    window.dispatchEvent(pointer("pointermove", { clientY: 100 + 400 * 0.93 }))
+    expect(powers[powers.length - 1]).toBeCloseTo(1, 5)
+    window.dispatchEvent(pointer("pointerup", { clientY: 100 + 400 * 0.93 }))
     expect(getHits()).toBe(1)
     expect(rail.classList.contains("is-dragging")).toBe(false)
     expect(cancel().classList.contains("is-visible")).toBe(false)
@@ -147,16 +148,16 @@ describe("右侧竖向拉杆 PowerRail", () => {
   test("进入调节后全屏任意位置滑动都持续映射；任意位置松手都出杆", () => {
     const { rail, powers, getHits } = makeRail()
     rail.dispatchEvent(pointer("pointerdown", { clientY: 300 }))
-    expect(powers[powers.length - 1]).toBeCloseTo(0.5, 5)
+    expect(powers[powers.length - 1]).toBeCloseTo(0.5 / 0.93, 5)
     // 手指滑到屏幕最右上角：横坐标完全无关，只按 Y 的高度比例算
     window.dispatchEvent(pointer("pointermove", { clientY: 200 }))
-    expect(powers[powers.length - 1]).toBeCloseTo(0.25, 5)
+    expect(powers[powers.length - 1]).toBeCloseTo(0.25 / 0.93, 5)
     window.dispatchEvent(pointer("pointermove", { clientY: 460 }))
-    expect(powers[powers.length - 1]).toBeCloseTo(0.9, 5)
+    expect(powers[powers.length - 1]).toBeCloseTo(0.9 / 0.93, 5)
     window.dispatchEvent(pointer("pointermove", { clientY: 700 }))
     expect(powers[powers.length - 1]).toBe(1)
     window.dispatchEvent(pointer("pointermove", { clientY: 260 }))
-    expect(powers[powers.length - 1]).toBeCloseTo(0.4, 5)
+    expect(powers[powers.length - 1]).toBeCloseTo(0.4 / 0.93, 5)
     window.dispatchEvent(pointer("pointerup", { clientY: 260 }))
     expect(getHits()).toBe(1)
   })
@@ -165,7 +166,7 @@ describe("右侧竖向拉杆 PowerRail", () => {
     const { rail, pr, powers, getHits, cancel } = makeRail()
     pr.sync(0.6)
     rail.dispatchEvent(pointer("pointerdown", { clientY: 300 }))
-    expect(powers[powers.length - 1]).toBeCloseTo(0.5, 5)
+    expect(powers[powers.length - 1]).toBeCloseTo(0.5 / 0.93, 5)
     // 撤销按钮：x = 316 − 12 − 96 = 208..304，y 跟随手指 278..322
     window.dispatchEvent(pointer("pointermove", { clientX: 250, clientY: 300 }))
     expect(cancel().classList.contains("is-armed")).toBe(true)
