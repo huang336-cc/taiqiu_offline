@@ -12,7 +12,6 @@ import { AngleInput } from "./angleinput"
 import { AimSlider } from "./aimslider"
 import { maxPower } from "../../model/physics/constants"
 import { PowerRail } from "./powerrail"
-import { FineStick } from "./finestick"
 import { FanDock } from "./fandock"
 import { isImmersiveScheme, setHudLocked } from "../control-scheme"
 
@@ -55,8 +54,6 @@ export class AimInputs {
   private readonly spinDockDotElement: HTMLElement | null
   /** 左下「抬杆」入口（按住弹抬杆浮层，滑动调节） */
   private readonly tiltDockElement: HTMLElement | null
-  /** v2.16.0（P1）：左侧精细瞄准摇杆 */
-  fineStick: FineStick | null = null
   /** v2.16.0（P2）：右下扇形快捷入口（杆法预设 + 写实档） */
   private fanDock: FanDock | null = null
   /** v2.16.0：按住白球按钮弹出的大号击球点盘 */
@@ -151,7 +148,6 @@ export class AimInputs {
     // v2.14.0：拉杆在 addListeners 之后创建（构造只挂事件，不依赖初始状态）
     this.powerRail = new PowerRail(this)
     this.powerRail.sync(Number(this.cuePowerElement?.value ?? 0))
-    this.fineStick = new FineStick(this)
     this.fanDock = new FanDock(this)
     this.updateVisualState(0, 0)
     this.syncAltAction(null)

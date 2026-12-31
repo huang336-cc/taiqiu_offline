@@ -78,8 +78,7 @@ describe("右侧竖向拉杆 PowerRail", () => {
       <aside id="powerRail" class="power-rail" aria-valuenow="20">
         <span id="powerRailPct">20%</span>
         <div id="powerRailTrack">
-          <div id="powerRailFill"></div>
-          <div id="powerRailThumb"></div>
+          <div id="powerCue"></div>
         </div>
       </aside>`
     return document.getElementById("powerRail") as HTMLElement
@@ -103,7 +102,10 @@ describe("右侧竖向拉杆 PowerRail", () => {
     expect(powers[powers.length - 1]).toBeCloseTo(0.7, 5)
     pr.sync(powers[powers.length - 1])
     expect(document.getElementById("powerRailPct")!.textContent).toBe("70%")
-    expect(document.getElementById("powerRailFill")!.style.transform).toBe("scaleY(0.7000)")
+    // v2.17.0：力度可视化改为球杆前端的下滑比例（CSS 变量 --pull），不再有填充条/标线
+    expect(
+      document.getElementById("powerRailTrack")!.style.getPropertyValue("--pull")
+    ).toBe("0.7000")
     expect(rail.classList.contains("is-dragging")).toBe(true)
     window.dispatchEvent(pointer("pointerup", { clientY: 200 + travel * 0.5 }))
     expect(hits).toBe(1)

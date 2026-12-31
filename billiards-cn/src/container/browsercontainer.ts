@@ -132,6 +132,12 @@ export class BrowserContainer {
     this.practiceMode = params.has("practice")
       ? params.get("practice") !== "false"
       : !this.botMode && !lanMode
+    // v2.17.0：把「自由训练」状态挂到 body 上，供沉浸层的样式按模式显隐（扇形快捷只在自由训练出现）
+    try {
+      document.body.classList.toggle("practice-mode", this.practiceMode)
+    } catch {
+      /* 无 DOM 环境忽略 */
+    }
     this.drillMode = false
     this.analysisMode = false
     this.examMode = false

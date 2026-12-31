@@ -60,8 +60,6 @@ function shade(hex: string, t: number): string {
 export class PowerRail {
   private readonly rail: HTMLElement | null
   private readonly track: HTMLElement | null
-  private readonly fill: HTMLElement | null
-  private readonly thumb: HTMLElement | null
   private readonly pct: HTMLElement | null
 
   private ratio = 0
@@ -76,8 +74,6 @@ export class PowerRail {
   constructor(private readonly aimInputs: AimInputs) {
     this.rail = document.getElementById("powerRail")
     this.track = document.getElementById("powerRailTrack")
-    this.fill = document.getElementById("powerRailFill")
-    this.thumb = document.getElementById("powerRailThumb")
     this.pct = document.getElementById("powerRailPct")
     this.refreshTheme()
     this.rail?.addEventListener("pointerdown", this.onPointerDown)
@@ -120,13 +116,11 @@ export class PowerRail {
     if (!Number.isFinite(ratio)) return
     const r = clamp01(ratio)
     this.ratio = r
-    // v2.16.0：能量柱 / 球杆位移都走 CSS 变量（--p / --pull），只改 transform / 变量，无重排
+    // v2.17.0：力度=球杆前端沿轨道向下滑动的比例（只写一个 CSS 变量，无重排）。
+    // 旧的横向标线（#powerRailThumb）与左侧能量柱（#powerRailFill）已删除。
     if (this.track) {
-      this.track.style.setProperty("--p", r.toFixed(4))
       this.track.style.setProperty("--pull", r.toFixed(4))
     }
-    if (this.fill) this.fill.style.transform = `scaleY(${r.toFixed(4)})`
-    if (this.thumb) this.thumb.style.bottom = (r * 100).toFixed(2) + "%"
     const text = Math.round(r * 100) + "%"
     if (this.pct && text !== this.lastText) {
       this.lastText = text
