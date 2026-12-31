@@ -164,10 +164,9 @@ html[data-control-scheme="immersive"] .power-rail-tick {
   pointer-events: none;
 }
 
-/* 力度条球杆（v2.18.3）：不再手绘造型，直接把局内真实球杆模型（pool_cue.glb，
-   经典原木 natural 主题 + classic 皮肤）离屏渲染成一张竖长等比透明图当底图。
-   #powerCue 铺满整条槽，就是一扇滑窗：图按槽宽等比缩放（真比例下比槽高得多），
-   用 background-position 的 0%→100% 把窗口从「球杆前端」滑到「杆尾」。
+/* 力度条球杆（v2.18.5）：底图仍是局内真实球杆模型（经典原木）的竖长等比渲染图，
+   但整根等比例缩小塞进力度胶囊（高度 94%），任何力度下都完整显示；
+   力度由胶囊内柔光高度（--pull）、刻度与百分比胶囊表达。
    球杆颜色固定为原木本身，不随界面主题变化。 */
 html[data-control-scheme="immersive"] .power-cue {
   position: absolute;
@@ -176,12 +175,12 @@ html[data-control-scheme="immersive"] .power-cue {
   pointer-events: none;
   background-image: var(--cue-portrait, none);
   background-repeat: no-repeat;
-  background-size: 100% auto;
-  background-position: 50% calc(var(--pull, 0) * 100%);
+  /* v2.18.5：整根球杆等比例缩小后塞进胶囊（高度 94%，宽度按真实比例自动约 9px），
+     0%~100% 始终完整可见；力度改由胶囊内自下而上的柔光 + 百分比表达。 */
+  background-size: auto 94%;
+  background-position: 50% 50%;
   border-radius: inherit;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
-  transition: background-position 0.08s linear;
-  will-change: background-position;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
 }
 
 /* 拖动中：杆与柔光取消过渡，逐帧贴住手指（1:1 跟手），并点亮胶囊与槽描边 */
@@ -855,10 +854,12 @@ html[data-control-scheme="immersive"]
 
 /* ---------- 6. 摆球 / 继续等「非击球」动作：底部居中、比瞄准条更高、更醒目 ---------- */
 html[data-control-scheme="immersive"] body.alt-action #panel {
-  left: 50%;
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
-  transform: translateX(-50%);
-  justify-content: center;
+  /* v2.18.5：摆球确认按钮挪到左下角（左手拇指可直接够到，同时离左边/底边留出手指余量） */
+  left: calc(30px + env(safe-area-inset-left, 0px));
+  right: auto;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
+  transform: none;
+  justify-content: flex-start;
 }
 html[data-control-scheme="immersive"] body.alt-action #panel .bb-seg-aim {
   display: none;
@@ -869,30 +870,32 @@ html[data-control-scheme="immersive"] body.alt-action #panel .bb-seg-cuehit {
   height: 54px;
 }
 html[data-control-scheme="immersive"] body.alt-action #panel #cueHit.seg-trigger {
+  /* v2.18.5：收小胶囊、放大字号 —— 按钮紧凑好点，字更醒目 */
   width: auto;
-  min-width: 168px;
-  height: 54px;
-  padding: 0 30px;
+  min-width: 0;
+  height: 46px;
+  padding: 0 22px;
   flex-direction: row;
-  gap: 10px;
+  gap: 8px;
   border-radius: 999px;
   border: 1px solid var(--ui-accent, #8c6822);
   background: var(--ui-accent, #8c6822);
   color: var(--ui-accent-ink, #fffdf7);
   box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.22),
-    0 0 0 4px var(--ui-accent-soft, rgba(140, 104, 34, 0.18));
-  font-size: 18px;
+    0 8px 20px rgba(0, 0, 0, 0.22),
+    0 0 0 3px var(--ui-accent-soft, rgba(140, 104, 34, 0.18));
+  font-size: 22px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  line-height: 1;
+  letter-spacing: 0.04em;
 }
 html[data-control-scheme="immersive"] body.alt-action #panel #cueHit .seg-label {
   display: inline;
   color: inherit;
 }
 html[data-control-scheme="immersive"] body.alt-action #panel #cueHit .seg-icon {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   color: inherit;
 }
 
@@ -983,16 +986,16 @@ body.replay-mode .immersion-controls {
     height: 36px;
   }
   html[data-control-scheme="immersive"] body.alt-action #panel {
-    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(52px + env(safe-area-inset-bottom, 0px));
   }
   html[data-control-scheme="immersive"] body.alt-action #panel .bb-seg-cuehit {
-    height: 46px;
+    height: 42px;
   }
   html[data-control-scheme="immersive"] body.alt-action #panel #cueHit.seg-trigger {
-    height: 46px;
-    font-size: 16px;
-    min-width: 140px;
-    padding: 0 24px;
+    height: 42px;
+    font-size: 20px;
+    min-width: 0;
+    padding: 0 18px;
   }
   html[data-control-scheme="immersive"] body.practice-mode .fan-dock {
     width: 46px;

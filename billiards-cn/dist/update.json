@@ -1,21 +1,21 @@
 {
   "app": "billiards-cn",
-  "version": "2.18.4",
-  "build": "261231.1747",
-  "generated": "2026-12-31T09:47:13.017Z",
-  "releaseDate": "2026-12-31 17:46:35",
+  "version": "2.18.5",
+  "build": "261231.1759",
+  "generated": "2026-12-31T09:59:02.214Z",
+  "releaseDate": "2026-12-31 17:58:22",
   "base": "https://a7b9dc0cd0da80587.app.workbuddy.host/",
   "sharecode": "I67DJCFW6E",
   "minShell": "2.8.0",
   "apk": {
-    "version": "2.18.4",
-    "name": "billiards-cn-v2.18.4.apk",
-    "size": 10736658,
-    "sha1": "5611a0dc9f311e6755ce2e96fa46886be05319ef",
-    "sha256": "253ec02d41b36915775414d170a5da57ef35fc36fc79df5003395b31beb2929f"
+    "version": "2.18.5",
+    "name": "billiards-cn-v2.18.5.apk",
+    "size": 10740752,
+    "sha1": "eca09b153fcfa9d12b1d613b08f59b4f478456f9",
+    "sha256": "44bbbc46b105f9cfa46b69f564dc4360e5e06747d0bdd68e231f9e6927b04c15"
   },
-  "notes": "· 比例映射修正\n· 全屏连续滑动\n· 撤销按钮\n· 任意处松手出杆\n· 质量验证",
-  "totalBytes": 16188017,
+  "notes": "· 力度条等比缩进\n· 摆球按钮重做\n· 经典模式同步运镜\n· 质量验证",
+  "totalBytes": 16188199,
   "files": {
     "assets/cushion-icon.png": {
       "s": 31707,
@@ -88,9 +88,9 @@
       "sha256": "034e7e15035c4c68d4d8b9f828e517428fbb4f099aa9e6a92ba836320c025a08"
     },
     "css/control-scheme.css": {
-      "s": 33310,
-      "h": "4cae81056350dd2c32c1316ac199f266172a876a",
-      "sha256": "c48cfda250255e76229ab8bcf1b7bdca974cd5b7de26839429476986bc366569"
+      "s": 33565,
+      "h": "6f56d4997792818bf74e416da0a3e7549491f42c",
+      "sha256": "fe1dbc30675c22d2f7de6090ee192b38420ca501e223fc13ba0ce439296eb7fd"
     },
     "css/fonts.css": {
       "s": 549,
@@ -324,13 +324,13 @@
     },
     "help.html": {
       "s": 13468,
-      "h": "cb673555fe2618f98bf69ea6d261393ed0c4ec43",
-      "sha256": "43d5850e644a5044946aa0c3ec316531b0862b5683a682099947f55d33990915"
+      "h": "3347ee21790004248b83d2ebd95ef0fce04f7f18",
+      "sha256": "482962a2d9a748bf7194775696e3490c9215fe9e548c79bfd1aa552e4c42ddcd"
     },
     "index.js": {
-      "s": 832325,
-      "h": "2bfeb8d2a63b4c8ebaee01976bf9523a5a7c38ab",
-      "sha256": "0cabf4808c837f33a77d3f4a7a11ce6b2ea42c4c76e881f155cae448c66c83df"
+      "s": 832321,
+      "h": "33a14f4cf80b4b072b9c00f419d1163f45fce5af",
+      "sha256": "e7cba017ab020703ba7b8d7c2e38f1c42487d8558459bca0499a7e51f9b230e7"
     },
     "js/a11y.js": {
       "s": 913,
@@ -363,9 +363,9 @@
       "sha256": "f5143de84f749812a36165349bd99e68ca852985a751d05055e3464e732cdf9a"
     },
     "menu.html": {
-      "s": 73875,
-      "h": "c343db33f4d9194d4ff57517df9947bdb2a9ca61",
-      "sha256": "3497ec30241f70b5bf635c396ce819c5c5e8092dc3411cdd36ac0cd0eb8fbbcf"
+      "s": 73806,
+      "h": "f391919d5951c09ea6b6b7f041862deb5f1e4e9d",
+      "sha256": "3150002979608148679e7e2ddf88d2c2104a667c572b532eff1ebae438ac5caf"
     },
     "models/background.bin": {
       "s": 992,
@@ -559,8 +559,8 @@
     },
     "play.html": {
       "s": 45201,
-      "h": "c4acd87bfa475c3c28ef827dceffe711002b06a5",
-      "sha256": "3f0fb1510578bcd39151afc8a143018101fd6cf74ee538ed230552a6ed3f6fad"
+      "h": "58804e3a6c84e33d57ac7c51fdd86a61a9589484",
+      "sha256": "cdf60174f2d999fce6b863035e91a7ce410c0e6eb7eea10d03c08ed420eafda9"
     },
     "sfx/collision_clack.ogg": {
       "s": 5157,
@@ -774,7 +774,7 @@
     }
   },
   "deleted": [],
-  "sig": "MKtThoPHrVYur3Afn4l7Nxi9XQfF+gKKlHpo7iG8BZAMHn5o5jECP9Vi758x5kMqwNCcYp/syLEjkSSmP9WBTbZ8RgOO/d2V4lPdqueKgvTa7r0VVPDUb6W1OncNXI7g+vagPVEvnIsj7fqhsqyJ32i/t5qDFrWfLVGTrx7f46U5Z65/jgQSVotCx+J+DUkxiKyAMNj+q4e8GSQx3HrEswER8R/sIveMhLi2ex6PHFni3OIfFAmA22tjJ/Dxws2gqQ6z5xc1NgzLrkmCSLfZVST0GhrM7+S6363m/defL24IAQ/20yV0EoC3nYKrMwHJXlSKq4QIdDkKh7ESTC6iig==",
+  "sig": "H081zwX6wk7ZZNk6XGNvoXRMzuEeY8f1RutnoNPDcLaMig3SFzWU1fqe3vWrfwIWVpK2ELizK7nxPSKj9ggGNxQ8r2Fy3V6NqwMarlmcaBzXeuGKY3JgSdw2N7w35B+VCz4P9Exfq+SviEj2T6/TN0skiMZihP4pcdheIbhQ9Z+bqMFiELPxB1I78uytp+EimyHuongjmyGxHPuwEMMOgo4jsnabGAHPf6QnkTAWZqbg3DZAYWi6cCVqyvGsHwESHOyGuwQxCpsQob5Z3EDAKSdHBbNrVkeIXMiUXyB5zGgdnPHpeCek8gEI39FpySUPzivrbvKZcPv87Hv+0W0pOA==",
   "sigAlg": "RS256",
   "sigKey": "ota-1"
 }

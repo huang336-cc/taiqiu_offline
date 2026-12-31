@@ -880,11 +880,10 @@ try {
     // v2.16.0：开始击球时退出「释放视角」（经典 / 沉浸都生效），
     // 否则出杆后会被观察机位钉住、镜头不跟随球。
     if (shooting && camera?.isLookView()) camera.exitLookView()
-    if (!isImmersiveScheme()) {
-      setShotCinema(false)
-      return
-    }
-    setShotCinema(shooting)
+    // v2.18.5：击球运镜（3/4 俯视推镜 + 球停切回）经典 / 沉浸统一生效；
+    // 仅「击球时收起操作层」仍只属于沉浸模式。
+    if (isImmersiveScheme()) setShotCinema(shooting)
+    else setShotCinema(false)
     if (!camera) return
     if (shooting) {
       camera.enterShotView()
