@@ -4,8 +4,8 @@
    只在 <html data-control-scheme="immersive"> 下生效，经典模式一行不改。
    设计语言：扁平 / 细描边 / 无重阴影 / 全 token（--ui-*、--power-*、--cue-*），
    五套界面主题（象牙纸 / 雾霭青灰 / 墨绿绒 / 深海靛蓝 / 赛博霓虹）自动同步；
-   右侧力度条槽内是「局内真实球杆模型」的竖长渲染图，槽体当滑窗、随力度沿杆身
-   滑动显示；球杆固定经典原木配色，不随主题/球杆皮肤变化。
+   右侧力度条槽内是「局内真实球杆模型」的竖长渲染图，槽体当滑窗、0% 显示前端，
+   随力度沿杆身滑到杆尾；球杆固定经典原木配色，不随主题/球杆皮肤变化。
 
    控件布局：
      · 右侧：竖向球杆滑窗 #powerRail（按高度比例映射力度，全屏任意滑动持续生效；
@@ -164,10 +164,11 @@ html[data-control-scheme="immersive"] .power-rail-tick {
   pointer-events: none;
 }
 
-/* 力度条球杆（v2.18.5）：底图仍是局内真实球杆模型（经典原木）的竖长等比渲染图，
-   但整根等比例缩小塞进力度胶囊（高度 94%），任何力度下都完整显示；
-   力度由胶囊内柔光高度（--pull）、刻度与百分比胶囊表达。
-   球杆颜色固定为原木本身，不随界面主题变化。 */
+/* 力度条球杆（v2.18.6）：直接用局内真实球杆模型（pool_cue.glb，经典原木 natural +
+   classic 皮肤）的竖长等比渲染图，不手绘、不改比例。
+   真实比例（长:粗 ≈ 48:1）下整根杆比胶囊长得多、屏幕放不下，所以 #powerCue 铺满
+   整条胶囊当「滑窗」：0% 窗口对着前端（皮头 / 先角 / 前节），随 --pull 用
+   background-position 0%→100% 沿杆身滑到杆尾。球杆颜色固定为原木本身，不随主题变化。 */
 html[data-control-scheme="immersive"] .power-cue {
   position: absolute;
   inset: 0;
@@ -175,12 +176,12 @@ html[data-control-scheme="immersive"] .power-cue {
   pointer-events: none;
   background-image: var(--cue-portrait, none);
   background-repeat: no-repeat;
-  /* v2.18.5：整根球杆等比例缩小后塞进胶囊（高度 94%，宽度按真实比例自动约 9px），
-     0%~100% 始终完整可见；力度改由胶囊内自下而上的柔光 + 百分比表达。 */
-  background-size: auto 94%;
-  background-position: 50% 50%;
+  background-size: 100% auto;
+  background-position: 50% calc(var(--pull, 0) * 100%);
   border-radius: inherit;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+  transition: background-position 0.08s linear;
+  will-change: background-position;
 }
 
 /* 拖动中：杆与柔光取消过渡，逐帧贴住手指（1:1 跟手），并点亮胶囊与槽描边 */
