@@ -77,6 +77,8 @@ export class FanDock {
     const next = isRealistic
     Settings.set("aimAssist", next)
     Settings.set("aimLine", next)
+    // 标记「这是写实档关的」：进入对局时自动恢复，避免对局里预测线打不开
+    Settings.set("fanRealistic", !next)
     try {
       const cue = this.aim.container.table.cue
       cue.showHelper(next)

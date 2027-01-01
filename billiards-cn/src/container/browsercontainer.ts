@@ -138,6 +138,17 @@ export class BrowserContainer {
     } catch {
       /* 无 DOM 环境忽略 */
     }
+    // v2.18.9：写实档只在自由训练里生效。带着写实标记进入对局时自动恢复两条辅助线，
+    // 避免在训练里点过一次写实后，对局里预测线再也出不来（对局没有写实入口）。
+    try {
+      if (!this.practiceMode && Settings.get().fanRealistic) {
+        Settings.set("aimAssist", true)
+        Settings.set("aimLine", true)
+        Settings.set("fanRealistic", false)
+      }
+    } catch {
+      /* 设置尚未就绪时忽略 */
+    }
     this.drillMode = false
     this.analysisMode = false
     this.examMode = false

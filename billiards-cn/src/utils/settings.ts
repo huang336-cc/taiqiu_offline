@@ -28,6 +28,12 @@ export interface GameSettings {
   targetLineLength: number
   /** 进球辅助线总开关：实线（母球→碰撞点）+ 虚线（碰撞点→袋口） */
   aimLine: boolean
+  /**
+   * v2.18.9：自由训练「写实档」标记。写实档会同时关掉球杆延长线与进球预测线，
+   * 但它只在自由训练里提供入口；带上这个标记后，进入对局（非自由训练）会自动
+   * 恢复两条辅助线，避免一次误点写实导致对局里预测线永远消失。
+   */
+  fanRealistic: boolean
   /** 横向瞄准角度滑动条开关（悬浮 2D UI） */
   aimSlider: boolean
   /** 皮肤选择 */
@@ -91,6 +97,7 @@ const DEFAULTS: GameSettings = {
   // 完整显示「白球→被击球→袋口」走向；旧存档用户仍保留各自选择。
   targetLineLength: 3,
   aimLine: true,
+  fanRealistic: false,
   aimSlider: true,
   skin: "classic",
   // v1.22.1：删除「随台面」主题，默认改为经典原木素杆（无贴图、取球杆皮肤色）

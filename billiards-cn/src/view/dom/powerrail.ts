@@ -114,6 +114,27 @@ export class PowerRail {
     return clamp01(this.startRatio + (clientY - this.startY) / this.travel)
   }
 
+  /** 保活渲染循环，否则空闲停帧后预测线不会随 holdAim 重绘 */
+  private touchLoop() {
+    try {
+      this.aimInputs.container.lastEventTime = performance.now()
+    } catch {
+      /* 未初始化完成时忽略 */
+    }
+  }
+
+  /** 调节力度期间保持瞄准辅助线可见（与拖动台面/白球盘同一套 begin/end 计数） */
+  private holdAim(on: boolean) {
+    try {
+      const cue = this.aimInputs.container?.table?.cue
+      if (!cue) return
+      if (on) cue.beginAimInteraction()
+      else cue.endAimInteraction()
+    } catch {
+      /* 未初始化完成时忽略 */
+    }
+  }
+
   private applyRatio(ratio: number) {
     if (this.aimInputs.isDisabled()) return
     this.aimInputs.setPowerFromRail(ratio)
@@ -183,6 +204,9 @@ export class PowerRail {
 
     this.rail?.classList.add("is-dragging")
     this.showCancel(e.clientX, e.clientY)
+    // v2.18.9：按住力度条期间显示瞄准辅助线（预测线），并保活渲染循环
+    this.holdAim(true)
+    this.touchLoop()
     // v2.18.4：按下即按该高度比例设定力度（槽顶=0%，槽底=100%）
     if (this.hasGeom) this.applyRatio(this.ratioForClientY(e.clientY))
     try {
@@ -201,10 +225,12 @@ export class PowerRail {
     // 进入调节后手指在全屏任意位置滑动都持续生效（window 捕获层监听）
     this.updateCancelVisual(e.clientX, e.clientY)
     this.applyRatio(this.ratioForClientY(e.clientY))
+    this.touchLoop()
   }
 
   private onPointerUp = (e: PointerEvent) => {
     if (!this.dragging || e.pointerId !== this.pointerId) return
+    this.touchLoop()
     if (this.hasGeom) this.updateCancelVisual(e.clientX, e.clientY)
     const armed = this.armed
     const start = this.startRatio
@@ -223,6 +249,7 @@ export class PowerRail {
 
   private onPointerCancel = (e: PointerEvent) => {
     if (!this.dragging || e.pointerId !== this.pointerId) return
+    this.touchLoop()
     const start = this.startRatio
     this.endGesture(e.pointerId)
     // 系统打断（来电 / 手势冲突）：退回按下前力度，绝不击球
@@ -232,6 +259,7 @@ export class PowerRail {
   private endGesture(pointerId: number): void {
     this.dragging = false
     this.pointerId = null
+    this.holdAim(false)
     this.hideCancel()
     this.rail?.classList.remove("is-dragging")
     try {

@@ -491,8 +491,11 @@ export class Cue {
       this.aimLine.hide()
       return
     }
-    if (this.lastTable) {
-      this.updateTargetLine(this.lastTable)
+    // v2.18.9：还没拖过瞄准时 lastTable 为空（例如直接按住力度条调节），
+    // 回退用 View 持有的当前牌桌，保证第一次交互就能画出预测线。
+    const table = this.lastTable || this.view?.table
+    if (table) {
+      this.updateTargetLine(table)
     }
   }
 

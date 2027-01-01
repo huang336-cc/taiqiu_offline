@@ -197,36 +197,36 @@
       <div class="brand">
         <img class="logo" src="assets/icon-192.png" alt="奥特曼的台球" />
         <h1>奥特曼的台球</h1>
-        <div class="ver">v2.18.8 · 2027-01-01 03:14:57</div>
+        <div class="ver">v2.18.9 · 2027-01-01 11:17:10</div>
       </div>
 
       <div class="card">
         <h2>下载安装</h2>
-        <a class="dl" href="billiards-cn-v2.18.8.apk" download
-           data-file="billiards-cn-v2.18.8.apk">
+        <a class="dl" href="billiards-cn-v2.18.9.apk" download
+           data-file="billiards-cn-v2.18.9.apk">
           <div class="ic">APK</div>
           <div class="meta">
             <div class="t">Android 安装包（APK）</div>
-            <div class="s">billiards-cn-v2.18.8.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
+            <div class="s">billiards-cn-v2.18.9.apk · 约 10.2 MB · 安卓 8.0+ 直装</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
-        <a class="dl" href="release-v2.18.8.zip" download
-           data-file="release-v2.18.8.zip">
+        <a class="dl" href="release-v2.18.9.zip" download
+           data-file="release-v2.18.9.zip">
           <div class="ic">ZIP</div>
           <div class="meta">
             <div class="t">完整发布包（含源码 + 发布页）</div>
-            <div class="s">release-v2.18.8.zip · 约 25.0 MB · 含源码 / 发布页，可离线重建</div>
+            <div class="s">release-v2.18.9.zip · 约 25.0 MB · 含源码 / 发布页，可离线重建</div>
             <div class="bar"><i></i></div>
             <div class="st"></div>
           </div>
           <div class="arrow">↓</div>
         </a>
         <div class="copyrow">
-          <button class="copybtn" type="button" data-copy="billiards-cn-v2.18.8.apk">复制 APK 下载链接</button>
-          <button class="copybtn" type="button" data-copy="release-v2.18.8.zip">复制 ZIP 下载链接</button>
+          <button class="copybtn" type="button" data-copy="billiards-cn-v2.18.9.apk">复制 APK 下载链接</button>
+          <button class="copybtn" type="button" data-copy="release-v2.18.9.zip">复制 ZIP 下载链接</button>
         </div>
         <div class="tip">
           若点击后进度条不动或一直 0%：说明当前浏览器/内置 WebView 接管了下载且丢掉了访问凭证。
@@ -241,6 +241,18 @@
             <div class="qr-s">手机扫码即可试玩或下载；分享时直接发送这张二维码图片，避免聊天软件截断链接查询串。</div>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>v2.18.9 更新要点</h2>
+        <span class="ver-time">2027-01-01 11:16:39</span>
+        <ul class="log">
+          <li><b>球杆居中修复</b>：上一版改皮头跟手时把 translateX(-50%) 丢了，球杆贴到胶囊右半边；现已补回，实测球杆中心与胶囊中心偏差 0px。</li>
+          <li><b>调力度显示预测线</b>：按住力度条即进入瞄准交互（begin/end 计数 + 渲染循环保活），并补齐首次交互时牌桌引用，按住力度条即可看到瞄准/进球预测线。</li>
+          <li><b>写实档不再污染对局</b>：自由训练「写实」会关闭辅助线，但该入口只在训练里；现在带标记进入对局时自动恢复球杆延长线与进球预测线。</li>
+          <li><b>无其它改动</b>：力度映射、皮头跟手、撤销按钮、摆球按钮、经典运镜均保持不变。</li>
+          <li><b>质量验证</b>：lint、构建、21 套件 102/102、样式与 i18n 门禁、启动冒烟 5/5 全过；实测球杆居中偏差 0px、按住力度条预测线绘制 100 段、写实标记进入对局后自动恢复。</li>
+        </ul>
       </div>
 
       <div class="card">
