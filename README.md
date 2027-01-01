@@ -45,7 +45,7 @@
 
 <p align="center">
   <img src="docs/screenshots/immersive-aim-neon.jpg" alt="沉浸操作 · 霓虹夜主题" width="49%" />
-  <img src="docs/screenshots/release-view-global.jpg" alt="释放视角 · 全局机位" width="49%" />
+  <img src="docs/screenshots/lookview-global.jpg" alt="释放视角 · 全局机位" width="49%" />
 </p>
 <p align="center"><em>沉浸操作同样适配五套界面主题；释放视角一键看全局——智能选机位（看不到全台即切 3/4 俯视、整台入画），单指旋转、双指平移缩放，轻点台面上的球即可对准球杆</em></p>
 

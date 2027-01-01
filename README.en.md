@@ -45,7 +45,7 @@ A fully Chinese, ad-free Android billiards game. Built on a realistic three.js p
 
 <p align="center">
   <img src="docs/screenshots/immersive-aim-neon.jpg" alt="Immersive scheme · Neon night theme" width="49%" />
-  <img src="docs/screenshots/release-view-global.jpg" alt="Release View · global camera" width="49%" />
+  <img src="docs/screenshots/lookview-global.jpg" alt="Release View · global camera" width="49%" />
 </p>
 <p align="center"><em>The immersive scheme adapts to all five UI themes; Release View jumps straight to a global camera — a smart preset (3/4 top-down framing the whole table when the current view can't see it all), one finger to orbit, two fingers to pan & zoom, tap a ball to aim the cue</em></p>
 
