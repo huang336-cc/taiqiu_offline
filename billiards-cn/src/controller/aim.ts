@@ -82,6 +82,10 @@ export class Aim extends ControllerBase {
       table.cue.updateAimInput()
     }
     const camera = this.container.view.camera
+    // v2.18.10：与 WatchAim 对称 —— 先退出击球运镜，避免经典模式里
+    // suggestMode(aimView) 被 mainMode=shotView 的守卫吞掉（靠后续
+    // forceMove 兜底才没暴露，但顺序上仍应先收敛到目标机位）。
+    if (camera.isShotView()) camera.exitShotView()
     if (isImmersiveScheme()) {
       // v2.14.0：沉浸模式每个回合都回到杆后第一人称。
       // forceMode 会复位 userPinned，保证上一杆的运镜/手动视角不会带到新回合。

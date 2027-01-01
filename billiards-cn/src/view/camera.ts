@@ -182,10 +182,24 @@ export class Camera {
 
   topView(_: AimEvent) {
     this.camera.fov = CameraTop.fov
-    this.camera.position.lerp(
-      CameraTop.viewPoint(this.camera.aspect, this.camera.fov, this.tempVec),
-      0.9
+    const target = CameraTop.viewPoint(
+      this.camera.aspect,
+      this.camera.fov,
+      this.tempVec
     )
+    /**
+     * v2.18.10：远距离切入俯视时平滑推回（约 0.5s），不再 2 帧硬跳。
+     * 电脑回合开始 / 连续击球换回合时，3/4 运镜机位与俯视机位相距数米，
+     * 旧 topView 的 0.9 逐帧 lerp 等价于瞬间硬切，观感就是「视角切换卡顿」。
+     * 近距离（俯视内缩放/微调）仍走原来的 0.9 快速跟手。
+     */
+    const far = this.camera.position.distanceToSquared(target) > (R * 10) * (R * 10)
+    if (far) {
+      const dt = Math.min(0.1, Math.max(0.001, this.elapsed || 0.016))
+      this.camera.position.lerp(target, 1 - Math.exp(-dt * 6))
+    } else {
+      this.camera.position.lerp(target, 0.9)
+    }
     this.camera.up = up
     // v2.0.25：注视点随 viewPoint 的 +y 抬升同步上移，保持视线垂直向下，
     // 球桌整体在画面里下移（而非倾斜）。liftY=0 时与旧版 lookAt(zero) 逐位相同。

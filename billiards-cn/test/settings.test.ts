@@ -43,6 +43,28 @@ describe("Settings 白名单与迁移", () => {
     expect(s.aimSlider).toBe(true)
   })
 
+  test("辅助线档位：旧长度档迁移与白名单（v2.19.0）", () => {
+    // 旧存档 0 = 关闭辅助线 → off
+    resetSettings({ targetLineLength: 0 })
+    expect(Settings.get().aimLineMode).toBe("off")
+    // 旧存档 1/2/3（长度档）→ 标准「对准+进球线」
+    resetSettings({ targetLineLength: 3 })
+    expect(Settings.get().aimLineMode).toBe("pot")
+    resetSettings({ targetLineLength: 1 })
+    expect(Settings.get().aimLineMode).toBe("pot")
+    // 合法新档位保留
+    resetSettings({ aimLineMode: "walk" })
+    expect(Settings.get().aimLineMode).toBe("walk")
+    resetSettings({ aimLineMode: "full" })
+    expect(Settings.get().aimLineMode).toBe("full")
+    // 脏数据回落标准档
+    resetSettings({ aimLineMode: "pro" })
+    expect(Settings.get().aimLineMode).toBe("pot")
+    // 无任何旧字段的新存档 → 默认标准档
+    resetSettings({})
+    expect(Settings.get().aimLineMode).toBe("pot")
+  })
+
   test("操作方式白名单：仅 classic / immersive，脏数据回落经典", () => {
     resetSettings({ controlScheme: "pro" })
     expect(Settings.get().controlScheme).toBe("classic")

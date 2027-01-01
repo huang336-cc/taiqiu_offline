@@ -212,6 +212,38 @@ describe("沉浸模式击球运镜机位", () => {
     expect(cam.mode).toBe(cam.aimView)
   })
 
+  test("从运镜机位切回俯视时平滑推回，不一帧硬跳", () => {
+    const cam = new Camera(16 / 9)
+    const aim = new AimEvent()
+    aim.angle = 0
+    aim.pos.set(0, 0, 0)
+    cam.enterShotView()
+    for (let i = 0; i < 180; i++) cam.update(1 / 60, aim)
+    const from = cam.camera.position.clone()
+    cam.exitShotView()
+    cam.forceMode(cam.topView)
+    // 再跑 240 帧到俯视稳态
+    const positions: { x: number; y: number; z: number }[] = []
+    for (let i = 0; i < 240; i++) {
+      cam.update(1 / 60, aim)
+      positions.push({ ...cam.camera.position })
+    }
+    const final = positions[positions.length - 1]
+    const total = Math.hypot(final.x - from.x, final.y - from.y, final.z - from.z)
+    const firstStep = Math.hypot(
+      positions[0].x - from.x,
+      positions[0].y - from.y,
+      positions[0].z - from.z
+    )
+    // 第一帧不得瞬间到位（旧 0.9 lerp 会一帧走掉 90%）
+    expect(firstStep).toBeLessThan(total * 0.3)
+    expect(total).toBeGreaterThan(1)
+    // 0.5s 左右应基本到位，不会一直飘着
+    const at60 = positions[59]
+    const rest = Math.hypot(final.x - at60.x, final.y - at60.y, final.z - at60.z)
+    expect(rest).toBeLessThan(total * 0.08)
+  })
+
   test("回放模式不允许被击球运镜检查覆盖", () => {
     const cam = new Camera(16 / 9)
     cam.setReplayMode(true)

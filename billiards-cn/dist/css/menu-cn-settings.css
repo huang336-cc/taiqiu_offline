@@ -337,3 +337,18 @@ body {
   border-color: var(--ui-accent, #8c6822);
   background: var(--ui-accent, #8c6822);
 }
+
+/* ---------- v2.19.0：辅助线档位（五档分段，窄屏折两行） ---------- */
+#aimLineModeSeg.seg-wrap .seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  #aimLineModeSeg.seg-wrap {
+    flex-wrap: wrap;
+  }
+  #aimLineModeSeg.seg-wrap .seg-btn {
+    flex: 1 1 calc(50% - 6px);
+  }
+}

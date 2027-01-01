@@ -33,9 +33,28 @@
     var a = localePkg().qualityHint
     return a[i] != null ? a[i] : I18N.zh.qualityHint[i]
   }
-  function TL(i) {
+  // v2.19.0：辅助线档位（五档固定组合）的名称与高亮同步
+  var AIM_LINE_MODES = ["off", "aim", "pot", "walk", "full"]
+  function TL(mode) {
+    var idx = AIM_LINE_MODES.indexOf(mode)
+    if (idx < 0) idx = 2
     var a = localePkg().tline
-    return a[i] != null ? a[i] : I18N.zh.tline[i]
+    return a[idx] != null ? a[idx] : I18N.zh.tline[idx]
+  }
+  function syncAimLineModeButtons() {
+    var cur = settings.aimLineMode || "pot"
+    if (AIM_LINE_MODES.indexOf(cur) < 0) cur = "pot"
+    var btns = document.querySelectorAll("[data-aim-mode-value]")
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute("data-aim-mode-value") === cur
+      if (on) {
+        btns[i].classList.add("active")
+        btns[i].setAttribute("aria-selected", "true")
+      } else {
+        btns[i].classList.remove("active")
+        btns[i].setAttribute("aria-selected", "false")
+      }
+    }
   }
 
   // v1.18.22：帧率上限档位（滑块下标 → fps，0 表示不限制）。与 help-cn.js 完全一致。
@@ -1438,11 +1457,21 @@
       saveSettings(settings)
     })
 
-    $("setTLine").addEventListener("input", function (e) {
-      settings.targetLineLength = parseInt(e.target.value, 10)
-      $("setTLineVal").textContent = TL(settings.targetLineLength) || "中"
-      saveSettings(settings)
-    })
+    // v2.19.0：辅助线档位（五档分段按钮，与首页/局内设置共用同一存档字段）
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-aim-mode-value]"),
+      function (btn) {
+        btn.addEventListener("click", function () {
+          var v = btn.getAttribute("data-aim-mode-value")
+          if (AIM_LINE_MODES.indexOf(v) < 0) return
+          settings.aimLineMode = v
+          saveSettings(settings)
+          syncAimLineModeButtons()
+          buzz(12)
+        })
+      }
+    )
+    syncAimLineModeButtons()
 
     // v2.6.0：瞄准灵敏度（实时生效于画布手势）
     var $aimSens = $("setAimSensitivity")
@@ -1545,8 +1574,8 @@
     // 音效开关已删除（v1.21.3）：音效固定开启，音量跟随系统
     $("setAim").checked = !!settings.aimAssist
     $("setAimLine").checked = settings.aimLine !== false
-    $("setTLine").value = String(settings.targetLineLength || 3)
-    $("setTLineVal").textContent = TL(settings.targetLineLength || 3) || "中"
+    // v2.19.0：辅助线档位回显（分段按钮高亮）
+    syncAimLineModeButtons()
     var $aimSensUI = $("setAimSensitivity")
     if ($aimSensUI) {
       var sensIdx = AIM_SENS_STEPS.indexOf(settings.aimSensitivity)
@@ -2602,7 +2631,7 @@ $("setKeepViews").checked = settings.keepAllViews !== false
     localize(document, l)
     renderQualityOptions()
     if ($("qualityHint")) $("qualityHint").textContent = QH(settings.lod)
-    if ($("setTLineVal")) $("setTLineVal").textContent = TL(settings.targetLineLength || 3)
+    syncAimLineModeButtons()
     if ($("setAimSensitivityVal")) {
       var siLang = AIM_SENS_STEPS.indexOf(settings.aimSensitivity)
       $("setAimSensitivityVal").textContent = AS(siLang < 0 ? 1 : siLang)

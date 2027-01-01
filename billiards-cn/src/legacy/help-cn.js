@@ -29,9 +29,13 @@
     var a = localePkg().qualityHint
     return a[i] != null ? a[i] : I18N.zh.qualityHint[i]
   }
-  function TL(i) {
+  // v2.19.0：辅助线档位（五档固定组合）
+  var AIM_LINE_MODES = ["off", "aim", "pot", "walk", "full"]
+  function TL(mode) {
+    var idx = AIM_LINE_MODES.indexOf(mode)
+    if (idx < 0) idx = 2
     var a = localePkg().tline
-    return a[i] != null ? a[i] : I18N.zh.tline[i]
+    return a[idx] != null ? a[idx] : I18N.zh.tline[idx]
   }
 
   // v1.18.20：帧率上限档位（滑块下标 → fps，0 表示不限制）
@@ -103,8 +107,7 @@
     $("aim").checked = !!st.aimAssist
     $("aimline").checked = st.aimLine !== false
     // v1.2.11 #F10：删除 aimslider 同步（设置项已移除，控件默认存在）
-    $("tline").value = String(st.targetLineLength || 3)
-    $("tlinev").textContent = TL(st.targetLineLength || 3)
+    $("tline").value = AIM_LINE_MODES.indexOf(st.aimLineMode) >= 0 ? st.aimLineMode : "pot"
     if ($("aimSensitivity")) {
       var sensIdx = AIM_SENS_STEPS.indexOf(st.aimSensitivity)
       if (sensIdx < 0) sensIdx = 1
@@ -154,9 +157,11 @@
     save(st)
   })
   // v1.2.11 #F10：删除 aimslider change 监听（设置项已移除）
-  $("tline").addEventListener("input", function (e) {
-    st.targetLineLength = parseInt(e.target.value, 10)
-    $("tlinev").textContent = TL(st.targetLineLength) || "中"
+  // v2.19.0：辅助线档位（select，五档）
+  $("tline").addEventListener("change", function (e) {
+    var v = e.target.value
+    if (AIM_LINE_MODES.indexOf(v) < 0) v = "pot"
+    st.aimLineMode = v
     save(st)
   })
 

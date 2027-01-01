@@ -20,6 +20,16 @@ export class WatchAim extends ControllerBase {
     this.container.table.cue.aimMode()
     this.container.table.cue.moveTo(this.container.table.cueball.pos)
     const camera = this.container.view.camera
+    // v2.18.10：先退出击球运镜，再切俯视。
+    //
+    // 病史（电脑回合视角乱转/卡顿）：v2.18.5 让经典模式也进入 shotView 后，
+    // WatchAim 是在「相机仍停在 shotView（mainMode=shotView）」时构造的：
+    //   · 沉浸走 forceMode，无条件覆盖，正常；
+    //   · 经典走 suggestMode，内部守卫 `mainMode === aimView` 不成立 → 整次
+    //     切俯视被吞掉；随后 updateController 里的 applyShotPresentation 再
+    //     exitShotView 把机位退回 aimView。于是电脑回合全程停在「杆后瞄准」
+    //     机位，相机跟着电脑每一帧的瞄准角摆来摆去，再在出杆时突然推入运镜。
+    if (camera.isShotView()) camera.exitShotView()
     if (isImmersiveScheme()) {
       // v2.14.0：沉浸模式对手回合用俯视全局观察（与击球运镜区分开）
       camera.forceMode(camera.topView)

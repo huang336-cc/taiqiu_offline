@@ -22,6 +22,14 @@ import { PocketGeometry } from "./pocketgeometry"
 import { cornerPocketPotEntry, middleMouthPotEntry } from "./pocketreach"
 import type { Ball } from "../model/ball"
 import type { Table } from "../model/table"
+import {
+  capAfterBounce,
+  capPolyline,
+  polylineLength,
+  predictAim,
+  type AimPrediction,
+} from "./aimpredict"
+import type { AimLineMode } from "../utils/settings"
 
 /**
  * 进球辅助线（纯 3D 场景内渲染）。
@@ -62,8 +70,11 @@ import type { Table } from "../model/table"
  *
  * 提到 640 留出约 1.9 倍余量，同时保留溢出计数（见 Ribbon.overflowed）
  * 供开发期断言，不再让超限无声无息。
+ *
+ * v2.18.11：预测线改为真实物理仿真轨迹（会多次撞库反弹、折角分段画虚线），
+ * 单条预测线的段数从几十涨到几百，容量再提到 2048（约 60KB 顶点缓冲）。
  */
-const MAX_QUADS = 640
+const MAX_QUADS = 2048
 const FLOATS_PER_QUAD = 6 * 3
 /** 每顶点额外带 1 个 alpha 分量（v1.3.85：软边渐变） */
 const FLOATS_PER_QUAD_ALPHA = 6 * 1
@@ -545,6 +556,13 @@ export class AimLine {
     pocketCenter: null,
   }
 
+  /* ---------- v2.18.11：物理预测轨迹缓存（按瞄准/球位/杆法变化 + 自适应节流） ---------- */
+  private predKey = ""
+  private predData: AimPrediction | null = null
+  private predHas = false
+  private predAt = 0
+  private predInterval = 0
+
   constructor() {
     this.group.name = "AimLine"
     this.group.add(this.solid.mesh)
@@ -574,10 +592,12 @@ export class AimLine {
     maxLen: number,
     offset?: { x: number; y: number },
     elevation = 0,
-    power?: number
+    power?: number,
+    /** v2.19.0：辅助线档位（off/aim/pot/walk/full），决定画哪些线与反弹画多长 */
+    mode: AimLineMode = "full"
   ) {
     const cueball = table.cueball
-    if (!cueball || !cueball.onTable()) {
+    if (!cueball || !cueball.onTable() || mode === "off") {
       this.hide()
       return
     }
@@ -586,6 +606,8 @@ export class AimLine {
     const ox = cueball.pos.x
     const oy = cueball.pos.y
     const half = LINE_WIDTH / 2
+    // v2.18.11：真实物理轨迹预测（母球/目标球撞库反弹、旋速与球速全由引擎算）
+    const pred = this.getPrediction(table, angle, offset, elevation, power)
 
     /**
      * v1.3.93：抬杆导致的有效射程衰减。
@@ -624,8 +646,16 @@ export class AimLine {
     let ghostX = this.trace.x
     let ghostY = this.trace.y
 
+    // v2.18.11：无球可撞时直接用物理仿真的真实射程终点（含球速/杆法/抬杆），
+    // 不再用 cos(elevation) 近似缩放，也不再手工偏转侧旋反弹角。
+    const usePredApproach = !hitBall && pred && pred.cueApproach.length >= 2
+    if (usePredApproach) {
+      ghostX = pred!.cueApproach[pred!.cueApproach.length - 2]
+      ghostY = pred!.cueApproach[pred!.cueApproach.length - 1]
+    }
+
     // 抬杆时把「未撞到球」的落点沿瞄准线收近，如实反映射程衰减
-    if (!hitBall && rangeScale < 1) {
+    if (!hitBall && !usePredApproach && rangeScale < 1) {
       const fullLen = Math.hypot(ghostX - ox, ghostY - oy)
       const shrunk = fullLen * rangeScale
       ghostX = ox + dx * shrunk
@@ -633,7 +663,7 @@ export class AimLine {
     }
 
     // 撞库反射修正：仅当 terminate 在库边（既没撞球也没落袋）时生效
-    if (!hitBall && !this.trace.pocket && Math.abs(sideSpin) > 1e-3) {
+    if (!hitBall && !usePredApproach && !this.trace.pocket && Math.abs(sideSpin) > 1e-3) {
       const bdx = ghostX - ox
       const bdy = ghostY - oy
       const blen = Math.hypot(bdx, bdy)
@@ -662,8 +692,20 @@ export class AimLine {
     this.cuePred.begin()
 
     if (!hitBall) {
-      // 前方没有球：只画母球自己的行进线，方便看走位与贴库
+      // 前方没有球：实线画母球行进到第一落点（库边/停止），
+      // 若物理预测显示会撞库反弹，则用青色虚线接上反弹后的真实轨迹（不再穿出球桌）。
       this.solid.trace(ox, oy, ghostX, ghostY, half)
+      if (
+        pred &&
+        (mode === "walk" || mode === "full") &&
+        pred.cueBounce.length >= 2
+      ) {
+        let poly = [ghostX, ghostY, ...pred.cueBounce]
+        // walk 档：反弹后只显示半程；full 档：全程
+        if (mode === "walk") poly = capPolyline(poly, polylineLength(poly) * 0.5)
+        if (polylineLength(poly) > maxLen) poly = capPolyline(poly, maxLen)
+        this.dashPolyline(this.cuePred, poly, half)
+      }
       this.solid.end()
       this.dashed.end()
       this.cuePred.end()
@@ -720,6 +762,55 @@ export class AimLine {
     this.ring(ghostX, ghostY, R, half * 0.72)
     this.solid.end()
 
+    // 「仅对准线」档：画完实线与幽灵球环就结束，不画进球线/走位线/反弹
+    if (mode === "aim") {
+      this.dashed.end()
+      this.cuePred.end()
+      return
+    }
+
+    if (pred && (mode === "walk" || mode === "full")) {
+      // v2.18.11：用真实物理仿真轨迹替换几何直线预测。
+      // ① 目标球虚线：接触点 → 仿真轨迹（含库边反弹/二次碰撞/落袋），封顶 maxLen。
+      // walk 档：撞库反弹后只显示半程。
+      if (pred.hitOccurred && pred.target.length >= 2) {
+        let poly = [contactX, contactY, ...pred.target]
+        let capped = false
+        if (mode === "walk") {
+          poly = capAfterBounce(poly, 0.5)
+        }
+        if (polylineLength(poly) > maxLen) {
+          poly = capPolyline(poly, maxLen)
+          capped = true
+        }
+        this.dashPolyline(this.dashed, poly, half)
+        if (pred.targetPotted && !capped && pred.targetPocket) {
+          this.ring(
+            pred.targetPocket.x,
+            pred.targetPocket.y,
+            R * 0.55,
+            half * 0.6
+          )
+        }
+      }
+      // ② 母球青色走位预测线：从幽灵球出发沿仿真撞后轨迹（含旋转/速度决定的
+      //    分离角与库边反弹），同样封顶 maxLen；落袋/停住即止，绝不穿出库边。
+      // walk 档：反弹后只显示半程。
+      if (pred.cueAfter.length >= 2) {
+        let poly = [ghostX, ghostY, ...pred.cueAfter]
+        if (mode === "walk") {
+          poly = capAfterBounce(poly, 0.5)
+        }
+        if (polylineLength(poly) > maxLen) poly = capPolyline(poly, maxLen)
+        this.dashPolyline(this.cuePred, poly, half)
+      }
+      this.solid.end()
+      this.dashed.end()
+      this.cuePred.end()
+      return
+    }
+
+    // ---- 旧几何近似回退（物理仿真异常时保证辅助线仍可用） ----
     // v1.3.94（顶杆 / 母球走位预测）：青色母球预测线。
     // 从幽灵球(母球接触瞬间位置)出发，沿「自然切线分离 + 高低杆前/后分量」
     // 预测方向延伸，长度随切球厚薄与打点变化，直观给出母球落点。
@@ -737,8 +828,9 @@ export class AimLine {
       pdy /= pdMag
     }
     // 预测行程：切球越薄自然走得越远；高低杆再增减。封顶 maxLen 防溢出。
+    // v2.19.0：pot/aim 档不画母球走位线（青色），仅 walk/full 显示。
     const travel = Math.min(maxLen, lvMag * CUE_TRAVEL_BASE + Math.abs(fwd) * CUE_TRAVEL_SPIN)
-    if (travel > 0.05 && pdMag > 1e-6) {
+    if ((mode === "walk" || mode === "full") && travel > 0.05 && pdMag > 1e-6) {
       this.dashSegment(this.cuePred, ghostX, ghostY, ghostX + pdx * travel, ghostY + pdy * travel, half)
     }
 
@@ -829,6 +921,100 @@ export class AimLine {
     this.solid.end()
     this.dashed.end()
     this.cuePred.end()
+  }
+
+  /**
+   * 取（或按节流重建）当前瞄准状态的物理预测轨迹。
+   *
+   * 一次完整出杆仿真在桌面端约 5~10ms，手机端更慢；在拖拽瞄准期间若每帧都算
+   * 会把帧率拖垮。这里按「瞄准状态签名」缓存，并按上次实测耗时自适应节流：
+   * 间隔 = clamp(cost×2.2, 24ms, 120ms)，单帧占用始终压在 ~40% 以内；
+   * 手指停住后下一拍就会补算到最终准确值。
+   */
+  private getPrediction(
+    table: Table,
+    angle: number,
+    offset: { x: number; y: number } | undefined,
+    elevation: number,
+    power: number | undefined
+  ): AimPrediction | null {
+    if (!power || power <= 0) return null
+    const ox = offset?.x ?? 0
+    const oy = offset?.y ?? 0
+    let key = `${angle.toFixed(4)}|${power.toFixed(3)}|${ox.toFixed(3)}|${oy.toFixed(3)}|${elevation.toFixed(4)}|`
+    for (const b of table.balls) {
+      key += `${Math.round(b.pos.x * 1000)},${Math.round(b.pos.y * 1000)},${b.onTable() ? 1 : 0};`
+    }
+    if (this.predHas && key === this.predKey) return this.predData
+    const now =
+      typeof performance !== "undefined" ? performance.now() : Date.now()
+    if (this.predHas && now - this.predAt < this.predInterval) {
+      return this.predData
+    }
+    const t0 = now
+    const data = predictAim(table, angle, power, offset, elevation)
+    const cost = Math.max(
+      0.1,
+      (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0
+    )
+    this.predKey = key
+    this.predData = data
+    this.predHas = true
+    this.predAt = now
+    this.predInterval = Math.min(120, Math.max(24, cost * 2.2))
+    return data
+  }
+
+  /** 沿任意折线画等长虚线（跨库边折角处按段拆分，轨迹绝不穿出球桌） */
+  private dashPolyline(
+    ribbon: Ribbon,
+    flat: number[],
+    halfWidth: number
+  ) {
+    if (flat.length < 4) return
+    const total = polylineLength(flat)
+    if (total < 1e-5) return
+    const stride = DASH_LEN + DASH_GAP
+    const n = Math.max(1, Math.floor(total / stride) || 1)
+    const pitch = total / n
+    const duty = DASH_LEN / stride
+    const segLen = pitch * duty
+    for (let i = 0; i < n; i++) {
+      this.dashArc(ribbon, flat, i * pitch, i * pitch + segLen, halfWidth)
+    }
+  }
+
+  /** 在折线上画 arc 区间 [a,b] 对应的小段 */
+  private dashArc(
+    ribbon: Ribbon,
+    flat: number[],
+    a: number,
+    b: number,
+    halfWidth: number
+  ) {
+    let acc = 0
+    for (let i = 2; i < flat.length; i += 2) {
+      const ax = flat[i - 2]
+      const ay = flat[i - 1]
+      const bx = flat[i]
+      const by = flat[i + 1]
+      const d = Math.hypot(bx - ax, by - ay)
+      if (d < 1e-9) continue
+      const s0 = acc
+      const s1 = acc + d
+      acc = s1
+      if (s1 <= a || s0 >= b) continue
+      const t0 = Math.max(0, (a - s0) / d)
+      const t1 = Math.min(1, (b - s0) / d)
+      if (t1 <= t0) continue
+      ribbon.segment(
+        ax + (bx - ax) * t0,
+        ay + (by - ay) * t0,
+        ax + (bx - ax) * t1,
+        ay + (by - ay) * t1,
+        halfWidth
+      )
+    }
   }
 
   /**

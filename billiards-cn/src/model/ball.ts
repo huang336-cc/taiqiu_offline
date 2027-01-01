@@ -110,11 +110,22 @@ export class Ball {
    * 按死，这条人为截断反而会让强下旋落地少减了它该减的速度，故一并去掉。
    */
 
-  constructor(pos: Vector3, color?: string|number|undefined, label?: number, appearance?: BallAppearance) {
+  constructor(
+    pos: Vector3,
+    color?: string | number | undefined,
+    label?: number,
+    appearance?: BallAppearance,
+    /**
+     * v2.18.11：预测线物理仿真用的「纯物理球」。
+     * 传 false 时跳过 BallMesh（网格 / 材质 / 轨迹线 / 贴图）的创建 ——
+     * 预测每帧都要克隆整桌球，带网格克隆会疯狂制造 GPU 资源与 GC 卡顿。
+     */
+    withMesh = true
+  ) {
     this.pos = pos.clone()
     this.label = label
     this.appearance = appearance
-    if (typeof document !== "undefined") {
+    if (typeof document !== "undefined" && withMesh) {
       this.ballmesh = new BallMesh(
         color || 0xeeeeee * Math.random(),
         label,

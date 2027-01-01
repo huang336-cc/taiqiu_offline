@@ -43,12 +43,14 @@ export class Table {
    * starts. Capture/build/report logic lives in `ShotStartUtils`. */
   shotStartConditions?: ShotStartConditions
 
-  constructor(balls: Ball[]) {
+  constructor(balls: Ball[], headless = false) {
     this.cueball = balls[0]
     // v1.3.94（斯登/跟杆/缩杆）：标记白球，供碰撞冲量只对其施加纵向自旋→速度
     this.cueball.isCue = true
     this.initialiseBalls(balls)
-    if (typeof document !== "undefined") {
+    // v2.18.11：headless=true 用于预测线的只读物理仿真 —— 不建球杆/距离提示
+    // 等视图对象（new Cue() 会连带造球杆网格与整套 AimLine，每帧克隆代价极大）
+    if (typeof document !== "undefined" && !headless) {
       this.cue = new Cue()
       this.proximityIndicator = new ProximityIndicator()
     }

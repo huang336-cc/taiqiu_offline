@@ -605,8 +605,8 @@ export class Cue {
     this.lastTable = table
     if (!this.aimLine) return
     const settings = Settings.get()
-    // 设置面板总开关，或长度档位拖到 0，都视为关闭本功能
-    if (!settings.aimLine || settings.targetLineLength <= 0) {
+    // 设置面板总开关，或档位选「关闭」，都视为关闭本功能
+    if (!settings.aimLine || settings.aimLineMode === "off") {
       this.aimLine.hide()
       return
     }
@@ -614,10 +614,9 @@ export class Cue {
       this.aimLine.hide()
       return
     }
-    // 档位 0=关闭，1=短，2=中，3=最长（最长=白球→被击球→袋口，不截断）
-    // 各档对应「无袋口可指时」虚线延伸的最大长度（米）；最长档用 Infinity 表示延伸到袋口。
-    const TARGET_LINE_MAX: number[] = [0, 0.5, 1.4, Infinity]
-    const maxLen = TARGET_LINE_MAX[settings.targetLineLength] ?? 0
+    // v2.19.0：档位不再控制长度（一律画到停位/袋口/反弹），改由档位决定
+    // 「显示哪些线、反弹画不画」。长度上限统一放开为 Infinity。
+    const maxLen = Infinity
     // v1.3.93：把当前打点（侧旋/高低杆）与抬杆角一并交给辅助线。
     //
     // 修的问题：用户反馈「击球辅助线存在概率出错」。根因是 update() 原先只吃
@@ -637,7 +636,8 @@ export class Cue {
       maxLen,
       this.aim.offset,
       this.aim.elevation,
-      this.aim.power
+      this.aim.power,
+      settings.aimLineMode
     )
   }
 

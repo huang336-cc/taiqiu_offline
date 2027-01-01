@@ -7,6 +7,11 @@
 
 export type QualityLevel = 0 | 1 | 2 | 3 | 4 | 5
 
+export type AimLineMode = "off" | "aim" | "pot" | "walk" | "full"
+
+/** 辅助线档位全集（设置面板 / 迁移共用） */
+export const AIM_LINE_MODES: AimLineMode[] = ["off", "aim", "pot", "walk", "full"]
+
 export interface GameSettings {
   /** 画质档位 0~5，越大越精细 */
   lod: QualityLevel
@@ -24,8 +29,15 @@ export interface GameSettings {
   vsBot: boolean
   /** 帧率上限：0 表示不限制；v1.18.20 起默认 60（大屏平板 120Hz 下满速渲染会掉到 30fps） */
   fpsCap: number
-  /** 辅助线长度档位：0=关闭，1=短，2=中，3=最长（最长=白球→被击球→袋口，不截断） */
-  targetLineLength: number
+  /**
+   * v2.19.0：辅助线档位（替代旧「辅助线长度」targetLineLength 0~3）。
+   * - off：全部隐藏；
+   * - aim：仅母球→目标球实线（含幽灵球环）；
+   * - pot：实线 + 目标球→袋口/停位虚线（不显示撞库反弹续段）；
+   * - walk：再加母球走位线（青色），撞库反弹后只显示半程；
+   * - full：三条线全开，反弹全程显示（到停位/落袋）。
+   */
+  aimLineMode: AimLineMode
   /** 进球辅助线总开关：实线（母球→碰撞点）+ 虚线（碰撞点→袋口） */
   aimLine: boolean
   /**
@@ -93,9 +105,8 @@ const DEFAULTS: GameSettings = {
   // v1.18.20：默认锁 60 帧。此前默认 0（不限），而 120Hz 平板会按 120fps
   // 索要渲染，GPU 直接被压到 30fps 以下；锁 60 后每帧预算翻倍，帧率反而更稳。
   fpsCap: 60,
-  // v1.2.5：默认值改为最长（3）。用户反馈辅助线太短，默认给最长档，
-  // 完整显示「白球→被击球→袋口」走向；旧存档用户仍保留各自选择。
-  targetLineLength: 3,
+  // v2.19.0：「辅助线长度」升级为「辅助线档位」，默认「对准+进球线」（标准）。
+  aimLineMode: "pot",
   aimLine: true,
   fanRealistic: false,
   aimSlider: true,
@@ -236,6 +247,20 @@ export class Settings {
       merged.lod = detectRecommendedLod()
     }
     merged.lod = clampLod(merged.lod)
+    /**
+     * v2.19.0：辅助线档位迁移与白名单校验。
+     * 旧存档只有 targetLineLength（0=关闭，1/2/3=不同长度档）：
+     * 0 → off；非 0 一律迁到「对准+进球线」（标准档，用户确认的默认）。
+     * 脏数据（非法字符串）同样回落。
+     */
+    const rawAimMode = (loaded as Record<string, unknown>).aimLineMode
+    const legacyTLine = (loaded as Record<string, unknown>).targetLineLength
+    merged.aimLineMode =
+      AIM_LINE_MODES.includes(rawAimMode as AimLineMode)
+        ? (rawAimMode as AimLineMode)
+        : legacyTLine === 0
+          ? "off"
+          : "pot"
     /**
      * v1.8.3：场景持久化的同时做白名单校验。
      *
