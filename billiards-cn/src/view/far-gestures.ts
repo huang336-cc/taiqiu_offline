@@ -33,12 +33,22 @@ export function setupFarGestures(
   element: HTMLElement,
   camera: Camera,
   getCanvas: () => HTMLCanvasElement | undefined,
-  onActivity: () => void
+  onActivity: () => void,
+  /**
+   * v2.19.1：释放视角下的点球对准。
+   * 观察机位本来会整段吞掉指针事件（点球对准失效），这里在吞掉的同时识别
+   * 「单指轻点」（位移 < 8px、时长 < 450ms、未发生双指/平移）并回调屏幕坐标，
+   * 由容器把球杆对准被点的球 —— 只对准、不退回瞄准机位。
+   */
+  onTap?: (x: number, y: number) => void
 ) {
   const pointers = new Map<number, { x: number; y: number; pan: boolean }>()
   let pinchDist = 0
   let midX = 0
   let midY = 0
+  /** 单指按下起点/时刻，用于 tap 识别（仅释放视角） */
+  const tapStarts = new Map<number, { x: number; y: number; t: number }>()
+  let multiTouch = false
 
   const isFar = () => camera.mode === camera.farView
   const isLook = () => camera.mode === camera.lookView
@@ -60,6 +70,10 @@ export function setupFarGestures(
     // 鼠标右键 / Shift 拖动 = 平移（仅释放视角）
     const pan = isLook() && (e.button === 2 || e.shiftKey)
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, pan })
+    if (isLook() && e.button === 0 && !e.shiftKey && pointers.size === 1) {
+      tapStarts.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() })
+    }
+    if (pointers.size > 1) multiTouch = true
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()]
       pinchDist = Math.hypot(a.x - b.x, a.y - b.y)
@@ -114,6 +128,18 @@ export function setupFarGestures(
     if (pointers.size < 1) {
       midX = 0
       midY = 0
+      multiTouch = false
+    }
+    // v2.19.1：释放视角「单指轻点」→ 点球对准（只对准，不退回瞄准机位）
+    const start = tapStarts.get(e.pointerId)
+    tapStarts.delete(e.pointerId)
+    if (start && onTap && isLook() && !multiTouch && pointers.size === 0) {
+      const dx = e.clientX - start.x
+      const dy = e.clientY - start.y
+      const dt = performance.now() - start.t
+      if (Math.hypot(dx, dy) < 8 && dt < 450) {
+        onTap(e.clientX, e.clientY)
+      }
     }
   }
 

@@ -64,9 +64,19 @@ export class Drawing {
     // 早已被删除，只剩 pointerdown 置位却永远不会收尾）。保留左键/触摸
     // 点击球体自动瞄准。
     if (e.button !== 0) return
-    const point = this.toTable(e.clientX, e.clientY)
-    if (!point) return
-    // 找到点击位置最近的球（放宽到 2.2R，手指点击精度有限）
+    const closest = this.findBallAt(e.clientX, e.clientY)
+    if (closest) {
+      this.onBallTap?.(closest)
+    }
+  }
+
+  /**
+   * v2.19.1：按屏幕坐标拾取台面上的球（2.2R 容差，手指点击精度有限）。
+   * 释放视角的点球对准（far-gestures 吞掉事件后走这条路径）与瞄准态点球共用。
+   */
+  findBallAt(clientX: number, clientY: number): Ball | null {
+    const point = this.toTable(clientX, clientY)
+    if (!point) return null
     const balls = this.balls()
     const cueball = balls[0]
     let closest: Ball | null = null
@@ -80,9 +90,7 @@ export class Drawing {
         closest = ball
       }
     }
-    if (closest) {
-      this.onBallTap?.(closest)
-    }
+    return closest
   }
 
   addLine(data: LineData) {

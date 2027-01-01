@@ -471,12 +471,40 @@ export class Camera {
       dy = -dist
       dz = 0
     }
-    this.lookCam.dist = Math.max(LOOK_DIST_MIN, Math.min(LOOK_DIST_MAX, dist))
-    this.lookCam.yaw = Math.atan2(dy, dx)
-    this.lookCam.pitch = Math.max(
+    const yaw = Math.atan2(dy, dx)
+    const pitch = Math.max(
       LOOK_PITCH_MIN,
       Math.min(LOOK_PITCH_MAX, Math.asin(Math.max(-1, Math.min(1, dz / dist))))
     )
+    /**
+     * v2.19.1：进入释放视角的「智能机位」。
+     *
+     * 旧实现原样接管当前机位，瞄准视角下距离很近，进去只能看球台一角，
+     * 用户反馈「默认视角要拉远一点，更好看到全局」。
+     *
+     * 判据（方案C·智能判断）：当前机位距离 ≥ FAR_DIST*0.95（全桌机位已标定
+     * 「刚好框住整张球桌」的距离）且俯角足够（低角度贴台看不全）时，
+     * 认为「已能看全台」→ 只在当前机位上后退一档（距离 ×1.45），角度保留；
+     * 否则直接跳「全局预设机位」（3/4 俯视、注视台面中心、FAR_DIST 距离）。
+     */
+    const globalReady = dist >= FAR_DIST * 0.95 && pitch >= FAR_PITCH * 0.75
+    if (globalReady) {
+      this.lookCam.dist = Math.max(
+        LOOK_DIST_MIN,
+        Math.min(LOOK_DIST_MAX, dist * 1.45)
+      )
+      this.lookCam.yaw = yaw
+      this.lookCam.pitch = pitch
+    } else {
+      this.lookCam.dist = Math.max(
+        LOOK_DIST_MIN,
+        Math.min(LOOK_DIST_MAX, FAR_DIST)
+      )
+      this.lookCam.yaw = FAR_YAW
+      this.lookCam.pitch = FAR_PITCH
+      // 注视点抬到台面中心：全局机位必须以整桌为中心，不能停留在白球附近
+      this.lookCam.target.set(0, 0, 0)
+    }
     this.mode = this.lookView
     this.mainMode = this.lookView
     this.onLookViewChange?.(true)

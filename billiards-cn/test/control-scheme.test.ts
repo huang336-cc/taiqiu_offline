@@ -1,7 +1,7 @@
 import { AimEvent } from "../src/events/aimevent"
 import { Settings } from "../src/utils/settings"
 import { Camera } from "../src/view/camera"
-import { FAR_ROOM_MAX } from "../src/view/camera/math"
+import { FAR_DIST, FAR_PITCH, FAR_ROOM_MAX, FAR_YAW } from "../src/view/camera/math"
 import {
   applyControlSchemeAttr,
   getControlScheme,
@@ -242,6 +242,33 @@ describe("沉浸模式击球运镜机位", () => {
     const at60 = positions[59]
     const rest = Math.hypot(final.x - at60.x, final.y - at60.y, final.z - at60.z)
     expect(rest).toBeLessThan(total * 0.08)
+  })
+
+  test("释放视角智能机位：近机位跳全局预设，远机位只后退一档", () => {
+    const cam = new Camera(16 / 9)
+    const aim = new AimEvent()
+    aim.angle = 0
+    aim.pos.set(0, 0, 0)
+    // 近机位（瞄准视角，dist < FAR_DIST*0.95）：应跳全局预设 3/4 俯视
+    ;(cam as any).camera.position.set(0.8, -0.6, 0.5)
+    ;(cam as any).lookTarget.set(0, 0, 0)
+    cam.enterLookView()
+    expect(cam.isLookView()).toBe(true)
+    expect(cam.lookCam.dist).toBeCloseTo(FAR_DIST, 1)
+    expect(cam.lookCam.yaw).toBeCloseTo(FAR_YAW, 3)
+    expect(cam.lookCam.pitch).toBeCloseTo(FAR_PITCH, 3)
+    cam.exitLookView()
+    // 远机位且俯角足够：保留角度，只后退一档（距离 ×1.45）
+    const d = FAR_DIST * 1.1
+    const px = d * Math.cos(FAR_PITCH) * Math.cos(FAR_YAW)
+    const py = d * Math.cos(FAR_PITCH) * Math.sin(FAR_YAW)
+    const pz = d * Math.sin(FAR_PITCH)
+    ;(cam as any).camera.position.set(px, py, pz)
+    ;(cam as any).lookTarget.set(0, 0, 0)
+    cam.enterLookView()
+    expect(cam.lookCam.dist).toBeCloseTo(d * 1.45, 1)
+    expect(cam.lookCam.yaw).toBeCloseTo(FAR_YAW, 3)
+    expect(cam.lookCam.pitch).toBeCloseTo(FAR_PITCH, 3)
   })
 
   test("回放模式不允许被击球运镜检查覆盖", () => {

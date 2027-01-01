@@ -229,7 +229,12 @@ try {
       this.view.element as HTMLElement,
       this.view.camera,
       () => this.view.canvas,
-      () => { this.lastEventTime = performance.now() }
+      () => { this.lastEventTime = performance.now() },
+      // v2.19.1：释放视角点球对准 —— 只对准杆方向，不退回瞄准机位
+      (x, y) => {
+        const ball = this.view.tapBallAt(x, y)
+        if (ball) this.aimCueAtBall(ball)
+      }
     )
     this.frame = (dt: number) => {
       // v1.18.19：回放模式下回球动画由 FramePlayer 按回放时间轴驱动
@@ -244,19 +249,7 @@ try {
       this.sendEvent(new ChatEvent(this.id, "", line))
     }
     this.view.onBallTap = (ball) => {
-      const cue = this.table.cue
-      if (!cue.aimInputs || cue.aimInputs.isDisabled()) return
-      // v1.3.20：白球击球点展开面板打开时，屏蔽点球瞄准（同拖拽瞄准互斥）。
-      if (cue.aimInputs.isCueBallPopupOpen()) return
-      // v1.3.76：这次点击只是把打点面板收起来（含 pointerup 之后才派发的
-      // tap），不要顺手把瞄准对准到被点的球上。
-      if (cue.aimInputs.isAimTapSuppressed()) return
-      cue.aimAtNext(this.table.cueball, ball)
-      // 点球对准是瞬时操作，没有松手事件，给一个短暂的辅助线可见窗口
-      cue.flashAimInteraction()
-      cue.rotateAim(0, this.table)
-      cue.updateAimInput()
-      this.lastEventTime = performance.now()
+      this.aimCueAtBall(ball)
     }
     // 让球杆能访问 View（用于判断相机模式，控制辅助线显示 / 实时换肤）
     this.table.cue.view = this.view
@@ -316,6 +309,26 @@ try {
 
   private opponentHudSlot(): 1 | 2 {
     return this.myHudSlot() === 1 ? 2 : 1
+  }
+
+  /**
+   * v2.19.1：点球对准的公共入口（瞄准态点球 / 释放视角点球共用）。
+   * 对准被点的球并给出短暂辅助线窗口；各互斥守卫与原 onBallTap 一致。
+   */
+  private aimCueAtBall(ball: import("../model/ball").Ball): void {
+    const cue = this.table.cue
+    if (!cue.aimInputs || cue.aimInputs.isDisabled()) return
+    // 白球击球点展开面板打开时，屏蔽点球瞄准（同拖拽瞄准互斥）。
+    if (cue.aimInputs.isCueBallPopupOpen()) return
+    // 这次点击只是把打点面板收起来（含 pointerup 之后才派发的
+    // tap），不要顺手把瞄准对准到被点的球上。
+    if (cue.aimInputs.isAimTapSuppressed()) return
+    cue.aimAtNext(this.table.cueball, ball)
+    // 点球对准是瞬时操作，没有松手事件，给一个短暂的辅助线可见窗口
+    cue.flashAimInteraction()
+    cue.rotateAim(0, this.table)
+    cue.updateAimInput()
+    this.lastEventTime = performance.now()
   }
 
   inferActivePlayer(controller: Controller = this.controller): ActivePlayer {

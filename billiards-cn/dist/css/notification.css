@@ -745,3 +745,158 @@
   color: var(--lan-accent-ink);
   border-color: var(--lan-accent);
 }
+
+/* ==========================================================================
+   6. v2.19.2 结算弹窗（再来一局 · 玻璃卡重设计）
+   设计要点（Glass HUD 规范）：
+   · 先定文字/图标色再定面板底 —— 所有文字色沿用主题 token，任何背景下可读；
+   · 面板底不依赖 backdrop blur 也保持可读（渐变底 + 半透明玻璃层叠加）；
+   · 顶部 1px 内高光做边缘分离；大阴影把卡片从场景里「抬」起来；
+   · 按钮 40px 命中高度，主按钮（再来一局）实底强调，次按钮幽灵玻璃。
+   ========================================================================== */
+
+#notification.type-GameOver .notification-banner {
+  min-width: 320px;
+  max-width: min(92vw, 420px);
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 10%) 0%, rgb(255 255 255 / 0%) 34%),
+    var(--notification-bg-gradient);
+  border: 1.5px solid var(--notification-border-clr);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 28%),
+    inset 0 -1px 0 rgb(0 0 0 / 18%),
+    0 24px 60px rgb(0 0 0 / 45%),
+    0 6px 18px rgb(0 0 0 / 30%);
+}
+
+/* 顶部柔和光带：玻璃质感的主要来源 */
+#notification.type-GameOver .notification-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 42%;
+  border-radius: 18px 18px 40% 40% / 18px 18px 22px 22px;
+  background: radial-gradient(
+    120% 100% at 50% 0%,
+    rgb(255 255 255 / 14%) 0%,
+    rgb(255 255 255 / 0%) 70%
+  );
+  pointer-events: none;
+}
+
+#notification.type-GameOver .notification-icon {
+  font-size: 2rem;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(
+    120% 120% at 30% 25%,
+    rgb(255 255 255 / 22%) 0%,
+    rgb(255 255 255 / 4%) 60%
+  );
+  border: 1px solid var(--notification-border-clr);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 30%),
+    0 4px 12px rgb(0 0 0 / 25%);
+}
+
+#notification.type-GameOver .notification-main {
+  gap: var(--notification-space-3);
+  padding: var(--notification-space-4) var(--notification-space-5)
+    var(--notification-space-2);
+}
+
+#notification.type-GameOver .notification-title {
+  font-size: 20px;
+  letter-spacing: 3px;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 22%);
+}
+
+#notification.type-GameOver .notification-subtext {
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  opacity: 0.88;
+}
+
+/* 比分：从「贴边通栏」改为居中的胶囊计分牌 */
+#notification.type-GameOver .notification-match-score {
+  width: auto;
+  max-width: 82%;
+  margin: 2px auto 6px;
+  padding: 7px 22px;
+  border: 1px solid var(--notification-score-border);
+  border-radius: var(--notification-radius-full);
+  background: var(--notification-score-bg);
+  font-size: 15px;
+  font-weight: var(--notification-weight-bold);
+  letter-spacing: 1.5px;
+  color: var(--notification-score-value-clr);
+  text-align: center;
+}
+
+/* 按钮：主按钮实底强调，次按钮幽灵玻璃，40px 命中高度 */
+#notification.type-GameOver .notification-footer {
+  gap: var(--notification-space-2);
+  padding: var(--notification-space-2) var(--notification-space-4)
+    var(--notification-space-3);
+  background: rgb(0 0 0 / 6%);
+}
+
+#notification.type-GameOver .notification-actions {
+  gap: 10px;
+}
+
+#notification.type-GameOver .notification-actions button,
+#notification.type-GameOver .notification-actions .button {
+  min-width: 118px;
+  min-height: 40px;
+  padding: 8px 18px;
+  font-size: 15px;
+  border-radius: 10px;
+}
+
+/* 主按钮 = 第一个动作（再来一局 / 继续对战）：实底强调 */
+#notification.type-GameOver .notification-actions button:first-child,
+#notification.type-GameOver .notification-actions .button:first-child {
+  background: var(--notification-btn-bg);
+  color: var(--notification-btn-ink);
+  border: 1px solid var(--notification-btn-border);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 30%),
+    0 4px 14px rgb(0 0 0 / 30%);
+}
+
+#notification.type-GameOver
+  .notification-actions
+  button:first-child:hover,
+#notification.type-GameOver
+  .notification-actions
+  .button:first-child:hover {
+  background: var(--notification-btn-bg);
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+/* 次按钮：幽灵玻璃（主题自适应：深底白字 / 亮底墨字） */
+#notification.type-GameOver .notification-actions button:not(:first-child),
+#notification.type-GameOver .notification-actions .button:not(:first-child) {
+  background: var(--notification-score-bg);
+  color: var(--notification-text-clr-main);
+  border: 1px solid var(--notification-score-border);
+  backdrop-filter: blur(6px);
+}
+
+#notification.type-GameOver
+  .notification-actions
+  button:not(:first-child):hover {
+  background: var(--notification-score-bg);
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+#notification.type-GameOver .notification-actions button:active {
+  transform: translateY(0) scale(0.97);
+}

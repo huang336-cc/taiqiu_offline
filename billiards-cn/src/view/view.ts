@@ -105,6 +105,23 @@ export class View extends ViewSceneBase {
     this.drawing.onBallTap = callback
   }
 
+  /** v2.19.1：释放视角下点球对准（far-gestures 检测到 tap 后回调屏幕坐标） */
+  set onLookTap(callback: ((x: number, y: number) => void) | null) {
+    this.onLookTapHandler = callback
+  }
+
+  private onLookTapHandler: ((x: number, y: number) => void) | null = null
+
+  /** 释放视角点球入口：按屏幕坐标拾取球后交给容器对准 */
+  dispatchLookTap(x: number, y: number): void {
+    this.onLookTapHandler?.(x, y)
+  }
+
+  /** 按屏幕坐标拾取台面上的球（含 2.2R 容差） */
+  tapBallAt(x: number, y: number): import("../model/ball").Ball | null {
+    return this.drawing.findBallAt(x, y)
+  }
+
   /** 实时更换皮肤（item 1）：串联球杆换肤 + 桌台重着色 */
   applySkin(skinId: string) {
     this.table.cue.applySkin(skinId)
